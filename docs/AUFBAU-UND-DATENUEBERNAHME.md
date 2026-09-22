@@ -6,7 +6,7 @@ Stand: 22. September 2026. Aktueller Auftrag: native Atlas-Fütterung auf Fokus,
 
 - `FeedingDay` berechnet Vorschläge und hält manuell fixierte Mengen. Es kennt weder Dateien noch SwiftUI oder Medikamentengaben.
 - `FeedingPlan`, `FeedingSnapshot`, `MealRecord` beschreiben Plan, Tageszustand und abgeschlossene Fütterung. Jede abgeschlossene Portion besitzt eigene Mengen und Energiegehalte; spätere Planänderungen schreiben sie nicht um.
-- `MedicationSchedule` und `MedicationAdministration` sind unabhängig. Ein Einnahmezeitpunkt gehört zu einem Medikamentenplan, nicht zu einer Mahlzeit. Tatsächliche Gaben besitzen IDs und Zeitstempel; eine Rücknahme bleibt als solche erhalten.
+- `MedicationSchedule` und `MedicationAdministration` sind unabhängig. Eine geplante Einnahme kann einen Medikamentenplan referenzieren; eine einzelne Gabe benötigt weder Plan noch Tageszeitkategorie. Tatsächliche Gaben besitzen IDs und Zeitstempel; eine Rücknahme bleibt als solche erhalten.
 - `WebFeedingArchive` ist ein Quelladapter. Die vollständigen ursprünglichen JSON-Bytes bleiben erhalten. Bekannte Felder werden für Historie und aktuellen Kalorienplan ausgewertet; unbekannte Tabellen/Spalten werden nicht entfernt.
 - `FeedingWorkspace` koordiniert Nutzeraktionen. Neue Daten werden zuerst gespeichert, dann angezeigt. Ein fehlgeschlagener Schreibvorgang bestätigt keine Fütterung.
 - `FeedingRepository` trennt Abläufe vom Speicherort. Der erste Adapter schreibt eine lokale, versionierte JSON-Datei atomar und hält die vorherige Datei als `.previous` vor. Der vorherige Stand ersetzt keine unabhängige Sicherung; dafür gibt es Export/Wiederherstellung.
@@ -46,7 +46,7 @@ Die Tabellenabfragen sind **kein transaktionaler Datenbank-Snapshot**. Der Impor
 
 ## Speicherung und Wiederherstellung
 
-Das Atlas-Dateiformat trägt `schemaVersion: 1`. Nicht unterstützte Versionen oder unbekannte Felder eines Atlas-Datenstands werden abgewiesen, damit sie beim erneuten Speichern nicht verloren gehen. Die eingebettete Web-App-Quelle bleibt dagegen als vollständige Originaldatei erhalten. Laden beschädigter Dateien erzeugt keinen leeren schreibbaren Ersatzbestand.
+Das neue Atlas-Dateiformat trägt `schemaVersion: 2`: einzelne Medikamentengaben haben keine Pflichtreferenz auf einen Zeitplan und keine Tageszeitkategorie. Version 1 bleibt lesbar und wird erst beim nächsten erfolgreichen Speichern umgestellt. Alte Planreferenzen, Tageszeiten und Ereignis-IDs bleiben unverändert. Vor der ersten Umstellung sichert der Dateiadapter die ursprünglichen Bytes dauerhaft als `.schema-1-backup`; `.previous` bleibt die rotierende Sicherung des jeweils letzten Schreibstands. Der Dateiname `feeding-v1.json` bleibt unverändert. Alte App-Versionen dürfen Version 2 nicht bearbeiten. Ein Rückweg über die Versionssicherung ist eine bewusste Wiederherstellung und würde spätere Änderungen ausschließen; deshalb niemals automatisch zurücksetzen. Nicht unterstützte Versionen oder unbekannte Felder eines Atlas-Datenstands werden abgewiesen, damit sie beim erneuten Speichern nicht verloren gehen. Die eingebettete Web-App-Quelle bleibt dagegen als vollständige Originaldatei erhalten. Laden beschädigter Dateien erzeugt keinen leeren schreibbaren Ersatzbestand.
 
 - Im geprüften lokalen Build: `~/Library/Application Support/Atlas/feeding-v1.json`. Bei anderer Signierung/Sandbox kann der Benutzer-/Containerpfad abweichen; bei leerer Ansicht niemals den bestehenden Stand ungeprüft ersetzen.
 - UI-Prüfung: eigener Speicherort über `ATLAS_TEST_STORE`; nie normale Nutzerdaten für Schreibtests verwenden.
@@ -61,3 +61,5 @@ Notizen/Links werden ein eigener Baustein mit eigenen Datensätzen und Zugriffsf
 ## Fortsetzung und aktueller Datenstand
 
 Die native Übergabeprüfung ist abgeschlossen. Der normale Atlas-Stand enthält echte Historie und kann inzwischen zusätzliche lokale Änderungen von Carlos enthalten. Er darf nicht mehr als wegwerfbarer Teststand behandelt werden. Entscheidungen, präzise Grenzen, getrennte Testpfade und Wiederaufnahme stehen in [UEBERGABE.md](UEBERGABE.md).
+
+Zum späteren Geräteabgleich: [Arbeitsentwurf, noch nicht beschlossen](SYNC-ENTWURF.md).

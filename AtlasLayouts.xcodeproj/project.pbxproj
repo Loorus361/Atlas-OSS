@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		0271AA695958FE88EA0A0BBD /* AppointmentViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 99E2CB8F22804674F305799B /* AppointmentViews.swift */; };
+		05211112D876D98D77A84DCE /* MedicationDoseCorrection.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7E600E6A623401EF41926BD /* MedicationDoseCorrection.swift */; };
 		175FFEA89AA7EA4B0C087879 /* WebFeedingArchive.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D707AC407A4921B0FA406C6 /* WebFeedingArchive.swift */; };
 		19AC3F0406952CD7FE1673D8 /* Palette.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD06CAAA0B604EB256BE84C8 /* Palette.swift */; };
 		205C06092D78978D88F38AAC /* FeedingRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = AFD59E8DDE9D528537B765D5 /* FeedingRepository.swift */; };
@@ -15,8 +16,10 @@
 		2AF80CDD74874513821AD357 /* FeedingPlanViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8980C892AA2855E164F9FF15 /* FeedingPlanViews.swift */; };
 		2C359FB4B790ED63F51D4A61 /* RosieCategoryPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8F91FA43D6846CE1B4C6C5B5 /* RosieCategoryPage.swift */; };
 		35359D02EAFD118FC257088F /* FeedingDataPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = A49080D9FEDDC318728078AC /* FeedingDataPage.swift */; };
+		410441EA28047A4F0D29C1A9 /* MedicationGivenRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7103BA147967EC78E3DF2E9 /* MedicationGivenRow.swift */; };
 		4C5D14D73BC6324BB0424E6D /* Components.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9544B8BDAF1322B0A6029BA7 /* Components.swift */; };
 		4F74814F8DBDC4E6411640B7 /* FeedingDay.swift in Sources */ = {isa = PBXBuildFile; fileRef = A727789DF2265AE187DA3E17 /* FeedingDay.swift */; };
+		57906F128E4A148D6B0FE44E /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 6FA4F19B67CAF2F2F3946AAA /* Assets.xcassets */; };
 		5F1D88BC0EE40C42EA97F873 /* FeedingWorkspaceViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59410A02FE732687196C8A64 /* FeedingWorkspaceViews.swift */; };
 		70233FB92924820D0CDFDEAB /* JournalLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8518D92114EE526E4DB6B2FC /* JournalLayout.swift */; };
 		708E745F53A43252B7426AEE /* AtlasRoot.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1F00055FF7A2ACF2258E87E /* AtlasRoot.swift */; };
@@ -24,18 +27,23 @@
 		8205EF07DCD8A532BF536953 /* Appointments.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10C28027C4D712C4943D552 /* Appointments.swift */; };
 		85FDE83B90986C6F4CDD37EA /* LayoutGallery.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAE20BA0435CCA9412340E32 /* LayoutGallery.swift */; };
 		8840B5FD7B905D71537674A0 /* StudioLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6CB1657BE6A1692F24567C63 /* StudioLayout.swift */; };
+		8DC019CD13C236E81E20BDE0 /* MedicationWorkspace.swift in Sources */ = {isa = PBXBuildFile; fileRef = A14BE27EA5A759CED8B99BE9 /* MedicationWorkspace.swift */; };
+		906CBA48D7C1A475D0DC5D81 /* AtlasButtonStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 770410A38D2525515456A262 /* AtlasButtonStyle.swift */; };
 		94E2E02AB798CD3CBA87F54A /* DemoDetailSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 624FB97D273673FFD4C0969B /* DemoDetailSheet.swift */; };
 		96B681034DE7A01056CB1D28 /* FeedingCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6F7EE44BE780579717F9F7B /* FeedingCard.swift */; };
 		98E41E4E32722724592D9523 /* FocusLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE9B3C18ACBDC030BA312B32 /* FocusLayout.swift */; };
+		A4463805DF73C5B9CC312CDF /* FeedingPlanDraft.swift in Sources */ = {isa = PBXBuildFile; fileRef = 41EE843DA043720AFB2BE9ED /* FeedingPlanDraft.swift */; };
 		ABCEF7175F447C60154AFB82 /* InsurancePage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 30C70C5B7E31A98A514A01B5 /* InsurancePage.swift */; };
 		ADBBA5D5133E8BD75FB358E3 /* MosaicLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA5ACEEC9B206BE1BBEF5325 /* MosaicLayout.swift */; };
 		AFF95A98376CE7C8A4B262C6 /* CompassLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0FE4ED874224188D22A4827 /* CompassLayout.swift */; };
+		B0320370D15E0C71579BCA36 /* MedicationScheduleForm.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2950C451F1C0302D45D25E2A /* MedicationScheduleForm.swift */; };
 		C0B3FE69C6F3E4D186405851 /* FeedingRecords.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1D4F26271485C8E65A5F3137 /* FeedingRecords.swift */; };
 		C5F96495B112F0C18E44B664 /* MedicationRecords.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2F689D42907EAC8735C18D1D /* MedicationRecords.swift */; };
 		C6187D56D0054027E4E37CDE /* FeedingWorkspace.swift in Sources */ = {isa = PBXBuildFile; fileRef = A78EF2354534204B51542317 /* FeedingWorkspace.swift */; };
 		CA6F5EE5AE6915F21ECEC84D /* DemoFixtures.swift in Sources */ = {isa = PBXBuildFile; fileRef = 071C085E85F52DA4BECE1EB2 /* DemoFixtures.swift */; };
 		CB4C3550016B35C4921E0672 /* AtlasLayoutsApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC9FB66BB398492C76438379 /* AtlasLayoutsApp.swift */; };
 		D8C3816D1FEF43F904F8C0DD /* FeedingMath.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE9A10B4A24E9398C6B89F80 /* FeedingMath.swift */; };
+		E194043789CD1E2E94E081DC /* DateSelection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 86BAF0155954CF124F6061BD /* DateSelection.swift */; };
 		ED5815512F8826FB446D00BD /* DemoSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6B7271B396047245412721F1 /* DemoSession.swift */; };
 		FF9E9EE91813DD33E8292CF9 /* InsuranceCases.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5DA8C0AAE5982DFBB96ABD1 /* InsuranceCases.swift */; };
 /* End PBXBuildFile section */
@@ -45,25 +53,33 @@
 		0D707AC407A4921B0FA406C6 /* WebFeedingArchive.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebFeedingArchive.swift; sourceTree = "<group>"; };
 		1D4F26271485C8E65A5F3137 /* FeedingRecords.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeedingRecords.swift; sourceTree = "<group>"; };
 		22E2854652D12FA679AC498D /* MedicationViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MedicationViews.swift; sourceTree = "<group>"; };
+		2950C451F1C0302D45D25E2A /* MedicationScheduleForm.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MedicationScheduleForm.swift; sourceTree = "<group>"; };
 		2F689D42907EAC8735C18D1D /* MedicationRecords.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MedicationRecords.swift; sourceTree = "<group>"; };
 		30C70C5B7E31A98A514A01B5 /* InsurancePage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InsurancePage.swift; sourceTree = "<group>"; };
+		41EE843DA043720AFB2BE9ED /* FeedingPlanDraft.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeedingPlanDraft.swift; sourceTree = "<group>"; };
 		59410A02FE732687196C8A64 /* FeedingWorkspaceViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeedingWorkspaceViews.swift; sourceTree = "<group>"; };
 		5ACC8D6DAE3D4886776F8C5B /* AtlasLayouts.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = AtlasLayouts.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		624FB97D273673FFD4C0969B /* DemoDetailSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DemoDetailSheet.swift; sourceTree = "<group>"; };
 		6B7271B396047245412721F1 /* DemoSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DemoSession.swift; sourceTree = "<group>"; };
 		6CB1657BE6A1692F24567C63 /* StudioLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StudioLayout.swift; sourceTree = "<group>"; };
+		6FA4F19B67CAF2F2F3946AAA /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		770410A38D2525515456A262 /* AtlasButtonStyle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AtlasButtonStyle.swift; sourceTree = "<group>"; };
 		8518D92114EE526E4DB6B2FC /* JournalLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JournalLayout.swift; sourceTree = "<group>"; };
+		86BAF0155954CF124F6061BD /* DateSelection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DateSelection.swift; sourceTree = "<group>"; };
 		8980C892AA2855E164F9FF15 /* FeedingPlanViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeedingPlanViews.swift; sourceTree = "<group>"; };
 		8F91FA43D6846CE1B4C6C5B5 /* RosieCategoryPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RosieCategoryPage.swift; sourceTree = "<group>"; };
 		9544B8BDAF1322B0A6029BA7 /* Components.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Components.swift; sourceTree = "<group>"; };
 		99E2CB8F22804674F305799B /* AppointmentViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppointmentViews.swift; sourceTree = "<group>"; };
+		A14BE27EA5A759CED8B99BE9 /* MedicationWorkspace.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MedicationWorkspace.swift; sourceTree = "<group>"; };
 		A49080D9FEDDC318728078AC /* FeedingDataPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeedingDataPage.swift; sourceTree = "<group>"; };
 		A5DA8C0AAE5982DFBB96ABD1 /* InsuranceCases.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InsuranceCases.swift; sourceTree = "<group>"; };
 		A6F7EE44BE780579717F9F7B /* FeedingCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeedingCard.swift; sourceTree = "<group>"; };
 		A727789DF2265AE187DA3E17 /* FeedingDay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeedingDay.swift; sourceTree = "<group>"; };
 		A78EF2354534204B51542317 /* FeedingWorkspace.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeedingWorkspace.swift; sourceTree = "<group>"; };
+		A7E600E6A623401EF41926BD /* MedicationDoseCorrection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MedicationDoseCorrection.swift; sourceTree = "<group>"; };
 		AAE20BA0435CCA9412340E32 /* LayoutGallery.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LayoutGallery.swift; sourceTree = "<group>"; };
 		AFD59E8DDE9D528537B765D5 /* FeedingRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeedingRepository.swift; sourceTree = "<group>"; };
+		C7103BA147967EC78E3DF2E9 /* MedicationGivenRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MedicationGivenRow.swift; sourceTree = "<group>"; };
 		CC9FB66BB398492C76438379 /* AtlasLayoutsApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AtlasLayoutsApp.swift; sourceTree = "<group>"; };
 		CE9B3C18ACBDC030BA312B32 /* FocusLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusLayout.swift; sourceTree = "<group>"; };
 		D1F00055FF7A2ACF2258E87E /* AtlasRoot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AtlasRoot.swift; sourceTree = "<group>"; };
@@ -79,6 +95,7 @@
 		07FC1AACAAB741C78F2CFB97 /* AtlasLayouts */ = {
 			isa = PBXGroup;
 			children = (
+				6FA4F19B67CAF2F2F3946AAA /* Assets.xcassets */,
 				40045C92C2166E39C727CB68 /* App */,
 				F9C70BCA32DE1B7D615194D9 /* Design */,
 				EAF6E93CE2CBAC6F16A15947 /* Domain */,
@@ -111,6 +128,7 @@
 			isa = PBXGroup;
 			children = (
 				A78EF2354534204B51542317 /* FeedingWorkspace.swift */,
+				A14BE27EA5A759CED8B99BE9 /* MedicationWorkspace.swift */,
 			);
 			path = State;
 			sourceTree = "<group>";
@@ -170,6 +188,9 @@
 		70A578FAD5644EDD33313E64 /* Medications */ = {
 			isa = PBXGroup;
 			children = (
+				A7E600E6A623401EF41926BD /* MedicationDoseCorrection.swift */,
+				C7103BA147967EC78E3DF2E9 /* MedicationGivenRow.swift */,
+				2950C451F1C0302D45D25E2A /* MedicationScheduleForm.swift */,
 				22E2854652D12FA679AC498D /* MedicationViews.swift */,
 			);
 			path = Medications;
@@ -210,6 +231,7 @@
 				F10C28027C4D712C4943D552 /* Appointments.swift */,
 				A727789DF2265AE187DA3E17 /* FeedingDay.swift */,
 				DE9A10B4A24E9398C6B89F80 /* FeedingMath.swift */,
+				41EE843DA043720AFB2BE9ED /* FeedingPlanDraft.swift */,
 				1D4F26271485C8E65A5F3137 /* FeedingRecords.swift */,
 				A5DA8C0AAE5982DFBB96ABD1 /* InsuranceCases.swift */,
 				2F689D42907EAC8735C18D1D /* MedicationRecords.swift */,
@@ -220,7 +242,9 @@
 		F9C70BCA32DE1B7D615194D9 /* Design */ = {
 			isa = PBXGroup;
 			children = (
+				770410A38D2525515456A262 /* AtlasButtonStyle.swift */,
 				9544B8BDAF1322B0A6029BA7 /* Components.swift */,
+				86BAF0155954CF124F6061BD /* DateSelection.swift */,
 				DD06CAAA0B604EB256BE84C8 /* Palette.swift */,
 			);
 			path = Design;
@@ -234,6 +258,7 @@
 			buildConfigurationList = 98223E70017EC48369E17B10 /* Build configuration list for PBXNativeTarget "AtlasLayouts" */;
 			buildPhases = (
 				788123C552E6AF5453515340 /* Sources */,
+				E017297272075469EB48F2B4 /* Resources */,
 			);
 			buildRules = (
 			);
@@ -279,6 +304,17 @@
 		};
 /* End PBXProject section */
 
+/* Begin PBXResourcesBuildPhase section */
+		E017297272075469EB48F2B4 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				57906F128E4A148D6B0FE44E /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
 /* Begin PBXSourcesBuildPhase section */
 		788123C552E6AF5453515340 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
@@ -286,10 +322,12 @@
 			files = (
 				0271AA695958FE88EA0A0BBD /* AppointmentViews.swift in Sources */,
 				8205EF07DCD8A532BF536953 /* Appointments.swift in Sources */,
+				906CBA48D7C1A475D0DC5D81 /* AtlasButtonStyle.swift in Sources */,
 				CB4C3550016B35C4921E0672 /* AtlasLayoutsApp.swift in Sources */,
 				708E745F53A43252B7426AEE /* AtlasRoot.swift in Sources */,
 				AFF95A98376CE7C8A4B262C6 /* CompassLayout.swift in Sources */,
 				4C5D14D73BC6324BB0424E6D /* Components.swift in Sources */,
+				E194043789CD1E2E94E081DC /* DateSelection.swift in Sources */,
 				94E2E02AB798CD3CBA87F54A /* DemoDetailSheet.swift in Sources */,
 				CA6F5EE5AE6915F21ECEC84D /* DemoFixtures.swift in Sources */,
 				ED5815512F8826FB446D00BD /* DemoSession.swift in Sources */,
@@ -297,6 +335,7 @@
 				35359D02EAFD118FC257088F /* FeedingDataPage.swift in Sources */,
 				4F74814F8DBDC4E6411640B7 /* FeedingDay.swift in Sources */,
 				D8C3816D1FEF43F904F8C0DD /* FeedingMath.swift in Sources */,
+				A4463805DF73C5B9CC312CDF /* FeedingPlanDraft.swift in Sources */,
 				2AF80CDD74874513821AD357 /* FeedingPlanViews.swift in Sources */,
 				C0B3FE69C6F3E4D186405851 /* FeedingRecords.swift in Sources */,
 				205C06092D78978D88F38AAC /* FeedingRepository.swift in Sources */,
@@ -307,8 +346,12 @@
 				ABCEF7175F447C60154AFB82 /* InsurancePage.swift in Sources */,
 				70233FB92924820D0CDFDEAB /* JournalLayout.swift in Sources */,
 				85FDE83B90986C6F4CDD37EA /* LayoutGallery.swift in Sources */,
+				05211112D876D98D77A84DCE /* MedicationDoseCorrection.swift in Sources */,
+				410441EA28047A4F0D29C1A9 /* MedicationGivenRow.swift in Sources */,
 				C5F96495B112F0C18E44B664 /* MedicationRecords.swift in Sources */,
+				B0320370D15E0C71579BCA36 /* MedicationScheduleForm.swift in Sources */,
 				7B7FF3C77239BDC6781B0B1F /* MedicationViews.swift in Sources */,
+				8DC019CD13C236E81E20BDE0 /* MedicationWorkspace.swift in Sources */,
 				ADBBA5D5133E8BD75FB358E3 /* MosaicLayout.swift in Sources */,
 				19AC3F0406952CD7FE1673D8 /* Palette.swift in Sources */,
 				2C359FB4B790ED63F51D4A61 /* RosieCategoryPage.swift in Sources */,
@@ -324,7 +367,7 @@
 		0F3FA6EED05CA543E643A5AC /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AtlasIcon;
 				CODE_SIGN_IDENTITY = "-";
 				CODE_SIGN_STYLE = Manual;
 				COMBINE_HIDPI_IMAGES = YES;
@@ -345,7 +388,7 @@
 		925F1A47298EB359AFF46B25 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AtlasIcon;
 				CODE_SIGN_IDENTITY = "-";
 				CODE_SIGN_STYLE = Manual;
 				COMBINE_HIDPI_IMAGES = YES;
@@ -397,7 +440,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
@@ -457,7 +500,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;

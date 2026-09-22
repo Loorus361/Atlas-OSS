@@ -1,4 +1,5 @@
 import SwiftUI
+import Combine
 
 struct AtlasRoot: View {
     @State private var workspace = FeedingWorkspace()

@@ -71,6 +71,13 @@ final class FeedingDay {
         rebalance()
     }
 
+    func adjust(foodID: String, by delta: Double) {
+        let current = FeedingMath.grams(drafts[foodID] ?? "") ?? 0
+        edit(foodID: foodID, text: FeedingMath.text(min(2000, max(0, current + delta))))
+    }
+
+    func resetSuggestions() { proposeNext() }
+
     @discardableResult func feed(mealID: UUID, time: String) -> MealRecord? {
         guard canFeed, let meal = nextMeal, meal.id == mealID else { return nil }
         let portions = foods.map { FoodPortion(food: $0, grams: FeedingMath.grams(drafts[$0.id] ?? "")!) }

@@ -1,7 +1,7 @@
 import Foundation
 
 struct FeedingDocument: Codable {
-    var schemaVersion = 1
+    var schemaVersion = 2
     var revision = 0
     var sourceArchive: Data?
     var plans: [FeedingPlan] = []
@@ -10,7 +10,7 @@ struct FeedingDocument: Codable {
     var administrations: [MedicationAdministration] = []
 
     func validate() throws {
-        guard schemaVersion == 1 else { throw FeedingFailure.invalid("Dieser Datenstand benötigt eine neuere Atlas-Version.") }
+        guard (1...2).contains(schemaVersion) else { throw FeedingFailure.invalid("Dieser Datenstand benötigt eine neuere Atlas-Version.") }
         if let sourceArchive { _ = try WebFeedingArchive(data: sourceArchive) }
         for plan in plans { try plan.validate() }
         for (key, day) in days {
@@ -27,8 +27,24 @@ struct FeedingDocument: Codable {
               Set(administrations.map(\.id)).count == administrations.count else { throw FeedingFailure.invalid("Doppelte Medikamenten-IDs.") }
         var given = Set<String>()
         for dose in administrations {
-            guard schedules.contains(where: { $0.id == dose.scheduleID }), DayKey.string(dose.givenAt) == dose.day else { throw FeedingFailure.invalid("Ungültige Medikamentengabe.") }
-            if dose.voidedAt == nil, !given.insert("\(dose.scheduleID)/\(dose.day)").inserted { throw FeedingFailure.invalid("Doppelte Medikamentengabe.") }
+            guard DayKey.string(dose.givenAt) == dose.day,
+                  !dose.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+                  !dose.amount.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+                  !dose.unit.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+                throw FeedingFailure.invalid("Ungültige Medikamentengabe.")
+            }
+            if let scheduleID = dose.scheduleID {
+                guard schedules.contains(where: { $0.id == scheduleID }), dose.slot != nil else {
+                    throw FeedingFailure.invalid("Die Einnahmezeit zu einer Gabe fehlt.")
+                }
+                if dose.voidedAt == nil, !given.insert("\(scheduleID)/\(dose.day)").inserted {
+                    throw FeedingFailure.invalid("Doppelte Medikamentengabe.")
+                }
+            } else {
+                guard schemaVersion >= 2, dose.slot == nil, let id = dose.medicationID, !id.isEmpty else {
+                    throw FeedingFailure.invalid("Ungültige einzelne Medikamentengabe.")
+                }
+            }
         }
     }
 }
@@ -89,7 +105,17 @@ struct FileFeedingRepository: FeedingRepository {
         try fm.setAttributes([.posixPermissions: 0o700], ofItemAtPath: url.deletingLastPathComponent().path)
         if fm.fileExists(atPath: url.path) {
             // Retain the previous bytes even when they cannot be decoded.
-            try Data(contentsOf: url).write(to: url.appendingPathExtension("previous"), options: .atomic)
+            let previous = try Data(contentsOf: url)
+            let versionBackup = url.appendingPathExtension("schema-1-backup")
+            if document.schemaVersion == 2,
+               let root = try? JSONSerialization.jsonObject(with: previous) as? [String: Any],
+               root["schemaVersion"] as? Int == 1,
+               !fm.fileExists(atPath: versionBackup.path) {
+                // Keep the pre-upgrade bytes beyond the rotating previous-write backup.
+                try previous.write(to: versionBackup, options: .atomic)
+                try fm.setAttributes([.posixPermissions: 0o600], ofItemAtPath: versionBackup.path)
+            }
+            try previous.write(to: url.appendingPathExtension("previous"), options: .atomic)
             try fm.setAttributes([.posixPermissions: 0o600], ofItemAtPath: url.appendingPathExtension("previous").path)
         }
         try data.write(to: url, options: .atomic)

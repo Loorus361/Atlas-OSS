@@ -3,78 +3,163 @@ import SwiftUI
 struct MedicationTodayCard: View {
     let workspace: FeedingWorkspace
     let open: () -> Void
+    @State private var adding = false
     var body: some View {
-        Surface(padding: 20) {
-            VStack(alignment: .leading, spacing: 16) {
+        Surface(padding: 24) {
+            VStack(alignment: .leading, spacing: 18) {
                 HStack {
-                    Label("Medikamente", systemImage: "pills").font(.headline)
+                    Label("Medikamente", systemImage: "pills").font(.title2.weight(.semibold))
                     Spacer()
-                    Button("Übersicht öffnen", action: open).buttonStyle(.link)
+                    Button("Gabe erfassen", systemImage: "plus") { adding = true }
+                        .buttonStyle(AtlasButtonStyle()).disabled(!workspace.writable)
                 }
-                ForEach(workspace.schedules) { schedule in MedicationScheduleRow(workspace: workspace, schedule: schedule) }
+                if workspace.schedules.isEmpty && workspace.document.administrations.filter({ $0.day == workspace.today && $0.scheduleID == nil && $0.voidedAt == nil }).isEmpty {
+                    HStack(alignment: .top, spacing: 14) {
+                        Image(systemName: "clock").font(.title2).foregroundStyle(Palette.purple)
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text("Noch keine Einnahmezeiten eingerichtet").font(.headline)
+                            Text("Eine einzelne Gabe direkt erfassen oder regelmäßige Einnahmezeiten festlegen.")
+                                .font(.callout).foregroundStyle(Palette.muted)
+                        }
+                    }
+                } else {
+                    MedicationSlotList(workspace: workspace)
+                }
+                ForEach(workspace.document.administrations.filter { $0.day == workspace.today && $0.scheduleID == nil && $0.voidedAt == nil }.sorted { $0.givenAt < $1.givenAt }) { dose in
+                    MedicationGivenRow(workspace: workspace, dose: dose)
+                }
+                if let doses = workspace.archive?.doses(on: workspace.today).filter({ $0.givenAt != nil }), !doses.isEmpty {
+                    Text("Aus der Web-App für heute übernommen: " + doses.map { "\($0.name) um \(DayKey.time($0.givenAt!))" }.joined(separator: " · "))
+                        .font(.caption).foregroundStyle(Palette.muted)
+                }
+                Button("Einnahmezeiten & Verlauf", systemImage: "arrow.right", action: open)
+                    .buttonStyle(.plain).font(.caption).foregroundStyle(Palette.blue)
             }
-        }
+        }.sheet(isPresented: $adding) { MedicationScheduleForm(workspace: workspace, singleDose: true) }
     }
 }
 
 struct MedicationPage: View {
     let workspace: FeedingWorkspace
-    @State private var adding = false
+    @State private var request: MedicationFormRequest?
+    @State private var editing: MedicationSchedule?
     var body: some View {
         VStack(alignment: .leading, spacing: 22) {
             HStack {
-                SectionHeading(title: "Medikamente", eyebrow: "Rosie · \(workspace.selectedDay)")
+                SectionHeading(title: "Medikamente", eyebrow: "Rosie · \(DayKey.display(workspace.selectedDay))")
                 Spacer()
-                Button("Einnahmezeit hinzufügen") { adding = true }.buttonStyle(.borderedProminent).disabled(!workspace.writable)
+                Button("Einnahmezeit hinzufügen", systemImage: "plus") { request = .schedule }
+                    .buttonStyle(AtlasButtonStyle()).disabled(!workspace.writable)
+                Button("Gabe erfassen") { request = .singleDose }
+                    .buttonStyle(AtlasButtonStyle(prominent: true)).disabled(!workspace.writable || !workspace.isToday)
             }
-            Text("Einnahmezeiten und Gaben sind unabhängig von den Mahlzeiten.").foregroundStyle(Palette.muted)
+            Text("Gaben mit eigener Uhrzeit · unabhängig von der Fütterung").font(.callout).foregroundStyle(Palette.muted)
             if workspace.schedules.isEmpty {
                 Surface {
-                    Text("Noch keine eigenen Einnahmezeiten eingerichtet. Die importierten Gaben stehen darunter im Verlauf; aus alten Mahlzeitnummern werden keine neuen Uhrzeiten abgeleitet.")
-                        .foregroundStyle(Palette.muted)
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text("Einnahmezeiten festlegen").font(.headline)
+                        Text("Wähle Medikament, Menge und Tageszeit. Danach kannst du die Gabe direkt auf der Übersicht bestätigen.")
+                            .foregroundStyle(Palette.muted)
+                        Text("Medikamente aus der Web-App stehen bei der Auswahl bereits bereit.")
+                            .font(.callout).foregroundStyle(Palette.muted)
+                    }
                 }
             }
-            ForEach(workspace.schedules) { schedule in
-                Surface(padding: 18) {
-                    VStack(alignment: .leading, spacing: 12) {
-                        MedicationScheduleRow(workspace: workspace, schedule: schedule)
-                        if schedule.endDate == nil {
-                            Button("Einnahmezeit ab morgen beenden") { workspace.stopSchedule(schedule) }.buttonStyle(.link).font(.caption)
-                        } else { Text("Beendet ab \(schedule.endDate!)").font(.caption).foregroundStyle(Palette.muted) }
+            ForEach(MedicationSlot.allCases) { slot in
+                let schedules = workspace.schedules.filter { $0.slot == slot }
+                if !schedules.isEmpty {
+                    Surface {
+                        VStack(alignment: .leading, spacing: 16) {
+                            Text(slot.rawValue).font(.headline).foregroundStyle(Palette.purple)
+                            ForEach(schedules) { schedule in
+                                MedicationScheduleRow(workspace: workspace, schedule: schedule)
+                                HStack {
+                                    if schedule.endDate == nil {
+                                        Button("Einnahmezeit bearbeiten", systemImage: "pencil") { editing = schedule }
+                                            .buttonStyle(AtlasButtonStyle(compact: true))
+                                        Button("Ab morgen beenden") { workspace.stopSchedule(schedule) }
+                                            .buttonStyle(AtlasButtonStyle(compact: true))
+                                    } else {
+                                        Text("Bis \(DayKey.display(DayKey.string(DayKey.date(schedule.endDate!)!.addingTimeInterval(-86400))))")
+                                            .font(.caption).foregroundStyle(Palette.muted)
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }
             ForEach(workspace.document.schedules.filter { $0.startDate > workspace.selectedDay && $0.endDate == nil }) { schedule in
                 Surface(padding: 18) {
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text("Ab \(schedule.startDate) · \(schedule.name)").font(.headline)
-                        Text("\(schedule.slot.rawValue) · \(schedule.amount) \(schedule.unit)").foregroundStyle(Palette.muted)
+                    HStack {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text("Ab \(DayKey.display(schedule.startDate)) · \(schedule.name)").font(.headline)
+                            Text("\(schedule.slot.rawValue) · \(schedule.amount) \(schedule.unit)").foregroundStyle(Palette.muted)
+                        }
+                        Spacer()
+                        Button("Bearbeiten") { editing = schedule }.buttonStyle(AtlasButtonStyle(compact: true))
                     }
                 }
             }
             MedicationHistory(workspace: workspace)
-        }.sheet(isPresented: $adding) { MedicationScheduleForm(workspace: workspace) }
+        }
+        .sheet(item: $request) { MedicationScheduleForm(workspace: workspace, singleDose: $0 == .singleDose) }
+        .sheet(item: $editing) { MedicationScheduleForm(workspace: workspace, editing: $0) }
+    }
+}
+
+private struct MedicationSlotList: View {
+    let workspace: FeedingWorkspace
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            ForEach(MedicationSlot.allCases) { slot in
+                let schedules = workspace.schedules.filter { $0.slot == slot }
+                if !schedules.isEmpty {
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text(slot.rawValue).font(.caption.weight(.semibold)).foregroundStyle(Palette.purple)
+                        ForEach(schedules) { MedicationScheduleRow(workspace: workspace, schedule: $0) }
+                    }
+                }
+            }
+        }
     }
 }
 
 private struct MedicationScheduleRow: View {
     let workspace: FeedingWorkspace
     let schedule: MedicationSchedule
+    @State private var undoing = false
+    @State private var correcting: MedicationAdministration?
     var body: some View {
-        HStack {
+        HStack(spacing: 16) {
+            Image(systemName: workspace.administration(for: schedule) == nil ? "pills" : "checkmark.circle.fill")
+                .font(.title3).foregroundStyle(workspace.administration(for: schedule) == nil ? Palette.purple : Palette.green)
+                .frame(width: 36, height: 36).background(Palette.canvas, in: .rect(cornerRadius: 9))
             VStack(alignment: .leading, spacing: 5) {
                 Text(schedule.name).font(.headline)
-                Text("\(schedule.slot.rawValue) · \(schedule.amount) \(schedule.unit)").foregroundStyle(Palette.muted)
+                Text(workspace.administration(for: schedule).map { "\($0.amount) \($0.unit)" } ?? "\(schedule.amount) \(schedule.unit)")
+                    .font(.callout).foregroundStyle(Palette.muted)
             }
             Spacer()
             if let dose = workspace.administration(for: schedule) {
-                Label("Gegeben · \(DayKey.time(dose.givenAt))", systemImage: "checkmark.circle").foregroundStyle(Palette.green)
-                Button("Korrigieren") { workspace.undoDose(dose) }.help("Irrtümlich erfasste Gabe zurücknehmen")
+                Text("Gegeben · \(DayKey.time(dose.givenAt))").font(.callout.weight(.medium)).foregroundStyle(Palette.green)
+                Button("Korrigieren") { correcting = dose }.buttonStyle(AtlasButtonStyle(compact: true))
+                    .accessibilityLabel("\(schedule.name): Gabe korrigieren")
+                Button { undoing = true } label: { Image(systemName: "arrow.uturn.backward") }
+                    .buttonStyle(AtlasButtonStyle(compact: true)).help("Gabe zurücknehmen")
+                    .accessibilityLabel("\(schedule.name): Gabe zurücknehmen")
             } else {
-                Button("Gegeben") { workspace.give(schedule) }.buttonStyle(.bordered).disabled(!workspace.isToday)
+                Button("Gegeben", systemImage: "checkmark") { workspace.give(schedule) }
+                    .buttonStyle(AtlasButtonStyle(prominent: true)).disabled(!workspace.isToday)
                     .accessibilityLabel("\(schedule.name) \(schedule.slot.rawValue) gegeben")
             }
         }
+        .sheet(item: $correcting) { MedicationDoseCorrection(workspace: workspace, dose: $0) }
+        .confirmationDialog("Gabe zurücknehmen?", isPresented: $undoing, titleVisibility: .visible) {
+            Button("Als irrtümlich erfasst markieren", role: .destructive) {
+                if let dose = workspace.administration(for: schedule) { workspace.undoDose(dose) }
+            }
+        } message: { Text("Der ursprüngliche Eintrag bleibt mit einem Rücknahmevermerk im Verlauf erhalten.") }
     }
 }
 
@@ -82,13 +167,17 @@ struct MedicationHistory: View {
     let workspace: FeedingWorkspace
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("Medikamentengaben · \(workspace.selectedDay)").font(.title2)
-            ForEach(workspace.document.administrations.filter { $0.day == workspace.selectedDay }) { dose in
+            Text("Gaben · \(DayKey.display(workspace.selectedDay))").font(.title3.weight(.semibold))
+            ForEach(workspace.document.administrations.filter { $0.day == workspace.selectedDay }.sorted { $0.givenAt > $1.givenAt }) { dose in
                 Surface(padding: 16) {
                     HStack {
-                        Text("\(DayKey.time(dose.givenAt)) · \(dose.name) · \(dose.amount) \(dose.unit)")
-                        Spacer()
-                        Text(dose.voidedAt == nil ? dose.slot.rawValue : "Zurückgenommen").foregroundStyle(Palette.muted)
+                        if dose.voidedAt == nil {
+                            MedicationGivenRow(workspace: workspace, dose: dose)
+                        } else {
+                            Text("\(DayKey.time(dose.givenAt)) · \(dose.name) · \(dose.amount) \(dose.unit)")
+                            Spacer()
+                            Text("Zurückgenommen").foregroundStyle(Palette.muted)
+                        }
                     }
                 }
             }
@@ -110,43 +199,7 @@ struct MedicationHistory: View {
     }
 }
 
-private struct MedicationScheduleForm: View {
-    let workspace: FeedingWorkspace
-    @State private var medicationID = "new"
-    @State private var name = ""
-    @State private var amount = ""
-    @State private var unit = ""
-    @State private var slot = MedicationSlot.morning
-    @State private var start = Date()
-    @State private var validation: String?
-    @Environment(\.dismiss) private var dismiss
-    var body: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            Text("Einnahmezeit hinzufügen").font(.title2)
-            Form {
-                Picker("Medikament", selection: $medicationID) {
-                    Text("Neues Medikament").tag("new")
-                    ForEach(workspace.archive?.medications ?? []) { item in Text(item.name).tag(item.id) }
-                }
-                if medicationID == "new" { TextField("Name", text: $name) }
-                TextField("Menge, z. B. 1/2", text: $amount)
-                TextField("Einheit", text: $unit)
-                Picker("Tageszeit", selection: $slot) { ForEach(MedicationSlot.allCases) { Text($0.rawValue).tag($0) } }
-                DatePicker("Gültig ab", selection: $start, displayedComponents: .date)
-            }
-            Text("Die bisherigen Gaben werden nicht erneut als fällig angelegt. Prüfe beim Einrichten für heute den importierten Verlauf.").font(.callout).foregroundStyle(Palette.muted)
-            if let validation { Text(validation).foregroundStyle(.red) }
-            HStack {
-                Button("Abbrechen") { dismiss() }.keyboardShortcut(.cancelAction)
-                Spacer()
-                Button("Einnahmezeit speichern") {
-                    let existing = workspace.archive?.medications.first { $0.id == medicationID }
-                    let schedule = MedicationSchedule(medicationID: existing?.id ?? UUID().uuidString, name: existing?.name ?? name,
-                        amount: amount, unit: unit, slot: slot, startDate: DayKey.string(start))
-                    if workspace.addSchedule(schedule) { dismiss() } else { validation = workspace.error }
-                }.buttonStyle(.borderedProminent)
-            }
-        }.padding(26).frame(width: 560)
-            .onAppear { start = DayKey.calendar.date(byAdding: .day, value: 1, to: Date())! }
-    }
+private enum MedicationFormRequest: String, Identifiable {
+    case schedule, singleDose
+    var id: Self { self }
 }

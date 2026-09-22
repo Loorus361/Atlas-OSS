@@ -26,13 +26,23 @@ struct MedicationSchedule: Codable, Identifiable {
 
 struct MedicationAdministration: Codable, Identifiable {
     var id = UUID()
-    let scheduleID: UUID
+    let scheduleID: UUID?
     let day: String
     let name: String
     let amount: String
     let unit: String
-    let slot: MedicationSlot
+    let slot: MedicationSlot?
     let givenAt: Date
     var voidedAt: Date?
+    var medicationID: String?
     // Deliberately no mealID: recording or correcting food cannot mark a medication given.
+}
+
+/// A recorded event, with no invented recurring schedule or daypart.
+struct MedicationDoseDraft {
+    var id = UUID()
+    var medicationID: String
+    var name: String
+    var amount: String
+    var unit: String
 }

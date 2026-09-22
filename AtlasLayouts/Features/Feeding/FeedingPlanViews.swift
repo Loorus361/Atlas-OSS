@@ -2,115 +2,197 @@ import SwiftUI
 
 struct FeedingPlanSection: View {
     let workspace: FeedingWorkspace
-    @State private var editing = false
+    @State private var request: PlanEditRequest?
+    private var futurePlans: [FeedingPlan] { workspace.document.plans.filter { $0.effectiveDate > workspace.today }.sorted { $0.effectiveDate < $1.effectiveDate } }
     var body: some View {
         Surface {
-            VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 18) {
                 HStack {
-                    Text("Futterplan").font(.title2)
+                    Label("Futterplan", systemImage: "slider.horizontal.3").font(.title2.weight(.semibold))
                     Spacer()
-                    Button("Neuen Plan anlegen") { editing = true }.disabled(!workspace.writable)
+                    Button(workspace.currentPlan == nil ? "Futterplan einrichten" : "Plan bearbeiten", systemImage: "pencil") {
+                        request = PlanEditRequest(source: workspace.currentPlan)
+                    }.buttonStyle(AtlasButtonStyle()).disabled(!workspace.writable)
                 }
-                ForEach(workspace.document.plans.sorted { $0.effectiveDate > $1.effectiveDate }) { plan in
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text("Ab \(plan.effectiveDate) · \(DemoSession.number(plan.targetKcal)) kcal · \(plan.mealCount) Mahlzeiten").font(.headline)
-                        ForEach(plan.foods) { food in
-                            Text("\(food.name) · \(DemoSession.number(food.calorieShare * 100)) % · \(DemoSession.number(food.kcalPer100g)) kcal / 100 g")
-                                .font(.callout).foregroundStyle(Palette.muted)
-                        }
+                if let plan = workspace.currentPlan {
+                    FeedingPlanSummary(plan: plan)
+                } else { Text("Noch kein Kalorienplan eingerichtet.").foregroundStyle(Palette.muted) }
+                ForEach(futurePlans) { plan in
+                    Divider()
+                    HStack {
+                        Text("Geplante Änderung ab \(DayKey.display(plan.effectiveDate))").font(.headline)
+                        Spacer()
+                        Button("Bearbeiten") { request = PlanEditRequest(source: plan) }.buttonStyle(AtlasButtonStyle(compact: true))
                     }
+                    FeedingPlanSummary(plan: plan)
                 }
-                if workspace.document.plans.isEmpty { Text("Noch kein Kalorienplan eingerichtet.").foregroundStyle(Palette.muted) }
             }
-        }.sheet(isPresented: $editing) { FeedingPlanForm(workspace: workspace) }
+        }.sheet(item: $request) { FeedingPlanForm(workspace: workspace, source: $0.source) }
     }
 }
 
-private struct PlanFoodDraft: Identifiable {
-    var id: String = UUID().uuidString
-    var name = ""
-    var kind = "dry"
-    var energy = ""
-    var percent = ""
+private struct PlanEditRequest: Identifiable {
+    let id = UUID()
+    let source: FeedingPlan?
+}
+
+private struct FeedingPlanSummary: View {
+    let plan: FeedingPlan
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("\(DemoSession.number(plan.targetKcal)) kcal am Tag · \(plan.mealCount) Mahlzeiten")
+                .font(.headline)
+            ForEach(plan.foods) { food in
+                HStack {
+                    Text(food.name)
+                    Spacer()
+                    Text("\(DemoSession.number(food.calorieShare * 100)) %").fontWeight(.semibold).frame(width: 55, alignment: .trailing)
+                    Text("\(DemoSession.number(food.kcalPer100g)) kcal / 100 g")
+                        .foregroundStyle(Palette.muted).frame(width: 150, alignment: .trailing)
+                }.font(.callout)
+            }
+        }
+    }
 }
 
 private struct FeedingPlanForm: View {
     let workspace: FeedingWorkspace
+    let source: FeedingPlan?
     @State private var effective = Date()
-    @State private var target = ""
-    @State private var mealCount = 3
-    @State private var foods: [PlanFoodDraft] = []
+    @State private var draft = FeedingPlanDraft(plan: nil)
     @State private var validation: String?
+    @State private var customDate = false
     @Environment(\.dismiss) private var dismiss
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
-            Text("Neuer Futterplan").font(.title2)
-            Text("Gilt ab dem gewählten Tag. Bereits angelegte Tage und Fütterungen behalten ihre Werte.").foregroundStyle(Palette.muted)
-            HStack {
-                DatePicker("Gültig ab", selection: $effective, displayedComponents: .date)
-                Spacer()
-                Stepper("\(mealCount) Mahlzeiten", value: $mealCount, in: 1...8)
+            VStack(alignment: .leading, spacing: 7) {
+                Text(source == nil ? "Futterplan einrichten" : "Futterplan bearbeiten")
+                    .font(.system(size: 25, weight: .semibold))
+                Text("Tagesziel und Aufteilung auf die Futtersorten.").foregroundStyle(Palette.muted)
             }
-            HStack {
-                Text("Tagesziel")
-                TextField("kcal", text: $target).frame(width: 100).accessibilityLabel("Tagesziel in kcal")
-                Text("kcal")
-            }
-            ScrollView {
-                VStack(spacing: 16) {
-                    ForEach($foods) { $food in
-                        PlanFoodRow(food: $food) { foods.removeAll { $0.id == food.id } }
+            HStack(alignment: .top, spacing: 30) {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Tagesziel").font(.callout.weight(.medium)).foregroundStyle(Palette.muted)
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        TextField("800", text: $draft.target).font(.system(size: 30, weight: .semibold))
+                            .monospacedDigit().frame(width: 116).modifier(AtlasInput()).accessibilityLabel("Tagesziel in kcal")
+                        Text("kcal / Tag").foregroundStyle(Palette.muted)
                     }
                 }
-            }.frame(maxHeight: 320)
-            Button("Futtersorte hinzufügen") { foods.append(PlanFoodDraft()) }.disabled(foods.count >= 8)
-            if let validation { Text(validation).foregroundStyle(.red).font(.callout) }
-            HStack {
-                Button("Abbrechen") { dismiss() }.keyboardShortcut(.cancelAction)
                 Spacer()
-                Button("Plan speichern", action: save).buttonStyle(.borderedProminent)
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Mahlzeiten pro Tag").font(.callout.weight(.medium)).foregroundStyle(Palette.muted)
+                    HStack(spacing: 16) {
+                        Button { draft.mealCount -= 1 } label: { Image(systemName: "minus") }
+                            .disabled(draft.mealCount <= 1).accessibilityLabel("Eine Mahlzeit weniger")
+                        Text("\(draft.mealCount)").font(.system(size: 30, weight: .semibold)).monospacedDigit().frame(width: 32)
+                        Button { draft.mealCount += 1 } label: { Image(systemName: "plus") }
+                            .disabled(draft.mealCount >= 8).accessibilityLabel("Eine Mahlzeit mehr")
+                    }.buttonStyle(AtlasButtonStyle()).frame(height: 56)
+                }
+            }.padding(20).background(Palette.canvas, in: .rect(cornerRadius: 14))
+            VStack(alignment: .leading, spacing: 14) {
+                HStack {
+                    Text("Aufteilung der Kalorien").font(.headline)
+                    Spacer()
+                    Text("Automatischer Ausgleich").font(.callout).foregroundStyle(Palette.muted)
+                }
+                ScrollView {
+                    VStack(spacing: 16) {
+                        ForEach($draft.foods) { $food in
+                            PlanFoodRow(food: $food, preview: draft.preview[food.id],
+                                changePercent: { draft.changePercent(id: food.id, text: $0) },
+                                remove: { draft.remove(id: food.id) }, canRemove: draft.foods.count > 1)
+                        }
+                    }
+                }.frame(height: min(300, CGFloat(draft.foods.count) * 136))
+                Button("Futtersorte hinzufügen", systemImage: "plus") { draft.foods.append(PlanFoodDraft()) }
+                    .buttonStyle(.plain).foregroundStyle(Palette.blue).disabled(draft.foods.count >= 8)
             }
-        }.padding(26).frame(width: 760)
-            .onAppear {
-                effective = DayKey.calendar.date(byAdding: .day, value: 1, to: Date())!
-                if let plan = workspace.document.plans.sorted(by: { $0.effectiveDate > $1.effectiveDate }).first {
-                    target = String(plan.targetKcal).replacingOccurrences(of: ".", with: ","); mealCount = plan.mealCount
-                    foods = plan.foods.map { PlanFoodDraft(id: $0.id, name: $0.name, kind: $0.kind, energy: String($0.kcalPer100g).replacingOccurrences(of: ".", with: ","), percent: String($0.calorieShare * 100).replacingOccurrences(of: ".", with: ",")) }
-                } else { foods = [PlanFoodDraft()] }
+            HStack(spacing: 12) {
+                Text("Gültig ab").foregroundStyle(Palette.muted)
+                Picker("Gültig ab", selection: Binding(get: { effectiveChoice }, set: setEffectiveChoice)) {
+                    Text("Heute").tag(0)
+                    Text("Morgen").tag(1)
+                    Text("Datum wählen").tag(2)
+                }.pickerStyle(.segmented).labelsHidden().frame(width: 280)
+                if effectiveChoice == 2 {
+                    AtlasDateButton(date: $effective, lowerBound: DayKey.date(workspace.today))
+                }
+                Spacer(minLength: 0)
             }
+            if let validation { Text(validation).foregroundStyle(.red).font(.callout) }
+            Divider()
+            HStack {
+                Button("Abbrechen") { dismiss() }.keyboardShortcut(.cancelAction).buttonStyle(AtlasButtonStyle())
+                Spacer()
+                Text("Bereits Gefüttertes bleibt erhalten.").font(.caption).foregroundStyle(Palette.muted)
+                Button("Plan speichern", action: save).buttonStyle(AtlasButtonStyle(prominent: true))
+            }
+        }.padding(26).frame(width: 740)
+        .onAppear {
+            effective = DayKey.date(max(source?.effectiveDate ?? workspace.today, workspace.today))!
+            draft = FeedingPlanDraft(plan: source)
+        }
+    }
+    private var effectiveChoice: Int {
+        if customDate { return 2 }
+        let key = DayKey.string(effective)
+        if key == workspace.today { return 0 }
+        if key == DayKey.string(DayKey.calendar.date(byAdding: .day, value: 1, to: DayKey.date(workspace.today)!)!) { return 1 }
+        return 2
+    }
+    private func setEffectiveChoice(_ choice: Int) {
+        customDate = choice == 2
+        if choice != 2 { effective = DayKey.calendar.date(byAdding: .day, value: choice, to: DayKey.date(workspace.today)!)! }
     }
     private func save() {
         do {
-            guard let kcal = Double(target.replacingOccurrences(of: ",", with: ".")) else { throw FeedingFailure.invalid("Tagesziel als Zahl eingeben.") }
-            let components = try foods.map { food in
-                guard let energy = Double(food.energy.replacingOccurrences(of: ",", with: ".")),
-                      let percent = Double(food.percent.replacingOccurrences(of: ",", with: ".")) else { throw FeedingFailure.invalid("Energie und Anteil als Zahlen eingeben.") }
-                return FoodComponent(id: food.id, name: food.name.trimmingCharacters(in: .whitespacesAndNewlines), kind: food.kind, kcalPer100g: energy, calorieShare: percent / 100)
-            }
-            let plan = FeedingPlan(effectiveDate: DayKey.string(effective), targetKcal: kcal, mealCount: mealCount, foods: components)
-            if workspace.savePlan(plan) { dismiss() } else { validation = workspace.error }
+            if workspace.savePlan(try draft.plan(effectiveDate: DayKey.string(effective))) { dismiss() }
+            else { validation = workspace.error; workspace.clearError() }
         } catch { validation = error.localizedDescription }
     }
 }
 
 private struct PlanFoodRow: View {
     @Binding var food: PlanFoodDraft
+    let preview: Double?
+    let changePercent: (String) -> Void
     let remove: () -> Void
+    let canRemove: Bool
+    @State private var details = false
+    private var color: Color { food.kind == "wet" ? Palette.green : Palette.blue }
+    private var share: Binding<Double> {
+        Binding(get: { min(100, max(0, FeedingPlanDraft.number(food.percent) ?? 0)) },
+                set: { changePercent(FeedingMath.text($0.rounded())) })
+    }
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                TextField("Futtername", text: $food.name)
-                Picker("Art", selection: $food.kind) { Text("Trocken").tag("dry"); Text("Nass").tag("wet") }.frame(width: 170)
-                Button("Entfernen", systemImage: "minus.circle", action: remove).labelStyle(.iconOnly)
-            }
-            HStack {
-                TextField("kcal / 100 g", text: $food.energy).frame(width: 100).accessibilityLabel("Energiegehalt")
-                Text("kcal / 100 g")
+            HStack(spacing: 12) {
+                Circle().fill(color).frame(width: 9, height: 9)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(food.name.isEmpty ? "Neue Futtersorte" : food.name).font(.headline)
+                    Text(preview.map { "≈ \(DemoSession.number($0)) g pro Tag" } ?? "Futterdetails ergänzen")
+                        .font(.callout).foregroundStyle(Palette.muted)
+                }
                 Spacer()
-                TextField("Anteil", text: $food.percent).frame(width: 70).accessibilityLabel("Kalorienanteil in Prozent")
-                Text("% des Tagesziels")
-            }.font(.callout)
-            Divider()
-        }.textFieldStyle(.roundedBorder)
+                TextField("Anteil", text: Binding(get: { food.percent }, set: { changePercent($0) }))
+                    .font(.system(size: 23, weight: .semibold)).monospacedDigit().multilineTextAlignment(.trailing)
+                    .frame(width: 76).modifier(AtlasInput()).accessibilityLabel("\(food.name) Kalorienanteil in Prozent")
+                Text("%").font(.title3).foregroundStyle(Palette.muted)
+            }
+            Slider(value: share, in: 0...100).tint(color).accessibilityLabel("\(food.name) Anteil")
+            DisclosureGroup("Futterdetails", isExpanded: $details) {
+                HStack(spacing: 10) {
+                    TextField("Futtername", text: $food.name).modifier(AtlasInput()).accessibilityLabel("Futtername")
+                    Picker("Art", selection: $food.kind) { Text("Trocken").tag("dry"); Text("Nass").tag("wet") }.labelsHidden().frame(width: 95)
+                    TextField("Energie", text: $food.energy).frame(width: 66).modifier(AtlasInput()).accessibilityLabel("\(food.name) kcal pro 100 g")
+                    Text("kcal / 100 g").font(.caption).foregroundStyle(Palette.muted)
+                    Button("Entfernen", systemImage: "trash", action: remove).labelStyle(.iconOnly)
+                        .buttonStyle(.borderless).disabled(!canRemove).accessibilityLabel("\(food.name) entfernen")
+                }.padding(.top, 10)
+            }.font(.caption).foregroundStyle(Palette.muted).accessibilityLabel("\(food.name): Futterdetails")
+            Divider().padding(.top, 4)
+        }.onAppear { details = food.name.isEmpty }
     }
 }

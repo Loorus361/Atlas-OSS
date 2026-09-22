@@ -19,10 +19,14 @@ final class FeedingWorkspace {
     init(repository: any FeedingRepository = FileFeedingRepository.standard, now: @escaping () -> Date = Date.init) {
         self.repository = repository; self.now = now
     }
+    var currentInstant: Date { now() }
     var today: String { DayKey.string(now()) }
     var historyDays: [String] { Set((archive?.days ?? []) + Array(document.days.keys)).sorted(by: >) }
     var isToday: Bool { selectedDay == today }
     var schedules: [MedicationSchedule] { document.schedules.filter { $0.applies(to: selectedDay) } }
+    var currentPlan: FeedingPlan? {
+        document.plans.filter { $0.effectiveDate <= today }.max { $0.effectiveDate < $1.effectiveDate }
+    }
 
     func load() {
         guard !loaded else { return }
@@ -35,6 +39,7 @@ final class FeedingWorkspace {
         select(today)
     }
     func clearError() { error = nil }
+    func showNotice(_ message: String) { notice = message }
     func clearNotice() { notice = nil }
     func select(_ key: String) {
         guard DayKey.date(key) != nil else { return }
@@ -72,15 +77,32 @@ final class FeedingWorkspace {
         perform {
             try plan.validate()
             guard plan.effectiveDate >= today else { throw FeedingFailure.invalid("Neue Pläne können ab heute gelten. Historische Tage behalten ihren Plan.") }
-            guard document.days[plan.effectiveDate] == nil, !(archive?.days.contains(plan.effectiveDate) ?? false) else {
+            guard plan.effectiveDate == today || (document.days[plan.effectiveDate] == nil && !(archive?.days.contains(plan.effectiveDate) ?? false)) else {
                 throw FeedingFailure.invalid("Für diesen Tag existieren bereits Daten. Wähle einen späteren Beginn.")
             }
             var next = document
+            if plan.effectiveDate == today {
+                var snapshot = document.days[today]
+                if snapshot == nil, let previous = currentPlan, let archive {
+                    snapshot = try archive.snapshot(on: today, fallback: previous)
+                }
+                if let snapshot {
+                    let remaining = max(0, plan.mealCount - snapshot.completed.count)
+                    var open = snapshot.open
+                    if plan.mealCount != snapshot.plan.mealCount {
+                        open = Array(open.prefix(remaining))
+                        while open.count < remaining {
+                            open.append(PlannedMeal(name: "Mahlzeit \(snapshot.completed.count + open.count + 1)"))
+                        }
+                    }
+                    next.days[today] = FeedingSnapshot(plan: plan, completed: snapshot.completed, open: open)
+                }
+            }
             // Each effective day has one local plan. Already materialized days keep snapshots.
             next.plans.removeAll { $0.effectiveDate == plan.effectiveDate }
             next.plans.append(plan)
             try commit(next); select(selectedDay)
-            notice = "Futterplan ab \(plan.effectiveDate) gespeichert."
+            notice = "Futterplan aktualisiert. Bereits erfasste Fütterungen bleiben erhalten."
         }
     }
     func feed(_ id: UUID) {
@@ -117,44 +139,15 @@ final class FeedingWorkspace {
             try commit(next); select(selectedDay)
         }
     }
-    @discardableResult func addSchedule(_ schedule: MedicationSchedule) -> Bool {
+    @discardableResult func removeMeal(_ meal: MealRecord) -> Bool {
         perform {
-            try schedule.validate()
-            guard schedule.startDate >= today else { throw FeedingFailure.invalid("Neue Einnahmezeiten können ab heute gelten.") }
-            guard !document.schedules.contains(where: { $0.medicationID == schedule.medicationID && $0.slot == schedule.slot && ($0.endDate == nil || $0.endDate! > schedule.startDate) }) else {
-                throw FeedingFailure.invalid("Für dieses Medikament ist diese Tageszeit bereits eingerichtet.")
-            }
-            var next = document; next.schedules.append(schedule)
-            try commit(next); notice = "Einnahmezeit gespeichert."
-        }
-    }
-    func stopSchedule(_ schedule: MedicationSchedule) {
-        _ = perform {
+            guard let day, let plan = dayPlan, day.completed.contains(where: { $0.id == meal.id }) else { return }
             var next = document
-            guard let index = next.schedules.firstIndex(where: { $0.id == schedule.id }) else { return }
-            let tomorrow = DayKey.calendar.date(byAdding: .day, value: 1, to: now())!
-            next.schedules[index].endDate = DayKey.string(tomorrow)
-            try commit(next); notice = "Einnahmezeit ab morgen beendet."
-        }
-    }
-    func administration(for schedule: MedicationSchedule) -> MedicationAdministration? {
-        document.administrations.first { $0.scheduleID == schedule.id && $0.day == selectedDay && $0.voidedAt == nil }
-    }
-    func give(_ schedule: MedicationSchedule) {
-        _ = perform {
-            guard isToday, schedule.applies(to: selectedDay), administration(for: schedule) == nil else { return }
-            var next = document
-            next.administrations.append(MedicationAdministration(scheduleID: schedule.id, day: selectedDay,
-                name: schedule.name, amount: schedule.amount, unit: schedule.unit, slot: schedule.slot, givenAt: now()))
-            try commit(next); notice = "Medikamentengabe lokal gespeichert."
-        }
-    }
-    func undoDose(_ dose: MedicationAdministration) {
-        _ = perform {
-            var next = document
-            guard let index = next.administrations.firstIndex(where: { $0.id == dose.id }) else { return }
-            next.administrations[index].voidedAt = now()
-            try commit(next); notice = "Gabe als irrtümlich erfasst markiert."
+            next.days[selectedDay] = FeedingSnapshot(plan: plan,
+                completed: day.completed.filter { $0.id != meal.id },
+                open: [PlannedMeal(id: meal.id, name: meal.name)] + day.open)
+            try commit(next); select(selectedDay)
+            notice = "Fütterung entfernt. Die Mahlzeit ist wieder offen."
         }
     }
     func backup() throws -> Data { try FileFeedingRepository.encode(document) }
@@ -170,13 +163,13 @@ final class FeedingWorkspace {
             select(today); notice = "Sicherung wiederhergestellt."
         }
     }
-    private func commit(_ value: FeedingDocument) throws {
+    func commit(_ value: FeedingDocument) throws {
         guard writable else { throw FeedingFailure.invalid("Datenstand ist nicht zum Schreiben geöffnet.") }
-        var next = value; next.revision = document.revision + 1
+        var next = value; next.schemaVersion = 2; next.revision = document.revision + 1
         try repository.save(next)
         document = next
     }
-    private func perform(requireWritable: Bool = true, _ operation: () throws -> Void) -> Bool {
+    func perform(requireWritable: Bool = true, _ operation: () throws -> Void) -> Bool {
         do {
             if requireWritable && !writable { throw FeedingFailure.invalid("Datenstand ist nicht zum Schreiben geöffnet.") }
             try operation(); return true

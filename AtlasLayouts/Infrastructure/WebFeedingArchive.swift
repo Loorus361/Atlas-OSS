@@ -61,6 +61,13 @@ struct WebFeedingArchive {
     var medications: [ImportedMedication] {
         rows("medications").map { ImportedMedication(id: $0.text("id"), name: $0.text("name")) }
     }
+    func medicationDefaults(id: String, on day: String) -> (amount: String, unit: String)? {
+        guard let plan = rows("plan_versions").filter({ $0.text("effective_date") <= day })
+            .max(by: { ($0.text("effective_date"), $0.text("created_at")) < ($1.text("effective_date"), $1.text("created_at")) }) else { return nil }
+        let doses = rows("plan_version_medication_doses").filter { $0.text("plan_version_id") == plan.text("id") && $0.text("medication_id") == id }
+        guard let first = doses.first, doses.allSatisfy({ $0.text("target_amount") == first.text("target_amount") && $0.text("unit") == first.text("unit") }) else { return nil }
+        return (first.text("target_amount"), first.text("unit"))
+    }
     func density(foodID: String, on day: String) -> Double? {
         let matches = rows("feed_energy_versions").filter { $0.text("feed_item_id") == foodID && $0.text("effective_date") <= day }
             .sorted { ($0.text("effective_date"), $0.text("created_at")) > ($1.text("effective_date"), $1.text("created_at")) }

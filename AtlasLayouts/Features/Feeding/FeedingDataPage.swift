@@ -1,4 +1,5 @@
 import SwiftUI
+import AppKit
 import UniformTypeIdentifiers
 
 struct AtlasBackupFile: FileDocument {
@@ -23,21 +24,28 @@ struct FeedingDataPage: View {
     @State private var exportNotice: String?
     var body: some View {
         VStack(alignment: .leading, spacing: 24) {
-            SectionHeading(title: "Daten & Sicherung", eyebrow: "Atlas · Fütterung")
+            Label("Daten & Sicherung", systemImage: "externaldrive").font(.title2.weight(.semibold))
             Surface {
                 VStack(alignment: .leading, spacing: 16) {
                     Text("Lokaler Arbeitsstand").font(.title2)
                     Text("Fütterungen, Korrekturen und Medikamentengaben werden auf diesem Mac gespeichert. Es findet kein Austausch mit der Web-App statt.")
-                    Text("Solange du die Web-App weiter nutzt, sind Einträge hier zum Erproben. Für den endgültigen Wechsel benötigen wir einen aktuellen Export; ein automatisches Zusammenführen ist nicht eingerichtet.")
+                    Text("Lokale Änderungen bleiben erhalten. Für den späteren Wechsel von der Web-App wird die Übernahme gesondert abgestimmt.")
                         .font(.callout).foregroundStyle(Palette.muted)
                     Text("\(workspace.document.days.count) lokal gespeicherte Tage · \(workspace.document.administrations.filter { $0.voidedAt == nil }.count) lokale Medikamentengaben")
                         .font(.callout)
                     HStack {
+                        Text(FileFeedingRepository.standard.url.path).font(.caption).foregroundStyle(Palette.muted).textSelection(.enabled)
+                        Spacer()
+                        Button("Im Finder zeigen", systemImage: "folder") {
+                            NSWorkspace.shared.activateFileViewerSelecting([FileFeedingRepository.standard.url])
+                        }.buttonStyle(AtlasButtonStyle(compact: true))
+                    }
+                    HStack {
                         Button("Sicherung exportieren") {
                             do { backup = AtlasBackupFile(data: try workspace.backup()); exportRequest += 1 }
                             catch { fileError = error.localizedDescription }
-                        }.disabled(!workspace.writable)
-                        Button("Sicherung wiederherstellen") { restoring = true; importing = true }
+                        }.buttonStyle(AtlasButtonStyle()).disabled(!workspace.writable)
+                        Button("Sicherung wiederherstellen") { restoring = true; importing = true }.buttonStyle(AtlasButtonStyle())
                     }
                 }
             }

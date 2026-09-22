@@ -49,6 +49,10 @@ enum DayKey {
         guard let value, string(value) == key else { return nil }
         return value
     }
+    static func display(_ key: String) -> String {
+        guard let date = date(key) else { return key }
+        return date.formatted(.dateTime.day().month(.wide).year().locale(Locale(identifier: "de_DE")))
+    }
     static func instant(_ string: String?) -> Date? {
         guard let string else { return nil }
         let format = ISO8601DateFormatter()

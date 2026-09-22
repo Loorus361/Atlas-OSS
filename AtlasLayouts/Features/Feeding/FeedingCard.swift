@@ -8,18 +8,20 @@ struct FeedingCard: View {
     var body: some View {
         Surface(padding: 20) {
             VStack(alignment: .leading, spacing: 14) {
-                HStack(alignment: .top, spacing: 35) {
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text("FÜTTERUNG").font(.system(size: 10, weight: .semibold)).tracking(1.2).foregroundStyle(Palette.blue)
-                        Text(day.nextMeal?.name ?? "Heute erfasst").font(.system(size: 26, weight: .medium))
-                        if day.nextMeal != nil {
-                            Button(openFoodTitle, action: openFood).buttonStyle(.link).font(.system(size: 11))
+                HStack(alignment: .top, spacing: 24) {
+                    VStack(alignment: .leading, spacing: 7) {
+                        HStack(spacing: 14) {
+                            Label("FÜTTERUNG", systemImage: "fork.knife")
+                                .font(.system(size: 11, weight: .semibold)).tracking(1).foregroundStyle(Palette.blue)
+                            Button(action: openFood) { Image(systemName: "arrow.up.right") }
+                                .buttonStyle(.plain).foregroundStyle(Palette.blue)
+                                .help(openFoodTitle).accessibilityLabel(openFoodTitle)
                         }
-                        if day.nextMeal == nil {
-                            Text("Alle geplanten Mahlzeiten sind eingetragen.").font(.system(size: 12)).foregroundStyle(Palette.muted)
-                        }
+                        Text(day.nextMeal?.name ?? "Für heute erfasst").font(.system(size: 25, weight: .semibold))
+                        Text(day.nextMeal == nil ? "Alle geplanten Mahlzeiten sind eingetragen." : "\(day.open.count) \(day.open.count == 1 ? "Mahlzeit offen" : "Mahlzeiten offen") · Aus dem verbleibenden Tagesziel")
+                            .font(.callout).foregroundStyle(Palette.muted)
                     }.frame(maxWidth: .infinity, alignment: .leading)
-                    FeedingTotal(consumed: day.consumed, target: day.targetKcal).frame(width: 235)
+                    FeedingTotal(consumed: day.consumed, target: day.targetKcal).frame(width: 225)
                 }
                 if let meal = day.nextMeal {
                     Divider()
@@ -28,31 +30,39 @@ struct FeedingCard: View {
                             FeedingAmountRow(food: food, text: Binding(
                                 get: { day.drafts[food.id] ?? "" },
                                 set: { day.edit(foodID: food.id, text: $0) }
-                            ), locked: day.locked.contains(food.id), unlock: { day.unlock(foodID: food.id) })
+                            ), suggested: day.suggestions[food.id] ?? 0,
+                            locked: day.locked.contains(food.id),
+                            unlock: { day.unlock(foodID: food.id) },
+                            adjust: { day.adjust(foodID: food.id, by: $0) })
                         }
                     }
+                    HStack(spacing: 8) {
+                        Image(systemName: "arrow.triangle.2.circlepath").foregroundStyle(Palette.blue)
+                        Text("Manuelle Mengen bleiben fest. Die übrigen Mengen passen sich an.")
+                            .foregroundStyle(Palette.muted)
+                        Spacer(minLength: 0)
+                        if !day.locked.isEmpty {
+                            Button("Alles zurücksetzen") { day.resetSuggestions() }
+                                .buttonStyle(AtlasButtonStyle(compact: true))
+                        }
+                    }.font(.caption)
                     Divider()
-                    HStack(alignment: .center, spacing: 20) {
+                    HStack(spacing: 20) {
                         VStack(alignment: .leading, spacing: 5) {
                             if day.canFeed {
                                 Text("Diese Mahlzeit: \(DemoSession.number(day.draftKcal)) kcal")
-                                    .font(.system(size: 13, weight: .medium))
-                                Text("Danach heute: \(DemoSession.number(day.consumed + day.draftKcal)) / \(DemoSession.number(day.targetKcal)) kcal")
-                                    .font(.system(size: 11)).foregroundStyle(Palette.muted)
+                                    .font(.system(size: 15, weight: .semibold)).monospacedDigit()
+                                Text("Vorschlag: \(DemoSession.number(day.mealBudget)) kcal · Danach heute: \(DemoSession.number(day.consumed + day.draftKcal)) / \(DemoSession.number(day.targetKcal)) kcal")
+                                    .font(.caption).foregroundStyle(Palette.muted)
                             } else {
-                                Text("Bitte gültige Mengen von 0 bis 2.000 g eingeben; mindestens eine Menge muss größer als 0 sein.")
-                                    .font(.system(size: 12)).foregroundStyle(Palette.orange)
+                                Text(day.draftKcal == 0 ? "Keine weitere Menge empfohlen. Bei Bedarf eine tatsächliche Menge eingeben." : "Mengen von 0 bis 2.000 g eingeben; mindestens eine Menge muss größer als 0 sein.")
+                                    .font(.callout).foregroundStyle(Palette.orange)
                             }
-                            Text("Vorschläge in 5-g-Schritten · manuelle Mengen bleiben erhalten")
-                                .font(.system(size: 10)).foregroundStyle(Palette.muted)
                         }
-                        Spacer()
-                        Button("Gefüttert") { feed(meal.id) }
-                            .buttonStyle(.borderedProminent).controlSize(.large).disabled(!day.canFeed)
+                        Spacer(minLength: 0)
+                        Button { feed(meal.id) } label: { Label("Gefüttert", systemImage: "checkmark") }
+                            .buttonStyle(AtlasButtonStyle(prominent: true)).disabled(!day.canFeed)
                     }
-                }
-                if day.nextMeal == nil {
-                    Button(openFoodTitle, action: openFood).buttonStyle(.link).font(.system(size: 11))
                 }
             }
         }
@@ -62,30 +72,46 @@ struct FeedingCard: View {
 private struct FeedingAmountRow: View {
     let food: FoodComponent
     @Binding var text: String
+    let suggested: Double
     let locked: Bool
     let unlock: () -> Void
+    let adjust: (Double) -> Void
     var body: some View {
-        HStack(spacing: 14) {
-            Image(systemName: food.kind == "dry" ? "circle.grid.2x2" : "takeoutbag.and.cup.and.straw")
-                .font(.system(size: 19)).foregroundStyle(Palette.muted).frame(width: 30)
-            VStack(alignment: .leading, spacing: 5) {
-                Text(food.name).font(.system(size: 14, weight: .medium))
-                Text("\(food.kind == "dry" ? "Trockenfutter" : food.kind == "wet" ? "Nassfutter" : food.kind) · \(DemoSession.number(food.kcalPer100g)) kcal / 100 g")
-                    .font(.system(size: 11)).foregroundStyle(Palette.muted)
-            }
-            Spacer(minLength: 15)
-            if locked {
-                Button(action: unlock) { Image(systemName: "lock.fill") }
-                    .buttonStyle(.plain).foregroundStyle(Palette.blue)
-                    .help("Manuelle Menge lösen und Vorschlag verwenden")
-                    .accessibilityLabel("\(food.name): manuelle Menge lösen")
-            }
-            TextField("Gramm", text: $text)
-                .textFieldStyle(.roundedBorder).font(.system(size: 17, weight: .medium))
-                .multilineTextAlignment(.trailing).frame(width: 85)
-                .accessibilityLabel("\(food.name) in Gramm")
-            Text("g").font(.system(size: 12)).foregroundStyle(Palette.muted)
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 16) { identity; Spacer(minLength: 12); controls }
+            VStack(alignment: .leading, spacing: 12) { identity; controls }
         }
+        .padding(12)
+        .background(locked ? Palette.blue.opacity(0.045) : Palette.canvas, in: .rect(cornerRadius: 10))
+    }
+    private var identity: some View {
+        VStack(alignment: .leading, spacing: 5) {
+            Text(food.name).font(.system(size: 15, weight: .semibold)).fixedSize(horizontal: true, vertical: false)
+            Text("\(food.kind == "wet" ? "Nassfutter" : "Trockenfutter") · \(DemoSession.number(food.kcalPer100g)) kcal / 100 g")
+                .font(.caption).foregroundStyle(Palette.muted)
+            Text("Empfehlung: \(DemoSession.number(suggested)) g\(locked ? " · Manuell fixiert" : "")")
+                .font(.caption).foregroundStyle(locked ? Palette.blue : Palette.muted)
+        }
+    }
+    private var controls: some View {
+        HStack(spacing: 6) {
+            ForEach([-10, -1], id: \.self) { delta in adjustButton(delta) }
+            TextField("Gramm", text: $text)
+                .textFieldStyle(.roundedBorder).font(.system(size: 18, weight: .semibold)).monospacedDigit()
+                .multilineTextAlignment(.trailing).frame(width: 76)
+                .accessibilityLabel("\(food.name) in Gramm")
+            Text("g").foregroundStyle(Palette.muted).padding(.trailing, 4)
+            ForEach([1, 10], id: \.self) { delta in adjustButton(delta) }
+            Button(action: unlock) { Image(systemName: "arrow.counterclockwise").frame(width: 14) }
+                .buttonStyle(AtlasButtonStyle(compact: true)).disabled(!locked)
+                .help("Manuelle Menge lösen und Vorschlag verwenden")
+                .accessibilityLabel("\(food.name): Vorschlag verwenden")
+        }.fixedSize()
+    }
+    private func adjustButton(_ delta: Int) -> some View {
+        Button(delta > 0 ? "+\(delta)" : "−\(-delta)") { adjust(Double(delta)) }
+            .buttonStyle(AtlasButtonStyle(compact: true))
+            .accessibilityLabel("\(delta > 0 ? "+" : "")\(delta) Gramm \(food.name)")
     }
 }
 

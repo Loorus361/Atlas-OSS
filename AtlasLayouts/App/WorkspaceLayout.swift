@@ -14,11 +14,11 @@ enum WorkspaceArea: String, CaseIterable, Identifiable {
 }
 
 enum WorkspacePage: Hashable {
-    case overview, category(DemoKind), history, appointment(UUID), medications, data
+    case overview, category(DemoKind), history, appointment(UUID), medications, settings
     var title: String {
         switch self {
         case .medications: "Medikamente"
-        case .data: "Daten & Sicherung"
+        case .settings: "Einstellungen"
         case .overview: "Übersicht"
         case .category(let kind): kind.rawValue
         case .history: "Verlauf"
@@ -28,14 +28,14 @@ enum WorkspacePage: Hashable {
     var symbol: String {
         switch self {
         case .medications: "pills"
-        case .data: "externaldrive"
+        case .settings: "gearshape"
         case .overview: "square.grid.2x2"
         case .category(let kind): kind.symbol
         case .history: "clock"
         case .appointment: "calendar"
         }
     }
-    static let rosiePages: [Self] = [.overview, .category(.food), .medications, .category(.walk), .category(.vet), .category(.insurance), .history, .data]
+    static let rosiePages: [Self] = [.overview, .category(.food), .medications, .category(.walk), .category(.vet), .category(.insurance), .history]
 }
 
 struct WorkspaceLayout: View {
@@ -65,12 +65,14 @@ struct WorkspaceLayout: View {
                         Image(systemName: "chevron.right").font(.system(size: 9))
                         Text(area.rawValue)
                         Spacer()
-                        Text(feedingWorkspace == nil ? "Beispieldaten" : "Lokale Erprobung · kein Abgleich mit der Web-App").foregroundStyle(Palette.muted)
+                        Text(feedingWorkspace == nil ? "Beispieldaten" : ProcessInfo.processInfo.environment["ATLAS_TEST_STORE"] != nil ? "Prüfkopie · Änderungen nur im Teststand" : "Lokal gespeichert").foregroundStyle(Palette.muted)
                     }
                     .font(.system(size: 12)).padding(.horizontal, 28).padding(.vertical, 15)
                     .background(.white)
                     Divider()
-                    if area != .rosie {
+                    if page == .settings, let workspace = feedingWorkspace {
+                        FeedingWorkspaceContent(workspace: workspace, page: .settings, navigate: navigate)
+                    } else if area != .rosie {
                         ContentUnavailableView {
                             Label(area.rawValue, systemImage: area.symbol)
                         } description: {
@@ -81,7 +83,7 @@ struct WorkspaceLayout: View {
                         FeedingWorkspaceContent(workspace: workspace, page: page, navigate: navigate)
                     } else {
                         switch page {
-                        case .medications, .data:
+                        case .medications, .settings:
                             ContentUnavailableView("In der Atlas-App verfügbar", systemImage: page.symbol)
                         case .overview:
                             if style == .focus {
@@ -119,7 +121,7 @@ struct WorkspaceLayout: View {
     private func navigate(_ destination: WorkspacePage) {
         path = []
         page = destination
-        if destination == .overview { feedingWorkspace?.select(feedingWorkspace!.today) }
+        if [.overview, .category(.food), .medications].contains(destination), let workspace = feedingWorkspace, !workspace.isToday { workspace.select(workspace.today) }
     }
 
     private func openEvent(_ event: DemoEvent) { path.append(event.id) }
@@ -176,6 +178,17 @@ private struct WorkspaceSidebar: View {
                 }
             }
             Spacer()
+            Button { selectPage(.settings) } label: {
+                HStack(spacing: 12) {
+                    Image(systemName: "gearshape").font(.system(size: 17)).frame(width: 22)
+                    if expanded { Text("Einstellungen").font(.system(size: 12, weight: .medium)); Spacer() }
+                }
+                .frame(maxWidth: .infinity).frame(height: 38)
+                .foregroundStyle(page == .settings ? Palette.blue : Palette.muted)
+                .contentShape(.rect)
+            }
+            .buttonStyle(.plain).help("Einstellungen · ⌘,").accessibilityLabel("Einstellungen")
+            .keyboardShortcut(",", modifiers: .command)
             Divider()
             Menu {
                 ForEach(WorkspaceArea.allCases) { item in

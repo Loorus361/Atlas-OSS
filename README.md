@@ -16,34 +16,36 @@ Persönliche native Mac-App für unabhängige Lebens- und Arbeitsbereiche. Rosie
 
 Das echte Xcode-Projekt `AtlasLayouts.xcodeproj` baut **Atlas.app**. Die App startet mit Fokus; ältere Entwürfe bleiben im separaten Fenster „Atlas · Designstudien“. Carlos hat Fokus gewählt, die neue funktionale Umsetzung aber noch nicht im Detail abgenommen.
 
-Vorhanden: lokal gespeicherte Fütterungen, bearbeitbare Vorschläge mit manuellen Fixierungen, Tagesauswahl und Verlauf, zusätzliche Fütterung, explizite Mengen-/Zeitkorrektur, neue Kalorienpläne ab einem noch nicht angelegten Tag; unabhängige Medikamenten-Einnahmezeiten, Bestätigung und Rücknahme von Gaben; Historienimport, Sicherungsexport und geschützte Wiederherstellung.
+Vorhanden: lokal gespeicherte Fütterungen, bearbeitbare Vorschläge mit manuellen Fixierungen, Tagesauswahl im Verlauf, zusätzliche Fütterung, explizite Mengen-/Zeitkorrektur, direkt bearbeitbare Kalorienpläne ab heute mit automatischem Prozentausgleich; unabhängige Medikamenten-Einnahmezeiten, Bestätigung und Rücknahme von Gaben; Historienimport, Sicherungsexport und geschützte Wiederherstellung.
 
 Übernommen wurden **40 Tage, 129 Mahlzeit-Datensätze, 392 Futterpositionen und 111 Medikamenten-Einträge**, davon 103 mit Gabe-Zeitstempel. Die Web-App wurde nicht verändert. Der normale Atlas-Datenstand enthält die Originalhistorie und den übernommenen aktuellen Plan; die Schreibprüfungen erfolgten separat. Inzwischen können darin eigene lokale Änderungen von Carlos liegen: nicht auf den Auslieferungszustand zurücksetzen.
 
 ## Ausprobieren
 
-Im Finder **`build/Atlas.app`** öffnen.
+Im Finder **`build/Atlas.app`** öffnen. Neu bauen und starten: `./script/build_and_run.sh` (auch als lokaler Codex-Run-Knopf hinterlegt).
 
-- **Übersicht:** heutige Fütterung; nach dem Tagesplan bei Bedarf eine zusätzliche Portion erfassen.
-- **Futter:** Tag auswählen, editierbare Einträge korrigieren oder neuen Plan anlegen.
-- **Medikamente:** unabhängige Einnahmezeiten einrichten, Gaben bestätigen und importierte Historie ansehen.
-- **Daten & Sicherung:** Importstand prüfen, vollständige Sicherung exportieren oder in einen leeren/nicht lesbaren Stand zurückspielen.
+- **Übersicht:** Gramm-Empfehlung je Sorte; Schnellkorrektur −10/−1/+1/+10 g, manueller Kalorienausgleich und „Gefüttert“. Medikamente direkt bestätigen oder eine einzelne Gabe erfassen.
+- **Futter:** immer heute, Datumsauswahl im Verlauf. Bestehenden Plan bearbeiten, Anteile automatisch auf 100 % ausgleichen, Tagesmengen vorab sehen. Änderungen ab heute erhalten bereits gefütterte Werte. Einträge korrigieren oder nach Bestätigung wieder öffnen.
+- **Medikamente:** Einnahmezeiten einrichten/bearbeiten, einzelne Gaben erfassen, tatsächliche Menge und Uhrzeit korrigieren oder irrtümliche Gaben zurücknehmen. Importierte Namen und eindeutige Plandosierungen stehen im Formular bereit; bei Einzelgaben genügt die tatsächliche Uhrzeit. Tageszeiten werden nur für regelmäßige Einnahmepläne festgelegt.
+- **Einstellungen** unten in der Seitenleiste bzw. **⌘,**: Daten & Sicherung mit sichtbarem Speicherpfad, Finder-Verknüpfung, Importstand, Export und geschützter Wiederherstellung.
 
-Normale Daten: `~/Library/Application Support/Atlas/feeding-v1.json`. Die unveränderte Importquelle liegt zusätzlich in `local-data/imports/rosies-tagebuch-2026-09-22.json` und ist in jeder Atlas-Sicherung eingebettet. Daten und Teststände sind von Git ausgeschlossen.
+Normale Daten: `~/Library/Application Support/Atlas/feeding-v1.json`. Die unveränderte Importquelle liegt zusätzlich in `local-data/imports/rosies-tagebuch-2026-09-22.json` und ist in jeder Atlas-Sicherung eingebettet. Daten und Teststände sind von Git ausgeschlossen. Dateiname bleibt aus Kompatibilitätsgründen `feeding-v1.json`; das neue interne Schema ist Version 2. Vor dem ersten Umschreiben von Version 1 bleibt zusätzlich eine dauerhafte `.schema-1-backup`-Datei erhalten.
 
 ## Geprüft und offen
 
-Mac-Build und neun gezielte Logik-/Integrationsprüfungen erfolgreich. In der laufenden App geprüft: Import, manueller Mengenausgleich, Speichern, Korrektur, alte Tage ohne erfundene Energiewerte, neuer Plan, unabhängige Medikamentengabe, Neustart, erster Sicherungsexport nach Neustart und Inhalt der Sicherung. Danach normale App mit Originalhistorie ohne Testeinträge erneut geöffnet. Die vorübergehende Mac-Sperre ist erledigt; keine ausstehende Entsperrung oder technische Abschlussprüfung aus diesem Chat.
+Mac-Build und 15 gezielte Logik-/Integrationsprüfungen erfolgreich. Sie prüfen Berechnungen, Import, Speichern, Korrekturen und Wiederherstellung; sie sind kein Nachweis für Gestaltungsqualität. Zusätzlich geprüft: ältere Datenversion unverändert laden, erst beim Speichern auf Version 2 wechseln, ursprüngliche Bytes dauerhaft sichern und einzelne Gaben ohne erfundenen Zeitplan speichern. UI mit separater Prüfkopie geprüft: Planeditor, 60/40-Ausgleich, Futterdetails, Speichern mit erhaltenen abgeschlossenen Mahlzeiten, einzelne Gabe mit Uhrzeit, Verlaufskalender, Rückkehr zu heute, Einstellungen und zwei Fenstergrößen. Originaldaten per Prüfsumme unverändert. Die von Carlos geöffnete Web-App wurde nun auch direkt lesend angesehen; keine Web-Daten geändert.
 
-Noch offen: Carlos' Bedienfeedback und der endgültige Wechsel. Ein erneuter Import darf bestehende lokale Änderungen nicht überschreiben; ein sicherer Wechselablauf muss dafür vorbereitet werden. Alte Gramm-Pläne sind lesbar, nicht vollständig bearbeitbar. Kein Editor aller historischen Planversionen, keine freie rückwirkende Neuanlage fehlender Gaben/Mahlzeiten, keine Erinnerungsfunktion. Weitere Einschränkungen stehen in der Übergabe.
+Eigenes Dock-Icon integriert; [Asset und Entstehung](docs/design/APP-ICON.md). Die Formulare wurden nach Carlos' erneutem Gestaltungsfeedback überarbeitet. Sein Abschlussfeedback: Richtung verbessert, Datumsauswahlen weiterhin gestalterisch unbefriedigend; die Tagesnavigation im Verlauf springt beim Wechsel von heute auf gestern. Beides bleibt offen.
+
+Nächster UI-Schritt: Datumsauswahlen überarbeiten und die Tagesnavigation im Verlauf stabil ausrichten (feste Positionen beim Wechsel heute/gestern, kein seitliches Springen). Carlos hat die Arbeit für heute beendet; heute keine weitere Umsetzung. Der endgültige Wechsel bleibt ebenfalls offen. Ein erneuter Import darf bestehende lokale Änderungen nicht überschreiben; ein sicherer Wechselablauf muss dafür vorbereitet werden. Alte Gramm-Pläne sind lesbar, nicht vollständig bearbeitbar. Kein Editor aller historischen Planversionen, keine freie rückwirkende Neuanlage fehlender Gaben/Mahlzeiten, keine Erinnerungsfunktion. Weitere Einschränkungen stehen in der Übergabe.
 
 Gassi, Tierarzt und Versicherung sind in der normalen App noch nicht eingerichtet; Beispielabläufe liegen in den Designstudien. Später vorgesehen: Gassi-Tageszusammenfassung, nur offene Versicherungsfälle sowie nächster Tierarzttermin mit Notizvorschau. Gassi-Tracking gehört in den iPhone-Begleiter, Nachträge/Korrekturen in den Verlauf.
 
-Notizen/Links für Mac und mobil, ChatGPT-/KI-Zugriff und eventuell eine kleine Web-Oberfläche bleiben vorgemerkt. Kein Server, Sync, Mehrgerätebetrieb oder entsprechende Anbindung umgesetzt. Die konkrete nächste Arbeit ergibt sich aus Carlos' neuer Nachricht; Zukunftsideen sind keine pauschale Bauanweisung.
+Notizen/Links für Mac und mobil, ChatGPT-/KI-Zugriff und eventuell eine kleine Web-Oberfläche bleiben vorgemerkt. Kein Server, Sync, Mehrgerätebetrieb oder entsprechende Anbindung umgesetzt. Die vorgeschlagene Richtung ist im [Sync-Arbeitsentwurf](docs/SYNC-ENTWURF.md) beschrieben; Dienst und Umsetzung sind nicht beschlossen. Die konkrete nächste Arbeit ergibt sich aus Carlos' neuer Nachricht; Zukunftsideen sind keine pauschale Bauanweisung.
 
 ## Technik und Dokumentation
 
-- `project.yml` ist die XcodeGen-Quelle; Projekt/Scheme heißen intern weiterhin `AtlasLayouts`. Produkt: Atlas 0.1.0, Build 1; macOS 26+, Swift 6.
+- `project.yml` ist die XcodeGen-Quelle; Projekt/Scheme heißen intern weiterhin `AtlasLayouts`. Produkt: Atlas 0.1.0, Build 2; macOS 26+, Swift 6.
 - Fachlogik liegt unter `AtlasLayouts/Domain`, Abläufe unter `State`, Datei-/Importadapter unter `Infrastructure`, Oberflächen unter `Features` und `App`.
 - Lokale versionierte JSON-Datei hinter einer Repository-Schnittstelle; endgültige Datenbankarchitektur offen. Keine zusätzlichen App-Bibliotheken.
 - Git: `main`, kein Remote. `build/`, `.build/` und `local-data/` werden nicht eingecheckt.
