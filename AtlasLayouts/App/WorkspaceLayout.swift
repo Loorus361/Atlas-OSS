@@ -14,9 +14,11 @@ enum WorkspaceArea: String, CaseIterable, Identifiable {
 }
 
 enum WorkspacePage: Hashable {
-    case overview, category(DemoKind), history, appointment(UUID)
+    case overview, category(DemoKind), history, appointment(UUID), medications, data
     var title: String {
         switch self {
+        case .medications: "Medikamente"
+        case .data: "Daten & Sicherung"
         case .overview: "Übersicht"
         case .category(let kind): kind.rawValue
         case .history: "Verlauf"
@@ -25,25 +27,29 @@ enum WorkspacePage: Hashable {
     }
     var symbol: String {
         switch self {
+        case .medications: "pills"
+        case .data: "externaldrive"
         case .overview: "square.grid.2x2"
         case .category(let kind): kind.symbol
         case .history: "clock"
         case .appointment: "calendar"
         }
     }
-    static let rosiePages: [Self] = [.overview, .category(.food), .category(.walk), .category(.vet), .category(.insurance), .history]
+    static let rosiePages: [Self] = [.overview, .category(.food), .medications, .category(.walk), .category(.vet), .category(.insurance), .history, .data]
 }
 
 struct WorkspaceLayout: View {
     let session: DemoSession
     let style: LayoutDirection
+    let feedingWorkspace: FeedingWorkspace?
     @State private var expanded: Bool
     @State private var area = WorkspaceArea.rosie
     @State private var page = WorkspacePage.overview
     @State private var path: [UUID] = []
 
-    init(session: DemoSession, style: LayoutDirection) {
+    init(session: DemoSession, style: LayoutDirection, feedingWorkspace: FeedingWorkspace? = nil) {
         self.session = session
+        self.feedingWorkspace = feedingWorkspace
         self.style = style
         _expanded = State(initialValue: style == .compass)
     }
@@ -59,7 +65,7 @@ struct WorkspaceLayout: View {
                         Image(systemName: "chevron.right").font(.system(size: 9))
                         Text(area.rawValue)
                         Spacer()
-                        Text("Beispieldaten").foregroundStyle(Palette.muted)
+                        Text(feedingWorkspace == nil ? "Beispieldaten" : "Lokale Erprobung · kein Abgleich mit der Web-App").foregroundStyle(Palette.muted)
                     }
                     .font(.system(size: 12)).padding(.horizontal, 28).padding(.vertical, 15)
                     .background(.white)
@@ -71,8 +77,12 @@ struct WorkspaceLayout: View {
                             Text("Leerer Beispielbereich. Inhalte und Funktionen sind noch nicht festgelegt.")
                         }
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    } else if let workspace = feedingWorkspace {
+                        FeedingWorkspaceContent(workspace: workspace, page: page, navigate: navigate)
                     } else {
                         switch page {
+                        case .medications, .data:
+                            ContentUnavailableView("In der Atlas-App verfügbar", systemImage: page.symbol)
                         case .overview:
                             if style == .focus {
                                 FocusLayout(session: session, navigate: navigate)
@@ -109,6 +119,7 @@ struct WorkspaceLayout: View {
     private func navigate(_ destination: WorkspacePage) {
         path = []
         page = destination
+        if destination == .overview { feedingWorkspace?.select(feedingWorkspace!.today) }
     }
 
     private func openEvent(_ event: DemoEvent) { path.append(event.id) }

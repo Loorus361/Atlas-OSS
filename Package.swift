@@ -7,7 +7,7 @@ let package = Package(
     platforms: [.macOS(.v14)],
     products: [.library(name: "AtlasLogic", targets: ["AtlasLogic"])],
     targets: [
-        .target(name: "AtlasLogic", path: "AtlasLayouts/Domain"),
+        .target(name: "AtlasLogic", path: "AtlasLayouts", exclude: ["App", "Design", "Features", "Layouts", "PreviewData"], sources: ["Domain", "Infrastructure", "State"]),
         .testTarget(name: "AtlasLogicTests", dependencies: ["AtlasLogic"], path: "Tests/AtlasLogicTests")
     ]
 )

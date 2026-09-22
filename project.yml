@@ -18,11 +18,12 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: org.example.Atlas.Layouts
-        PRODUCT_NAME: Atlas Layouts
-        INFOPLIST_KEY_CFBundleDisplayName: Atlas Layouts
+        PRODUCT_NAME: Atlas
+        INFOPLIST_KEY_CFBundleDisplayName: Atlas
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.lifestyle
         CODE_SIGN_IDENTITY: "-"
         CODE_SIGN_STYLE: Manual
         ENABLE_APP_SANDBOX: YES
+        ENABLE_USER_SELECTED_FILES: readwrite
     scheme:
       gatherCoverageData: false

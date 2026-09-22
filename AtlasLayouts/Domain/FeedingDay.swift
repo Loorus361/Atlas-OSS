@@ -1,7 +1,7 @@
 import Foundation
 import Observation
 
-struct FoodComponent: Identifiable, Equatable {
+struct FoodComponent: Identifiable, Equatable, Codable {
     let id: String
     let name: String
     let kind: String
@@ -9,22 +9,23 @@ struct FoodComponent: Identifiable, Equatable {
     let calorieShare: Double
 }
 
-struct FoodPortion: Equatable {
+struct FoodPortion: Equatable, Codable {
     let food: FoodComponent
     let grams: Double
     var kcal: Double { grams * food.kcalPer100g / 100 }
 }
 
-struct MealRecord: Identifiable, Equatable {
+struct MealRecord: Identifiable, Equatable, Codable {
     let id: UUID
     let name: String
     let time: String
     let portions: [FoodPortion]
+    var recordedAt: Date? = nil
     var kcal: Double { portions.reduce(0) { $0 + $1.kcal } }
 }
 
-struct PlannedMeal: Identifiable {
-    let id = UUID()
+struct PlannedMeal: Identifiable, Codable {
+    var id = UUID()
     let name: String
 }
 

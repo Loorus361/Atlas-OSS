@@ -66,11 +66,11 @@ private struct FeedingAmountRow: View {
     let unlock: () -> Void
     var body: some View {
         HStack(spacing: 14) {
-            Image(systemName: food.id == "dry" ? "circle.grid.2x2" : "takeoutbag.and.cup.and.straw")
+            Image(systemName: food.kind == "dry" ? "circle.grid.2x2" : "takeoutbag.and.cup.and.straw")
                 .font(.system(size: 19)).foregroundStyle(Palette.muted).frame(width: 30)
             VStack(alignment: .leading, spacing: 5) {
                 Text(food.name).font(.system(size: 14, weight: .medium))
-                Text("\(food.kind) · \(DemoSession.number(food.kcalPer100g)) kcal / 100 g")
+                Text("\(food.kind == "dry" ? "Trockenfutter" : food.kind == "wet" ? "Nassfutter" : food.kind) · \(DemoSession.number(food.kcalPer100g)) kcal / 100 g")
                     .font(.system(size: 11)).foregroundStyle(Palette.muted)
             }
             Spacer(minLength: 15)
