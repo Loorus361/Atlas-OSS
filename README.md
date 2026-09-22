@@ -1,64 +1,57 @@
 # Atlas
 
-Persönliche native App für Carlos mit mehreren unabhängigen Lebens- und Arbeitsbereichen, auch ohne Bezug zu Rosie. Rosie ist der erste Beispielbereich für den Prototyp, nicht die Identität oder fachliche Grenze der App.
+Persönliche native App für Carlos mit unabhängigen Lebens- und Arbeitsbereichen. Rosie ist der erste Beispielbereich, nicht die Identität oder fachliche Grenze der App.
 
 ## Entschieden
 
-- Name: **Atlas**. Dieses Verzeichnis ist das Projektverzeichnis.
-- Die gemeinsame Übersicht und Navigation sollen bereichsübergreifend sein. Rosie-bezogene Funktionen gehören in den Bereich Rosie; weitere konkrete Bereiche werden noch ausgewählt.
-- Neutrale Oberflächentexte: Bezeichnungen, Werte, Status und Handlungen. Keine Marketingtexte, gefühligen Füllsätze oder ungefragten Motivationssprüche.
-- Gestaltungsrichtung: **Fokus und Kompass weiterverfolgen**. Kompakte, aufklappbare Seitenleiste; Bereichswechsel unten. Inhalte als eigene Seiten, kurze Eingaben dürfen Formulare öffnen. Die tabellenlastige Studio-Übersicht ist nicht die bevorzugte Richtung. Farben sind noch offen.
-- Zuerst ein nativer **Mac-Prototyp mit SwiftUI und Beispieldaten**. Die Gestaltung und die Bedienung sollen echten Nutzen erkennen lassen.
-- Einstieg mit **Futter und Gassi** sowie einer ersten Anlage von **Tierarztrechnungen und Versicherungseinreichungen**.
-- Perspektivisch ein schlanker iPhone-Begleiter für schnelle Erfassung und letzte Einträge.
-- Feine Modularität auch innerhalb der Fachbereiche: kleiner Kern, stabile IDs, ergänzbare Daten- und Funktionsbausteine. Konkrete Paket- und Speichergrenzen werden am Anwendungsfall begründet.
-- Kleine Iterationen: der Agent implementiert und prüft; Carlos beurteilt und bedient die laufende App.
-
-## Offen
-
-- Erster konkreter Klickablauf, Umfang der einzelnen Ansichten und Beispielszenarien.
-- Welche Teile vorhandener Gassi- und Futterlogik später übernommen werden.
-- Dauerhafte Speicherung, Synchronisierung, Migration und Backup-Konzept.
-- Detailliertes Schema für optionale Beobachtungen; Granularität von Swift-Paketen und Datenbanken.
-- Weitere Lebensbereiche, Dokumentenablage, VPS und KI-Anbindung.
-
-## Nächster Schritt
-
-Die weiterentwickelten Varianten Fokus und Kompass mit ihren Unterseiten ausprobieren. Danach die gemeinsame Übersicht und den ersten durchgängigen Alltagsablauf konkretisieren. Die finale Farbgestaltung und weitere Bereichsinhalte bleiben offen.
+- Native SwiftUI-Mac-App; zunächst ein Prototyp mit synthetischen Daten.
+- **Fokus ist die Arbeitsgrundlage.** Aufgeräumte Startseite, klappbare Seitenleiste, Bereichswechsel unten und richtige Unterseiten. Kompass bleibt zum Vergleich erhalten; Farben sind noch offen.
+- Startseite im Bereich Rosie: nächste Fütterung mit bearbeitbaren Gramm-Mengen und **„Gefüttert“**, heutige Gassi-Zusammenfassung, nur offene Versicherungsfälle sowie der nächste Tierarzttermin mit kurzer Notizvorschau. Keine letzten Einträge oder leeren Karten.
+- Der nächste Termin erscheint sofort nach dem Eintragen, auch wenn er erst nächste Woche stattfindet. Vollständige Notizen gehören zur Terminseite.
+- Gassi-Tracking später in der iPhone-Companion-App; Nachträge und Korrekturen gehören in den Verlauf. Kein Gassi-Start auf der Mac-Startseite.
+- Neutrale Texte, keine Werbung, gefühligen Füllsätze oder ungefragten Motivationssprüche.
+- Feine Modularität mit klaren Zuständigkeiten, auch innerhalb eines Fachbereichs. Zusätzliche Pakete und Abhängigkeiten brauchen einen konkreten Nutzen.
 
 ## Stand am 22. September 2026
 
-Projektanweisungen, Quellenübersicht, drei globale SwiftUI-Skills und ein lokales Git-Repository auf `main` sind eingerichtet. **Atlas Layouts** ist eine laufende native SwiftUI-Mac-App mit fünf umschaltbaren Designstudien. Ein Remote oder GitHub-Repository ist nicht eingerichtet.
+Die Fokus-Startseite ist umgesetzt und geöffnet. Die drei Bereiche Fütterung, Termine und Versicherungsfälle besitzen getrennte Zustände und Logik. Kurze Eingaben dürfen als Formular erscheinen; Bereiche und Details öffnen im Hauptfenster.
 
-## Layouts ausprobieren
+Die Fütterung übernimmt die Rundung und den manuellen Mengenausgleich aus **Rosies Tagebuch, Sites-Version 19**. Abgeschlossene Mahlzeiten behalten ihre Mengen und Energiewerte; offene Vorschläge werden aus tatsächlichen Einträgen neu berechnet. Manuelle Gramm-Mengen bleiben exakt erhalten, auch wenn die Anzeige Energie auf eine Nachkommastelle rundet. Herkunft und Grenzen: [Futterlogik](docs/FUTTERLOGIK-REFERENZ.md).
 
-Im Finder **`build/Atlas Layouts.app`** öffnen. Oben zwischen den fünf Richtungen wechseln:
+Ein lokales Git-Repository auf `main` ist eingerichtet; kein Remote. Projektregeln, Quellenübersicht und drei globale SwiftUI-Skills sind vorhanden.
 
-| Richtung | Schwerpunkt |
-| --- | --- |
-| Kompass | Klassische Seitenleiste und gemeinsame Tagesübersicht |
-| Tagesbuch | Warme Gestaltung und chronologischer Tagesverlauf |
-| Studio | Diagramm, native Tabelle und Detailspalte |
-| Fokus | Wenige Informationen und eine hervorgehobene nächste Aktion |
-| Mosaik | Große farbige Themenflächen und visuelle Schwerpunkte |
+## Ausprobieren
 
-Alle verwenden dieselben synthetischen Rosie-Daten. Futter und Gassi lassen sich probeweise ergänzen; Tierarzt und Versicherung bieten eine erste Entwurfsanlage. Die Studio-Tabelle zeigt Details zur ausgewählten Zeile. **Beispiele zurücksetzen** stellt den Ausgangszustand wieder her. Eingaben bleiben nur bis zum Beenden der App erhalten. Karten sind schematisch; es gibt keine echte Ortung, Dokumentenübernahme oder Versicherungseinreichung.
+Im Finder **`build/Atlas Layouts.app`** öffnen. Fokus startet standardmäßig.
 
-**Fokus startet jetzt standardmäßig.** Fokus und Kompass teilen sich eine neue Navigation: oben links Seitenleiste ein-/ausklappen (auch ⌃⌘S), unten am Bereichssymbol zwischen Rosie, Arbeit und Privat wechseln. Arbeit und Privat sind leere Beispielbereiche, keine ausgearbeiteten Module. Futter, Gassi, Tierarzt, Versicherung und Verlauf öffnen im Hauptfenster; einzelne Verlaufseinträge haben eine Detailseite mit nativer Zurück-Schaltfläche. Die übrigen drei Designstudien bleiben als bisherige Vergleichsentwürfe erhalten und verwenden noch ihre alten Detaildialoge.
+- Gramm-Mengen direkt bearbeiten, bei Bedarf das Schloss lösen und mit „Gefüttert“ speichern. Leere, negative oder ungültige Mengen blockieren die Speicherung. Nach der letzten geplanten Mahlzeit bleibt die Tageszusammenfassung.
+- Unter Tierarzt einen Termin mit Datum, Uhrzeit und Notizen anlegen; von der Startseite öffnen, bearbeiten oder absagen. Abgesagte oder vergangene Termine erscheinen nicht als nächster Termin.
+- Versicherungsfälle auf der Versicherungsseite abschließen oder wieder öffnen. Abschließen blendet sie auf der Startseite aus; es erfindet keine Bewilligung oder Zahlung.
+- Seitenleiste oben links ein-/ausklappen, auch mit ⌃⌘S. Unten zwischen Rosie, Arbeit und Privat wechseln. Arbeit und Privat sind leere Beispielbereiche.
+- **Beispiele zurücksetzen** stellt den Ausgangszustand wieder her. Die anderen Designstudien bleiben als ältere Vergleiche vorhanden; ihre Übersichtskarten sind nicht der aktuelle Produktentwurf.
 
-Geprüft: erfolgreicher Mac-Build, alle fünf Ansichten im laufenden Fenster, ausgewählte Ansichten bei kleinerer Fensterbreite, Tabellenauswahl, Futteranlage samt aktualisierten Werten über Layoutwechsel hinweg, Versicherungsdetails und Zurücksetzen. Noch keine fertige Fachanwendung oder festgelegte Speicherarchitektur.
+**Grenzen:** Alle Eingaben bleiben ausschließlich für diese App-Sitzung erhalten. Der Beispieltag ist der 22. September 2026, die Beispiel-Fütterungszeit 13:00. Die zwei Futtersorten und Energiegehalte sind synthetisch. Keine echten Rosie-Daten, keine produktive Speicherung, Ortung, Synchronisierung, Dokumentenübernahme oder Versicherungsübermittlung. Planverwaltung, frühere Planformate und Datenmigration aus der Web-App sind noch nicht portiert. Die fünf UI-Varianten sind keine vollständigen Fachanwendungen.
 
-Für die neue Navigation zusätzlich geprüft: alle vier Fachseiten in Fokus, Futterseite in Kompass, Eintragsdetail und Zurück, Seitenleiste ausklappen, Bereichswechsel Rosie → Arbeit → Privat → Rosie, verknüpfte Einreichung öffnen, Futteranlage mit Rückkehr zur Seite und korrektem Summenwert, Übernahme der Beispieldaten beim Layoutwechsel, Zurücksetzen sowie Fokus bei kleinerem Fenster.
+## Prüfung
 
-## Projektstruktur und Build
+Erfolgreicher Mac-Build und fünf gezielte Logikprüfungen: Referenzwerte gegen tatsächlich ausgeführte TypeScript-Funktionen der Web-App, manuelle Fixierung, ungültige/überhöhte Mengen, einmaliges Speichern und unveränderte Mahlzeit-Snapshots, Terminwahl sowie Fallabschluss ohne veränderte Zahlungswerte.
 
-- `AtlasLayouts/App`: Fenster, Vergleichsauswahl und bereichsübergreifende Navigation mit eigener Seitenleiste.
-- `AtlasLayouts/Layouts`: fünf unabhängige Ansichten.
-- `AtlasLayouts/Design`: gemeinsame Darstellungselemente und Farben.
-- `AtlasLayouts/PreviewData`: flüchtige Beispieldaten und Demo-Formulare; keine spätere Facharchitektur.
-- `project.yml`: XcodeGen-Projektdefinition; generiertes Xcode-Projekt liegt daneben.
+In der laufenden Oberfläche geprüft: Gramm-Änderung mit Ausgleich, Speichern und aktualisierte Tagesmenge, blockierte leere Eingabe, Ende des Mahlzeitplans, Fallabschluss und ausgeblendete Karte, abgesagter Termin ohne Platzhalter, neuer Termin für nächste Woche mit sofortiger Startseitenvorschau, Bearbeiten der Notiz und aktualisierte Vorschau. Kompakte Fensterdarstellung mit geschlossener und geöffneter Seitenleiste geprüft. Keine zusätzliche automatisierte UI-Suite.
 
-Voraussetzung: Xcode und XcodeGen, macOS 26 oder neuer. Lokal ohne zusätzliche Bibliotheken bauen:
+## Nächster Schritt und offene Entscheidungen
+
+Carlos probiert die neue Startseite und die Eingaben aus. Danach die noch fehlenden Futterplan- und Korrekturabläufe konkretisieren. Produktive Speicherung, Sync, echte Datenübernahme, Backup, weitere Bereichsinhalte, VPS und KI-Anbindung bleiben eigene Entscheidungen.
+
+## Struktur und Build
+
+- `AtlasLayouts/App`: Fenster, Vergleichsauswahl und bereichsübergreifende Navigation.
+- `AtlasLayouts/Layouts`: Übersichten und Unterseiten.
+- `AtlasLayouts/Features`: Oberflächen für Fütterung, Termine und Versicherungsfälle.
+- `AtlasLayouts/Domain`: getrennte Fachzustände und Rechenlogik ohne SwiftUI.
+- `AtlasLayouts/PreviewData`: synthetische Ausgangsdaten und Adapter für die Designstudien.
+- `project.yml`: XcodeGen-Projektdefinition. `Package.swift` kompiliert dieselben Domain-Quellen für gezielte Tests; keine externe Bibliothek.
+
+Voraussetzung: Xcode, XcodeGen und macOS 26 oder neuer.
 
 ```sh
 xcodegen generate
@@ -66,9 +59,10 @@ xcodebuild -project AtlasLayouts.xcodeproj -scheme AtlasLayouts \
   -configuration Debug -destination 'platform=macOS' \
   -derivedDataPath build/DerivedData CODE_SIGNING_ALLOWED=NO build
 ditto 'build/DerivedData/Build/Products/Debug/Atlas Layouts.app' 'build/Atlas Layouts.app'
+swift test
 ```
 
-`build/` wird nicht in Git aufgenommen.
+`build/` und `.build/` werden nicht in Git aufgenommen.
 
 - [Arbeitsvereinbarung](AGENTS.md)
-- [Quellen, Werkzeuge und installierte Skills](docs/QUELLEN-UND-WERKZEUGE.md)
+- [Quellen und Werkzeuge](docs/QUELLEN-UND-WERKZEUGE.md)

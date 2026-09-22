@@ -33,10 +33,15 @@ struct LayoutGallery: View {
             .padding(.vertical, 11)
             .background(.white)
         }
+        .environment(\.locale, Locale(identifier: "de_DE"))
         .foregroundStyle(Palette.ink)
         .tint(direction.accent)
         .sheet(item: $session.sheet) { selection in
-            DemoDetailSheet(selection: selection, session: session)
+            if selection == .newFood {
+                FeedingEntrySheet(session: session)
+            } else {
+                DemoDetailSheet(selection: selection, session: session)
+            }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if let notice = session.notice {

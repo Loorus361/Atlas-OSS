@@ -1,0 +1,126 @@
+import Foundation
+import Observation
+
+struct FoodComponent: Identifiable, Equatable {
+    let id: String
+    let name: String
+    let kind: String
+    let kcalPer100g: Double
+    let calorieShare: Double
+}
+
+struct FoodPortion: Equatable {
+    let food: FoodComponent
+    let grams: Double
+    var kcal: Double { grams * food.kcalPer100g / 100 }
+}
+
+struct MealRecord: Identifiable, Equatable {
+    let id: UUID
+    let name: String
+    let time: String
+    let portions: [FoodPortion]
+    var kcal: Double { portions.reduce(0) { $0 + $1.kcal } }
+}
+
+struct PlannedMeal: Identifiable {
+    let id = UUID()
+    let name: String
+}
+
+@MainActor @Observable
+final class FeedingDay {
+    let targetKcal: Double
+    let foods: [FoodComponent]
+    private(set) var completed: [MealRecord]
+    private(set) var open: [PlannedMeal]
+    private(set) var drafts: [String: String] = [:]
+    private(set) var locked: Set<String> = []
+    private(set) var suggestions: [String: Double] = [:]
+    private(set) var mealBudget = 0.0
+    var nextMeal: PlannedMeal? { open.first }
+    var consumed: Double { completed.reduce(0) { $0 + $1.kcal } }
+    var draftKcal: Double {
+        foods.reduce(0) { $0 + (FeedingMath.grams(drafts[$1.id] ?? "") ?? 0) * $1.kcalPer100g / 100 }
+    }
+    var canFeed: Bool {
+        nextMeal != nil && foods.allSatisfy { FeedingMath.grams(drafts[$0.id] ?? "") != nil } && draftKcal > 0
+    }
+
+    init(targetKcal: Double, foods: [FoodComponent], completed: [MealRecord], open: [PlannedMeal]) {
+        precondition(targetKcal.isFinite && targetKcal > 0)
+        precondition(!foods.isEmpty && Set(foods.map(\.id)).count == foods.count)
+        precondition(foods.allSatisfy { $0.kcalPer100g.isFinite && $0.kcalPer100g > 0 && $0.calorieShare.isFinite && $0.calorieShare >= 0 })
+        self.targetKcal = targetKcal
+        self.foods = foods
+        self.completed = completed
+        self.open = open
+        proposeNext()
+    }
+
+    func edit(foodID: String, text: String) {
+        guard foods.contains(where: { $0.id == foodID }), nextMeal != nil, drafts[foodID] != text else { return }
+        drafts[foodID] = text
+        locked.insert(foodID)
+        rebalance()
+    }
+
+    func unlock(foodID: String) {
+        locked.remove(foodID)
+        rebalance()
+    }
+
+    @discardableResult func feed(mealID: UUID, time: String) -> MealRecord? {
+        guard canFeed, let meal = nextMeal, meal.id == mealID else { return nil }
+        let portions = foods.map { FoodPortion(food: $0, grams: FeedingMath.grams(drafts[$0.id] ?? "")!) }
+        let record = MealRecord(id: meal.id, name: meal.name, time: time, portions: portions)
+        completed.append(record)
+        open.removeFirst()
+        proposeNext()
+        return record
+    }
+
+    private func proposeNext() {
+        locked = []
+        drafts = [:]
+        suggestions = [:]
+        mealBudget = 0
+        guard !open.isEmpty else { return }
+        let residual = max(0, targetKcal - consumed)
+        let shareTotal = foods.reduce(0) { $0 + $1.calorieShare }
+        let deficits = foods.map { food in
+            let actual = completed.flatMap(\.portions).filter { $0.food.id == food.id }.reduce(0) { $0 + $1.kcal }
+            let share = shareTotal > 0 ? food.calorieShare / shareTotal : 1 / Double(foods.count)
+            return max(0, targetKcal * share - actual)
+        }
+        let deficitTotal = deficits.reduce(0, +)
+        let ideal = foods.indices.map { index in
+            deficitTotal > 0 ? residual * deficits[index] / deficitTotal * 100 / foods[index].kcalPer100g : 0
+        }
+        let dayGrams = FeedingMath.rounded(ideal: ideal, densities: foods.map(\.kcalPer100g), budget: residual)
+        for (index, food) in foods.enumerated() {
+            // Split the rounded day vector in 5-g units, assigning the remainder to earlier meals.
+            let units = Int((dayGrams[index] / 5).rounded())
+            let grams = Double(units / open.count + (units % open.count > 0 ? 1 : 0)) * 5
+            suggestions[food.id] = grams
+            drafts[food.id] = grams.formatted(.number.grouping(.never).locale(Locale(identifier: "de_DE")).precision(.fractionLength(0...1)))
+            mealBudget += grams * food.kcalPer100g / 100
+        }
+    }
+
+    private func rebalance() {
+        let unlocked = foods.filter { !locked.contains($0.id) }
+        let fixedEnergy = foods.filter { locked.contains($0.id) }.reduce(0) {
+            $0 + (FeedingMath.grams(drafts[$1.id] ?? "") ?? 0) * $1.kcalPer100g / 100
+        }
+        let remaining = max(0, mealBudget - fixedEnergy)
+        let weights = unlocked.map { (suggestions[$0.id] ?? 0) * $0.kcalPer100g / 100 }
+        let total = weights.reduce(0, +)
+        let ideal = unlocked.indices.map { index in
+            let share = total > 0 ? weights[index] / total : 1 / Double(unlocked.count)
+            return remaining * share * 100 / unlocked[index].kcalPer100g
+        }
+        let values = FeedingMath.rounded(ideal: ideal, densities: unlocked.map(\.kcalPer100g), budget: remaining)
+        for (index, food) in unlocked.enumerated() { drafts[food.id] = values[index].formatted(.number.grouping(.never).locale(Locale(identifier: "de_DE")).precision(.fractionLength(0...1))) }
+    }
+}

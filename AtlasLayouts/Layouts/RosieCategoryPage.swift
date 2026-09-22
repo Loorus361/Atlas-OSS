@@ -21,21 +21,24 @@ struct RosieCategoryPage: View {
                 HStack {
                     SectionHeading(title: kind.rawValue, eyebrow: "Rosie · Dienstag, 22. September")
                     Spacer()
+                    if kind != .food {
                     ActionButton(title: kind == .vet || kind == .insurance ? "Entwurf anlegen" : "Eintrag hinzufügen") {
                         session.sheet = newEntry
+                    }
                     }
                 }
                 switch kind {
                 case .food:
-                    FoodPageSummary(consumed: session.foodEnergy, target: session.targetEnergy)
+                    FeedingCard(day: session.feeding, feed: session.feed, openFoodTitle: "Zur Startseite") { navigate(.overview) }
                 case .walk:
                     WalkPageSummary(count: session.walkCount, minutes: session.walkMinutes)
                 case .vet:
+                    AppointmentList(book: session.appointments) { navigate(.appointment($0)) }
                     VetPageSummary { navigate(.category(.insurance)) }
                 case .insurance:
-                    InsurancePageSummary { navigate(.category(.vet)) }
+                    InsurancePage(cases: session.insurance)
                 }
-                if !events.isEmpty {
+                if !events.isEmpty && kind != .insurance {
                     Text(kind == .food || kind == .walk ? "Einträge heute" : "Weitere Entwürfe")
                         .font(.system(size: 18, weight: .semibold))
                     WorkspaceEventList(events: events, openEvent: openEvent)
@@ -86,27 +89,6 @@ struct WorkspaceEventDetail: View {
     }
 }
 
-private struct FoodPageSummary: View {
-    let consumed: Int
-    let target: Int
-    var body: some View {
-        Surface {
-            HStack(alignment: .top, spacing: 50) {
-                VStack(alignment: .leading, spacing: 18) {
-                    Text("Tagesmenge").font(.system(size: 18, weight: .semibold))
-                    FoodProgress(consumed: consumed, target: target, color: Palette.blue)
-                }.frame(maxWidth: .infinity)
-                VStack(alignment: .leading, spacing: 14) {
-                    Text("Beispielplan").font(.system(size: 18, weight: .semibold))
-                    PageValue(label: "Frühstück", value: "280 kcal")
-                    PageValue(label: "Mittagsportion", value: "210 kcal")
-                    PageValue(label: "Abendportion", value: "270 kcal")
-                }.frame(maxWidth: .infinity)
-            }.padding(6)
-        }
-    }
-}
-
 private struct WalkPageSummary: View {
     let count: Int
     let minutes: Int
@@ -133,15 +115,6 @@ private struct VetPageSummary: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
             Surface {
-                HStack(spacing: 16) {
-                    Image(systemName: "calendar").font(.title2).foregroundStyle(Palette.blue)
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text("Nächster Termin · Physiotherapie").font(.system(size: 16, weight: .semibold))
-                        Text("Freitag, 25. September · 16:00 Uhr").foregroundStyle(Palette.muted)
-                    }
-                }
-            }
-            Surface {
                 VStack(alignment: .leading, spacing: 22) {
                     SectionHeading(title: "Kontrolltermin", eyebrow: "18. September 2026")
                     Text("Bewegung besprochen. Beobachtungen für den nächsten Termin notieren.")
@@ -153,31 +126,6 @@ private struct VetPageSummary: View {
                     PageValue(label: "Rechnungsbetrag", value: "168,00 €")
                     Button("Verknüpfte Einreichung öffnen", action: openInsurance).buttonStyle(.link)
                 }
-            }
-        }
-    }
-}
-
-private struct InsurancePageSummary: View {
-    let openInvoice: () -> Void
-    var body: some View {
-        Surface {
-            VStack(alignment: .leading, spacing: 24) {
-                HStack {
-                    SectionHeading(title: "Einreichung vom 19. September", eyebrow: "Kontrolltermin · Rosie")
-                    Spacer()
-                    Text("In Prüfung").font(.system(size: 12, weight: .medium))
-                        .padding(10).background(Palette.blue.opacity(0.08), in: .capsule)
-                }
-                Divider()
-                PageValue(label: "Rechnungsbetrag", value: "168,00 €")
-                PageValue(label: "Eingereicht", value: "168,00 €")
-                PageValue(label: "Bewilligt", value: "Noch keine Entscheidung")
-                PageValue(label: "Zahlung eingegangen", value: "0,00 €")
-                Divider()
-                Text("Der eingereichte Betrag ist keine zugesagte Erstattung.")
-                    .font(.system(size: 12)).foregroundStyle(Palette.muted)
-                Button("Rechnung vom 18. September öffnen", action: openInvoice).buttonStyle(.link)
             }
         }
     }

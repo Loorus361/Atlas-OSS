@@ -14,12 +14,13 @@ enum WorkspaceArea: String, CaseIterable, Identifiable {
 }
 
 enum WorkspacePage: Hashable {
-    case overview, category(DemoKind), history
+    case overview, category(DemoKind), history, appointment(UUID)
     var title: String {
         switch self {
         case .overview: "Übersicht"
         case .category(let kind): kind.rawValue
         case .history: "Verlauf"
+        case .appointment: "Tierarzttermin"
         }
     }
     var symbol: String {
@@ -27,6 +28,7 @@ enum WorkspacePage: Hashable {
         case .overview: "square.grid.2x2"
         case .category(let kind): kind.symbol
         case .history: "clock"
+        case .appointment: "calendar"
         }
     }
     static let rosiePages: [Self] = [.overview, .category(.food), .category(.walk), .category(.vet), .category(.insurance), .history]
@@ -73,12 +75,14 @@ struct WorkspaceLayout: View {
                         switch page {
                         case .overview:
                             if style == .focus {
-                                FocusLayout(session: session, navigate: navigate, openEvent: openEvent)
+                                FocusLayout(session: session, navigate: navigate)
                             } else {
                                 CompassLayout(session: session, navigate: navigate, openEvent: openEvent)
                             }
                         case .category(let kind):
                             RosieCategoryPage(kind: kind, session: session, openEvent: openEvent, navigate: navigate)
+                        case .appointment(let id):
+                            AppointmentDetail(book: session.appointments, id: id) { navigate(.category(.vet)) }
                         case .history:
                             ScrollView {
                                 VStack(alignment: .leading, spacing: 24) {
@@ -122,6 +126,10 @@ private struct WorkspaceSidebar: View {
     let page: WorkspacePage
     let selectPage: (WorkspacePage) -> Void
     let selectArea: (WorkspaceArea) -> Void
+    private var selectedPage: WorkspacePage {
+        if case .appointment = page { return .category(.vet) }
+        return page
+    }
 
     var body: some View {
         VStack(alignment: expanded ? .leading : .center, spacing: 20) {
@@ -148,12 +156,12 @@ private struct WorkspaceSidebar: View {
                         }
                         .frame(maxWidth: .infinity).frame(height: 42)
                         .padding(.horizontal, expanded ? 10 : 0)
-                        .foregroundStyle(page == destination ? Palette.blue : Palette.muted)
-                        .background(page == destination ? Palette.blue.opacity(0.10) : .clear, in: .rect(cornerRadius: 9))
+                        .foregroundStyle(selectedPage == destination ? Palette.blue : Palette.muted)
+                        .background(selectedPage == destination ? Palette.blue.opacity(0.10) : .clear, in: .rect(cornerRadius: 9))
                         .contentShape(.rect)
                     }
                     .buttonStyle(.plain).help(destination.title).accessibilityLabel(destination.title)
-                    .accessibilityAddTraits(page == destination ? .isSelected : [])
+                    .accessibilityAddTraits(selectedPage == destination ? .isSelected : [])
                 }
             }
             Spacer()
