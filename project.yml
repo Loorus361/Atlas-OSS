@@ -1,0 +1,28 @@
+name: AtlasLayouts
+options:
+  bundleIdPrefix: org.example
+  deploymentTarget:
+    macOS: "26.0"
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+    GENERATE_INFOPLIST_FILE: YES
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+targets:
+  AtlasLayouts:
+    type: application
+    platform: macOS
+    sources: [AtlasLayouts]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.example.Atlas.Layouts
+        PRODUCT_NAME: Atlas Layouts
+        INFOPLIST_KEY_CFBundleDisplayName: Atlas Layouts
+        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.lifestyle
+        CODE_SIGN_IDENTITY: "-"
+        CODE_SIGN_STYLE: Manual
+        ENABLE_APP_SANDBOX: YES
+    scheme:
+      gatherCoverageData: false
