@@ -24,7 +24,7 @@ struct StudioLayout: View {
             HStack(spacing: 26) {
                 AtlasBrand(color: Palette.green)
                 Divider().frame(height: 22)
-                Text("Rosie").font(.system(size: 13, weight: .semibold))
+                Text("Bereich Rosie").font(.system(size: 13, weight: .semibold))
                 Text("Aktivität & Verlauf").font(.system(size: 12)).foregroundStyle(Palette.muted)
                 Spacer()
                 CategoryLinks(session: session)
@@ -34,7 +34,7 @@ struct StudioLayout: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 24) {
                         HStack {
-                            SectionHeading(title: "Den Alltag verstehen.", eyebrow: "16.–22. September 2026")
+                            SectionHeading(title: "Aktivität", eyebrow: "16.–22. September 2026")
                             Spacer()
                             Text("Diese Woche").font(.system(size: 11, weight: .medium))
                                 .padding(.horizontal, 12).padding(.vertical, 7)
@@ -72,7 +72,7 @@ struct StudioLayout: View {
             VStack(alignment: .leading, spacing: 16) {
                 HStack(alignment: .top) {
                     VStack(alignment: .leading, spacing: 7) {
-                        Text("Zeit draußen").font(.system(size: 13, weight: .semibold))
+                        Text("Gassidauer").font(.system(size: 13, weight: .semibold))
                         HStack(alignment: .firstTextBaseline, spacing: 5) {
                             Text("\(session.walkMinutes)").font(.system(size: 35, weight: .medium)).monospacedDigit()
                             Text("Minuten heute").font(.system(size: 12)).foregroundStyle(Palette.muted)
@@ -95,7 +95,7 @@ struct StudioLayout: View {
                 .chartYAxis { AxisMarks(position: .leading, values: .stride(by: 20)) }
                 .frame(height: 155)
                 .accessibilityLabel("Gassidauer vom 16. bis 22. September, synthetische Beispieldaten")
-                Text("Jede Runde bleibt einzeln nachvollziehbar. Wähle unten einen Eintrag, um seine Details anzusehen.")
+                Text("Gassidauer pro Tag in Minuten.")
                     .font(.system(size: 10)).foregroundStyle(Palette.muted).lineSpacing(3)
             }
         }

@@ -6,7 +6,7 @@ struct JournalLayout: View {
         VStack(spacing: 0) {
             HStack {
                 AtlasBrand(color: Palette.orange)
-                Text("/ Rosies Tagebuch").font(.system(size: 13)).foregroundStyle(Palette.muted).padding(.leading, 12)
+                Text("/ Bereiche / Rosie").font(.system(size: 13)).foregroundStyle(Palette.muted).padding(.leading, 12)
                 Spacer()
                 CategoryLinks(session: session)
             }.padding(.horizontal, 36).padding(.vertical, 20)
@@ -15,18 +15,18 @@ struct JournalLayout: View {
                 HStack(alignment: .top, spacing: 45) {
                     VStack(alignment: .leading, spacing: 20) {
                         Text("SEPTEMBER 2026").font(.system(size: 10, weight: .semibold)).tracking(2).foregroundStyle(Palette.orange)
-                        Text("Ein Tag\nmit Rosie.").font(.system(size: 49, weight: .regular, design: .serif)).lineSpacing(2)
-                        Text("Die kleinen Dinge ergeben\ndas ganze Bild.").font(.system(size: 13)).foregroundStyle(Palette.muted).lineSpacing(5)
+                        Text("Verlauf").font(.system(size: 49, weight: .regular, design: .serif)).lineSpacing(2)
+                        Text("Bereich Rosie").font(.system(size: 13)).foregroundStyle(Palette.muted)
                         Rectangle().fill(Palette.orange.opacity(0.35)).frame(width: 45, height: 2).padding(.vertical, 7)
                         Text("Dienstag, 22.").font(.system(size: 17, weight: .medium, design: .serif))
                         Text("Heute").font(.system(size: 11)).foregroundStyle(Palette.muted)
-                        ActionButton(title: "Etwas festhalten", color: Palette.orange) { session.sheet = .newFood }
+                        ActionButton(title: "Fütterung eintragen", color: Palette.orange) { session.sheet = .newFood }
                     }.frame(width: 225, alignment: .leading)
                     VStack(alignment: .leading, spacing: 0) {
                         HStack {
                             Text("HEUTE").font(.system(size: 10, weight: .semibold)).tracking(1.5)
                             Spacer()
-                            Text("\(session.events.count) Momente").font(.system(size: 11)).foregroundStyle(Palette.muted)
+                            Text("\(session.events.count) Einträge").font(.system(size: 11)).foregroundStyle(Palette.muted)
                         }.padding(.bottom, 18)
                         ForEach(session.events) { event in
                             EventRow(event: event, roomy: true) { session.sheet = .detail(event.kind) }
@@ -55,7 +55,7 @@ struct JournalLayout: View {
                             FoodProgress(consumed: session.foodEnergy, target: session.targetEnergy)
                         }
                         VStack(alignment: .leading, spacing: 10) {
-                            Text("Draußen gewesen").font(.system(size: 12, weight: .semibold))
+                            Text("Gassi heute").font(.system(size: 12, weight: .semibold))
                             Text("\(session.walkMinutes) Minuten").font(.system(size: 25, weight: .regular, design: .serif))
                             Text("\(session.walkCount) Runden · 2,8 km im Beispiel").font(.system(size: 11)).foregroundStyle(Palette.muted)
                         }

@@ -26,7 +26,7 @@ struct RosieIdentity: View {
                 .background(color.opacity(0.09), in: .circle)
             VStack(alignment: .leading, spacing: 4) {
                 Text("Rosie").font(.system(size: 15, weight: .semibold))
-                Text("Unser Alltag, an einem Ort.").font(.system(size: 10)).foregroundStyle(Palette.muted)
+                Text("Bereich in Atlas").font(.system(size: 10)).foregroundStyle(Palette.muted)
             }
         }
     }
@@ -166,7 +166,7 @@ struct InsurancePreview: View {
                         .padding(.horizontal, 9).padding(.vertical, 6)
                         .background(Palette.purple.opacity(0.08), in: .capsule)
                 }
-                Text("Eine Einreichung ist offen.").font(.system(size: 15, weight: .semibold))
+                Text("Offene Einreichung").font(.system(size: 15, weight: .semibold))
                 Text("Kontrolltermin vom 18. September").font(.system(size: 11)).foregroundStyle(Palette.muted)
                 HStack(alignment: .firstTextBaseline) {
                     Text("168,00 €").font(.system(size: 25, weight: .medium)).monospacedDigit()

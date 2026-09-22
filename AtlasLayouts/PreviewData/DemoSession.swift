@@ -66,9 +66,9 @@ final class DemoSession {
     var sheet: DemoSheet?
     var notice: String?
     private(set) var events = [
-        DemoEvent(time: "12:45", title: "Eine Runde durch den Park", subtitle: "22 Min. · 1,1 km · Motivation: gut", kind: .walk),
+        DemoEvent(time: "12:45", title: "Gassirunde im Park", subtitle: "22 Min. · 1,1 km · Motivation: gut", kind: .walk),
         DemoEvent(time: "12:00", title: "Mittagsportion", subtitle: "70 g Trockenfutter · 210 kcal", kind: .food),
-        DemoEvent(time: "08:30", title: "Die erste Runde", subtitle: "32 Min. · 1,7 km · Motivation: gut", kind: .walk),
+        DemoEvent(time: "08:30", title: "Morgenrunde", subtitle: "32 Min. · 1,7 km · Motivation: gut", kind: .walk),
         DemoEvent(time: "08:00", title: "Frühstück", subtitle: "80 g Trockenfutter · 280 kcal", kind: .food)
     ]
     private(set) var foodEnergy = 490

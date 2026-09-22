@@ -9,15 +9,15 @@ struct MosaicLayout: View {
                 Spacer()
                 CategoryLinks(session: session)
                 Divider().frame(height: 20)
-                Label("Rosie", systemImage: "dog.fill").font(.system(size: 13, weight: .semibold)).foregroundStyle(Palette.purple)
+                Label("Bereich Rosie", systemImage: "dog.fill").font(.system(size: 13, weight: .semibold)).foregroundStyle(Palette.purple)
             }.padding(.horizontal, 32).padding(.vertical, 19)
             Divider()
             ScrollView {
                 VStack(alignment: .leading, spacing: 23) {
                     HStack(alignment: .bottom) {
-                        SectionHeading(title: "Rosies kleine Welt.", eyebrow: "Dienstag, 22. September")
+                        SectionHeading(title: "Übersicht", eyebrow: "Dienstag, 22. September")
                         Spacer()
-                        Text("Ein Überblick. Viele gute Momente.").font(.system(size: 12)).foregroundStyle(Palette.muted)
+
                     }
                     HStack(alignment: .top, spacing: 18) {
                         VStack(spacing: 18) {
@@ -25,7 +25,7 @@ struct MosaicLayout: View {
                             Surface {
                                 VStack(alignment: .leading, spacing: 12) {
                                     HStack {
-                                        Text("Die letzten Momente").font(.system(size: 15, weight: .semibold))
+                                        Text("Letzte Einträge").font(.system(size: 15, weight: .semibold))
                                         Spacer()
                                         Image(systemName: "clock").foregroundStyle(Palette.muted)
                                     }
@@ -39,7 +39,7 @@ struct MosaicLayout: View {
                             Surface(color: Color(red: 0.99, green: 0.95, blue: 0.88)) {
                                 VStack(alignment: .leading, spacing: 18) {
                                     HStack {
-                                        Text("GUT VERSORGT").font(.system(size: 10, weight: .semibold)).tracking(1.3).foregroundStyle(Palette.orange)
+                                        Text("FUTTER").font(.system(size: 10, weight: .semibold)).tracking(1.3).foregroundStyle(Palette.orange)
                                         Spacer()
                                         KindIcon(kind: .food)
                                     }
@@ -76,16 +76,16 @@ struct MosaicLayout: View {
     private var walkingHero: some View {
         HStack(spacing: 25) {
             VStack(alignment: .leading, spacing: 18) {
-                Label("DRAUSSEN UNTERWEGS", systemImage: "figure.walk")
+                Label("GASSI", systemImage: "figure.walk")
                     .font(.system(size: 10, weight: .medium)).tracking(1.2).foregroundStyle(Color.white.opacity(0.75))
-                Text("Jede Runde\nein kleiner Moment.")
+                Text("Gassirunden heute")
                     .font(.system(size: 30, weight: .regular, design: .rounded))
                 HStack(alignment: .firstTextBaseline, spacing: 5) {
                     Text("\(session.walkMinutes)").font(.system(size: 38, weight: .light)).monospacedDigit()
                     Text("Minuten · \(session.walkCount) Runden").font(.system(size: 11)).foregroundStyle(Color.white.opacity(0.8))
                 }
                 Button { session.sheet = .newWalk } label: {
-                    Label("Gassi festhalten", systemImage: "plus").font(.system(size: 11, weight: .semibold))
+                    Label("Gassi eintragen", systemImage: "plus").font(.system(size: 11, weight: .semibold))
                         .padding(.horizontal, 13).padding(.vertical, 9)
                         .background(Color.white.opacity(0.12), in: .rect(cornerRadius: 7))
                 }.buttonStyle(.plain)

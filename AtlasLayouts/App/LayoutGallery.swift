@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct LayoutGallery: View {
-    @State private var direction = LayoutDirection.compass
+    @State private var direction = LayoutDirection.focus
     @State private var session = DemoSession()
 
     var body: some View {
@@ -10,10 +10,10 @@ struct LayoutGallery: View {
             Divider()
             Group {
                 switch direction {
-                case .compass: CompassLayout(session: session)
+                case .compass: WorkspaceLayout(session: session, style: .compass)
                 case .journal: JournalLayout(session: session)
                 case .studio: StudioLayout(session: session)
-                case .focus: FocusLayout(session: session)
+                case .focus: WorkspaceLayout(session: session, style: .focus)
                 case .mosaic: MosaicLayout(session: session)
                 }
             }

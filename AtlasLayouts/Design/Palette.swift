@@ -26,11 +26,11 @@ enum LayoutDirection: Int, CaseIterable, Identifiable {
     }
     var subtitle: String {
         switch self {
-        case .compass: "Vertraut & geordnet"
-        case .journal: "Alles im Zusammenhang"
-        case .studio: "Muster & Details"
-        case .focus: "Ein Schritt nach dem anderen"
-        case .mosaic: "Visuell & großzügig"
+        case .compass: "Seitenleiste"
+        case .journal: "Chronologischer Verlauf"
+        case .studio: "Tabelle & Diagramm"
+        case .focus: "Reduzierte Ansicht"
+        case .mosaic: "Kacheln"
         }
     }
     var symbol: String {
@@ -53,11 +53,11 @@ enum LayoutDirection: Int, CaseIterable, Identifiable {
     }
     var assessment: String {
         switch self {
-        case .compass: "Kurze Wege, vertraute Navigation. Mehr Informationen gleichzeitig im Blick."
-        case .journal: "Zusammenhänge werden sichtbar. Für gezielte Auswertungen braucht es einen weiteren Schritt."
-        case .studio: "Gut zum Vergleichen und Nachsehen. Im Alltag die informationsreichste Variante."
-        case .focus: "Wenig Ablenkung, schnelle Einträge. Details treten bewusst in den Hintergrund."
-        case .mosaic: "Große Themenflächen mit klaren Schwerpunkten. Benötigt mehr Platz als eine Liste."
+        case .compass: "Seitenleiste mit Übersicht, Verlauf und Details."
+        case .journal: "Chronologischer Verlauf mit seitlicher Zusammenfassung."
+        case .studio: "Diagramm, Tabelle und Detailspalte."
+        case .focus: "Hervorgehobene Eingabe mit reduziertem Verlauf."
+        case .mosaic: "Kachelübersicht. Benötigt mehr Platz als eine Liste."
         }
     }
 }

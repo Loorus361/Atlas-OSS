@@ -22,7 +22,7 @@ struct DemoDetailSheet: View {
             HStack(alignment: .top) {
                 KindIcon(kind: selection.kind, size: 44)
                 VStack(alignment: .leading, spacing: 5) {
-                    Text(selection == .history ? "Heutiger Verlauf" : selection.isNew ? "\(selection.kind.rawValue) festhalten" : selection.kind.rawValue)
+                    Text(selection == .history ? "Heutiger Verlauf" : selection.isNew ? "\(selection.kind.rawValue) eintragen" : selection.kind.rawValue)
                         .font(.system(size: 24, weight: .semibold))
                     Text("Rosie · Beispieldaten").font(.system(size: 12)).foregroundStyle(Palette.muted)
                 }
@@ -77,7 +77,7 @@ struct DemoDetailSheet: View {
 
     private var entryForm: some View {
         VStack(alignment: .leading, spacing: 18) {
-            Text("Probiere den Eingabeablauf aus.").font(.system(size: 15, weight: .medium))
+            Text("Neuer Beispieleintrag").font(.system(size: 15, weight: .medium))
             LabeledContent("Bezeichnung") {
                 TextField(defaultTitle, text: $title).textFieldStyle(.roundedBorder)
             }
@@ -92,7 +92,7 @@ struct DemoDetailSheet: View {
             }
             VStack(alignment: .leading, spacing: 7) {
                 Text("Notiz (optional)").font(.system(size: 12))
-                TextField("Was möchtest du festhalten?", text: $note, axis: .vertical)
+                TextField("Notiz", text: $note, axis: .vertical)
                     .lineLimit(3...5).textFieldStyle(.roundedBorder)
             }
         }
