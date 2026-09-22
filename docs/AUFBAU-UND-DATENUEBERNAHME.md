@@ -48,7 +48,7 @@ Die Tabellenabfragen sind **kein transaktionaler Datenbank-Snapshot**. Der Impor
 
 Das Atlas-Dateiformat trägt `schemaVersion: 1`. Nicht unterstützte Versionen oder unbekannte Felder eines Atlas-Datenstands werden abgewiesen, damit sie beim erneuten Speichern nicht verloren gehen. Die eingebettete Web-App-Quelle bleibt dagegen als vollständige Originaldatei erhalten. Laden beschädigter Dateien erzeugt keinen leeren schreibbaren Ersatzbestand.
 
-- Normaler Speicherort: `Application Support/Atlas/feeding-v1.json` im jeweiligen Benutzer-/App-Kontext.
+- Im geprüften lokalen Build: `~/Library/Application Support/Atlas/feeding-v1.json`. Bei anderer Signierung/Sandbox kann der Benutzer-/Containerpfad abweichen; bei leerer Ansicht niemals den bestehenden Stand ungeprüft ersetzen.
 - UI-Prüfung: eigener Speicherort über `ATLAS_TEST_STORE`; nie normale Nutzerdaten für Schreibtests verwenden.
 - Unveränderte Quellkopie: `local-data/imports/rosies-tagebuch-2026-09-22.json`, außerhalb von Git und Build-Bereinigung.
 - Jede manuell exportierte Atlas-Sicherung enthält Importquelle, lokale Pläne, Tage, Einnahmezeiten und Gaben.
@@ -57,3 +57,7 @@ Das Atlas-Dateiformat trägt `schemaVersion: 1`. Nicht unterstützte Versionen o
 ## Spätere Zugriffe
 
 Notizen/Links werden ein eigener Baustein mit eigenen Datensätzen und Zugriffsfunktionen. Mac, iPhone, eine mögliche Web-Oberfläche und ChatGPT sollen künftig über fachliche Schnittstellen zugreifen. Keine direkten Datenbankzugänge für die KI, keine pauschale Freigabe sämtlicher Inhalte. Rechte, lesende/schreibende Aktionen und sichere Wiederholbarkeit von Schreibaufrufen werden vor der tatsächlichen Anbindung festgelegt. Noch kein VPS, Authentifizierungsanbieter oder Synchronisierungsdienst ausgewählt.
+
+## Fortsetzung und aktueller Datenstand
+
+Die native Übergabeprüfung ist abgeschlossen. Der normale Atlas-Stand enthält echte Historie und kann inzwischen zusätzliche lokale Änderungen von Carlos enthalten. Er darf nicht mehr als wegwerfbarer Teststand behandelt werden. Entscheidungen, präzise Grenzen, getrennte Testpfade und Wiederaufnahme stehen in [UEBERGABE.md](UEBERGABE.md).

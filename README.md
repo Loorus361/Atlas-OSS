@@ -2,78 +2,50 @@
 
 Persönliche native Mac-App für unabhängige Lebens- und Arbeitsbereiche. Rosie ist der erste Bereich; Atlas ist keine reine Hunde-App.
 
+**Neuer Chat: zuerst [AGENTS.md](AGENTS.md) und [die Übergabe](docs/UEBERGABE.md) lesen.** Dort stehen Entscheidungen, Datenpfade, Prüfungen, Grenzen und der konkrete Wiedereinstieg.
+
 ## Entschieden
 
-- **Fokus ist die Grundlage.** Aufgeräumte Startseite, klappbare Seitenleiste, Bereichswechsel unten und eigene Unterseiten. Neutrale Texte ohne Werbesprache.
-- **Fütterung ist das erste nutzbare Feature.** Die Historie wird einmalig aus Rosies Tagebuch übernommen. Kein Live-Abgleich zwischen Web-App und Atlas.
-- Carlos nutzt die Web-App bis zum endgültigen Wechsel weiter. Der aktuelle Atlas-Stand ist zum Erproben; beim Wechsel wird ein aktueller Export benötigt. Lokale Testeinträge werden nicht automatisch mit der Web-App zusammengeführt.
-- Medikamentenplan und tatsächliche Gabe sind von Mahlzeiten getrennt. Morgens, mittags, abends und zur Nacht sind eigenständige Einnahmezeiten. Historische Gabe-Zeitstempel bleiben erhalten; fehlende Zeitstempel gelten nicht als bestätigte Gabe.
-- Feine Modularität auch innerhalb eines Fachbereichs: Fachmodelle, Berechnung, Speicherung, Import und Darstellung sind getrennt. Zusätzliche Abhängigkeiten brauchen einen konkreten Nutzen.
+- **Fokus ist die Grundlage:** aufgeräumte Startseite, klappbare Seitenleiste, Bereichswechsel unten und richtige Unterseiten. Neutrale Texte ohne Werbesprache.
+- **Fütterung zuerst:** direkt auf der Startseite Gramm-Mengen bearbeiten und „Gefüttert“ bestätigen. Keine Liste letzter Einträge.
+- **Medikamente unabhängig:** eigene Einnahmezeiten und tatsächliche Gabe-Zeitstempel, nicht an einzelne Mahlzeiten gebunden.
+- **Einmalige Historienübernahme, kein Live-Abgleich.** Carlos nutzt die Web-App bis zum endgültigen Wechsel weiter. Atlas ist derzeit zur lokalen Erprobung bereitgestellt; lokale Änderungen bleiben erhalten.
+- **Feine Modularität:** klare Zuständigkeiten auch innerhalb eines Fachbereichs; Fachmodelle, Berechnung, Speicherung, Import und Darstellung getrennt. Keine Pflicht zu einer Datenbank oder einem Paket je Einzelwert.
 
 ## Stand am 22. September 2026
 
-Das vorhandene Xcode-Projekt `AtlasLayouts.xcodeproj` baut jetzt **Atlas.app**. Atlas startet direkt mit Fokus. Die älteren Entwürfe bleiben im separaten Fenster „Atlas · Designstudien“ zum Vergleich verfügbar. Carlos hat Fokus gewählt, die neue funktionale Umsetzung aber noch nicht im Detail geprüft.
+Das echte Xcode-Projekt `AtlasLayouts.xcodeproj` baut **Atlas.app**. Die App startet mit Fokus; ältere Entwürfe bleiben im separaten Fenster „Atlas · Designstudien“. Carlos hat Fokus gewählt, die neue funktionale Umsetzung aber noch nicht im Detail abgenommen.
 
-Umgesetzt:
+Vorhanden: lokal gespeicherte Fütterungen, bearbeitbare Vorschläge mit manuellen Fixierungen, Tagesauswahl und Verlauf, zusätzliche Fütterung, explizite Mengen-/Zeitkorrektur, neue Kalorienpläne ab einem noch nicht angelegten Tag; unabhängige Medikamenten-Einnahmezeiten, Bestätigung und Rücknahme von Gaben; Historienimport, Sicherungsexport und geschützte Wiederherstellung.
 
-- Fütterung auf der Startseite mit bearbeitbaren Gramm-Mengen, manuellem Mengenausgleich und „Gefüttert“; zusätzliche Fütterungen nach dem Tagesplan.
-- Lokale Speicherung mit tatsächlichem Datum und Zeitstempel, Tagesauswahl, Verlauf und expliziter Mengenkorrektur ohne automatischen Ausgleich anderer Mengen.
-- Neue Kalorienpläne ab einem noch nicht angelegten Tag: Tagesziel, Mahlzeiten, Futtersorten, Energiegehalte und Anteile. Gespeicherte Tages- und Mahlzeitwerte bleiben erhalten.
-- Unabhängige Medikamenten-Einnahmezeiten, einzelne Bestätigung „Gegeben“, Zeitstempel und Rücknahme einer irrtümlich erfassten Gabe. Importierte Gaben erscheinen im Verlauf; neue Einnahmezeiten werden bewusst eingerichtet, nicht aus alten Mahlzeitnummern geraten.
-- Einmaliger Historienimport, Sicherungsexport und Wiederherstellung in einen leeren oder nicht lesbaren Arbeitsstand. Ein zweiter Import überschreibt bestehende Daten nicht.
-
-Die gelesene Web-App-Quelle umfasst **40 Tage, 129 Mahlzeit-Datensätze, 392 Futterpositionen und 111 Medikamenten-Einträge**. Davon besitzen 103 einen Gabe-Zeitstempel. Das sind Datensätze einschließlich unbestätigter/geplanter Einträge, nicht pauschal 129 bestätigte Fütterungen. Export und lokale Arbeitsstände werden nicht in Git aufgenommen. Die Web-App und ihre Daten wurden nicht verändert.
+Übernommen wurden **40 Tage, 129 Mahlzeit-Datensätze, 392 Futterpositionen und 111 Medikamenten-Einträge**, davon 103 mit Gabe-Zeitstempel. Die Web-App wurde nicht verändert. Der normale Atlas-Datenstand enthält die Originalhistorie und den übernommenen aktuellen Plan; die Schreibprüfungen erfolgten separat. Inzwischen können darin eigene lokale Änderungen von Carlos liegen: nicht auf den Auslieferungszustand zurücksetzen.
 
 ## Ausprobieren
 
-Im Finder **`build/Atlas.app`** öffnen. Die normale App speichert im Benutzerverzeichnis unter Application Support/Atlas. Bedienprüfungen laufen mit einem getrennten Teststand unter `/private/tmp/atlas-ui-check-20260922`.
+Im Finder **`build/Atlas.app`** öffnen.
 
-- **Übersicht:** heutiger Futterstand; nächste Portion bearbeiten und bestätigen. Nach allen Mahlzeiten bei Bedarf eine zusätzliche Fütterung öffnen.
-- **Futter:** Tag auswählen, Mengen/Zeit korrigieren oder einen neuen Plan anlegen. Historische Tage ohne vollständigen Kalorienplan bleiben als unveränderte Importhistorie lesbar.
-- **Medikamente:** eigene Einnahmezeiten festlegen und Gaben unabhängig bestätigen. Importierte Gabe-Zeitstempel sind sichtbar; Dosierungen werden nicht automatisch geändert oder medizinisch bewertet.
-- **Daten & Sicherung:** Importstand prüfen, eine vollständige Sicherung exportieren oder in einen leeren Stand zurückspielen.
+- **Übersicht:** heutige Fütterung; nach dem Tagesplan bei Bedarf eine zusätzliche Portion erfassen.
+- **Futter:** Tag auswählen, editierbare Einträge korrigieren oder neuen Plan anlegen.
+- **Medikamente:** unabhängige Einnahmezeiten einrichten, Gaben bestätigen und importierte Historie ansehen.
+- **Daten & Sicherung:** Importstand prüfen, vollständige Sicherung exportieren oder in einen leeren/nicht lesbaren Stand zurückspielen.
 
-Der ursprüngliche Export liegt zusätzlich in `local-data/imports/rosies-tagebuch-2026-09-22.json`. Er ist vollständig in der Atlas-Sicherung enthalten, einschließlich noch nicht ausgewerteter Quellfelder.
+Normale Daten: `~/Library/Application Support/Atlas/feeding-v1.json`. Die unveränderte Importquelle liegt zusätzlich in `local-data/imports/rosies-tagebuch-2026-09-22.json` und ist in jeder Atlas-Sicherung eingebettet. Daten und Teststände sind von Git ausgeschlossen.
 
-## Prüfung und Grenzen
+## Geprüft und offen
 
-Erfolgreicher Mac-Build und neun gezielte Logik-/Integrationsprüfungen: Futterberechnung, manuelle Mengen, einmaliges Speichern, Neustart, Korrektur, unabhängige Medikamentengabe, Sicherung/Wiederherstellung, beschädigte Datei, Schreibfehler und verlustfreier Export-Rundlauf mit der echten Importquelle. Vorhandene Termin-/Versicherungsprüfungen bleiben Teil dieser neun Prüfungen. Keine Routine-UI-Testsuite.
+Mac-Build und neun gezielte Logik-/Integrationsprüfungen erfolgreich. In der laufenden App geprüft: Import, manueller Mengenausgleich, Speichern, Korrektur, alte Tage ohne erfundene Energiewerte, neuer Plan, unabhängige Medikamentengabe, Neustart, erster Sicherungsexport nach Neustart und Inhalt der Sicherung. Danach normale App mit Originalhistorie ohne Testeinträge erneut geöffnet. Die vorübergehende Mac-Sperre ist erledigt; keine ausstehende Entsperrung oder technische Abschlussprüfung aus diesem Chat.
 
-In der laufenden Oberfläche geprüft: Dateiimport mit tatsächlichen Daten, Menge 37,5 g mit automatischem Ausgleich, Speichern, Korrektur auf 40 g ohne Änderung der anderen Menge, alter Tag ohne erfundene Energiewerte, neuer Plan ab morgen, separate Medikamentengabe, Sicherungsexport und kompakte/ausgeklappte Seitenleiste. Technische Prüfung ist keine Abnahme durch Carlos. Abschließend geprüft: Neustart mit erhaltener Korrektur und Medikamentengabe sowie der erste Sicherungsexport nach Neustart. Die exportierte Datei enthält die unveränderten Quellbytes und die erwarteten lokalen Daten. Anschließend wurde die Originalhistorie in den normalen Atlas-Datenstand übernommen und erneut geöffnet. Dort liegen der übernommene Futterplan und die Historie, ohne lokale Testmahlzeiten, Testpläne oder Test-Medikamentengaben.
+Noch offen: Carlos' Bedienfeedback und der endgültige Wechsel. Ein erneuter Import darf bestehende lokale Änderungen nicht überschreiben; ein sicherer Wechselablauf muss dafür vorbereitet werden. Alte Gramm-Pläne sind lesbar, nicht vollständig bearbeitbar. Kein Editor aller historischen Planversionen, keine freie rückwirkende Neuanlage fehlender Gaben/Mahlzeiten, keine Erinnerungsfunktion. Weitere Einschränkungen stehen in der Übergabe.
 
-**Grenzen:** lokale Erprobung, noch kein produktiver Wechsel. Kein Mehrgerätebetrieb oder Live-Abgleich, keine iPhone-Companion-App, Web- oder ChatGPT-Anbindung. Alte Gramm-Pläne werden nicht neu berechnet oder bearbeitet; aktuelle Kalorienpläne werden unterstützt. Die 36 ursprünglichen Planversionen bleiben vollständig in der Importquelle erhalten, sind aber noch kein eigener Planhistorien-Editor. Gassi, Tierarzt und Versicherung zeigen in der neuen App „Noch nicht eingerichtet“; die vorhandenen Beispielabläufe bleiben in den Designstudien. Der nächste Ausbauschritt darf deren vereinbarte Startseitenkarten wieder anbinden, sobald echte Fachabläufe entstehen.
+Gassi, Tierarzt und Versicherung sind in der normalen App noch nicht eingerichtet; Beispielabläufe liegen in den Designstudien. Später vorgesehen: Gassi-Tageszusammenfassung, nur offene Versicherungsfälle sowie nächster Tierarzttermin mit Notizvorschau. Gassi-Tracking gehört in den iPhone-Begleiter, Nachträge/Korrekturen in den Verlauf.
 
-## Vorgemerkt und nächster Schritt
+Notizen/Links für Mac und mobil, ChatGPT-/KI-Zugriff und eventuell eine kleine Web-Oberfläche bleiben vorgemerkt. Kein Server, Sync, Mehrgerätebetrieb oder entsprechende Anbindung umgesetzt. Die konkrete nächste Arbeit ergibt sich aus Carlos' neuer Nachricht; Zukunftsideen sind keine pauschale Bauanweisung.
 
-Carlos probiert die Fütterung aus. Danach Bedienkorrekturen und den konkreten Wechselzeitpunkt festlegen. Vor dem Wechsel den neuesten Web-App-Stand vollständig exportieren und prüfen; lokale Erprobungsdaten vorher sichern und nicht ungefragt überschreiben.
+## Technik und Dokumentation
 
-Später: Notizen und Links für unterschiedliche Themen, Erfassung am Mac und mobil; gezielte ChatGPT-/KI-Anbindung sowie gegebenenfalls eine kleine Web-Oberfläche. Diese Oberflächen sollen über dieselben Fachfunktionen auf Daten zugreifen, nicht unmittelbar auf fremde Speicherdateien. Authentifizierung, Serverbetrieb und Synchronisierung sind noch nicht umgesetzt oder ausgewählt. [Aufbau und Datenübernahme](docs/AUFBAU-UND-DATENUEBERNAHME.md).
+- `project.yml` ist die XcodeGen-Quelle; Projekt/Scheme heißen intern weiterhin `AtlasLayouts`. Produkt: Atlas 0.1.0, Build 1; macOS 26+, Swift 6.
+- Fachlogik liegt unter `AtlasLayouts/Domain`, Abläufe unter `State`, Datei-/Importadapter unter `Infrastructure`, Oberflächen unter `Features` und `App`.
+- Lokale versionierte JSON-Datei hinter einer Repository-Schnittstelle; endgültige Datenbankarchitektur offen. Keine zusätzlichen App-Bibliotheken.
+- Git: `main`, kein Remote. `build/`, `.build/` und `local-data/` werden nicht eingecheckt.
 
-Weitere vereinbarte Rosie-Abläufe: Gassi-Tracking in der Companion-App; Korrekturen im Verlauf. Startseite zeigt später nur offene Versicherungsfälle und den nächsten Tierarzttermin mit Notizvorschau, keine Liste letzter Einträge oder leeren Karten.
-
-## Struktur und Build
-
-- `AtlasLayouts/App`: App-Einstieg, Fokus-Navigation und separates Designfenster.
-- `AtlasLayouts/Features`: Fütterungs-, Medikamenten- und Import-/Sicherungsoberflächen; frühere Beispieloberflächen für Termine und Fälle.
-- `AtlasLayouts/Domain`: Futterberechnung, versionierbare Datensätze und unabhängige Medikamentenmodelle.
-- `AtlasLayouts/State`: Fütterungsabläufe; schreibt erst nach erfolgreicher Speicherung sichtbaren Zustand fort.
-- `AtlasLayouts/Infrastructure`: Dateispeicherung hinter einer Repository-Schnittstelle und Web-App-Importadapter.
-- `AtlasLayouts/PreviewData`, `Layouts`, `Design`: synthetische Designstudien und gemeinsame Darstellung.
-- `project.yml`: XcodeGen-Quelle; `Package.swift` testet dieselben Fach-/Speicherquellen ohne externe Bibliothek.
-
-Voraussetzungen: Xcode, XcodeGen, macOS 26 oder neuer.
-
-```sh
-xcodegen generate
-xcodebuild -project AtlasLayouts.xcodeproj -scheme AtlasLayouts \
-  -configuration Debug -destination 'platform=macOS' \
-  -derivedDataPath build/DerivedData CODE_SIGNING_ALLOWED=NO build
-ditto 'build/DerivedData/Build/Products/Debug/Atlas.app' 'build/Atlas.app'
-swift test
-```
-
-`build/`, `.build/` und `local-data/` sind von Git ausgeschlossen. Ein lokales Git-Repository auf `main` ist vorhanden; kein Remote.
-
-- [Arbeitsvereinbarung](AGENTS.md)
-- [Quellen und Werkzeuge](docs/QUELLEN-UND-WERKZEUGE.md)
-- [Futterlogik der Web-App](docs/FUTTERLOGIK-REFERENZ.md)
+[Übergabe mit Build-/Testbefehlen](docs/UEBERGABE.md) · [Aufbau und Datenübernahme](docs/AUFBAU-UND-DATENUEBERNAHME.md) · [Futterlogik](docs/FUTTERLOGIK-REFERENZ.md) · [Quellen und Werkzeuge](docs/QUELLEN-UND-WERKZEUGE.md)
