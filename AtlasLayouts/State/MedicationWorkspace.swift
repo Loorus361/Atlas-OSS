@@ -39,7 +39,7 @@ extension FeedingWorkspace {
             var next = document
             guard let index = next.administrations.firstIndex(where: { $0.id == dose.id }) else { return }
             next.administrations[index].voidedAt = currentInstant
-            try commit(next); showNotice("Gabe als irrtümlich erfasst markiert.")
+            try commit(next); showNotice("Gabe gelöscht.")
         }
     }
 

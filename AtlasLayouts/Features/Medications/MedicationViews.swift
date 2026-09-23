@@ -182,8 +182,8 @@ private struct MedicationScheduleRow: View {
             }
         }
         .sheet(item: $correcting) { MedicationDoseCorrection(workspace: workspace, dose: $0) }
-        .confirmationDialog("Gabe zurücknehmen?", isPresented: $undoing, titleVisibility: .visible) {
-            Button("Als irrtümlich erfasst markieren", role: .destructive) {
+        .confirmationDialog("Gabe löschen?", isPresented: $undoing, titleVisibility: .visible) {
+            Button("Gabe löschen", role: .destructive) {
                 if let dose = workspace.administration(for: schedule) { workspace.undoDose(dose) }
             }
         } message: { Text("Die Gabe wird aus der Übersicht und dem Verlauf entfernt. Du kannst sie anschließend erneut erfassen.") }
