@@ -186,7 +186,7 @@ private struct MedicationScheduleRow: View {
             Button("Als irrtümlich erfasst markieren", role: .destructive) {
                 if let dose = workspace.administration(for: schedule) { workspace.undoDose(dose) }
             }
-        } message: { Text("Der ursprüngliche Eintrag bleibt mit einem Rücknahmevermerk im Verlauf erhalten.") }
+        } message: { Text("Die Gabe wird aus der Übersicht und dem Verlauf entfernt. Du kannst sie anschließend erneut erfassen.") }
     }
 }
 
@@ -195,17 +195,9 @@ struct MedicationHistory: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text("Gaben · \(DayKey.display(workspace.selectedDay))").font(.title3.weight(.semibold))
-            ForEach(workspace.document.administrations.filter { $0.day == workspace.selectedDay }.sorted { $0.givenAt > $1.givenAt }) { dose in
+            ForEach(workspace.document.administrations.filter { $0.day == workspace.selectedDay && $0.voidedAt == nil }.sorted { $0.givenAt > $1.givenAt }) { dose in
                 Surface(padding: 16) {
-                    HStack {
-                        if dose.voidedAt == nil {
-                            MedicationGivenRow(workspace: workspace, dose: dose)
-                        } else {
-                            Text("\(DayKey.time(dose.givenAt)) · \(dose.name) · \(dose.amount) \(dose.unit)")
-                            Spacer()
-                            Text("Zurückgenommen").foregroundStyle(Palette.muted)
-                        }
-                    }
+                    MedicationGivenRow(workspace: workspace, dose: dose)
                 }
             }
             if let archive = workspace.archive {
@@ -219,7 +211,7 @@ struct MedicationHistory: View {
                     }
                 }
             }
-            if workspace.document.administrations.filter({ $0.day == workspace.selectedDay }).isEmpty && (workspace.archive?.doses(on: workspace.selectedDay).isEmpty ?? true) {
+            if workspace.document.administrations.filter({ $0.day == workspace.selectedDay && $0.voidedAt == nil }).isEmpty && (workspace.archive?.doses(on: workspace.selectedDay).isEmpty ?? true) {
                 Text("Keine Medikamentengaben für diesen Tag erfasst.").foregroundStyle(Palette.muted)
             }
         }

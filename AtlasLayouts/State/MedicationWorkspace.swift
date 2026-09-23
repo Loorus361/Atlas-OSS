@@ -55,7 +55,7 @@ extension FeedingWorkspace {
             next.administrations[index].voidedAt = currentInstant
             next.administrations.append(MedicationAdministration(scheduleID: dose.scheduleID, day: dose.day,
                 name: dose.name, amount: amount, unit: unit, slot: dose.slot, givenAt: time, medicationID: dose.medicationID))
-            try commit(next); showNotice("Gabe korrigiert. Der ursprüngliche Eintrag bleibt im Verlauf erhalten.")
+            try commit(next); showNotice("Gabe korrigiert. Im Verlauf werden die korrigierten Angaben angezeigt.")
         }
     }
 }

@@ -22,6 +22,6 @@ struct MedicationGivenRow: View {
         .sheet(item: $correcting) { MedicationDoseCorrection(workspace: workspace, dose: $0) }
         .confirmationDialog("Gabe zurücknehmen?", isPresented: $undoing, titleVisibility: .visible) {
             Button("Als irrtümlich erfasst markieren", role: .destructive) { workspace.undoDose(dose) }
-        } message: { Text("Der ursprüngliche Eintrag bleibt im Verlauf erhalten.") }
+        } message: { Text("Die Gabe wird aus der Übersicht und dem Verlauf entfernt. Du kannst sie anschließend erneut erfassen.") }
     }
 }

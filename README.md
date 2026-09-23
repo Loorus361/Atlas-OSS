@@ -47,6 +47,10 @@ Gassi, Tierarzt und Versicherung sind in der normalen App noch nicht eingerichte
 
 Notizen/Links für Mac und mobil, ChatGPT-/KI-Zugriff und eventuell eine kleine Web-Oberfläche bleiben vorgemerkt. Kein Server, Sync, Mehrgerätebetrieb oder entsprechende Anbindung umgesetzt. Die vorgeschlagene Richtung ist im [Sync-Arbeitsentwurf](docs/SYNC-ENTWURF.md) beschrieben; Dienst und Umsetzung sind nicht beschlossen. Die konkrete nächste Arbeit ergibt sich aus Carlos' neuer Nachricht; Zukunftsideen sind keine pauschale Bauanweisung.
 
+## Abgenommenes Kalenderdesign und Verlauf
+
+Carlos hat den neuen Kalender ausdrücklich als gewünschte Gestaltungsrichtung bestätigt. Dieses Design beibehalten. Zurückgenommene Medikamentengaben erscheinen nicht mehr im sichtbaren Verlauf; nach Korrekturen wird nur die gültige Fassung gezeigt. Interne Rücknahmedaten bleiben erhalten. Build und Ablauf „gegeben → im Verlauf sichtbar → zurücknehmen → leerer Verlauf“ mit Prüfkopie erfolgreich; echte Daten unverändert.
+
 ## Ergänzendes Bedienfeedback · 23. September
 
 - Neuer Kalender in allen Datumsschaltflächen: größere Tagesflächen, Monatsnavigation, Heute, direkte Auswahl ohne Fertig-Knopf; Datumsgrenzen bleiben wirksam.
