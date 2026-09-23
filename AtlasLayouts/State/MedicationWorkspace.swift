@@ -126,3 +126,26 @@ extension FeedingWorkspace {
         return archive?.medicationDefaults(id: id, on: today)
     }
 }
+
+
+extension FeedingWorkspace {
+    func canDeleteMedication(_ id: String) -> Bool {
+        let scheduleIDs = Set(document.schedules.filter { $0.medicationID == id }.map(\.id))
+        return !scheduleIDs.isEmpty &&
+            !document.administrations.contains { dose in
+                dose.medicationID == id || dose.scheduleID.map { scheduleIDs.contains($0) } == true
+            }
+    }
+
+    @discardableResult func deleteMedication(_ id: String) -> Bool {
+        perform {
+            guard canDeleteMedication(id) else {
+                throw FeedingFailure.invalid("Dieses Medikament hat bereits lokal erfasste Gaben. Beende stattdessen seine Einnahmezeiten; die Historie bleibt erhalten.")
+            }
+            var next = document
+            next.schedules.removeAll { $0.medicationID == id }
+            try commit(next)
+            showNotice("Medikament und Einnahmezeiten gelöscht.")
+        }
+    }
+}

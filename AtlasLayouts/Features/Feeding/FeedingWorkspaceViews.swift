@@ -11,7 +11,7 @@ struct FeedingWorkspaceContent: View {
                 case .overview:
                     SectionHeading(title: "Übersicht", eyebrow: "Rosie · \(DayKey.display(workspace.today))")
                     ActiveFeedingSection(workspace: workspace, navigate: navigate)
-                    MedicationTodayCard(workspace: workspace) { navigate(.medications) }
+                    MedicationTodayCard(workspace: workspace)
                 case .category(.food):
                     HStack {
                         SectionHeading(title: "Futter", eyebrow: "Heute · \(DayKey.display(workspace.today))")
@@ -43,7 +43,7 @@ struct FeedingWorkspaceContent: View {
 struct ActiveFeedingSection: View {
     let workspace: FeedingWorkspace
     let navigate: (WorkspacePage) -> Void
-    var showsFoodLink = true
+    var showsFoodLink = false
     var body: some View {
         if workspace.isToday, let day = workspace.day {
             FeedingCard(day: day, feed: workspace.feed, openFoodTitle: "Futterübersicht öffnen", showsFoodLink: showsFoodLink) { navigate(.category(.food)) }

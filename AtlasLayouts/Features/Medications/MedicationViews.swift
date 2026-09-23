@@ -2,7 +2,6 @@ import SwiftUI
 
 struct MedicationTodayCard: View {
     let workspace: FeedingWorkspace
-    let open: () -> Void
     @State private var adding = false
     var body: some View {
         Surface(padding: 24) {
@@ -32,8 +31,6 @@ struct MedicationTodayCard: View {
                     Text("Aus der Web-App für heute übernommen: " + doses.map { "\($0.name) um \(DayKey.time($0.givenAt!))" }.joined(separator: " · "))
                         .font(.caption).foregroundStyle(Palette.muted)
                 }
-                Button("Einnahmezeiten & Verlauf", systemImage: "arrow.right", action: open)
-                    .buttonStyle(.plain).font(.caption).foregroundStyle(Palette.blue)
             }
         }.sheet(isPresented: $adding) { MedicationScheduleForm(workspace: workspace, singleDose: true) }
     }
@@ -41,6 +38,7 @@ struct MedicationTodayCard: View {
 
 struct MedicationPage: View {
     @State private var stopping: MedicationSchedule?
+    @State private var deleting: MedicationSchedule?
     let workspace: FeedingWorkspace
     @State private var request: MedicationFormRequest?
     @State private var editing: MedicationSchedule?
@@ -84,6 +82,10 @@ struct MedicationPage: View {
                                         Text("Bis \(DayKey.display(DayKey.string(DayKey.date(schedule.endDate!)!.addingTimeInterval(-86400))))")
                                             .font(.caption).foregroundStyle(Palette.muted)
                                     }
+                                    if workspace.canDeleteMedication(schedule.medicationID) {
+                                        Button("Medikament löschen", role: .destructive) { deleting = schedule }
+                                            .buttonStyle(AtlasButtonStyle(compact: true))
+                                    }
                                 }
                             }
                         }
@@ -99,6 +101,10 @@ struct MedicationPage: View {
                         }
                         Spacer()
                         Button("Bearbeiten") { editing = schedule }.buttonStyle(AtlasButtonStyle(compact: true))
+                        if workspace.canDeleteMedication(schedule.medicationID) {
+                            Button("Medikament löschen", role: .destructive) { deleting = schedule }
+                                .buttonStyle(AtlasButtonStyle(compact: true))
+                        }
                     }
                 }
             }
@@ -113,6 +119,16 @@ struct MedicationPage: View {
             }
         } message: {
             Text("\(stopping?.name ?? "Medikament") wird für diese Tageszeit ab morgen nicht mehr vorgeschlagen. Bereits erfasste Gaben bleiben erhalten. Für eine spätere Fortsetzung muss eine neue Einnahmezeit eingerichtet werden.")
+        }
+        .confirmationDialog("Medikament löschen?", isPresented: Binding(
+            get: { deleting != nil }, set: { if !$0 { deleting = nil } }
+        ), titleVisibility: .visible) {
+            Button("Medikament löschen", role: .destructive) {
+                if let deleting { workspace.deleteMedication(deleting.medicationID) }
+                deleting = nil
+            }
+        } message: {
+            Text("\(deleting?.name ?? "Medikament") und alle zugehörigen Einnahmezeiten werden aus der lokalen Planung entfernt. Importierte Historie bleibt erhalten.")
         }
         .sheet(item: $request) { MedicationScheduleForm(workspace: workspace, singleDose: $0 == .singleDose) }
         .sheet(item: $editing) { MedicationScheduleForm(workspace: workspace, editing: $0) }

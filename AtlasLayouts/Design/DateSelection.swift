@@ -15,15 +15,9 @@ struct AtlasDateButton: View {
         }
         .buttonStyle(AtlasButtonStyle(compact: true))
         .popover(isPresented: $showing) {
-            VStack(alignment: .trailing, spacing: 12) {
-                DatePicker("Datum", selection: $date,
-                    in: (lowerBound ?? .distantPast)...(upperBound ?? .distantFuture), displayedComponents: .date)
-                    .datePickerStyle(.graphical).labelsHidden()
-                    .environment(\.locale, Locale(identifier: "de_DE"))
-                    .environment(\.calendar, DayKey.calendar)
-                    .environment(\.timeZone, DayKey.calendar.timeZone)
-                Button("Fertig") { showing = false }.keyboardShortcut(.defaultAction)
-            }.padding(16)
+            AtlasCalendar(selection: $date, lowerBound: lowerBound, upperBound: upperBound) {
+                showing = false
+            }
         }
     }
 }

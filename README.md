@@ -39,13 +39,22 @@ Eigenes Dock-Icon integriert; [Asset und Entstehung](docs/design/APP-ICON.md). D
 
 Überarbeitung am 23. September auf `codex/review-bedienung`: stabile Tagesnavigation mit dauerhaftem Heute-Knopf; gemeinsame aufklappbare Uhrzeitauswahl für Futterkorrektur, Einzelgabe und Gabenkorrektur. Der Tag bleibt bei Korrekturen fest. Beenden von Einnahmezeiten verlangt eine Bestätigung; Fütterungsrücknahme erklärt ausdrücklich den Verlust von Mengen und Uhrzeit. Die Futterseite verlinkt nicht mehr auf sich selbst. Die Futterkarte zeigt weniger doppelte Kalorienangaben und unterscheidet bestätigten Tagesstand, Entwurf und manuelle Fixierung; Gramm-Empfehlungen und ±1/±10 bleiben erhalten. Nur die Anzeige wird gerundet, Berechnung und gespeicherte Werte bleiben unverändert.
 
-Prüfung: Mac-Build, 15 bestehende Tests sowie UI-Abläufe mit separater Prüfkopie erfolgreich; Übersicht/Futter und Verlauf bei etwa 1470 × 923 und 1107 × 777 Punkten geprüft, einschließlich beider Sidebarbreiten. Originaldaten per Prüfsumme unverändert. Nächster Schritt: Carlos beurteilt die überarbeitete Bedienung. Die Kalender-/Uhrzeitauswahl verwendet weiterhin native macOS-Steuerelemente im Popover. Eine direkte Wiederaufnahme beendeter Einnahmezeiten und die Trennung des App-Rahmens von Rosie bleiben offen.
+Prüfung: Mac-Build, 15 bestehende Tests sowie UI-Abläufe mit separater Prüfkopie erfolgreich; Übersicht/Futter und Verlauf bei etwa 1470 × 923 und 1107 × 777 Punkten geprüft, einschließlich beider Sidebarbreiten. Originaldaten per Prüfsumme unverändert. Nächster Schritt: Carlos beurteilt die überarbeitete Bedienung. Der Kalender wurde anschließend durch ein größeres Atlas-Monatsraster mit direkter Tagesauswahl ersetzt; die Uhrzeitauswahl bleibt nativ im Popover. Eine direkte Wiederaufnahme beendeter Einnahmezeiten und die Trennung des App-Rahmens von Rosie bleiben offen.
 
 Der endgültige Wechsel von der Web-App bleibt offen. Ein erneuter Import darf lokale Änderungen nicht überschreiben. Alte Gramm-Pläne sind lesbar, nicht vollständig bearbeitbar; kein allgemeiner historischer Planeditor, keine freie rückwirkende Neuanlage fehlender Gaben/Mahlzeiten und keine Erinnerungsfunktion.
 
 Gassi, Tierarzt und Versicherung sind in der normalen App noch nicht eingerichtet; Beispielabläufe liegen in den Designstudien. Später vorgesehen: Gassi-Tageszusammenfassung, nur offene Versicherungsfälle sowie nächster Tierarzttermin mit Notizvorschau. Gassi-Tracking gehört in den iPhone-Begleiter, Nachträge/Korrekturen in den Verlauf.
 
 Notizen/Links für Mac und mobil, ChatGPT-/KI-Zugriff und eventuell eine kleine Web-Oberfläche bleiben vorgemerkt. Kein Server, Sync, Mehrgerätebetrieb oder entsprechende Anbindung umgesetzt. Die vorgeschlagene Richtung ist im [Sync-Arbeitsentwurf](docs/SYNC-ENTWURF.md) beschrieben; Dienst und Umsetzung sind nicht beschlossen. Die konkrete nächste Arbeit ergibt sich aus Carlos' neuer Nachricht; Zukunftsideen sind keine pauschale Bauanweisung.
+
+## Ergänzendes Bedienfeedback · 23. September
+
+- Neuer Kalender in allen Datumsschaltflächen: größere Tagesflächen, Monatsnavigation, Heute, direkte Auswahl ohne Fertig-Knopf; Datumsgrenzen bleiben wirksam.
+- Neue Einnahmezeiten: Morgens, Mittags, Nachmittags, Abends. Historische „Zur Nacht“-Werte bleiben unverändert lesbar.
+- „Medikament löschen“ entfernt nach Rückfrage die lokale Planung eines Medikaments ohne lokale Gaben. Auch zurückgenommene lokale Gaben verhindern das Löschen; dafür bleibt „Beenden“. Importquelle und importierte Historie werden nie gelöscht. Bei einem importierten Katalognamen bleibt der Name deshalb im Auswahlmenü verfügbar.
+- Keine Navigationslinks mehr in den Fütterungs-/Medikamentenkarten der Übersicht; Navigation über die Seitenleiste.
+
+Geprüft: Build, 17 Tests, Kalender bei zwei Fenstergrößen, Datumsauswahl und Monatswechsel, Datumsgrenzen im Einnahmeformular, Phosphatbinder aus Prüfplanung löschen und Nachmittags speichern. Quelle, Fütterungen und Gaben in der Prüfkopie unverändert; echter Datenstand per Prüfsumme unverändert. Carlos' echter Phosphatbinder-Eintrag wurde nicht gelöscht.
 
 ## Technik und Dokumentation
 

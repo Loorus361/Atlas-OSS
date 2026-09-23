@@ -79,7 +79,7 @@ struct MedicationScheduleForm: View {
                 VStack(alignment: .leading, spacing: 12) {
                     Text("Einnahmezeit").font(.callout.weight(.medium)).foregroundStyle(Palette.muted)
                     Picker("Tageszeit", selection: $slot) {
-                        ForEach(MedicationSlot.allCases) { Text($0.rawValue).tag($0) }
+                        ForEach(editing?.slot == .night ? MedicationSlot.allCases : MedicationSlot.selectable) { Text($0.rawValue).tag($0) }
                     }.pickerStyle(.segmented).labelsHidden()
                     HStack {
                         Text("Gültig ab").foregroundStyle(Palette.muted)
