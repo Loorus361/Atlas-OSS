@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		05211112D876D98D77A84DCE /* MedicationDoseCorrection.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7E600E6A623401EF41926BD /* MedicationDoseCorrection.swift */; };
+		11CF3EE01C88737217194D11 /* WorkspaceAreaSwitcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25B64684BFC37B3447494992 /* WorkspaceAreaSwitcher.swift */; };
 		175FFEA89AA7EA4B0C087879 /* WebFeedingArchive.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D707AC407A4921B0FA406C6 /* WebFeedingArchive.swift */; };
 		19AC3F0406952CD7FE1673D8 /* Palette.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD06CAAA0B604EB256BE84C8 /* Palette.swift */; };
 		205C06092D78978D88F38AAC /* FeedingRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = AFD59E8DDE9D528537B765D5 /* FeedingRepository.swift */; };
@@ -48,6 +49,7 @@
 		145AF3B17BC081C6516B357C /* DisplayFormat.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DisplayFormat.swift; sourceTree = "<group>"; };
 		1D4F26271485C8E65A5F3137 /* FeedingRecords.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeedingRecords.swift; sourceTree = "<group>"; };
 		22E2854652D12FA679AC498D /* MedicationViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MedicationViews.swift; sourceTree = "<group>"; };
+		25B64684BFC37B3447494992 /* WorkspaceAreaSwitcher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkspaceAreaSwitcher.swift; sourceTree = "<group>"; };
 		27B0056294FBB130FC611115 /* RosieWorkspaceContent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RosieWorkspaceContent.swift; sourceTree = "<group>"; };
 		2950C451F1C0302D45D25E2A /* MedicationScheduleForm.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MedicationScheduleForm.swift; sourceTree = "<group>"; };
 		2F689D42907EAC8735C18D1D /* MedicationRecords.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MedicationRecords.swift; sourceTree = "<group>"; };
@@ -119,6 +121,7 @@
 			children = (
 				CC9FB66BB398492C76438379 /* AtlasLayoutsApp.swift */,
 				D1F00055FF7A2ACF2258E87E /* AtlasRoot.swift */,
+				25B64684BFC37B3447494992 /* WorkspaceAreaSwitcher.swift */,
 				D8CE8755FB4387B3A60B1482 /* WorkspaceLayout.swift */,
 				961B37E6E8A000CD52ECFB39 /* WorkspaceNavigation.swift */,
 				45EECD19828BA946EB116243 /* WorkspaceSidebar.swift */,
@@ -311,6 +314,7 @@
 				963A0D09A0B4DA1E6C024B5F /* RosieWorkspaceContent.swift in Sources */,
 				781DDB3E65657A14A6AF9A21 /* TimeEntry.swift in Sources */,
 				175FFEA89AA7EA4B0C087879 /* WebFeedingArchive.swift in Sources */,
+				11CF3EE01C88737217194D11 /* WorkspaceAreaSwitcher.swift in Sources */,
 				20A15313DD196611A5AFED2C /* WorkspaceLayout.swift in Sources */,
 				93B23FB33D93D8A269E9CE69 /* WorkspaceNavigation.swift in Sources */,
 				FA897A3AF14B55A763AE266C /* WorkspaceSidebar.swift in Sources */,

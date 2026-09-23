@@ -8,16 +8,13 @@ struct WorkspaceSidebar: View {
     let selectArea: (WorkspaceArea) -> Void
     var body: some View {
         VStack(alignment: expanded ? .leading : .center, spacing: 20) {
-            AtlasBrand(compact: !expanded).padding(.top, 8)
             Button {
                 expanded.toggle()
             } label: {
-                HStack(spacing: 12) {
-                    Image(systemName: "sidebar.left").frame(width: 22)
-                    if expanded { Text("Einklappen").font(.system(size: 12)); Spacer() }
-                }.frame(height: 34).contentShape(.rect)
+                AtlasBrand(compact: !expanded).contentShape(.rect)
             }
             .buttonStyle(.plain)
+            .padding(.top, 8)
             .accessibilityLabel(expanded ? "Seitenleiste einklappen" : "Seitenleiste ausklappen")
             .help(expanded ? "Seitenleiste einklappen" : "Seitenleiste ausklappen")
             .keyboardShortcut("s", modifiers: [.command, .control])
@@ -52,28 +49,7 @@ struct WorkspaceSidebar: View {
             .buttonStyle(.plain).help("Einstellungen · ⌘,").accessibilityLabel("Einstellungen")
             .keyboardShortcut(",", modifiers: .command)
             Divider()
-            Menu {
-                ForEach(WorkspaceArea.allCases) { item in
-                    Button { selectArea(item) } label: {
-                        Label(item.rawValue, systemImage: area == item ? "checkmark" : item.symbol)
-                    }
-                }
-            } label: {
-                HStack(spacing: 10) {
-                    Image(systemName: area.symbol).font(.system(size: 19)).frame(width: 34, height: 36)
-                        .background(Palette.blue.opacity(0.08), in: .circle)
-                    if expanded {
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text(area.rawValue).font(.system(size: 12, weight: .semibold))
-                            Text("Bereich wechseln").font(.system(size: 10)).foregroundStyle(Palette.muted)
-                        }
-                        Spacer()
-                    }
-                }
-            }
-            .menuStyle(.borderlessButton).menuIndicator(.hidden)
-            .accessibilityLabel("Bereich wechseln, aktuell \(area.rawValue)")
-            .help("Bereich wechseln")
+            WorkspaceAreaSwitcher(expanded: expanded, area: area, selectArea: selectArea)
         }
         .padding(16).frame(width: expanded ? 216 : 76)
         .background(Color(red: 0.95, green: 0.96, blue: 0.975))
