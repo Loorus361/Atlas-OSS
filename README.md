@@ -14,7 +14,7 @@ Persönliche native Mac-App für unabhängige Lebens- und Arbeitsbereiche. Rosie
 
 ## Stand am 22. September 2026
 
-Das echte Xcode-Projekt `AtlasLayouts.xcodeproj` baut **Atlas.app**. Die App startet mit Fokus; ältere Entwürfe bleiben im separaten Fenster „Atlas · Designstudien“. Carlos hat Fokus gewählt, die neue funktionale Umsetzung aber noch nicht im Detail abgenommen.
+Das echte Xcode-Projekt `AtlasLayouts.xcodeproj` baut **Atlas.app**. Die App startet mit Fokus; ältere Entwürfe bleiben im separaten Fenster „Atlas · Designstudien“. Carlos hat Fokus und die überarbeitete Bedienung einschließlich Kalender und direkter Uhrzeiteingabe am 23. September abgenommen.
 
 Vorhanden: lokal gespeicherte Fütterungen, bearbeitbare Vorschläge mit manuellen Fixierungen, Tagesauswahl im Verlauf, zusätzliche Fütterung, explizite Mengen-/Zeitkorrektur, direkt bearbeitbare Kalorienpläne ab heute mit automatischem Prozentausgleich; unabhängige Medikamenten-Einnahmezeiten, Bestätigung und Rücknahme von Gaben; Historienimport, Sicherungsexport und geschützte Wiederherstellung.
 
@@ -47,15 +47,15 @@ Gassi, Tierarzt und Versicherung sind in der normalen App noch nicht eingerichte
 
 Notizen/Links für Mac und mobil, ChatGPT-/KI-Zugriff und eventuell eine kleine Web-Oberfläche bleiben vorgemerkt. Kein Server, Sync, Mehrgerätebetrieb oder entsprechende Anbindung umgesetzt. Die vorgeschlagene Richtung ist im [Sync-Arbeitsentwurf](docs/SYNC-ENTWURF.md) beschrieben; Dienst und Umsetzung sind nicht beschlossen. Die konkrete nächste Arbeit ergibt sich aus Carlos' neuer Nachricht; Zukunftsideen sind keine pauschale Bauanweisung.
 
-## Uhrzeitprobe · noch nicht abgenommen
+## Direkte Uhrzeiteingabe · abgenommen
 
-Der freigegebene Stand liegt auf `main` bei `8b3727c`. Branch `codex/inline-uhrzeit` erprobt direkte Stunden-/Minutenfelder statt Zeit-Popover in Korrekturen und Einzelgaben. Tab und Pfeiltasten werden unterstützt, ungültige Eingaben sperren Speichern. 18 Tests erfolgreich; Medikamentenkorrektur (99 gesperrt, Tab, Pfeil auf 09:16, Speichern) und Einzelgabeformular visuell geprüft. Nutzerdatei unverändert. Die Futterkorrektur nutzt denselben Baustein, wurde in diesem Schritt nicht separat durchgeklickt.
+Carlos hat die direkte Uhrzeiteingabe freigegeben; sie wird von `codex/inline-uhrzeit` auf `main` übernommen. Stunden-/Minutenfelder ersetzen das Zeit-Popover in Korrekturen und Einzelgaben. Tab und Pfeiltasten werden unterstützt, ungültige Eingaben sperren Speichern. 18 Tests erfolgreich; Medikamentenkorrektur (99 gesperrt, Tab, Pfeil auf 09:16, Speichern) und Einzelgabeformular visuell geprüft. Nutzerdatei unverändert. Die Futterkorrektur nutzt denselben Baustein, wurde in diesem Schritt nicht separat durchgeklickt.
 
-Rückweg auf Wunsch: Arbeitsstand sichern, `git switch main`, `./script/build_and_run.sh --verify`. Dabei keine Datenkopie zurückspielen; Schema und gespeicherte Datumswerte sind unverändert kompatibel. Die Probe nicht ohne Carlos' Gestaltungsfreigabe auf main übernehmen.
+Der frühere Stand mit Zeit-Popover bleibt im Commit `8b3727c` erhalten. Ein Rückweg darf keine Nutzerdaten überschreiben; Schema und gespeicherte Datumswerte sind unverändert kompatibel.
 
 ## Freigabe · 23. September
 
-Carlos hat den bisherigen Stand einschließlich Kalender, Übersicht, Medikamentenbedienung und Verlauf für Commit und Merge auf `main` freigegeben. Die alternative direkte Uhrzeiteingabe wird separat erprobt; sie ist noch nicht abgenommen.
+Carlos hat den bisherigen Stand einschließlich Kalender, Übersicht, Medikamentenbedienung und Verlauf für Commit und Merge auf `main` freigegeben. Auch die anschließend erprobte direkte Uhrzeiteingabe ist ausdrücklich abgenommen und für main freigegeben.
 
 ## Abgenommenes Kalenderdesign und Verlauf
 
