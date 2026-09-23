@@ -40,14 +40,14 @@ private struct FeedingPlanSummary: View {
     let plan: FeedingPlan
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("\(DemoSession.number(plan.targetKcal)) kcal am Tag · \(plan.mealCount) Mahlzeiten")
+            Text("\(DisplayFormat.number(plan.targetKcal)) kcal am Tag · \(plan.mealCount) Mahlzeiten")
                 .font(.headline)
             ForEach(plan.foods) { food in
                 HStack {
                     Text(food.name)
                     Spacer()
-                    Text("\(DemoSession.number(food.calorieShare * 100)) %").fontWeight(.semibold).frame(width: 55, alignment: .trailing)
-                    Text("\(DemoSession.number(food.kcalPer100g)) kcal / 100 g")
+                    Text("\(DisplayFormat.number(food.calorieShare * 100)) %").fontWeight(.semibold).frame(width: 55, alignment: .trailing)
+                    Text("\(DisplayFormat.number(food.kcalPer100g)) kcal / 100 g")
                         .foregroundStyle(Palette.muted).frame(width: 150, alignment: .trailing)
                 }.font(.callout)
             }
@@ -172,7 +172,7 @@ private struct PlanFoodRow: View {
                 Circle().fill(color).frame(width: 9, height: 9)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(food.name.isEmpty ? "Neue Futtersorte" : food.name).font(.headline)
-                    Text(preview.map { "≈ \(DemoSession.number($0)) g pro Tag" } ?? "Futterdetails ergänzen")
+                    Text(preview.map { "≈ \(DisplayFormat.number($0)) g pro Tag" } ?? "Futterdetails ergänzen")
                         .font(.callout).foregroundStyle(Palette.muted)
                 }
                 Spacer()

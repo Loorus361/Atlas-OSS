@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Experimental direct input. The accepted AtlasTimeButton remains available on main.
+/// Direct hour/minute input with validation and keyboard navigation.
 struct AtlasTimeInput: View {
     @Binding var time: Date
     @Binding var valid: Bool

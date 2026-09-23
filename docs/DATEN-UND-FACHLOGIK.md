@@ -1,0 +1,63 @@
+# Daten und Fachlogik
+
+Stand: 23. September 2026. Atlas speichert auf einem Mac; keine Synchronisierung. Die echte Historienübernahme erfolgte am 22. September. Der normale Datenstand ist kein wegwerfbarer Testbestand.
+
+## Speicher und Sicherung
+
+- Nutzerdatei im bisher geprüften Build: `~/Library/Application Support/Atlas/feeding-v1.json`. Bei anderer Signierung/Sandbox kann der Pfad abweichen; eine leere Ansicht rechtfertigt kein Ersetzen vorhandener Daten.
+- **Schema 2**, trotz beibehaltenem Dateinamen. Schema 1 bleibt lesbar und wird erst beim erfolgreichen Speichern umgestellt. Ursprüngliche Bytes bleiben vorher dauerhaft als `.schema-1-backup` erhalten.
+- `FileFeedingRepository` validiert und ersetzt atomar die gesamte Datei. `.previous` bewahrt den vorigen Schreibstand, ersetzt aber kein unabhängiges Backup.
+- Unbekannte Atlas-Felder/-Versionen und beschädigte Dateien werden abgewiesen. Es entsteht kein leerer schreibbarer Ersatzbestand. Die eingebettete Web-Quelle bleibt dagegen vollständig und bytegetreu einschließlich unbekannter Felder erhalten.
+- Sicherungsexport enthält Importquelle, Pläne, Tage, Einnahmezeiten und Gaben. Wiederherstellung ist nur in einen leeren oder nicht lesbaren Arbeitsstand möglich.
+- Alte App-Versionen dürfen Schema 2 nicht bearbeiten. Wiederherstellung einer alten Sicherung würde spätere Änderungen ausschließen und darf nie automatisch erfolgen.
+- `FeedingWorkspace` übernimmt Änderungen erst nach erfolgreichem Speichern in den sichtbaren Zustand. Medikamente sind eigene Ereignisse, verwenden derzeit dieselbe Steuerung und Datei.
+
+Private Projektdateien, sämtlich außerhalb von Git:
+
+| Ort | Bedeutung |
+| --- | --- |
+| `local-data/imports/rosies-tagebuch-2026-09-22.json` | Unveränderte Importquelle |
+| `local-data/backups/2026-09-22_22-12-35-atlas-feierabend.json` | Sicherung des damaligen echten Nutzerstands, kein aktueller Ersatz |
+| `local-data/test-exports/atlas-ui-2026-09-22.json` | Alter Prüfexport mit Teständerungen, niemals als Nutzerstand übernehmen |
+
+Der letzte Prüfexport wurde aus zwei bytegleichen Dateien unter `build/Imports/` zusammengeführt. Die dortige zusätzliche Quellkopie entsprach exakt der Datei in `local-data/imports/`. Build-Ausgaben enthalten jetzt keine Sicherungen mehr. Temporäre Prüfkopien und Logs sind entbehrlich und können fehlen.
+
+## Herkunft und Wechsel
+
+Rosies Tagebuch: Sites-Projekt `example-project`, D1-Binding `DB`, [Web-App](https://diary.example.invalid). Lokal: `~/Documents/ChatGPT/Rosie_App`; am 22. September geprüfte Version 19 / Commit `7a2966b0bacd491c0cf7c47b308dafec0526f64b`. Vor späterer Wiederverwendung frisch prüfen.
+
+Elf Fachtabellen wurden ausschließlich lesend exportiert. Quellkopie: 283.366 Bytes; SHA-256 `9d7a4ae2317d862d20d9513ef585a975724abcc3c363a1b7200a91a896699f15`.
+
+| Tabelle | Datensätze |
+| --- | ---: |
+| feed_items / feed_energy_versions | 4 / 5 |
+| plan_versions / plan_version_items / plan_version_medication_doses | 36 / 108 / 90 |
+| feeding_days / feeding_day_items | 40 / 123 |
+| meal_records / meal_allocations | 129 / 392 |
+| medications / meal_medications | 4 / 111 |
+
+Tage: 14. August bis 22. September 2026. 103 Medikamentenzeilen besitzen einen Gabe-Zeitstempel, acht nicht. Zeilenanzahlen sind keine Anzahl bestätigter Fütterungen/Gaben. Token und interne Agent-Protokolle gehören nicht zur fachlichen Übernahme.
+
+Der seitenweise Export ist **kein transaktionaler Snapshot**. Beim endgültigen Wechsel müssen aktuelle Web-Daten ohne zwischenzeitliche Schreibzugriffe exportiert und zwischenzeitliche Atlas-Änderungen berücksichtigt werden. Import über bestehende lokale Daten bleibt gesperrt. Nicht die Sperre entfernen oder die Datei löschen; erst sichern und einen konkreten Übernahme-/Rückweg prüfen. Die Web-App wurde nicht verändert und wird nicht live abgeglichen.
+
+## Fütterung
+
+- Vorschläge nutzen Tagesziel, Energieanteile, tatsächliche abgeschlossene Mengen und verbleibende Mahlzeiten. Automatische Vorschläge werden in 5-g-Schritten gerundet; manuelle Eingaben bleiben exakt fixiert. Nur offene, nicht fixierte Mengen werden ausgeglichen.
+- Abgeschlossene Mahlzeiten bewahren Mengen, damalige Energiegehalte und IDs. Eine Planänderung ab heute verändert nur offene Mahlzeiten. Explizite Mengenkorrekturen gleichen andere Mengen nicht automatisch aus.
+- Energieversionen gelten nach Datum. Fehlende oder uneindeutige Werte werden nicht geraten. Alte Gramm-Pläne bleiben lesbar, sind aber nicht vollständig nachgerechnet oder bearbeitbar.
+- Der Planeditor verteilt Anteile proportional auf 100 % mit Hundertstelprozent-Rundung. Entfernen einer Sorte erhält die übrigen Identitäten. Diese Funktion wurde für Atlas ergänzt.
+- Derselbe Mahlzeitabschluss darf nicht zweimal gespeichert werden. Zusätzliche Fütterungen sind nach den geplanten möglich. Neue Einträge aktuell nur heute; Korrekturen bearbeiten einen bestehenden geeigneten Eintrag am selben Tag.
+- Tageszuordnung aktuell `Europe/Berlin`. Uhrzeiteingabe prüft Wertebereiche und Sommerzeitlücken; unverändert eingegebene doppelte Herbst-Uhrzeiten behalten ihren ursprünglichen Zeitpunkt.
+
+Referenz: `lib/feeding-energy.ts`, `lib/feeding-types.ts`, `db/schema.ts`, `db/feeding.ts`, `lib/feeding-time.ts` und `app/FeedingApp.tsx` im Web-Projekt. Vergleichsfall aus Version 19: 270 kcal Restbudget bei 350/110 kcal je 100 g und 118/152 kcal Defizit ergeben 35 g trocken / 135 g nass; fixierte 37,5 g trocken ergeben 125 g nass und 268,75 kcal. Diese Ergebnisse stehen in den Swift-Tests. Speicherung behält volle Genauigkeit; Anzeigeformatierung ist davon getrennt.
+
+## Medikamente
+
+- Einnahmeplanung, tatsächliche Gabe, Korrektur und Rücknahme bleiben getrennt. Einzelgaben brauchen weder Zeitplan noch Tageszeitkategorie.
+- Neue regelmäßige Zeiten: Morgens, Mittags, Nachmittags, Abends. Historische „Zur Nacht“-Werte bleiben unverändert lesbar und bearbeitbar.
+- Importierte `given_at` bestimmen bestätigte Gaben; `meal_id` bleibt Herkunft. Ohne Zeitstempel keine Bestätigung und aus Mahlzeitnummern keinen Einnahmeplan erfinden.
+- Importierte Namen und eindeutige Plandosierungen dienen als Formularvorgabe, nicht als medizinische Empfehlung. Tageszeiten legt eigene Daten fest.
+- Korrektur ersetzt die sichtbare Gabe und bewahrt das zurückgenommene Original. Rücknahmen erscheinen nicht im normalen Verlauf. Bereits bestätigte Tagesgaben verschieben eine Planänderung frühestens auf morgen.
+- Planung löschen nur ohne lokale Gabe-Referenzen, auch zurückgenommene Gaben schützen vor Löschen. Sonst „Beenden“. Importkatalog und Originalquelle werden nie dadurch gelöscht.
+
+Offen bleiben historischer Planeditor, freie rückwirkende Neuanlage fehlender Einträge, direkte Wiederaufnahme beendeter Einnahmezeiten und Erinnerungen. Für künftige Versicherungsfunktionen Rechnung, Einreichung, Entscheidung und tatsächlichen Zahlungseingang getrennt halten. [Sync-Entscheidungen](SYNC.md) ersetzen diese fachlichen Regeln nicht.

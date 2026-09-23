@@ -3,7 +3,7 @@ import Testing
 @testable import AtlasLogic
 
 @MainActor
-struct StartPageTests {
+struct FeedingMathTests {
     let dry = FoodComponent(id: "dry", name: "Dry", kind: "dry", kcalPer100g: 350, calorieShare: 0.8)
     let wet = FoodComponent(id: "wet", name: "Wet", kind: "wet", kcalPer100g: 110, calorieShare: 0.2)
     func day(meals: Int = 1) -> FeedingDay {
@@ -65,37 +65,4 @@ struct StartPageTests {
         #expect(state.completed[1] == saved)
     }
 
-    @Test func nextAppointmentUpdatesImmediatelyAndSkipsPastOrCancelled() throws {
-        let now = Date(timeIntervalSince1970: 1000)
-        let book = AppointmentBook(referenceDate: now)
-        #expect(book.next == nil)
-        let later = try #require(book.save(id: nil, title: "Next week", date: now.addingTimeInterval(7 * 86400), notes: "Questions"))
-        #expect(book.next?.id == later)
-        _ = book.save(id: nil, title: "Past", date: now.addingTimeInterval(-1), notes: "")
-        let sooner = try #require(book.save(id: nil, title: "Sooner", date: now.addingTimeInterval(100), notes: ""))
-        #expect(book.next?.id == sooner)
-        book.setCancelled(true, id: sooner)
-        #expect(book.next?.id == later)
-        _ = book.save(id: later, title: "Updated", date: now.addingTimeInterval(500), notes: "New notes")
-        #expect(book.next?.notes == "New notes")
-        book.setCancelled(true, id: later)
-        #expect(book.next == nil)
-        #expect(book.save(id: nil, title: "  ", date: now, notes: "") == nil)
-    }
-
-    @Test func resolvedCasesHideWithoutInventingPayments() throws {
-        let id = UUID()
-        let cases = InsuranceCases(records: [InsuranceCase(id: id, title: "Invoice", invoiceAmount: 168,
-            submittedAmount: 168, approvedAmount: nil, receivedAmount: 0, isClosed: false)])
-        #expect(cases.open.count == 1)
-        cases.setClosed(true, id: id)
-        #expect(cases.open.isEmpty)
-        #expect(cases.records[0].approvedAmount == nil)
-        #expect(cases.records[0].receivedAmount == 0)
-        cases.setClosed(false, id: id)
-        #expect(cases.open.count == 1)
-        cases.addDraft(title: "Not submitted")
-        #expect(cases.open.count == 2)
-        #expect(cases.open[1].submittedAmount == nil)
-    }
 }

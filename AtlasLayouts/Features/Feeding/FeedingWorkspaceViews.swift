@@ -1,52 +1,11 @@
 import SwiftUI
 
-struct FeedingWorkspaceContent: View {
-    let workspace: FeedingWorkspace
-    let page: WorkspacePage
-    let navigate: (WorkspacePage) -> Void
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 24) {
-                switch page {
-                case .overview:
-                    SectionHeading(title: "Übersicht", eyebrow: "Rosie · \(DayKey.display(workspace.today))")
-                    ActiveFeedingSection(workspace: workspace, navigate: navigate)
-                    MedicationTodayCard(workspace: workspace)
-                case .category(.food):
-                    HStack {
-                        SectionHeading(title: "Futter", eyebrow: "Heute · \(DayKey.display(workspace.today))")
-                        Spacer()
-                        Button("Verlauf", systemImage: "clock") { navigate(.history) }
-                            .buttonStyle(AtlasButtonStyle(compact: true))
-                    }
-                    ActiveFeedingSection(workspace: workspace, navigate: navigate, showsFoodLink: false)
-                    FeedingPlanSection(workspace: workspace)
-                    FeedingDayHistory(workspace: workspace)
-                case .history:
-                    FeedingDayHeader(workspace: workspace)
-                    FeedingDayHistory(workspace: workspace)
-                    MedicationHistory(workspace: workspace)
-                case .medications:
-                    MedicationPage(workspace: workspace)
-                case .settings:
-                    SectionHeading(title: "Einstellungen", eyebrow: "Atlas")
-                    FeedingDataPage(workspace: workspace)
-                default:
-                    ContentUnavailableView("Noch nicht eingerichtet", systemImage: page.symbol,
-                        description: Text("Dieser Bereich folgt nach der Fütterung."))
-                }
-            }.frame(maxWidth: 1080, alignment: .leading).padding(28).frame(maxWidth: .infinity, alignment: .topLeading)
-        }.id(page)
-    }
-}
-
 struct ActiveFeedingSection: View {
     let workspace: FeedingWorkspace
     let navigate: (WorkspacePage) -> Void
-    var showsFoodLink = false
     var body: some View {
         if workspace.isToday, let day = workspace.day {
-            FeedingCard(day: day, feed: workspace.feed, openFoodTitle: "Futterübersicht öffnen", showsFoodLink: showsFoodLink) { navigate(.category(.food)) }
+            FeedingCard(day: day, feed: workspace.feed)
             if day.nextMeal == nil {
                 Button("Zusätzliche Fütterung erfassen") { workspace.extraMeal() }.buttonStyle(AtlasButtonStyle())
             }
@@ -57,7 +16,7 @@ struct ActiveFeedingSection: View {
                     Text(workspace.dayIssue ?? "Übernimm die Historie aus Rosies Tagebuch oder lege einen Futterplan an.").foregroundStyle(Palette.muted)
                     HStack {
                         Button("Daten übernehmen") { navigate(.settings) }.buttonStyle(AtlasButtonStyle(prominent: true))
-                        Button("Futterplan öffnen") { navigate(.category(.food)) }
+                        Button("Futterplan öffnen") { navigate(.rosie(.feeding)) }
                     }
                 }
             }
@@ -106,9 +65,9 @@ struct FeedingDayHistory: View {
                             VStack(alignment: .leading, spacing: 8) {
                                 Text("\(meal.time) · \(meal.name)").font(.headline)
                                 ForEach(meal.portions, id: \.food.id) { portion in
-                                    Text("\(DemoSession.number(portion.grams)) g \(portion.food.name)")
+                                    Text("\(DisplayFormat.number(portion.grams)) g \(portion.food.name)")
                                 }
-                                Text("\(DemoSession.number(meal.kcal)) kcal").foregroundStyle(Palette.muted)
+                                Text("\(DisplayFormat.number(meal.kcal)) kcal").foregroundStyle(Palette.muted)
                             }
                             Spacer()
                             Button("Korrigieren") { correction = meal }.buttonStyle(AtlasButtonStyle(compact: true))
@@ -139,9 +98,9 @@ private struct ImportedMealCard: View {
             VStack(alignment: .leading, spacing: 8) {
                 Text("Mahlzeit \(meal.number) · \(meal.completedAt.map(DayKey.time) ?? "Nicht bestätigt")").font(.headline)
                 ForEach(meal.portions) { portion in
-                    Text("\(portion.grams.map { DemoSession.number($0) + " g" } ?? "Menge unbekannt") · \(portion.name)")
+                    Text("\(portion.grams.map { DisplayFormat.number($0) + " g" } ?? "Menge unbekannt") · \(portion.name)")
                 }
-                Text(meal.kcal.map { "\(DemoSession.number($0)) kcal" } ?? "Energie für diesen Tag nicht vollständig hinterlegt")
+                Text(meal.kcal.map { "\(DisplayFormat.number($0)) kcal" } ?? "Energie für diesen Tag nicht vollständig hinterlegt")
                     .font(.callout).foregroundStyle(Palette.muted)
             }
         }

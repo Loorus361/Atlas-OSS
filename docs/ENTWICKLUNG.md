@@ -1,0 +1,56 @@
+# Entwicklung
+
+Stand: 23. September 2026. Native SwiftUI-App ohne zusätzliche App-Bibliotheken. Xcode 27.0 / 27A266a, macOS 26+, Swift 6 mit strikter Nebenläufigkeitsprüfung. Das Swift-Paket baut dieselbe Fachlogik für Tests, keine zweite App.
+
+## Aufbau
+
+| Ort unter `AtlasLayouts/` | Verantwortung |
+| --- | --- |
+| `App/` | Hauptfenster, Szenenzustand, allgemeiner Rahmen, Seitenleiste und Navigation |
+| `Features/Rosie/` | Zusammenstellung von Übersicht und Rosie-Seiten; Platzhalter ohne Beispieldaten |
+| `Features/Feeding/` | Futterkarte, Plan, Tagesverlauf, Korrektur, Daten-/Sicherungsoberfläche |
+| `Features/Medications/` | Einnahmezeiten, Bestätigung, Einzelgabe und Korrektur |
+| `Design/` | Gemeinsame Farben, Flächen, Schaltflächen, Kalender, Uhrzeiteingabe und Anzeigeformatierung |
+| `Domain/` | Fachmodelle, Gramm-/Energieberechnung, Planentwurf, Datum und Uhrzeit |
+| `State/` | Nutzeraktionen und Speichern; Medikamentenaktionen erweitern aktuell `FeedingWorkspace` |
+| `Infrastructure/` | Repository, JSON-Dateiadapter und Web-Import |
+| `Assets.xcassets/` | Verwendetes App-Icon; Master und Herkunft unter [design/](design/APP-ICON.md) |
+
+App-Rahmen und Seitenleiste besitzen keine Demo-Datensätze. Fütterung und Medikamente haben eigene Datensätze, teilen sich derzeit Ablaufsteuerung und Speicherdatei. Das ist keine fertige universelle Modul- oder Sync-Architektur. [Anschauliche Übersicht](architektur/index.html).
+
+## Bauen und starten
+
+```sh
+./script/build_and_run.sh              # bauen, vorhandene App beenden, bereitstellen, starten
+./script/build_and_run.sh --build-only # bauen und bereitstellen, kein Start
+./script/build_and_run.sh --verify     # zusätzlich laufenden Prozess prüfen
+```
+
+Voraussetzungen: Xcode, Swift und XcodeGen. `project.yml` erzeugt `AtlasLayouts.xcodeproj`, Scheme `AtlasLayouts`. Das Skript baut nach `/private/tmp/AtlasLayouts-build`, stellt `build/Atlas.app` bereit und schreibt `/private/tmp/AtlasLayouts-build.log`. Debug-Build mit `CODE_SIGNING_ALLOWED=NO`; keine Distributions-/Notarisierungszusage. Die vorhandene Codex-Run-Aktion verweist auf dieses Skript.
+
+## Fachlogik prüfen
+
+```sh
+CLANG_MODULE_CACHE_PATH=/private/tmp/AtlasModuleCache \
+ATLAS_IMPORT_FIXTURE="$PWD/local-data/imports/rosies-tagebuch-2026-09-22.json" \
+swift test --disable-sandbox --scratch-path /private/tmp/AtlasLogic-tests
+```
+
+Ohne `ATLAS_IMPORT_FIXTURE` wird der echte Importfall ausgelassen. Übrige Tests nutzen isolierte temporäre Daten. Geprüft werden insbesondere Vorschläge/manuelle Fixierungen, abgeschlossene Snapshots, Planänderungen, Fehler beim Schreiben, Import/Wiederherstellung, Schemawechsel, Medikamentenkorrekturen sowie Kalender-/Uhrzeitgrenzen. Die zwei Tests ausschließlich für entfernte Termin-/Versicherungsstudien entfallen.
+
+## Oberfläche prüfen
+
+Eine separate Prüfdatei vorbereiten, dann über denselben Startweg öffnen:
+
+```sh
+ATLAS_TEST_STORE=/private/tmp/atlas-ui-check/feeding.json ./script/build_and_run.sh --verify
+```
+
+Ein noch nicht vorhandener Pfad startet leer. Für historische Abläufe eine Kopie der Nutzerdatei verwenden; die Kopfzeile muss „Prüfkopie“ zeigen. Vorher/nachher Prüfsummen des Originals vergleichen. Anschließend Test-App beenden und `build/Atlas.app` regulär ohne Testvariable öffnen. Native Bedienung über Computer Use, nicht AppleScript. Shell-Sandboxfehler bei Xcode-Makros oder App-Start nicht als Codefehler deuten.
+
+## Quellen und Werkzeuge
+
+- Globale Skills: `swiftui-specialist` und `swiftui-whats-new-27` aus Xcode 27; `swiftui-expert-skill` aus [AvdLee/SwiftUI-Agent-Skill](https://github.com/AvdLee/SwiftUI-Agent-Skill). Kein Bestandteil der App, keine erneute Installation nötig.
+- macOS-Build-/UI-Skills bei Bedarf verwenden. iPhone-Tools erst beim entsprechenden Arbeitsschritt; Standard: iPhone 17.
+- [Apple SwiftUI](https://developer.apple.com/documentation/swiftui), [Human Interface Guidelines](https://developer.apple.com/design/human-interface-guidelines) und installierte SDKs sind die technischen Referenzen. Versionsabhängige Aussagen frisch prüfen.
+- Quellen der Futterübernahme stehen in [Daten und Fachlogik](DATEN-UND-FACHLOGIK.md), Server-/Sync-Quellen in [SYNC.md](SYNC.md). Frühere Linksammlungen und Sitzungsverläufe sind über Git auffindbar.

@@ -3,12 +3,31 @@ import Combine
 
 struct AtlasRoot: View {
     @State private var workspace = FeedingWorkspace()
-    @State private var demo = DemoSession()
+    @State private var area = WorkspaceArea.rosie
+    @State private var page = WorkspacePage.overview
     @Environment(\.scenePhase) private var phase
     private let midnightCheck = Timer.publish(every: 60, on: .main, in: .common).autoconnect()
     @State private var lastToday = DayKey.string(Date())
     var body: some View {
-        WorkspaceLayout(session: demo, style: .focus, feedingWorkspace: workspace)
+        WorkspaceLayout(area: area, page: page, selectPage: navigate, selectArea: selectArea) {
+            if page == .settings {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 24) {
+                        SectionHeading(title: "Einstellungen", eyebrow: "Atlas")
+                        FeedingDataPage(workspace: workspace)
+                    }.frame(maxWidth: 1080, alignment: .leading).padding(28)
+                        .frame(maxWidth: .infinity, alignment: .topLeading)
+                }
+            } else if area == .rosie {
+                RosieWorkspaceContent(workspace: workspace, page: page, navigate: navigate)
+            } else {
+                ContentUnavailableView {
+                    Label(area.rawValue, systemImage: area.symbol)
+                } description: {
+                    Text("Inhalte und Funktionen sind noch nicht festgelegt.")
+                }.frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+        }
             .environment(\.locale, Locale(identifier: "de_DE"))
             .foregroundStyle(Palette.ink)
             .task { workspace.load() }
@@ -26,6 +45,16 @@ struct AtlasRoot: View {
                     }.font(.callout).padding(12).background(.white)
                 }
             }
+    }
+    private func navigate(_ destination: WorkspacePage) {
+        page = destination
+        if [.overview, .rosie(.feeding), .rosie(.medications)].contains(destination), !workspace.isToday {
+            workspace.select(workspace.today)
+        }
+    }
+    private func selectArea(_ destination: WorkspaceArea) {
+        area = destination
+        navigate(.overview)
     }
     private func refreshDay() {
         let today = workspace.today
