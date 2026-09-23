@@ -15,7 +15,7 @@ struct MedicationDoseCorrection: View {
             Form {
                 TextField("Tatsächliche Menge", text: $amount)
                 TextField("Einheit", text: $unit)
-                DatePicker("Gegeben um", selection: $time, displayedComponents: .hourAndMinute)
+                LabeledContent("Gegeben um") { AtlasTimeButton(time: $time) }
             }.formStyle(.grouped).frame(height: 190)
             if let validation { Text(validation).foregroundStyle(.red) }
             HStack {

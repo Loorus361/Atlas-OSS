@@ -40,6 +40,7 @@ struct MedicationTodayCard: View {
 }
 
 struct MedicationPage: View {
+    @State private var stopping: MedicationSchedule?
     let workspace: FeedingWorkspace
     @State private var request: MedicationFormRequest?
     @State private var editing: MedicationSchedule?
@@ -77,7 +78,7 @@ struct MedicationPage: View {
                                     if schedule.endDate == nil {
                                         Button("Einnahmezeit bearbeiten", systemImage: "pencil") { editing = schedule }
                                             .buttonStyle(AtlasButtonStyle(compact: true))
-                                        Button("Ab morgen beenden") { workspace.stopSchedule(schedule) }
+                                        Button("Ab morgen beenden") { stopping = schedule }
                                             .buttonStyle(AtlasButtonStyle(compact: true))
                                     } else {
                                         Text("Bis \(DayKey.display(DayKey.string(DayKey.date(schedule.endDate!)!.addingTimeInterval(-86400))))")
@@ -102,6 +103,16 @@ struct MedicationPage: View {
                 }
             }
             MedicationHistory(workspace: workspace)
+        }
+        .confirmationDialog("Einnahmezeit ab morgen beenden?", isPresented: Binding(
+            get: { stopping != nil }, set: { if !$0 { stopping = nil } }
+        ), titleVisibility: .visible) {
+            Button("Ab morgen beenden", role: .destructive) {
+                if let stopping { workspace.stopSchedule(stopping) }
+                stopping = nil
+            }
+        } message: {
+            Text("\(stopping?.name ?? "Medikament") wird für diese Tageszeit ab morgen nicht mehr vorgeschlagen. Bereits erfasste Gaben bleiben erhalten. Für eine spätere Fortsetzung muss eine neue Einnahmezeit eingerichtet werden.")
         }
         .sheet(item: $request) { MedicationScheduleForm(workspace: workspace, singleDose: $0 == .singleDose) }
         .sheet(item: $editing) { MedicationScheduleForm(workspace: workspace, editing: $0) }

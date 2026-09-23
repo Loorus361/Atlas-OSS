@@ -19,7 +19,7 @@ struct FeedingWorkspaceContent: View {
                         Button("Verlauf", systemImage: "clock") { navigate(.history) }
                             .buttonStyle(AtlasButtonStyle(compact: true))
                     }
-                    ActiveFeedingSection(workspace: workspace, navigate: navigate)
+                    ActiveFeedingSection(workspace: workspace, navigate: navigate, showsFoodLink: false)
                     FeedingPlanSection(workspace: workspace)
                     FeedingDayHistory(workspace: workspace)
                 case .history:
@@ -43,9 +43,10 @@ struct FeedingWorkspaceContent: View {
 struct ActiveFeedingSection: View {
     let workspace: FeedingWorkspace
     let navigate: (WorkspacePage) -> Void
+    var showsFoodLink = true
     var body: some View {
         if workspace.isToday, let day = workspace.day {
-            FeedingCard(day: day, feed: workspace.feed, openFoodTitle: "Futterübersicht öffnen") { navigate(.category(.food)) }
+            FeedingCard(day: day, feed: workspace.feed, openFoodTitle: "Futterübersicht öffnen", showsFoodLink: showsFoodLink) { navigate(.category(.food)) }
             if day.nextMeal == nil {
                 Button("Zusätzliche Fütterung erfassen") { workspace.extraMeal() }.buttonStyle(AtlasButtonStyle())
             }
@@ -76,12 +77,11 @@ struct FeedingDayHeader: View {
             Button { move(-1) } label: { Image(systemName: "chevron.left") }
                 .buttonStyle(AtlasButtonStyle(compact: true)).accessibilityLabel("Vorheriger Tag")
             AtlasDateButton(date: date, upperBound: DayKey.date(workspace.today),
-                title: workspace.isToday ? "Heute" : nil)
+                labelWidth: 180)
             Button { move(1) } label: { Image(systemName: "chevron.right") }
                 .buttonStyle(AtlasButtonStyle(compact: true)).disabled(workspace.isToday).accessibilityLabel("Nächster Tag")
-            if !workspace.isToday {
-                Button("Heute") { workspace.select(workspace.today) }.buttonStyle(AtlasButtonStyle(compact: true))
-            }
+            Button("Heute") { workspace.select(workspace.today) }
+                .buttonStyle(AtlasButtonStyle(compact: true)).disabled(workspace.isToday)
         }
     }
     private func move(_ step: Int) {
@@ -112,9 +112,9 @@ struct FeedingDayHistory: View {
                             }
                             Spacer()
                             Button("Korrigieren") { correction = meal }.buttonStyle(AtlasButtonStyle(compact: true))
-                            Button { removal = meal } label: { Image(systemName: "trash") }
-                                .buttonStyle(AtlasButtonStyle(compact: true)).help("Eintrag entfernen")
-                                .accessibilityLabel("\(meal.name): Eintrag entfernen")
+                            Button { removal = meal } label: { Image(systemName: "arrow.uturn.backward") }
+                                .buttonStyle(AtlasButtonStyle(compact: true)).help("Fütterung zurücknehmen")
+                                .accessibilityLabel("\(meal.name): Fütterung zurücknehmen")
                         }
                     }
                 }
@@ -125,9 +125,9 @@ struct FeedingDayHistory: View {
             }
             if let issue = workspace.dayIssue { Text(issue).font(.callout).foregroundStyle(Palette.muted) }
         }
-        .confirmationDialog("Fütterung entfernen?", isPresented: Binding(get: { removal != nil }, set: { if !$0 { removal = nil } }), titleVisibility: .visible) {
-            Button("Eintrag entfernen", role: .destructive) { if let removal { _ = workspace.removeMeal(removal) }; removal = nil }
-        } message: { Text("Die Mahlzeit wird wieder geöffnet. Medikamentengaben und andere Fütterungen bleiben erhalten.") }
+        .confirmationDialog("Fütterung zurücknehmen?", isPresented: Binding(get: { removal != nil }, set: { if !$0 { removal = nil } }), titleVisibility: .visible) {
+            Button("Fütterung zurücknehmen", role: .destructive) { if let removal { _ = workspace.removeMeal(removal) }; removal = nil }
+        } message: { Text("Die gespeicherten Mengen und die Uhrzeit dieser Fütterung werden entfernt. Die Mahlzeit wird wieder geöffnet. Medikamentengaben und andere Fütterungen bleiben erhalten.") }
         .sheet(item: $correction) { meal in MealCorrectionForm(workspace: workspace, meal: meal) }
     }
 }
@@ -153,12 +153,17 @@ private struct MealCorrectionForm: View {
     let meal: MealRecord
     @State private var grams: [String: String] = [:]
     @State private var time = Date()
+    @State private var validation: String?
     @Environment(\.dismiss) private var dismiss
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
             Text("Fütterung korrigieren").font(.title2)
             Text("Gespeicherte Mengen bearbeiten. Andere Mengen werden dabei nicht ausgeglichen.").foregroundStyle(Palette.muted)
-            DatePicker("Zeitpunkt", selection: $time, displayedComponents: [.date, .hourAndMinute])
+            HStack {
+                Text(DayKey.display(workspace.selectedDay)).foregroundStyle(Palette.muted)
+                Spacer()
+                AtlasTimeButton(time: $time)
+            }
             ForEach(meal.portions, id: \.food.id) { portion in
                 HStack {
                     Text(portion.food.name)
@@ -168,10 +173,14 @@ private struct MealCorrectionForm: View {
                     Text("g")
                 }
             }
+            if let validation { Text(validation).foregroundStyle(.red) }
             HStack {
                 Button("Abbrechen") { dismiss() }.keyboardShortcut(.cancelAction)
                 Spacer()
-                Button("Korrektur speichern") { if workspace.correct(meal, grams: grams, time: time) { dismiss() } }.buttonStyle(AtlasButtonStyle(prominent: true))
+                Button("Korrektur speichern") {
+                    if workspace.correct(meal, grams: grams, time: time) { dismiss() }
+                    else { validation = workspace.error; workspace.clearError() }
+                }.buttonStyle(AtlasButtonStyle(prominent: true))
             }
         }.padding(26).frame(width: 620)
             .onAppear {

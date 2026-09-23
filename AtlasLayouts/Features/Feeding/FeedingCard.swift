@@ -4,6 +4,7 @@ struct FeedingCard: View {
     let day: FeedingDay
     let feed: (UUID) -> Void
     var openFoodTitle = "Futterübersicht öffnen"
+    var showsFoodLink = true
     let openFood: () -> Void
     var body: some View {
         Surface(padding: 20) {
@@ -13,12 +14,14 @@ struct FeedingCard: View {
                         HStack(spacing: 14) {
                             Label("FÜTTERUNG", systemImage: "fork.knife")
                                 .font(.system(size: 11, weight: .semibold)).tracking(1).foregroundStyle(Palette.blue)
+                            if showsFoodLink {
                             Button(action: openFood) { Image(systemName: "arrow.up.right") }
                                 .buttonStyle(.plain).foregroundStyle(Palette.blue)
                                 .help(openFoodTitle).accessibilityLabel(openFoodTitle)
+                            }
                         }
                         Text(day.nextMeal?.name ?? "Für heute erfasst").font(.system(size: 25, weight: .semibold))
-                        Text(day.nextMeal == nil ? "Alle geplanten Mahlzeiten sind eingetragen." : "\(day.open.count) \(day.open.count == 1 ? "Mahlzeit offen" : "Mahlzeiten offen") · Aus dem verbleibenden Tagesziel")
+                        Text(day.nextMeal == nil ? "Alle geplanten Mahlzeiten sind eingetragen." : "\(day.open.count) \(day.open.count == 1 ? "Mahlzeit offen" : "Mahlzeiten offen")")
                             .font(.callout).foregroundStyle(Palette.muted)
                     }.frame(maxWidth: .infinity, alignment: .leading)
                     FeedingTotal(consumed: day.consumed, target: day.targetKcal).frame(width: 225)
@@ -50,9 +53,9 @@ struct FeedingCard: View {
                     HStack(spacing: 20) {
                         VStack(alignment: .leading, spacing: 5) {
                             if day.canFeed {
-                                Text("Diese Mahlzeit: \(DemoSession.number(day.draftKcal)) kcal")
+                                Text("Diese Mahlzeit: \(DemoSession.number(day.draftKcal.rounded())) kcal")
                                     .font(.system(size: 15, weight: .semibold)).monospacedDigit()
-                                Text("Vorschlag: \(DemoSession.number(day.mealBudget)) kcal · Danach heute: \(DemoSession.number(day.consumed + day.draftKcal)) / \(DemoSession.number(day.targetKcal)) kcal")
+                                Text("Nach dem Bestätigen: \(DemoSession.number((day.consumed + day.draftKcal).rounded())) / \(DemoSession.number(day.targetKcal.rounded())) kcal heute")
                                     .font(.caption).foregroundStyle(Palette.muted)
                             } else {
                                 Text(day.draftKcal == 0 ? "Keine weitere Menge empfohlen. Bei Bedarf eine tatsächliche Menge eingeben." : "Mengen von 0 bis 2.000 g eingeben; mindestens eine Menge muss größer als 0 sein.")
@@ -87,9 +90,10 @@ private struct FeedingAmountRow: View {
     private var identity: some View {
         VStack(alignment: .leading, spacing: 5) {
             Text(food.name).font(.system(size: 15, weight: .semibold)).fixedSize(horizontal: true, vertical: false)
-            Text("\(food.kind == "wet" ? "Nassfutter" : "Trockenfutter") · \(DemoSession.number(food.kcalPer100g)) kcal / 100 g")
+            Text(food.kind == "wet" ? "Nassfutter" : "Trockenfutter")
                 .font(.caption).foregroundStyle(Palette.muted)
-            Text("Empfehlung: \(DemoSession.number(suggested)) g\(locked ? " · Manuell fixiert" : "")")
+            Label("Empfehlung: \(DemoSession.number(suggested)) g · \(locked ? "Manuell fixiert" : "Automatisch")",
+                  systemImage: locked ? "lock.fill" : "arrow.triangle.2.circlepath")
                 .font(.caption).foregroundStyle(locked ? Palette.blue : Palette.muted)
         }
     }
@@ -120,10 +124,10 @@ struct FeedingTotal: View {
     let target: Double
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(consumed <= target ? "Heute · noch \(DemoSession.number(target - consumed)) kcal" : "Heute · \(DemoSession.number(consumed - target)) kcal über Ziel")
+            Text(consumed <= target ? "Heute bestätigt" : "Heute bestätigt · über Tagesziel")
                 .font(.system(size: 11)).foregroundStyle(Palette.muted)
             HStack(alignment: .firstTextBaseline, spacing: 4) {
-                Text(DemoSession.number(consumed)).font(.system(size: 25, weight: .semibold)).monospacedDigit()
+                Text(DemoSession.number(consumed.rounded())).font(.system(size: 25, weight: .semibold)).monospacedDigit()
                 Text("/ \(DemoSession.number(target)) kcal").font(.system(size: 12)).foregroundStyle(Palette.muted)
             }
             ProgressView(value: min(consumed, target), total: target).tint(Palette.blue)

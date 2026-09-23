@@ -60,7 +60,8 @@ struct MedicationScheduleForm: View {
                 HStack(spacing: 10) {
                     Image(systemName: "clock").foregroundStyle(Palette.muted)
                     if customTime {
-                        DatePicker("Gegeben um", selection: $time, displayedComponents: .hourAndMinute)
+                        Text("Gegeben um")
+                        AtlasTimeButton(time: $time)
                         Spacer()
                         Button("Jetzt") { customTime = false }.buttonStyle(.plain).foregroundStyle(Palette.blue)
                     } else {
