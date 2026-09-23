@@ -153,6 +153,7 @@ private struct MealCorrectionForm: View {
     let meal: MealRecord
     @State private var grams: [String: String] = [:]
     @State private var time = Date()
+    @State private var timeValid = true
     @State private var validation: String?
     @Environment(\.dismiss) private var dismiss
     var body: some View {
@@ -162,7 +163,7 @@ private struct MealCorrectionForm: View {
             HStack {
                 Text(DayKey.display(workspace.selectedDay)).foregroundStyle(Palette.muted)
                 Spacer()
-                AtlasTimeButton(time: $time)
+                AtlasTimeInput(time: $time, valid: $timeValid)
             }
             ForEach(meal.portions, id: \.food.id) { portion in
                 HStack {
@@ -180,7 +181,7 @@ private struct MealCorrectionForm: View {
                 Button("Korrektur speichern") {
                     if workspace.correct(meal, grams: grams, time: time) { dismiss() }
                     else { validation = workspace.error; workspace.clearError() }
-                }.buttonStyle(AtlasButtonStyle(prominent: true))
+                }.buttonStyle(AtlasButtonStyle(prominent: true)).disabled(!timeValid)
             }
         }.padding(26).frame(width: 620)
             .onAppear {

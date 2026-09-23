@@ -47,6 +47,12 @@ Gassi, Tierarzt und Versicherung sind in der normalen App noch nicht eingerichte
 
 Notizen/Links für Mac und mobil, ChatGPT-/KI-Zugriff und eventuell eine kleine Web-Oberfläche bleiben vorgemerkt. Kein Server, Sync, Mehrgerätebetrieb oder entsprechende Anbindung umgesetzt. Die vorgeschlagene Richtung ist im [Sync-Arbeitsentwurf](docs/SYNC-ENTWURF.md) beschrieben; Dienst und Umsetzung sind nicht beschlossen. Die konkrete nächste Arbeit ergibt sich aus Carlos' neuer Nachricht; Zukunftsideen sind keine pauschale Bauanweisung.
 
+## Uhrzeitprobe · noch nicht abgenommen
+
+Der freigegebene Stand liegt auf `main` bei `8b3727c`. Branch `codex/inline-uhrzeit` erprobt direkte Stunden-/Minutenfelder statt Zeit-Popover in Korrekturen und Einzelgaben. Tab und Pfeiltasten werden unterstützt, ungültige Eingaben sperren Speichern. 18 Tests erfolgreich; Medikamentenkorrektur (99 gesperrt, Tab, Pfeil auf 09:16, Speichern) und Einzelgabeformular visuell geprüft. Nutzerdatei unverändert. Die Futterkorrektur nutzt denselben Baustein, wurde in diesem Schritt nicht separat durchgeklickt.
+
+Rückweg auf Wunsch: Arbeitsstand sichern, `git switch main`, `./script/build_and_run.sh --verify`. Dabei keine Datenkopie zurückspielen; Schema und gespeicherte Datumswerte sind unverändert kompatibel. Die Probe nicht ohne Carlos' Gestaltungsfreigabe auf main übernehmen.
+
 ## Freigabe · 23. September
 
 Carlos hat den bisherigen Stand einschließlich Kalender, Übersicht, Medikamentenbedienung und Verlauf für Commit und Merge auf `main` freigegeben. Die alternative direkte Uhrzeiteingabe wird separat erprobt; sie ist noch nicht abgenommen.

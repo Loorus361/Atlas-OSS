@@ -11,6 +11,7 @@ struct MedicationScheduleForm: View {
     @State private var slot = MedicationSlot.morning
     @State private var start = Date()
     @State private var time = Date()
+    @State private var timeValid = true
     @State private var validation: String?
     @Environment(\.dismiss) private var dismiss
     private var title: String { singleDose ? "Medikamentengabe erfassen" : editing == nil ? "Einnahmezeit einrichten" : "Einnahmezeit bearbeiten" }
@@ -61,7 +62,7 @@ struct MedicationScheduleForm: View {
                     Image(systemName: "clock").foregroundStyle(Palette.muted)
                     if customTime {
                         Text("Gegeben um")
-                        AtlasTimeButton(time: $time)
+                        AtlasTimeInput(time: $time, valid: $timeValid)
                         Spacer()
                         Button("Jetzt") { customTime = false }.buttonStyle(.plain).foregroundStyle(Palette.blue)
                     } else {
@@ -93,7 +94,7 @@ struct MedicationScheduleForm: View {
                 Button("Abbrechen") { dismiss() }.keyboardShortcut(.cancelAction).buttonStyle(AtlasButtonStyle())
                 Spacer()
                 Button(singleDose ? "Gabe speichern" : "Einnahmezeit speichern", action: save)
-                    .buttonStyle(AtlasButtonStyle(prominent: true))
+                    .buttonStyle(AtlasButtonStyle(prominent: true)).disabled(singleDose && customTime && !timeValid)
             }
         }.padding(30).frame(width: 530)
         .onAppear {
