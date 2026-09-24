@@ -5,7 +5,7 @@ Stand 23. September 2026. Im Entscheidungsinterview abgestimmte Richtung; noch k
 ## Entschieden
 
 - Gemeinsame Datenbasis auf dem eigenen VPS, keine zusätzlichen SaaS-Abos. CloudKit ist nicht die bevorzugte Basis. Externe Geräte/Services sollen unabhängig von eingeschalteten Apple-Geräten zugreifen können.
-- Konkrete Ziele: Notizen/Leselinks suchen und zusammenfassen; Tierarzttermine und frühere Beobachtungen zusammen mit Gassidaten aufbereiten. Zunächst lesende, später ausdrücklich auch schreibende Zugriffe (z. B. diktierte Fütterung oder Tierarztnotiz).
+- Konkrete Ziele: Notizen/Leselinks suchen und zusammenfassen; Tierarzttermine und frühere Beobachtungen zusammen mit Gassidaten aufbereiten. Bereits im ersten Notizen-Pilot lesende und schreibende ChatGPT-Zugriffe auf erfundene Notizen; spätere Zugriffe auf echte Fachbereiche (z. B. diktierte Fütterung oder Tierarztnotiz) bleiben separat.
 - Begrenzte Rechte je Service/Fachbereich. Eine Prüfliste für KI-Schreibvorschläge ist eine spätere Gestaltungsentscheidung, kein bereits beschlossenes Freigabeschema.
 - Selbst gehostetes Supabase plus PowerSync ist der bevorzugte technische Kandidat, vorbehaltlich Pilot und überschaubarem Betrieb. PowerSync Open Edition ist kostenlos source-available (FSL), die SDKs Apache-2.0; nicht pauschal als vollständig OSS bezeichnen.
 - Wartungsziel: etwa 30 Minuten pro Woche im Normalbetrieb, keine Garantie bei Störungen. Regelmäßige Reparaturabende sind nicht akzeptabel. Lokale Erfassung funktioniert bei Serverausfall weiter; Abgleich darf bis zur Reparatur warten.
@@ -42,12 +42,14 @@ Mac und iPhone können unabhängig vom Netz speichern. Beim nächsten Kontakt we
 
 ## Noch zu entscheiden
 
-Konkrete Server-/SDK-Versionen, minimierter Dienstumfang, Anmeldung und Geräteentzug, Rechte und Schema, Pilot-iPhone-Bereitstellung, Backupziel und Wiederherstellung, Statusfristen. Bestehende Repository-Grenzen und IDs helfen, sind aber kein fertiges Sync-System. VPS-Inventur und Bereinigung sind erledigt; siehe [VPS-STAND.md](VPS-STAND.md).
+Konkrete Server-/SDK-Versionen, minimierter Dienstumfang, Anmeldung und Geräteentzug, konkrete ChatGPT-Anbindung und deren begrenzte Zugriffsrechte, Rechte und Schema, Pilot-iPhone-Bereitstellung, Backupziel und Wiederherstellung, Statusfristen. Bestehende Repository-Grenzen und IDs helfen, sind aber kein fertiges Sync-System. VPS-Inventur und Bereinigung sind erledigt; siehe [VPS-STAND.md](VPS-STAND.md).
 
 ## Erster Pilot vor echter Datenübernahme
 
 Eine kleine unabhängige Notizenfunktion auf Mac und normalem iPhone-17-Simulator bzw. später Gerät, ausschließlich erfundene Inhalte. Keine echte Fütterung migrieren.
 
+- ChatGPT-Anbindung gehört auf Carlos’ Wunsch vom 23. September 2026 bereits zum ersten Pilot: erfundene Notizen über ChatGPT lesen, anlegen und ändern; anschließend die korrekte Übernahme auf Mac und iPhone prüfen. Technischen Anbindungsweg und Rechte vor Umsetzung festlegen; noch keine Integration eingerichtet.
+- Konflikt zwischen einer Offline-Bearbeitung auf Mac/iPhone und einer gleichzeitigen Änderung derselben Notiz über ChatGPT prüfen. Beide Fassungen erhalten und zur Auflösung anbieten.
 - Offline auf beiden Geräten anlegen/ändern; App- und Geräte-Neustarts überstehen.
 - Server-Neustart und Verbindungsabbruch überstehen; danach vollständig abgleichen, ohne Duplikate.
 - Unterschiedliche Notizen zusammen übernehmen. Gleichzeitige widersprüchliche Änderungen derselben Notiz als Konflikt erhalten; beide Fassungen zeigen, eine übernehmen oder gemeinsamen Text bearbeiten. Kein stilles Überschreiben.

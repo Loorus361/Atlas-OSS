@@ -23,7 +23,9 @@ Derselbe Befehl ist im Codex-Run-Knopf hinterlegt. **Einstellungen → Daten & S
 
 ## Nächster Schritt
 
-Den begrenzten **Notizen-Pilot für Mac und iPhone** konkretisieren, ausschließlich mit erfundenen Inhalten. Eigener VPS und lokale Offline-Nutzung sind entschieden; selbst gehostetes Supabase plus PowerSync ist der bevorzugte, noch zu erprobende Kandidat. Die Server-Altinstallation ist bereinigt. Installation, Pilot und späterer Wechsel mit echten Daten sind eigene Schritte.
+Den begrenzten **Notizen-Pilot für Mac und iPhone einschließlich ChatGPT-Anbindung** konkretisieren, ausschließlich mit erfundenen Inhalten. Eigener VPS und lokale Offline-Nutzung sind entschieden; selbst gehostetes Supabase plus PowerSync ist der bevorzugte, noch zu erprobende Kandidat. Die Server-Altinstallation ist bereinigt. Installation, Pilot und späterer Wechsel mit echten Daten sind eigene Schritte.
+
+Als späteres Roadmap-Ziel ist **Siri-Zugriff auf alle Atlas-Bereiche** für Lesen, Suchen und Zusammenfassen vorgemerkt, beispielsweise zu Arzt-/Tierarztterminen und deren Notizen. Umfang und Umsetzungshinweise stehen in der [Übergabe](docs/UEBERGABE.md#roadmap-siri-zugriff-auf-alle-atlas-bereiche); noch nicht implementiert.
 
 ## Orientierung
 
