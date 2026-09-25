@@ -75,9 +75,9 @@ private struct FeedingPlanForm: View {
                             Text("kcal").foregroundStyle(Palette.muted)
                         }
                     }
-                    Stepper(value: $draft.mealCount, in: 1...8) {
-                        LabeledContent("Mahlzeiten pro Tag") { Text("\(draft.mealCount)").monospacedDigit() }
-                    }
+                    Picker("Mahlzeiten pro Tag", selection: $draft.mealCount) {
+                        ForEach(1...8, id: \.self) { Text("\($0)").monospacedDigit().tag($0) }
+                    }.pickerStyle(.segmented)
                 } header: {
                     Text(source == nil ? "Futterplan einrichten" : "Futterplan bearbeiten").font(.title2.weight(.semibold))
                         .foregroundStyle(Palette.ink).padding(.bottom, 4)

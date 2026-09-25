@@ -16,7 +16,14 @@ struct WorkspaceLayout<Content: View>: View {
             WorkspaceSidebar(area: area, page: page, selectPage: selectPage, selectArea: selectArea)
                 .navigationSplitViewColumnWidth(min: 180, ideal: 210, max: 280)
         } detail: {
-            content
+            HStack(spacing: 0) {
+                // Collapsed sidebar keeps a narrow symbol rail instead of disappearing.
+                if columns == .detailOnly {
+                    WorkspaceRail(area: area, page: page, selectPage: selectPage, selectArea: selectArea)
+                    Divider()
+                }
+                content
+            }
                 .navigationTitle(page.title)
                 .navigationSubtitle(subtitle)
                 .toolbar {

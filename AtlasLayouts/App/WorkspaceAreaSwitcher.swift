@@ -4,6 +4,7 @@ import SwiftUI
 struct WorkspaceAreaSwitcher: View {
     let area: WorkspaceArea
     let selectArea: (WorkspaceArea) -> Void
+    var compact = false
     @State private var showingAreas = false
 
     var body: some View {
@@ -16,14 +17,16 @@ struct WorkspaceAreaSwitcher: View {
                     .foregroundStyle(Palette.blue)
                     .frame(width: 30, height: 30)
                     .background(Palette.blue.opacity(0.12), in: .circle)
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(area.rawValue).font(.callout.weight(.semibold))
-                    Text("Bereich wechseln").font(.caption).foregroundStyle(Palette.muted)
+                if !compact {
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(area.rawValue).font(.callout.weight(.semibold))
+                        Text("Bereich wechseln").font(.caption).foregroundStyle(Palette.muted)
+                    }
+                    Spacer(minLength: 0)
+                    Image(systemName: "chevron.up.chevron.down").font(.caption).foregroundStyle(Palette.muted)
                 }
-                Spacer(minLength: 0)
-                Image(systemName: "chevron.up.chevron.down").font(.caption).foregroundStyle(Palette.muted)
             }
-            .padding(6)
+            .padding(compact ? 0 : 6)
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
