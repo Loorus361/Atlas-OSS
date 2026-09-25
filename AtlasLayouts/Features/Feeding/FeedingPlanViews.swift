@@ -77,7 +77,8 @@ private struct FeedingPlanForm: View {
                     }
                 }
                 Picker("Mahlzeiten pro Tag", selection: $draft.mealCount) {
-                    ForEach(1...8, id: \.self) { Text("\($0)").monospacedDigit().tag($0) }
+                    // Five meals cover daily use; older plans with more stay selectable.
+                    ForEach(1...max(5, draft.mealCount), id: \.self) { Text("\($0)").monospacedDigit().tag($0) }
                 }.pickerStyle(.segmented)
             }
             ForEach($draft.foods) { $food in

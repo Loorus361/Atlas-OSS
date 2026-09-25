@@ -33,7 +33,7 @@ struct WorkspaceAreaSwitcher: View {
         .onHover { hovering = $0 }
         .accessibilityLabel("Bereich wechseln, aktuell \(area.rawValue)")
         .help("Bereich wechseln")
-        .popover(isPresented: $showingAreas, arrowEdge: .trailing) {
+        .popover(isPresented: $showingAreas, arrowEdge: .top) {
             HStack(spacing: 8) {
                 ForEach(WorkspaceArea.allCases) { item in
                     Button {

@@ -34,10 +34,6 @@ struct FeedingCard: View {
                         Text("Manuelle Mengen bleiben fest. Die übrigen Mengen passen sich an.")
                             .foregroundStyle(Palette.muted)
                         Spacer(minLength: 0)
-                        if !day.locked.isEmpty {
-                            Button("Alles zurücksetzen") { day.resetSuggestions() }
-                                .buttonStyle(AtlasButtonStyle(compact: true))
-                        }
                     }.font(.caption)
                     Divider()
                     HStack(spacing: 20) {
