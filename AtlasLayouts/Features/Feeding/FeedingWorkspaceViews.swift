@@ -3,6 +3,7 @@ import SwiftUI
 struct ActiveFeedingSection: View {
     let workspace: FeedingWorkspace
     let navigate: (WorkspacePage) -> Void
+    @Environment(\.openSettings) private var openSettings
     var body: some View {
         if workspace.isToday, let day = workspace.day {
             FeedingCard(day: day, feed: workspace.feed)
@@ -12,11 +13,11 @@ struct ActiveFeedingSection: View {
         } else if workspace.isToday {
             Surface {
                 VStack(alignment: .leading, spacing: 14) {
-                    Text("Fütterung einrichten").font(.title2)
+                    Text("Fütterung einrichten").font(.title2.weight(.semibold))
                     Text(workspace.dayIssue ?? "Übernimm die Historie aus Rosies Tagebuch oder lege einen Futterplan an.").foregroundStyle(Palette.muted)
                     HStack {
-                        Button("Daten übernehmen") { navigate(.settings) }.buttonStyle(AtlasButtonStyle(prominent: true))
-                        Button("Futterplan öffnen") { navigate(.rosie(.feeding)) }
+                        Button("Daten übernehmen") { openSettings() }.buttonStyle(AtlasButtonStyle(prominent: true))
+                        Button("Futterplan öffnen") { navigate(.rosie(.feeding)) }.buttonStyle(AtlasButtonStyle())
                     }
                 }
             }
@@ -24,23 +25,25 @@ struct ActiveFeedingSection: View {
     }
 }
 
-struct FeedingDayHeader: View {
+/// Day navigation for the history page, placed in the window toolbar.
+struct FeedingDayNavigation: ToolbarContent {
     let workspace: FeedingWorkspace
     private var date: Binding<Date> {
         Binding(get: { DayKey.date(workspace.selectedDay)! }, set: { workspace.select(DayKey.string($0)) })
     }
-    var body: some View {
-        HStack {
-            SectionHeading(title: "Verlauf", eyebrow: "Rosie")
-            Spacer()
-            Button { move(-1) } label: { Image(systemName: "chevron.left") }
-                .buttonStyle(AtlasButtonStyle(compact: true)).accessibilityLabel("Vorheriger Tag")
-            AtlasDateButton(date: date, upperBound: DayKey.date(workspace.today),
-                labelWidth: 180)
-            Button { move(1) } label: { Image(systemName: "chevron.right") }
-                .buttonStyle(AtlasButtonStyle(compact: true)).disabled(workspace.isToday).accessibilityLabel("Nächster Tag")
+    var body: some ToolbarContent {
+        ToolbarItemGroup(placement: .primaryAction) {
+            ControlGroup {
+                Button("Vorheriger Tag", systemImage: "chevron.left") { move(-1) }
+                    .keyboardShortcut(.leftArrow, modifiers: .command)
+                Button("Nächster Tag", systemImage: "chevron.right") { move(1) }
+                    .keyboardShortcut(.rightArrow, modifiers: .command)
+                    .disabled(workspace.isToday)
+            }
+            AtlasDateButton(date: date, upperBound: DayKey.date(workspace.today), plain: true)
             Button("Heute") { workspace.select(workspace.today) }
-                .buttonStyle(AtlasButtonStyle(compact: true)).disabled(workspace.isToday)
+                .keyboardShortcut("t", modifiers: .command)
+                .disabled(workspace.isToday)
         }
     }
     private func move(_ step: Int) {
@@ -56,7 +59,7 @@ struct FeedingDayHistory: View {
     @State private var removal: MealRecord?
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("Mahlzeiten · \(DayKey.display(workspace.selectedDay))").font(.title2)
+            Text(workspace.isToday ? "Mahlzeiten heute" : "Mahlzeiten").font(.title2.weight(.semibold))
             if let day = workspace.day {
                 if day.completed.isEmpty { Text("Keine Fütterungen für diesen Tag erfasst.").foregroundStyle(Palette.muted) }
                 ForEach(day.completed) { meal in
@@ -117,7 +120,7 @@ private struct MealCorrectionForm: View {
     @Environment(\.dismiss) private var dismiss
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
-            Text("Fütterung korrigieren").font(.title2)
+            Text("Fütterung korrigieren").font(.title2.weight(.semibold))
             Text("Gespeicherte Mengen bearbeiten. Andere Mengen werden dabei nicht ausgeglichen.").foregroundStyle(Palette.muted)
             HStack {
                 Text(DayKey.display(workspace.selectedDay)).foregroundStyle(Palette.muted)

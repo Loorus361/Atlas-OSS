@@ -41,7 +41,7 @@ struct MedicationScheduleForm: View {
                         Text(medicationID == "new" ? "Neues Medikament" : name).font(.title3.weight(.medium))
                         Spacer()
                         Image(systemName: "chevron.down").font(.caption.weight(.semibold)).foregroundStyle(Palette.muted)
-                    }.padding(14).background(Palette.canvas, in: .rect(cornerRadius: 10))
+                    }.padding(14).background(Palette.fill, in: .rect(cornerRadius: 10))
                 }.menuStyle(.borderlessButton).menuIndicator(.hidden).disabled(editing != nil)
                 if medicationID == "new" { TextField("Name des Medikaments", text: $name).modifier(AtlasInput()) }
             }
@@ -71,7 +71,7 @@ struct MedicationScheduleForm: View {
                         Button("Uhrzeit ändern") { time = workspace.currentInstant; customTime = true }
                             .buttonStyle(.plain).foregroundStyle(Palette.blue)
                     }
-                }.padding(14).background(Palette.canvas, in: .rect(cornerRadius: 10))
+                }.padding(14).background(Palette.fill, in: .rect(cornerRadius: 10))
                 if !previousTimes.isEmpty {
                     Text("Heute bereits erfasst: " + previousTimes.joined(separator: " · "))
                         .font(.caption).foregroundStyle(Palette.muted)

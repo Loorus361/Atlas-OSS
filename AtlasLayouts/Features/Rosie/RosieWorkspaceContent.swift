@@ -5,36 +5,34 @@ struct RosieWorkspaceContent: View {
     let page: WorkspacePage
     let navigate: (WorkspacePage) -> Void
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 24) {
-                switch page {
-                case .overview:
-                    SectionHeading(title: "Übersicht", eyebrow: "Rosie · \(DayKey.display(workspace.today))")
+        Group {
+            switch page {
+            case .overview:
+                PageScroll {
                     ActiveFeedingSection(workspace: workspace, navigate: navigate)
                     MedicationTodayCard(workspace: workspace)
-                case .rosie(.feeding):
-                    HStack {
-                        SectionHeading(title: "Futter", eyebrow: "Heute · \(DayKey.display(workspace.today))")
-                        Spacer()
-                        Button("Verlauf", systemImage: "clock") { navigate(.rosie(.history)) }
-                            .buttonStyle(AtlasButtonStyle(compact: true))
-                    }
+                }
+            case .rosie(.feeding):
+                PageScroll {
                     ActiveFeedingSection(workspace: workspace, navigate: navigate)
                     FeedingPlanSection(workspace: workspace)
                     FeedingDayHistory(workspace: workspace)
-                case .rosie(.history):
-                    FeedingDayHeader(workspace: workspace)
+                }
+            case .rosie(.history):
+                PageScroll {
                     FeedingDayHistory(workspace: workspace)
                     MedicationHistory(workspace: workspace)
-                case .rosie(.medications):
-                    MedicationPage(workspace: workspace)
-                case .rosie(.walks), .rosie(.appointments), .rosie(.insurance):
-                    ContentUnavailableView("Noch nicht eingerichtet", systemImage: page.symbol,
-                        description: Text("Für diesen Bereich sind noch keine Funktionen eingerichtet."))
-                case .settings:
-                    EmptyView() // Settings are composed by AtlasRoot.
                 }
-            }.frame(maxWidth: 1080, alignment: .leading).padding(28).frame(maxWidth: .infinity, alignment: .topLeading)
-        }.id(page)
+                .toolbar { FeedingDayNavigation(workspace: workspace) }
+            case .rosie(.medications):
+                PageScroll { MedicationPage(workspace: workspace) }
+            case .rosie(.walks), .rosie(.appointments), .rosie(.insurance):
+                ContentUnavailableView("Noch nicht eingerichtet", systemImage: page.symbol,
+                    description: Text("Für diesen Bereich sind noch keine Funktionen eingerichtet."))
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(Palette.canvas)
+            }
+        }
+        .id(page)
     }
 }

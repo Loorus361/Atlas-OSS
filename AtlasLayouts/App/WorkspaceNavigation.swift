@@ -1,4 +1,4 @@
-import Foundation
+import SwiftUI
 
 // App navigation owns no example records or storage.
 enum WorkspaceArea: String, CaseIterable, Identifiable {
@@ -20,19 +20,41 @@ enum WorkspaceArea: String, CaseIterable, Identifiable {
 }
 
 enum WorkspacePage: Hashable {
-    case overview, rosie(RosiePage), settings
+    case overview, rosie(RosiePage)
     var title: String {
         switch self {
         case .overview: "Übersicht"
         case .rosie(let page): page.rawValue
-        case .settings: "Einstellungen"
         }
     }
     var symbol: String {
         switch self {
         case .overview: "square.grid.2x2"
         case .rosie(let page): page.symbol
-        case .settings: "gearshape"
+        }
+    }
+}
+
+/// Scene actions exposed to the menu bar.
+struct WorkspaceCommands {
+    let pages: [WorkspacePage]
+    let select: (WorkspacePage) -> Void
+}
+
+extension FocusedValues {
+    @Entry var workspaceCommands: WorkspaceCommands?
+}
+
+struct AtlasCommands: Commands {
+    @FocusedValue(\.workspaceCommands) private var workspace
+    var body: some Commands {
+        SidebarCommands()
+        CommandMenu("Gehe zu") {
+            // ⌘1 … ⌘9 in sidebar order.
+            ForEach(Array((workspace?.pages ?? []).prefix(9).enumerated()), id: \.offset) { index, page in
+                Button(page.title) { workspace?.select(page) }
+                    .keyboardShortcut(KeyEquivalent(Character(String(index + 1))), modifiers: .command)
+            }
         }
     }
 }

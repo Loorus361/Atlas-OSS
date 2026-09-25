@@ -49,7 +49,7 @@ private struct AtlasTimePart: View {
             .font(.system(size: 22, weight: .medium)).monospacedDigit()
             .multilineTextAlignment(.center).textFieldStyle(.plain)
             .padding(.vertical, 8).frame(width: 54)
-            .background(.white, in: .rect(cornerRadius: 8))
+            .background(Palette.surface, in: .rect(cornerRadius: 8))
             .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(Palette.line) }
             .accessibilityLabel(label)
             .onKeyPress(.upArrow) { step(1); return .handled }

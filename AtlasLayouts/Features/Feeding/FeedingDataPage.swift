@@ -24,10 +24,9 @@ struct FeedingDataPage: View {
     @State private var exportNotice: String?
     var body: some View {
         VStack(alignment: .leading, spacing: 24) {
-            Label("Daten & Sicherung", systemImage: "externaldrive").font(.title2.weight(.semibold))
             Surface {
                 VStack(alignment: .leading, spacing: 16) {
-                    Text("Lokaler Arbeitsstand").font(.title2)
+                    Text("Lokaler Arbeitsstand").font(.title2.weight(.semibold))
                     Text("Fütterungen, Korrekturen und Medikamentengaben werden auf diesem Mac gespeichert. Es findet kein Austausch mit der Web-App statt.")
                     Text("Lokale Änderungen bleiben erhalten. Für den späteren Wechsel von der Web-App wird die Übernahme gesondert abgestimmt.")
                         .font(.callout).foregroundStyle(Palette.muted)
@@ -51,7 +50,7 @@ struct FeedingDataPage: View {
             }
             Surface {
                 VStack(alignment: .leading, spacing: 16) {
-                    Text("Historie aus Rosies Tagebuch").font(.title2)
+                    Text("Historie aus Rosies Tagebuch").font(.title2.weight(.semibold))
                     if let archive = workspace.archive {
                         Text("Übernommen: \(archive.days.count) Tage · \(archive.rows("meal_records").count) Mahlzeit-Datensätze")
                         Text("\(archive.rows("meal_allocations").count) Futterpositionen · \(archive.rows("meal_medications").count) Medikamenten-Einträge")
@@ -61,7 +60,7 @@ struct FeedingDataPage: View {
                     } else {
                         Text("Einmalige Übernahme der bestehenden Historie einschließlich Planversionen, Mengen und Gabe-Zeitstempeln.")
                             .foregroundStyle(Palette.muted)
-                        Button("Tagebuch-Export importieren") { restoring = false; importing = true }.buttonStyle(.borderedProminent).disabled(!workspace.writable)
+                        Button("Tagebuch-Export importieren") { restoring = false; importing = true }.buttonStyle(AtlasButtonStyle(prominent: true)).disabled(!workspace.writable)
                     }
                 }
             }

@@ -1,7 +1,7 @@
 import SwiftUI
 
+/// Area selection at the bottom of the sidebar; opens beside it with symbols and names.
 struct WorkspaceAreaSwitcher: View {
-    let expanded: Bool
     let area: WorkspaceArea
     let selectArea: (WorkspaceArea) -> Void
     @State private var showingAreas = false
@@ -12,18 +12,18 @@ struct WorkspaceAreaSwitcher: View {
         } label: {
             HStack(spacing: 10) {
                 Image(systemName: area.symbol)
-                    .font(.system(size: 19))
-                    .frame(width: 36, height: 36)
-                    .background(Palette.blue.opacity(0.08), in: .circle)
-                if expanded {
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(area.rawValue).font(.system(size: 12, weight: .semibold))
-                        Text("Bereich wechseln").font(.system(size: 10)).foregroundStyle(Palette.muted)
-                    }
-                    Spacer(minLength: 0)
+                    .font(.system(size: 15, weight: .medium))
+                    .foregroundStyle(Palette.blue)
+                    .frame(width: 30, height: 30)
+                    .background(Palette.blue.opacity(0.12), in: .circle)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(area.rawValue).font(.callout.weight(.semibold))
+                    Text("Bereich wechseln").font(.caption).foregroundStyle(Palette.muted)
                 }
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.up.chevron.down").font(.caption).foregroundStyle(Palette.muted)
             }
-            .foregroundStyle(Palette.blue)
+            .padding(6)
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
@@ -38,13 +38,13 @@ struct WorkspaceAreaSwitcher: View {
                     } label: {
                         VStack(spacing: 8) {
                             Image(systemName: item.symbol)
-                                .font(.system(size: 23))
+                                .font(.system(size: 22))
                                 .frame(height: 28)
-                            Text(item.rawValue).font(.system(size: 12, weight: .medium))
+                            Text(item.rawValue).font(.callout.weight(.medium))
                         }
-                        .frame(width: 72, height: 76)
+                        .frame(width: 76, height: 76)
                         .foregroundStyle(area == item ? Palette.blue : Palette.ink)
-                        .background(area == item ? Palette.blue.opacity(0.10) : .clear,
+                        .background(area == item ? Palette.blue.opacity(0.14) : .clear,
                                     in: .rect(cornerRadius: 12))
                         .contentShape(.rect)
                     }

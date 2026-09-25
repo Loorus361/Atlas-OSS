@@ -6,17 +6,15 @@ struct FeedingCard: View {
     var body: some View {
         Surface(padding: 20) {
             VStack(alignment: .leading, spacing: 14) {
-                HStack(alignment: .top, spacing: 24) {
-                    VStack(alignment: .leading, spacing: 7) {
-                        HStack(spacing: 14) {
-                            Label("FÜTTERUNG", systemImage: "fork.knife")
-                                .font(.system(size: 11, weight: .semibold)).tracking(1).foregroundStyle(Palette.blue)
-                        }
-                        Text(day.nextMeal?.name ?? "Für heute erfasst").font(.system(size: 25, weight: .semibold))
-                        Text(day.nextMeal == nil ? "Alle geplanten Mahlzeiten sind eingetragen." : "\(day.open.count) \(day.open.count == 1 ? "Mahlzeit offen" : "Mahlzeiten offen")")
-                            .font(.callout).foregroundStyle(Palette.muted)
-                    }.frame(maxWidth: .infinity, alignment: .leading)
-                    FeedingTotal(consumed: day.consumed, target: day.targetKcal).frame(width: 225)
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .top, spacing: 24) {
+                        heading.frame(maxWidth: .infinity, alignment: .leading)
+                        FeedingTotal(consumed: day.consumed, target: day.targetKcal).frame(width: 225)
+                    }
+                    VStack(alignment: .leading, spacing: 14) {
+                        heading
+                        FeedingTotal(consumed: day.consumed, target: day.targetKcal)
+                    }
                 }
                 if let meal = day.nextMeal {
                     Divider()
@@ -62,6 +60,15 @@ struct FeedingCard: View {
             }
         }
     }
+    private var heading: some View {
+        VStack(alignment: .leading, spacing: 7) {
+            Label("FÜTTERUNG", systemImage: "fork.knife")
+                .font(.system(size: 11, weight: .semibold)).tracking(1).foregroundStyle(Palette.blue)
+            Text(day.nextMeal?.name ?? "Für heute erfasst").font(.title.weight(.semibold))
+            Text(day.nextMeal == nil ? "Alle geplanten Mahlzeiten sind eingetragen." : "\(day.open.count) \(day.open.count == 1 ? "Mahlzeit offen" : "Mahlzeiten offen")")
+                .font(.callout).foregroundStyle(Palette.muted)
+        }
+    }
 }
 
 private struct FeedingAmountRow: View {
@@ -76,8 +83,9 @@ private struct FeedingAmountRow: View {
             HStack(spacing: 16) { identity; Spacer(minLength: 12); controls }
             VStack(alignment: .leading, spacing: 12) { identity; controls }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(12)
-        .background(locked ? Palette.blue.opacity(0.045) : Palette.canvas, in: .rect(cornerRadius: 10))
+        .background(locked ? Palette.blue.opacity(0.045) : Palette.fill, in: .rect(cornerRadius: 10))
     }
     private var identity: some View {
         VStack(alignment: .leading, spacing: 5) {
@@ -119,7 +127,7 @@ struct FeedingTotal: View {
             Text(consumed <= target ? "Heute bestätigt" : "Heute bestätigt · über Tagesziel")
                 .font(.system(size: 11)).foregroundStyle(Palette.muted)
             HStack(alignment: .firstTextBaseline, spacing: 4) {
-                Text(DisplayFormat.number(consumed.rounded())).font(.system(size: 25, weight: .semibold)).monospacedDigit()
+                Text(DisplayFormat.number(consumed.rounded())).font(.title.weight(.semibold)).monospacedDigit()
                 Text("/ \(DisplayFormat.number(target)) kcal").font(.system(size: 12)).foregroundStyle(Palette.muted)
             }
             ProgressView(value: min(consumed, target), total: target).tint(Palette.blue)

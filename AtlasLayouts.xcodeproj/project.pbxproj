@@ -26,6 +26,7 @@
 		7344B8CB15ED1580CABB1206 /* RosiePage.swift in Sources */ = {isa = PBXBuildFile; fileRef = F27897FE270D70544DADEC8F /* RosiePage.swift */; };
 		781DDB3E65657A14A6AF9A21 /* TimeEntry.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75862AD07817C30C8C1436B6 /* TimeEntry.swift */; };
 		7B7FF3C77239BDC6781B0B1F /* MedicationViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 22E2854652D12FA679AC498D /* MedicationViews.swift */; };
+		82F7DEFA9D936405E96C46DF /* AtlasSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 55A3FA2E6A9C3E2A930808B3 /* AtlasSettings.swift */; };
 		8DC019CD13C236E81E20BDE0 /* MedicationWorkspace.swift in Sources */ = {isa = PBXBuildFile; fileRef = A14BE27EA5A759CED8B99BE9 /* MedicationWorkspace.swift */; };
 		906CBA48D7C1A475D0DC5D81 /* AtlasButtonStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 770410A38D2525515456A262 /* AtlasButtonStyle.swift */; };
 		93B23FB33D93D8A269E9CE69 /* WorkspaceNavigation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 961B37E6E8A000CD52ECFB39 /* WorkspaceNavigation.swift */; };
@@ -56,6 +57,7 @@
 		3A301BA2D2D6B344EC4806CE /* CalendarMonth.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarMonth.swift; sourceTree = "<group>"; };
 		41EE843DA043720AFB2BE9ED /* FeedingPlanDraft.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeedingPlanDraft.swift; sourceTree = "<group>"; };
 		45EECD19828BA946EB116243 /* WorkspaceSidebar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkspaceSidebar.swift; sourceTree = "<group>"; };
+		55A3FA2E6A9C3E2A930808B3 /* AtlasSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AtlasSettings.swift; sourceTree = "<group>"; };
 		59410A02FE732687196C8A64 /* FeedingWorkspaceViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeedingWorkspaceViews.swift; sourceTree = "<group>"; };
 		5ACC8D6DAE3D4886776F8C5B /* AtlasLayouts.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = AtlasLayouts.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		6FA4F19B67CAF2F2F3946AAA /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
@@ -121,6 +123,7 @@
 			children = (
 				CC9FB66BB398492C76438379 /* AtlasLayoutsApp.swift */,
 				D1F00055FF7A2ACF2258E87E /* AtlasRoot.swift */,
+				55A3FA2E6A9C3E2A930808B3 /* AtlasSettings.swift */,
 				25B64684BFC37B3447494992 /* WorkspaceAreaSwitcher.swift */,
 				D8CE8755FB4387B3A60B1482 /* WorkspaceLayout.swift */,
 				961B37E6E8A000CD52ECFB39 /* WorkspaceNavigation.swift */,
@@ -250,11 +253,11 @@
 				};
 			};
 			buildConfigurationList = 133488B19A0B324DC0FAC27C /* Build configuration list for PBXProject "AtlasLayouts" */;
-			developmentRegion = en;
+			developmentRegion = de;
 			hasScannedForEncodings = 0;
 			knownRegions = (
 				Base,
-				en,
+				de,
 			);
 			mainGroup = D5A85EF568478C49592B4325;
 			minimizedProjectReferenceProxies = 1;
@@ -288,6 +291,7 @@
 				A9BE6B395B2025CA2EBAA008 /* AtlasCalendar.swift in Sources */,
 				CB4C3550016B35C4921E0672 /* AtlasLayoutsApp.swift in Sources */,
 				708E745F53A43252B7426AEE /* AtlasRoot.swift in Sources */,
+				82F7DEFA9D936405E96C46DF /* AtlasSettings.swift in Sources */,
 				296428A26181C7C19067F3C2 /* AtlasTimeInput.swift in Sources */,
 				A18778E0E6C71FF8AE8188CE /* CalendarMonth.swift in Sources */,
 				4C5D14D73BC6324BB0424E6D /* Components.swift in Sources */,
@@ -328,6 +332,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AtlasIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_IDENTITY = "-";
 				CODE_SIGN_STYLE = Manual;
 				COMBINE_HIDPI_IMAGES = YES;
@@ -349,6 +354,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AtlasIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_IDENTITY = "-";
 				CODE_SIGN_STYLE = Manual;
 				COMBINE_HIDPI_IMAGES = YES;

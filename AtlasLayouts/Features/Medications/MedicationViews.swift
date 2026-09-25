@@ -44,14 +44,6 @@ struct MedicationPage: View {
     @State private var editing: MedicationSchedule?
     var body: some View {
         VStack(alignment: .leading, spacing: 22) {
-            HStack {
-                SectionHeading(title: "Medikamente", eyebrow: "Rosie · \(DayKey.display(workspace.selectedDay))")
-                Spacer()
-                Button("Einnahmezeit hinzufügen", systemImage: "plus") { request = .schedule }
-                    .buttonStyle(AtlasButtonStyle()).disabled(!workspace.writable)
-                Button("Gabe erfassen") { request = .singleDose }
-                    .buttonStyle(AtlasButtonStyle(prominent: true)).disabled(!workspace.writable || !workspace.isToday)
-            }
             Text("Gaben mit eigener Uhrzeit · unabhängig von der Fütterung").font(.callout).foregroundStyle(Palette.muted)
             if workspace.schedules.isEmpty {
                 Surface {
@@ -130,6 +122,16 @@ struct MedicationPage: View {
         } message: {
             Text("\(deleting?.name ?? "Medikament") und alle zugehörigen Einnahmezeiten werden aus der lokalen Planung entfernt. Importierte Historie bleibt erhalten.")
         }
+        .toolbar {
+            ToolbarItemGroup(placement: .primaryAction) {
+                Button("Einnahmezeit hinzufügen", systemImage: "calendar.badge.plus") { request = .schedule }
+                    .disabled(!workspace.writable)
+                    .help("Einnahmezeit hinzufügen")
+                Button("Gabe erfassen", systemImage: "plus") { request = .singleDose }
+                    .disabled(!workspace.writable || !workspace.isToday)
+                    .help("Gabe erfassen")
+            }
+        }
         .sheet(item: $request) { MedicationScheduleForm(workspace: workspace, singleDose: $0 == .singleDose) }
         .sheet(item: $editing) { MedicationScheduleForm(workspace: workspace, editing: $0) }
     }
@@ -161,7 +163,7 @@ private struct MedicationScheduleRow: View {
         HStack(spacing: 16) {
             Image(systemName: workspace.administration(for: schedule) == nil ? "pills" : "checkmark.circle.fill")
                 .font(.title3).foregroundStyle(workspace.administration(for: schedule) == nil ? Palette.purple : Palette.green)
-                .frame(width: 36, height: 36).background(Palette.canvas, in: .rect(cornerRadius: 9))
+                .frame(width: 36, height: 36).background(Palette.fill, in: .rect(cornerRadius: 9))
             VStack(alignment: .leading, spacing: 5) {
                 Text(schedule.name).font(.headline)
                 Text(workspace.administration(for: schedule).map { "\($0.amount) \($0.unit)" } ?? "\(schedule.amount) \(schedule.unit)")
@@ -194,7 +196,7 @@ struct MedicationHistory: View {
     let workspace: FeedingWorkspace
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("Gaben · \(DayKey.display(workspace.selectedDay))").font(.title3.weight(.semibold))
+            Text(workspace.isToday ? "Gaben heute" : "Gaben").font(.title2.weight(.semibold))
             ForEach(workspace.document.administrations.filter { $0.day == workspace.selectedDay && $0.voidedAt == nil }.sorted { $0.givenAt > $1.givenAt }) { dose in
                 Surface(padding: 16) {
                     MedicationGivenRow(workspace: workspace, dose: dose)

@@ -90,7 +90,7 @@ private struct FeedingPlanForm: View {
                             .disabled(draft.mealCount >= 8).accessibilityLabel("Eine Mahlzeit mehr")
                     }.buttonStyle(AtlasButtonStyle()).frame(height: 56)
                 }
-            }.padding(20).background(Palette.canvas, in: .rect(cornerRadius: 14))
+            }.padding(20).background(Palette.fill, in: .rect(cornerRadius: 14))
             VStack(alignment: .leading, spacing: 14) {
                 HStack {
                     Text("Aufteilung der Kalorien").font(.headline)

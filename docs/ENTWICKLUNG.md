@@ -6,11 +6,11 @@ Stand: 23. September 2026. Native SwiftUI-App ohne zusätzliche App-Bibliotheken
 
 | Ort unter `AtlasLayouts/` | Verantwortung |
 | --- | --- |
-| `App/` | Hauptfenster, Szenenzustand, allgemeiner Rahmen, Seitenleiste und Navigation |
+| `App/` | Hauptfenster, Einstellungsfenster, Menübefehle, allgemeiner Rahmen (`NavigationSplitView`), Seitenleiste mit Bereichswechsel und Navigation |
 | `Features/Rosie/` | Zusammenstellung von Übersicht und Rosie-Seiten; Platzhalter ohne Beispieldaten |
 | `Features/Feeding/` | Futterkarte, Plan, Tagesverlauf, Korrektur, Daten-/Sicherungsoberfläche |
 | `Features/Medications/` | Einnahmezeiten, Bestätigung, Einzelgabe und Korrektur |
-| `Design/` | Gemeinsame Farben, Flächen, Schaltflächen, Kalender, Uhrzeiteingabe und Anzeigeformatierung |
+| `Design/` | Farben mit Hell/Dunkel-Varianten, Flächen, native Schaltflächen, Kalender, Uhrzeiteingabe und Anzeigeformatierung; Akzentfarbe im Asset-Katalog |
 | `Domain/` | Fachmodelle, Gramm-/Energieberechnung, Planentwurf, Datum und Uhrzeit |
 | `State/` | Nutzeraktionen und Speichern; Medikamentenaktionen erweitern aktuell `FeedingWorkspace` |
 | `Infrastructure/` | Repository, JSON-Dateiadapter und Web-Import |
