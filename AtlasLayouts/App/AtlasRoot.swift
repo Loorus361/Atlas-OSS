@@ -75,5 +75,10 @@ private struct NoticeBar: View {
             .font(.callout).padding(.horizontal, 16).padding(.vertical, 10)
         }
         .background(.bar)
+        // Confirmations are transient; errors use the alert instead.
+        .task(id: text) {
+            try? await Task.sleep(for: .seconds(4))
+            if !Task.isCancelled { close() }
+        }
     }
 }
