@@ -40,7 +40,7 @@ struct FeedingCard: View {
                         VStack(alignment: .leading, spacing: 5) {
                             if day.canFeed {
                                 Text("Diese Mahlzeit: \(DisplayFormat.number(day.draftKcal.rounded())) kcal")
-                                    .font(.system(size: 15, weight: .semibold)).monospacedDigit()
+                                    .font(.headline).monospacedDigit()
                                 Text("Nach dem Bestätigen: \(DisplayFormat.number((day.consumed + day.draftKcal).rounded())) / \(DisplayFormat.number(day.targetKcal.rounded())) kcal heute")
                                     .font(.caption).foregroundStyle(Palette.muted)
                             } else {
@@ -59,8 +59,8 @@ struct FeedingCard: View {
     private var heading: some View {
         VStack(alignment: .leading, spacing: 7) {
             Label("FÜTTERUNG", systemImage: "fork.knife")
-                .font(.system(size: 11, weight: .semibold)).tracking(1).foregroundStyle(Palette.blue)
-            Text(day.nextMeal?.name ?? "Für heute erfasst").font(.title.weight(.semibold))
+                .font(.caption.weight(.semibold)).tracking(0.8).foregroundStyle(Palette.blue)
+            Text(day.nextMeal?.name ?? "Für heute erfasst").font(.title2.weight(.semibold))
             Text(day.nextMeal == nil ? "Alle geplanten Mahlzeiten sind eingetragen." : "\(day.open.count) \(day.open.count == 1 ? "Mahlzeit offen" : "Mahlzeiten offen")")
                 .font(.callout).foregroundStyle(Palette.muted)
         }
@@ -85,7 +85,7 @@ private struct FeedingAmountRow: View {
     }
     private var identity: some View {
         VStack(alignment: .leading, spacing: 5) {
-            Text(food.name).font(.system(size: 15, weight: .semibold)).fixedSize(horizontal: true, vertical: false)
+            Text(food.name).font(.headline).fixedSize(horizontal: true, vertical: false)
             Text(food.kind == "wet" ? "Nassfutter" : "Trockenfutter")
                 .font(.caption).foregroundStyle(Palette.muted)
             Label("Empfehlung: \(DisplayFormat.number(suggested)) g · \(locked ? "Manuell fixiert" : "Automatisch")",
@@ -97,7 +97,7 @@ private struct FeedingAmountRow: View {
         HStack(spacing: 6) {
             ForEach([-10, -1], id: \.self) { delta in adjustButton(delta) }
             TextField("Gramm", text: $text)
-                .textFieldStyle(.roundedBorder).font(.system(size: 18, weight: .semibold)).monospacedDigit()
+                .textFieldStyle(.roundedBorder).font(.title3.weight(.semibold)).monospacedDigit()
                 .multilineTextAlignment(.trailing).frame(width: 76)
                 .accessibilityLabel("\(food.name) in Gramm")
             Text("g").foregroundStyle(Palette.muted).padding(.trailing, 4)
@@ -121,10 +121,10 @@ struct FeedingTotal: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(consumed <= target ? "Heute bestätigt" : "Heute bestätigt · über Tagesziel")
-                .font(.system(size: 11)).foregroundStyle(Palette.muted)
+                .font(.caption).foregroundStyle(Palette.muted)
             HStack(alignment: .firstTextBaseline, spacing: 4) {
-                Text(DisplayFormat.number(consumed.rounded())).font(.title.weight(.semibold)).monospacedDigit()
-                Text("/ \(DisplayFormat.number(target)) kcal").font(.system(size: 12)).foregroundStyle(Palette.muted)
+                Text(DisplayFormat.number(consumed.rounded())).font(.title2.weight(.semibold)).monospacedDigit()
+                Text("/ \(DisplayFormat.number(target)) kcal").font(.callout).foregroundStyle(Palette.muted)
             }
             ProgressView(value: min(consumed, target), total: target).tint(Palette.blue)
 

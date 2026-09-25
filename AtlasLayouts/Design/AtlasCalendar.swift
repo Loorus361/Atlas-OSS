@@ -61,7 +61,7 @@ private struct AtlasCalendarDay: View {
     var body: some View {
         Button(action: action) {
             Text(DayKey.calendar.component(.day, from: day), format: .number.grouping(.never))
-                .font(.system(size: 14, weight: selected ? .semibold : .regular)).monospacedDigit()
+                .font(.body.weight(selected ? .semibold : .regular)).monospacedDigit()
                 .frame(width: 38, height: 36)
                 .foregroundStyle(selected ? Color.white : inMonth ? Palette.ink : Palette.muted)
                 .background(selected ? Palette.blue : .clear, in: .rect(cornerRadius: 8))
