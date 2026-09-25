@@ -1,7 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 ATLAS_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-ATLAS_BUILD="/private/tmp/AtlasLayouts-build"
+ATLAS_BUILD="/private/tmp/Atlas-build"
 ATLAS_MODE="${1:-run}"
 case "$ATLAS_MODE" in
   run|--verify|--build-only) ;;
@@ -9,9 +9,9 @@ case "$ATLAS_MODE" in
 esac
 cd "$ATLAS_ROOT"
 xcodegen generate
-xcodebuild -project AtlasLayouts.xcodeproj -scheme AtlasLayouts -configuration Debug \
+xcodebuild -project Atlas.xcodeproj -scheme Atlas -configuration Debug \
   -destination 'platform=macOS' -derivedDataPath "$ATLAS_BUILD" CODE_SIGNING_ALLOWED=NO build \
-  > /private/tmp/AtlasLayouts-build.log 2>&1 || { tail -70 /private/tmp/AtlasLayouts-build.log; exit 1; }
+  > /private/tmp/Atlas-build.log 2>&1 || { tail -70 /private/tmp/Atlas-build.log; exit 1; }
 # Do not remove build/ or local-data/: either may contain exports kept by Carlos.
 if pgrep -x Atlas >/dev/null; then
   pkill -TERM -x Atlas

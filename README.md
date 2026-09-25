@@ -38,10 +38,10 @@ Als späteres Roadmap-Ziel ist **Siri-Zugriff auf alle Atlas-Bereiche** für Les
 | [docs/SYNC.md](docs/SYNC.md) | Getroffene Sync-Entscheidungen und Pilotkriterien |
 | [docs/VPS-STAND.md](docs/VPS-STAND.md) | Serverzugang, letzter geprüfter Stand, Vorbereitung |
 | [docs/architektur/index.html](docs/architektur/index.html) | Anschauliche Erklärung des aktuellen Aufbaus |
-| `AtlasLayouts/` | App-Code und verwendete Assets |
+| `Atlas/` | App-Code und verwendete Assets |
 | `Tests/AtlasLogicTests/` | Gezielte Fachlogik- und Speicherprüfungen |
 | `script/` | Bauen und Starten |
 | `local-data/` | Private Importquelle, Sicherungen und getrennte Prüfexporte; nicht in Git |
 | `build/` | Lokal gebaute App; nicht in Git |
 
-`project.yml` ist die Quelle des Xcode-Projekts. Projekt/Scheme heißen intern weiterhin `AtlasLayouts`; Produkt: Atlas 0.1.0, Build 2, macOS 26+, Swift 6. Bundle-ID und Speicherpfad bleiben aus Kompatibilitätsgründen erhalten. Git ist lokal auf `main`, ohne Remote; es ersetzt kein externes Backup.
+`project.yml` ist die Quelle des Xcode-Projekts. Projekt, Scheme und Code-Ordner heißen `Atlas`; Produkt: Atlas 0.1.0, Build 2, macOS 26+, Swift 6. Die Bundle-ID `org.example.Atlas.Layouts` und der Speicherpfad bleiben aus Kompatibilitätsgründen unverändert. Git ist lokal auf `main`, ohne Remote; es ersetzt kein externes Backup.

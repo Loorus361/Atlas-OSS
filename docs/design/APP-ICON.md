@@ -1,6 +1,6 @@
 # Atlas-Icon
 
-Aktueller Master: `atlas-icon-final.png`, erzeugt mit ImageGen am 22. September 2026. Verwendete Größen: `AtlasLayouts/Assets.xcassets/AtlasIcon.appiconset`. Varianten mit `sips` aus dem Master verkleinern; kein erneutes Generieren nötig.
+Aktueller Master: `atlas-icon-final.png`, erzeugt mit ImageGen am 22. September 2026. Verwendete Größen: `Atlas/Assets.xcassets/AtlasIcon.appiconset`. Varianten mit `sips` aus dem Master verkleinern; kein erneutes Generieren nötig.
 
 Gestaltung: elfenbeinfarbenes A mit kleinem Wegpunkt auf vollständig deckendem, quadratischem blauem Verlauf. Die äußere Form liefert macOS; keine zusätzliche abgerundete Platte in das Asset einbauen. [Apple: App icons](https://developer.apple.com/design/human-interface-guidelines/app-icons).
 

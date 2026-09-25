@@ -15,10 +15,10 @@
             buildForAnalyzing = "YES">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "E97ED9D1A69CE6AA299CBBDA"
-               BuildableName = "AtlasLayouts.app"
-               BlueprintName = "AtlasLayouts"
-               ReferencedContainer = "container:AtlasLayouts.xcodeproj">
+               BlueprintIdentifier = "BEE0910772920D84B133CC47"
+               BuildableName = "Atlas.app"
+               BlueprintName = "Atlas"
+               ReferencedContainer = "container:Atlas.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
       </BuildActionEntries>
@@ -32,10 +32,10 @@
       <MacroExpansion>
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "E97ED9D1A69CE6AA299CBBDA"
-            BuildableName = "AtlasLayouts.app"
-            BlueprintName = "AtlasLayouts"
-            ReferencedContainer = "container:AtlasLayouts.xcodeproj">
+            BlueprintIdentifier = "BEE0910772920D84B133CC47"
+            BuildableName = "Atlas.app"
+            BlueprintName = "Atlas"
+            ReferencedContainer = "container:Atlas.xcodeproj">
          </BuildableReference>
       </MacroExpansion>
       <Testables>
@@ -57,10 +57,10 @@
          runnableDebuggingMode = "0">
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "E97ED9D1A69CE6AA299CBBDA"
-            BuildableName = "AtlasLayouts.app"
-            BlueprintName = "AtlasLayouts"
-            ReferencedContainer = "container:AtlasLayouts.xcodeproj">
+            BlueprintIdentifier = "BEE0910772920D84B133CC47"
+            BuildableName = "Atlas.app"
+            BlueprintName = "Atlas"
+            ReferencedContainer = "container:Atlas.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
       <CommandLineArguments>
@@ -76,10 +76,10 @@
          runnableDebuggingMode = "0">
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "E97ED9D1A69CE6AA299CBBDA"
-            BuildableName = "AtlasLayouts.app"
-            BlueprintName = "AtlasLayouts"
-            ReferencedContainer = "container:AtlasLayouts.xcodeproj">
+            BlueprintIdentifier = "BEE0910772920D84B133CC47"
+            BuildableName = "Atlas.app"
+            BlueprintName = "Atlas"
+            ReferencedContainer = "container:Atlas.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
       <CommandLineArguments>

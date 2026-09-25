@@ -1,7 +1,7 @@
 import SwiftUI
 
 @main
-struct AtlasLayoutsApp: App {
+struct AtlasApp: App {
     @State private var workspace = FeedingWorkspace()
 
     var body: some Scene {

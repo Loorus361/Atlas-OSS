@@ -4,7 +4,7 @@ Stand: 23. September 2026. Native SwiftUI-App ohne zusätzliche App-Bibliotheken
 
 ## Aufbau
 
-| Ort unter `AtlasLayouts/` | Verantwortung |
+| Ort unter `Atlas/` | Verantwortung |
 | --- | --- |
 | `App/` | Hauptfenster, Einstellungsfenster, Menübefehle, allgemeiner Rahmen (`NavigationSplitView`), Seitenleiste mit Bereichswechsel und Navigation |
 | `Features/Rosie/` | Zusammenstellung von Übersicht und Rosie-Seiten; Platzhalter ohne Beispieldaten |
@@ -26,7 +26,7 @@ App-Rahmen und Seitenleiste besitzen keine Demo-Datensätze. Fütterung und Medi
 ./script/build_and_run.sh --verify     # zusätzlich laufenden Prozess prüfen
 ```
 
-Voraussetzungen: Xcode, Swift und XcodeGen. `project.yml` erzeugt `AtlasLayouts.xcodeproj`, Scheme `AtlasLayouts`. Das Skript baut nach `/private/tmp/AtlasLayouts-build`, stellt `build/Atlas.app` bereit und schreibt `/private/tmp/AtlasLayouts-build.log`. Debug-Build mit `CODE_SIGNING_ALLOWED=NO`; keine Distributions-/Notarisierungszusage. Die vorhandene Codex-Run-Aktion verweist auf dieses Skript.
+Voraussetzungen: Xcode, Swift und XcodeGen. `project.yml` erzeugt `Atlas.xcodeproj`, Scheme `Atlas`. Die Bundle-ID bleibt historisch `org.example.Atlas.Layouts`, weil Speicherort und Systemzuordnung daran hängen. Das Skript baut nach `/private/tmp/Atlas-build`, stellt `build/Atlas.app` bereit und schreibt `/private/tmp/Atlas-build.log`. Debug-Build mit `CODE_SIGNING_ALLOWED=NO`; keine Distributions-/Notarisierungszusage. Die vorhandene Codex-Run-Aktion verweist auf dieses Skript.
 
 ## Fachlogik prüfen
 
