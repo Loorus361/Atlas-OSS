@@ -16,14 +16,14 @@ struct WorkspaceAreaSwitcher: View {
                         expanded = false
                         selectArea(item)
                     }
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                    .transition(.opacity)
                 }
             }
             AreaRow(area: area, compact: compact, current: true, expanded: expanded) { expanded.toggle() }
                 .accessibilityLabel("Bereich wechseln, aktuell \(area.rawValue)")
                 .help("Bereich wechseln")
         }
-        .animation(.snappy(duration: 0.2), value: expanded)
+        .animation(.smooth(duration: 0.2), value: expanded)
         .onExitCommand { expanded = false }
     }
 }

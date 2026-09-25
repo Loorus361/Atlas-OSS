@@ -19,11 +19,16 @@ struct WorkspaceLayout<Content: View>: View {
             HStack(spacing: 0) {
                 // Collapsed sidebar keeps a narrow symbol rail instead of disappearing.
                 if columns == .detailOnly {
-                    WorkspaceRail(area: area, page: page, selectPage: selectPage, selectArea: selectArea)
-                    Divider()
+                    HStack(spacing: 0) {
+                        WorkspaceRail(area: area, page: page, selectPage: selectPage, selectArea: selectArea)
+                        Divider()
+                    }
+                    .transition(.move(edge: .leading))
                 }
                 content
             }
+            // Slide the rail in step with the sidebar so the content does not jump afterwards.
+            .animation(.smooth(duration: 0.25), value: columns)
                 .navigationTitle(page.title)
                 .navigationSubtitle(subtitle)
                 .toolbar {
