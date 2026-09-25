@@ -43,6 +43,8 @@ targets:
         INFOPLIST_KEY_CFBundleDisplayName: Atlas
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         TARGETED_DEVICE_FAMILY: "1"
-        CODE_SIGNING_ALLOWED: NO
+        # Persönliches Team für Tests auf Carlos' iPhone; Profile sind 7 Tage gültig.
+
+        CODE_SIGN_STYLE: Automatic
     scheme:
       gatherCoverageData: false

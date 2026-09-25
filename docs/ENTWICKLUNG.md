@@ -37,6 +37,8 @@ Voraussetzungen: Xcode, Swift und XcodeGen. `project.yml` erzeugt `Atlas.xcodepr
 
 Ziel und Scheme `AtlasPhone` in `project.yml`, iOS 26.1+, Quellen in `AtlasPhone/`. Build nach `/private/tmp/AtlasPhone-build`, Protokoll `/private/tmp/AtlasPhone-build.log`. Anderer Simulator über `ATLAS_SIMULATOR`. Unter Xcode 27 gibt es kein eigenständiges Simulator-Fenster mehr; Anzeige über Xcode bzw. Device Hub. Startargumente stehen oben in der Quelldatei. Kein Zugriff auf Atlas-Daten.
 
+Auf Carlos' iPhone: in Xcode Scheme `AtlasPhone` und das Gerät wählen, Run. Signierung automatisch mit dem persönlichen Team aus `project.yml` (nicht nur in Xcode einstellen, sonst überschreibt XcodeGen es). Mit persönlichem Team läuft die App 7 Tage und muss danach erneut aus Xcode installiert werden. iPhone mit iOS 27 und aktivem Entwicklermodus am 25. September geprüft.
+
 ## Fachlogik prüfen
 
 ```sh
