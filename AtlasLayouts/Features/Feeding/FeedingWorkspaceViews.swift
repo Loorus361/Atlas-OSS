@@ -119,36 +119,36 @@ private struct MealCorrectionForm: View {
     @State private var validation: String?
     @Environment(\.dismiss) private var dismiss
     var body: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            Text("Fütterung korrigieren").font(.title2.weight(.semibold))
-            Text("Gespeicherte Mengen bearbeiten. Andere Mengen werden dabei nicht ausgeglichen.").foregroundStyle(Palette.muted)
-            HStack {
-                Text(DayKey.display(workspace.selectedDay)).foregroundStyle(Palette.muted)
-                Spacer()
-                AtlasTimeInput(time: $time, valid: $timeValid)
+        FormSheet(title: "Fütterung korrigieren", subtitle: "\(meal.name) · \(DayKey.display(workspace.selectedDay))",
+                  height: 330 + CGFloat(meal.portions.count) * 34, validation: validation,
+                  primaryTitle: "Korrektur speichern", primaryDisabled: !timeValid, primary: save) {
+            Section {
+                HStack { Text("Uhrzeit"); Spacer(); AtlasTimeInput(time: $time, valid: $timeValid) }
             }
-            ForEach(meal.portions, id: \.food.id) { portion in
-                HStack {
-                    Text(portion.food.name)
-                    Spacer()
-                    TextField("Gramm", text: Binding(get: { grams[portion.food.id] ?? "" }, set: { grams[portion.food.id] = $0 }))
-                        .frame(width: 90).accessibilityLabel("\(portion.food.name) korrigieren")
-                    Text("g")
+            Section {
+                ForEach(meal.portions, id: \.food.id) { portion in
+                    LabeledContent(portion.food.name) {
+                        HStack(spacing: 6) {
+                            TextField("Gramm", text: Binding(get: { grams[portion.food.id] ?? "" }, set: { grams[portion.food.id] = $0 }))
+                                .labelsHidden().multilineTextAlignment(.trailing).monospacedDigit().frame(width: 70)
+                                .accessibilityLabel("\(portion.food.name) in Gramm")
+                            Text("g").foregroundStyle(Palette.muted)
+                        }
+                    }
                 }
+            } header: {
+                Text("Mengen")
+            } footer: {
+                Text("Andere Mengen werden nicht ausgeglichen.").foregroundStyle(Palette.muted)
             }
-            if let validation { Text(validation).foregroundStyle(.red) }
-            HStack {
-                Button("Abbrechen") { dismiss() }.keyboardShortcut(.cancelAction)
-                Spacer()
-                Button("Korrektur speichern") {
-                    if workspace.correct(meal, grams: grams, time: time) { dismiss() }
-                    else { validation = workspace.error; workspace.clearError() }
-                }.buttonStyle(AtlasButtonStyle(prominent: true)).disabled(!timeValid)
-            }
-        }.padding(26).frame(width: 620)
-            .onAppear {
-                grams = Dictionary(uniqueKeysWithValues: meal.portions.map { ($0.food.id, String($0.grams).replacingOccurrences(of: ".", with: ",")) })
-                time = meal.recordedAt ?? Date()
-            }
+        }
+        .onAppear {
+            grams = Dictionary(uniqueKeysWithValues: meal.portions.map { ($0.food.id, String($0.grams).replacingOccurrences(of: ".", with: ",")) })
+            time = meal.recordedAt ?? Date()
+        }
+    }
+    private func save() {
+        if workspace.correct(meal, grams: grams, time: time) { dismiss() }
+        else { validation = workspace.error; workspace.clearError() }
     }
 }

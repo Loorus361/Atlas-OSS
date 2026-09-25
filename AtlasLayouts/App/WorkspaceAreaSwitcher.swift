@@ -6,30 +6,31 @@ struct WorkspaceAreaSwitcher: View {
     let selectArea: (WorkspaceArea) -> Void
     var compact = false
     @State private var showingAreas = false
+    @State private var hovering = false
 
     var body: some View {
         Button {
             showingAreas.toggle()
         } label: {
-            HStack(spacing: 10) {
+            HStack(spacing: 8) {
                 Image(systemName: area.symbol)
-                    .font(.system(size: 15, weight: .medium))
+                    .font(.system(size: 14))
                     .foregroundStyle(Palette.blue)
-                    .frame(width: 30, height: 30)
-                    .background(Palette.blue.opacity(0.12), in: .circle)
+                    .frame(width: compact ? 36 : 20, height: compact ? 32 : 20)
                 if !compact {
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(area.rawValue).font(.callout.weight(.semibold))
-                        Text("Bereich wechseln").font(.caption).foregroundStyle(Palette.muted)
-                    }
+                    Text(area.rawValue)
                     Spacer(minLength: 0)
-                    Image(systemName: "chevron.up.chevron.down").font(.caption).foregroundStyle(Palette.muted)
+                    Image(systemName: "chevron.up.chevron.down")
+                        .font(.caption2.weight(.semibold)).foregroundStyle(Palette.muted)
                 }
             }
-            .padding(compact ? 0 : 6)
+            .padding(.horizontal, compact ? 0 : 10)
+            .frame(height: compact ? 32 : 28)
+            .background(hovering || showingAreas ? Palette.ink.opacity(0.08) : .clear, in: .rect(cornerRadius: 8))
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
+        .onHover { hovering = $0 }
         .accessibilityLabel("Bereich wechseln, aktuell \(area.rawValue)")
         .help("Bereich wechseln")
         .popover(isPresented: $showingAreas, arrowEdge: .trailing) {

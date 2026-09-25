@@ -11,9 +11,9 @@ struct AtlasTimeInput: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 6) {
                 AtlasTimePart(text: $hour, label: "Stunde", limit: 23)
-                Text(":").font(.title2).foregroundStyle(Palette.muted)
+                Text(":").font(.title3).foregroundStyle(Palette.muted)
                 AtlasTimePart(text: $minute, label: "Minute", limit: 59)
-                Text("Uhr").font(.callout).foregroundStyle(Palette.muted)
+                Text("Uhr").foregroundStyle(Palette.muted)
             }.fixedSize(horizontal: true, vertical: false)
             if !valid {
                 Text("Gültige Uhrzeit von 00:00 bis 23:59 eingeben.")
@@ -46,9 +46,9 @@ private struct AtlasTimePart: View {
     var body: some View {
         TextField(label, text: $text)
             .labelsHidden()
-            .font(.system(size: 22, weight: .medium)).monospacedDigit()
+            .font(.title3.weight(.medium)).monospacedDigit()
             .multilineTextAlignment(.center).textFieldStyle(.plain)
-            .padding(.vertical, 8).frame(width: 54)
+            .padding(.vertical, 4).frame(width: 44)
             .background(Palette.surface, in: .rect(cornerRadius: 8))
             .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(Palette.line) }
             .accessibilityLabel(label)

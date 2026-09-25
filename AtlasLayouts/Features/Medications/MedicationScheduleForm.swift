@@ -18,85 +18,44 @@ struct MedicationScheduleForm: View {
     @State private var doseID = UUID()
     @State private var customTime = false
     var body: some View {
-        VStack(alignment: .leading, spacing: 24) {
-            HStack(spacing: 14) {
-                Image(systemName: "pills").font(.system(size: 24)).foregroundStyle(Palette.purple)
-                    .frame(width: 50, height: 50).background(Palette.purple.opacity(0.08), in: .rect(cornerRadius: 14))
-                VStack(alignment: .leading, spacing: 5) {
-                    Text(title).font(.system(size: 23, weight: .semibold))
-                    Text(singleDose ? "Heute · \(DayKey.display(workspace.today))" : "Regelmäßige Einnahme")
-                        .font(.callout).foregroundStyle(Palette.muted)
-                }
-            }
-            VStack(alignment: .leading, spacing: 10) {
-                Text("Medikament").font(.callout.weight(.medium)).foregroundStyle(Palette.muted)
-                Menu {
-                    ForEach(workspace.medicationChoices) { item in
-                        Button(item.name) { medicationID = item.id }
-                    }
+        FormSheet(title: title, subtitle: singleDose ? "Heute · \(DayKey.display(workspace.today))" : "Regelmäßige Einnahme",
+                  height: singleDose ? 360 : 380, validation: validation,
+                  primaryTitle: singleDose ? "Gabe speichern" : "Einnahmezeit speichern",
+                  primaryDisabled: singleDose && customTime && !timeValid, primary: save) {
+            Section {
+                Picker("Medikament", selection: $medicationID) {
+                    ForEach(workspace.medicationChoices) { Text($0.name).tag($0.id) }
                     Divider()
-                    Button("Neues Medikament …") { medicationID = "new" }
-                } label: {
-                    HStack {
-                        Text(medicationID == "new" ? "Neues Medikament" : name).font(.title3.weight(.medium))
-                        Spacer()
-                        Image(systemName: "chevron.down").font(.caption.weight(.semibold)).foregroundStyle(Palette.muted)
-                    }.padding(14).background(Palette.fill, in: .rect(cornerRadius: 10))
-                }.menuStyle(.borderlessButton).menuIndicator(.hidden).disabled(editing != nil)
-                if medicationID == "new" { TextField("Name des Medikaments", text: $name).modifier(AtlasInput()) }
-            }
-            HStack(alignment: .top, spacing: 16) {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("Menge").font(.callout.weight(.medium)).foregroundStyle(Palette.muted)
-                    TextField("z. B. 1/2", text: $amount).font(.system(size: 28, weight: .semibold))
-                        .modifier(AtlasInput()).accessibilityLabel("Menge")
-                }.frame(width: 150)
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("Einheit").font(.callout.weight(.medium)).foregroundStyle(Palette.muted)
-                    TextField("z. B. Tablette", text: $unit).font(.system(size: 18))
-                        .frame(height: 34).modifier(AtlasInput()).accessibilityLabel("Einheit")
+                    Text("Neues Medikament …").tag("new")
                 }
+                .disabled(editing != nil)
+                if medicationID == "new" { TextField("Name", text: $name, prompt: Text("Name des Medikaments")) }
+                TextField("Menge", text: $amount, prompt: Text("z. B. 1/2"))
+                TextField("Einheit", text: $unit, prompt: Text("z. B. Tablette"))
             }
             if singleDose {
-                HStack(spacing: 10) {
-                    Image(systemName: "clock").foregroundStyle(Palette.muted)
+                Section {
+                    Picker("Gegeben", selection: $customTime) {
+                        Text("Jetzt").tag(false)
+                        Text("Andere Uhrzeit").tag(true)
+                    }.pickerStyle(.segmented)
                     if customTime {
-                        Text("Gegeben um")
-                        AtlasTimeInput(time: $time, valid: $timeValid)
-                        Spacer()
-                        Button("Jetzt") { customTime = false }.buttonStyle(.plain).foregroundStyle(Palette.blue)
-                    } else {
-                        Text("Jetzt gegeben").fontWeight(.medium)
-                        Spacer()
-                        Button("Uhrzeit ändern") { time = workspace.currentInstant; customTime = true }
-                            .buttonStyle(.plain).foregroundStyle(Palette.blue)
+                        HStack { Text("Gegeben um"); Spacer(); AtlasTimeInput(time: $time, valid: $timeValid) }
                     }
-                }.padding(14).background(Palette.fill, in: .rect(cornerRadius: 10))
-                if !previousTimes.isEmpty {
-                    Text("Heute bereits erfasst: " + previousTimes.joined(separator: " · "))
-                        .font(.caption).foregroundStyle(Palette.muted)
+                } footer: {
+                    if !previousTimes.isEmpty {
+                        Text("Heute bereits erfasst: " + previousTimes.joined(separator: " · ")).foregroundStyle(Palette.muted)
+                    }
                 }
             } else {
-                VStack(alignment: .leading, spacing: 12) {
-                    Text("Einnahmezeit").font(.callout.weight(.medium)).foregroundStyle(Palette.muted)
+                Section {
                     Picker("Tageszeit", selection: $slot) {
                         ForEach(editing?.slot == .night ? MedicationSlot.allCases : MedicationSlot.selectable) { Text($0.rawValue).tag($0) }
-                    }.pickerStyle(.segmented).labelsHidden()
-                    HStack {
-                        Text("Gültig ab").foregroundStyle(Palette.muted)
-                        AtlasDateButton(date: $start, lowerBound: DayKey.date(workspace.today))
-                    }
+                    }.pickerStyle(.segmented)
+                    LabeledContent("Gültig ab") { AtlasDateButton(date: $start, lowerBound: DayKey.date(workspace.today)) }
                 }
             }
-            if let validation { Text(validation).foregroundStyle(.red).font(.callout) }
-            Divider()
-            HStack {
-                Button("Abbrechen") { dismiss() }.keyboardShortcut(.cancelAction).buttonStyle(AtlasButtonStyle())
-                Spacer()
-                Button(singleDose ? "Gabe speichern" : "Einnahmezeit speichern", action: save)
-                    .buttonStyle(AtlasButtonStyle(prominent: true)).disabled(singleDose && customTime && !timeValid)
-            }
-        }.padding(30).frame(width: 530)
+        }
         .onAppear {
             start = DayKey.date(workspace.today)!
             time = workspace.currentInstant
@@ -113,6 +72,7 @@ struct MedicationScheduleForm: View {
             }
         }
         .onChange(of: medicationID) { _, id in if editing == nil { fillMedication(id) } }
+        .onChange(of: customTime) { _, custom in if custom { time = workspace.currentInstant } }
     }
     private var previousTimes: [String] {
         let imported = workspace.archive?.doses(on: workspace.today)

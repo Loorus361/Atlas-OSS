@@ -44,7 +44,10 @@ struct MedicationPage: View {
     @State private var editing: MedicationSchedule?
     var body: some View {
         VStack(alignment: .leading, spacing: 22) {
-            Text("Gaben mit eigener Uhrzeit · unabhängig von der Fütterung").font(.callout).foregroundStyle(Palette.muted)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 10) { intro; Spacer(minLength: 12); actions }
+                VStack(alignment: .leading, spacing: 10) { intro; actions }
+            }
             if workspace.schedules.isEmpty {
                 Surface {
                     VStack(alignment: .leading, spacing: 10) {
@@ -122,18 +125,22 @@ struct MedicationPage: View {
         } message: {
             Text("\(deleting?.name ?? "Medikament") und alle zugehörigen Einnahmezeiten werden aus der lokalen Planung entfernt. Importierte Historie bleibt erhalten.")
         }
-        .toolbar {
-            ToolbarItemGroup(placement: .primaryAction) {
-                Button("Einnahmezeit hinzufügen", systemImage: "calendar.badge.plus") { request = .schedule }
-                    .disabled(!workspace.writable)
-                    .help("Einnahmezeit hinzufügen")
-                Button("Gabe erfassen", systemImage: "plus") { request = .singleDose }
-                    .disabled(!workspace.writable || !workspace.isToday)
-                    .help("Gabe erfassen")
-            }
-        }
         .sheet(item: $request) { MedicationScheduleForm(workspace: workspace, singleDose: $0 == .singleDose) }
         .sheet(item: $editing) { MedicationScheduleForm(workspace: workspace, editing: $0) }
+    }
+}
+
+extension MedicationPage {
+    fileprivate var intro: some View {
+        Text("Gaben mit eigener Uhrzeit · unabhängig von der Fütterung").font(.callout).foregroundStyle(Palette.muted)
+    }
+    fileprivate var actions: some View {
+        HStack(spacing: 8) {
+            Button("Einnahmezeit hinzufügen", systemImage: "calendar.badge.plus") { request = .schedule }
+                .buttonStyle(AtlasButtonStyle()).disabled(!workspace.writable)
+            Button("Gabe erfassen", systemImage: "plus") { request = .singleDose }
+                .buttonStyle(AtlasButtonStyle(prominent: true)).disabled(!workspace.writable || !workspace.isToday)
+        }.fixedSize()
     }
 }
 

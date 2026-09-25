@@ -64,59 +64,44 @@ private struct FeedingPlanForm: View {
     @State private var customDate = false
     @Environment(\.dismiss) private var dismiss
     var body: some View {
-        VStack(spacing: 0) {
-            Form {
-                Section {
-                    LabeledContent("Tagesziel") {
-                        HStack(spacing: 6) {
-                            TextField("Tagesziel", text: $draft.target, prompt: Text("800"))
-                                .labelsHidden().multilineTextAlignment(.trailing).monospacedDigit().frame(width: 80)
-                                .accessibilityLabel("Tagesziel in kcal")
-                            Text("kcal").foregroundStyle(Palette.muted)
-                        }
+        FormSheet(title: source == nil ? "Futterplan einrichten" : "Futterplan bearbeiten",
+                  width: 520, height: 640, validation: validation, primaryTitle: "Plan speichern",
+                  note: "Bereits Gefüttertes bleibt erhalten.", primary: save) {
+            Section {
+                LabeledContent("Tagesziel") {
+                    HStack(spacing: 6) {
+                        TextField("Tagesziel", text: $draft.target, prompt: Text("800"))
+                            .labelsHidden().multilineTextAlignment(.trailing).monospacedDigit().frame(width: 80)
+                            .accessibilityLabel("Tagesziel in kcal")
+                        Text("kcal").foregroundStyle(Palette.muted)
                     }
-                    Picker("Mahlzeiten pro Tag", selection: $draft.mealCount) {
-                        ForEach(1...8, id: \.self) { Text("\($0)").monospacedDigit().tag($0) }
-                    }.pickerStyle(.segmented)
-                } header: {
-                    Text(source == nil ? "Futterplan einrichten" : "Futterplan bearbeiten").font(.title2.weight(.semibold))
-                        .foregroundStyle(Palette.ink).padding(.bottom, 4)
                 }
-                ForEach($draft.foods) { $food in
-                    PlanFoodSection(food: $food, preview: draft.preview[food.id],
-                        changePercent: { draft.changePercent(id: food.id, text: $0) },
-                        remove: { draft.remove(id: food.id) }, canRemove: draft.foods.count > 1)
-                }
-                Section {
-                    Button("Futtersorte hinzufügen", systemImage: "plus") { draft.foods.append(PlanFoodDraft()) }
-                        .disabled(draft.foods.count >= 8)
-                } footer: {
-                    Text("Die Anteile gleichen sich automatisch auf 100 % aus.").foregroundStyle(Palette.muted)
-                }
-                Section {
-                    Picker("Gültig ab", selection: Binding(get: { effectiveChoice }, set: setEffectiveChoice)) {
-                        Text("Heute").tag(0)
-                        Text("Morgen").tag(1)
-                        Text("Datum").tag(2)
-                    }.pickerStyle(.segmented)
-                    if effectiveChoice == 2 {
-                        LabeledContent("Datum") { AtlasDateButton(date: $effective, lowerBound: DayKey.date(workspace.today)) }
-                    }
-                } footer: {
-                    Text("Bereits Gefüttertes bleibt erhalten.").foregroundStyle(Palette.muted)
+                Picker("Mahlzeiten pro Tag", selection: $draft.mealCount) {
+                    ForEach(1...8, id: \.self) { Text("\($0)").monospacedDigit().tag($0) }
+                }.pickerStyle(.segmented)
+            }
+            ForEach($draft.foods) { $food in
+                PlanFoodSection(food: $food, preview: draft.preview[food.id],
+                    changePercent: { draft.changePercent(id: food.id, text: $0) },
+                    remove: { draft.remove(id: food.id) }, canRemove: draft.foods.count > 1)
+            }
+            Section {
+                Button("Futtersorte hinzufügen", systemImage: "plus") { draft.foods.append(PlanFoodDraft()) }
+                    .disabled(draft.foods.count >= 8)
+            } footer: {
+                Text("Die Anteile gleichen sich automatisch auf 100 % aus.").foregroundStyle(Palette.muted)
+            }
+            Section {
+                Picker("Gültig ab", selection: Binding(get: { effectiveChoice }, set: setEffectiveChoice)) {
+                    Text("Heute").tag(0)
+                    Text("Morgen").tag(1)
+                    Text("Datum").tag(2)
+                }.pickerStyle(.segmented)
+                if effectiveChoice == 2 {
+                    LabeledContent("Datum") { AtlasDateButton(date: $effective, lowerBound: DayKey.date(workspace.today)) }
                 }
             }
-            .formStyle(.grouped)
-            Divider()
-            HStack {
-                if let validation { Text(validation).foregroundStyle(.red).font(.callout).fixedSize(horizontal: false, vertical: true) }
-                Spacer()
-                Button("Abbrechen") { dismiss() }.keyboardShortcut(.cancelAction)
-                Button("Plan speichern", action: save).keyboardShortcut(.defaultAction)
-            }
-            .padding(16)
         }
-        .frame(width: 520, height: 620)
         .onAppear {
             effective = DayKey.date(max(source?.effectiveDate ?? workspace.today, workspace.today))!
             draft = FeedingPlanDraft(plan: source)

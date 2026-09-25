@@ -10,7 +10,7 @@ Stand: 23. September 2026. Native SwiftUI-App ohne zusätzliche App-Bibliotheken
 | `Features/Rosie/` | Zusammenstellung von Übersicht und Rosie-Seiten; Platzhalter ohne Beispieldaten |
 | `Features/Feeding/` | Futterkarte, Plan, Tagesverlauf, Korrektur, Daten-/Sicherungsoberfläche |
 | `Features/Medications/` | Einnahmezeiten, Bestätigung, Einzelgabe und Korrektur |
-| `Design/` | Farben mit Hell/Dunkel-Varianten, Flächen, native Schaltflächen, Kalender, Uhrzeiteingabe und Anzeigeformatierung; Akzentfarbe im Asset-Katalog |
+| `Design/` | Farben mit Hell/Dunkel-Varianten, Flächen, native Schaltflächen, Formularvorlage für Bearbeitungsfenster, Kalender, Uhrzeiteingabe und Anzeigeformatierung; Akzentfarbe im Asset-Katalog |
 | `Domain/` | Fachmodelle, Gramm-/Energieberechnung, Planentwurf, Datum und Uhrzeit |
 | `State/` | Nutzeraktionen und Speichern; Medikamentenaktionen erweitern aktuell `FeedingWorkspace` |
 | `Infrastructure/` | Repository, JSON-Dateiadapter und Web-Import |

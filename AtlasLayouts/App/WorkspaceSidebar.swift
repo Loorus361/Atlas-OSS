@@ -17,9 +17,12 @@ struct WorkspaceSidebar: View {
         }
         .listStyle(.sidebar)
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            WorkspaceAreaSwitcher(area: area, selectArea: selectArea)
-                .padding(.horizontal, 10)
-                .padding(.vertical, 10)
+            VStack(spacing: 0) {
+                Divider().padding(.horizontal, 12)
+                WorkspaceAreaSwitcher(area: area, selectArea: selectArea)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 8)
+            }
         }
     }
 }
