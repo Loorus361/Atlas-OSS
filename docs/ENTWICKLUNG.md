@@ -1,6 +1,6 @@
 # Entwicklung
 
-Stand: 23. September 2026. Native SwiftUI-App ohne zusätzliche App-Bibliotheken. Xcode 27.0 / 27A266a, macOS 26+, Swift 6 mit strikter Nebenläufigkeitsprüfung. Das Swift-Paket baut dieselbe Fachlogik für Tests, keine zweite App.
+Stand: 25. September 2026. Native SwiftUI-App ohne zusätzliche App-Bibliotheken. Xcode 27.0 / 27A266a, macOS 26+, Swift 6 mit strikter Nebenläufigkeitsprüfung. Das Swift-Paket baut dieselbe Fachlogik für Tests, keine zweite App.
 
 ## Aufbau
 
@@ -28,6 +28,15 @@ App-Rahmen und Seitenleiste besitzen keine Demo-Datensätze. Fütterung und Medi
 
 Voraussetzungen: Xcode, Swift und XcodeGen. `project.yml` erzeugt `Atlas.xcodeproj`, Scheme `Atlas`. Die Bundle-ID bleibt historisch `org.example.Atlas.Layouts`, weil Speicherort und Systemzuordnung daran hängen. Das Skript baut nach `/private/tmp/Atlas-build`, stellt `build/Atlas.app` bereit und schreibt `/private/tmp/Atlas-build.log`. Debug-Build mit `CODE_SIGNING_ALLOWED=NO`; keine Distributions-/Notarisierungszusage. Die vorhandene Codex-Run-Aktion verweist auf dieses Skript.
 
+## iPhone-Designprototyp
+
+```sh
+./script/run_iphone_prototype.sh                      # bauen, im iPhone-17-Simulator installieren und starten
+./script/run_iphone_prototype.sh -tab rosie -walk 1   # mit Startargumenten für Prüfansichten
+```
+
+Ziel und Scheme `AtlasPhone` in `project.yml`, iOS 26.1+, Quellen in `AtlasPhone/`. Build nach `/private/tmp/AtlasPhone-build`, Protokoll `/private/tmp/AtlasPhone-build.log`. Anderer Simulator über `ATLAS_SIMULATOR`. Unter Xcode 27 gibt es kein eigenständiges Simulator-Fenster mehr; Anzeige über Xcode bzw. Device Hub. Startargumente stehen oben in der Quelldatei. Kein Zugriff auf Atlas-Daten.
+
 ## Fachlogik prüfen
 
 ```sh
@@ -51,6 +60,6 @@ Ein noch nicht vorhandener Pfad startet leer. Für historische Abläufe eine Kop
 ## Quellen und Werkzeuge
 
 - Globale Skills: `swiftui-specialist` und `swiftui-whats-new-27` aus Xcode 27; `swiftui-expert-skill` aus [AvdLee/SwiftUI-Agent-Skill](https://github.com/AvdLee/SwiftUI-Agent-Skill). Kein Bestandteil der App, keine erneute Installation nötig.
-- macOS-Build-/UI-Skills bei Bedarf verwenden. iPhone-Tools erst beim entsprechenden Arbeitsschritt; Standard: iPhone 17.
+- macOS-Build-/UI-Skills bei Bedarf verwenden. iPhone-Standardsimulator: iPhone 17.
 - [Apple SwiftUI](https://developer.apple.com/documentation/swiftui), [Human Interface Guidelines](https://developer.apple.com/design/human-interface-guidelines) und installierte SDKs sind die technischen Referenzen. Versionsabhängige Aussagen frisch prüfen.
 - Quellen der Futterübernahme stehen in [Daten und Fachlogik](DATEN-UND-FACHLOGIK.md), Server-/Sync-Quellen in [SYNC.md](SYNC.md). Frühere Linksammlungen und Sitzungsverläufe sind über Git auffindbar.

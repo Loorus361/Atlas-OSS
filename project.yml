@@ -4,6 +4,7 @@ options:
   developmentLanguage: de
   deploymentTarget:
     macOS: "26.0"
+    iOS: "26.1"
 settings:
   base:
     SWIFT_VERSION: "6.0"
@@ -28,5 +29,20 @@ targets:
         CODE_SIGN_STYLE: Manual
         ENABLE_APP_SANDBOX: YES
         ENABLE_USER_SELECTED_FILES: readwrite
+    scheme:
+      gatherCoverageData: false
+  AtlasPhone:
+    # iPhone-Designprototyp mit erfundenen Werten; teilt keinen Code und keine Daten mit der Mac-App.
+    type: application
+    platform: iOS
+    sources: [AtlasPhone]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.example.Atlas.iPhonePrototype
+        PRODUCT_NAME: Atlas
+        INFOPLIST_KEY_CFBundleDisplayName: Atlas
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        TARGETED_DEVICE_FAMILY: "1"
+        CODE_SIGNING_ALLOWED: NO
     scheme:
       gatherCoverageData: false

@@ -30,6 +30,7 @@
 		8DE97B69C2DAE2EE9B5E97E0 /* WorkspaceSidebar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 47E7FBE72B5B72844957CFD8 /* WorkspaceSidebar.swift */; };
 		9A79429855204BA36FFBA420 /* FeedingRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F74D7ABF8517DC60461A523 /* FeedingRepository.swift */; };
 		AC66D028A0039F7390DCD7F3 /* FeedingPlanDraft.swift in Sources */ = {isa = PBXBuildFile; fileRef = D558D109D1C30EC5D1599518 /* FeedingPlanDraft.swift */; };
+		AEC7C662C0D41AFC21DCA8D4 /* AtlasPhoneApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA4A25D7AC819E5E07F76125 /* AtlasPhoneApp.swift */; };
 		AEF44F941C636916E08AE0A9 /* WorkspaceLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = 26EE015C895AF1F3E9557E99 /* WorkspaceLayout.swift */; };
 		B2D0242D7B11BA1D8661A81C /* TimeEntry.swift in Sources */ = {isa = PBXBuildFile; fileRef = E65C63CB1B9B73616536073B /* TimeEntry.swift */; };
 		B3DE0163049D524374CE6B59 /* MedicationRecords.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5866026F1070F25F532F576B /* MedicationRecords.swift */; };
@@ -82,7 +83,9 @@
 		D4927A3B71D1E6CCD67F838C /* WorkspaceAreaSwitcher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkspaceAreaSwitcher.swift; sourceTree = "<group>"; };
 		D558D109D1C30EC5D1599518 /* FeedingPlanDraft.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeedingPlanDraft.swift; sourceTree = "<group>"; };
 		D8D529A6742B9117E8E52470 /* FeedingRecords.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeedingRecords.swift; sourceTree = "<group>"; };
+		DA4A25D7AC819E5E07F76125 /* AtlasPhoneApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AtlasPhoneApp.swift; sourceTree = "<group>"; };
 		E65C63CB1B9B73616536073B /* TimeEntry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimeEntry.swift; sourceTree = "<group>"; };
+		E7E13CD657029F8E06445118 /* AtlasPhone.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = AtlasPhone.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		F7051B0358562F186E54AA93 /* RosieWorkspaceContent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RosieWorkspaceContent.swift; sourceTree = "<group>"; };
 		F83391C523AE6082EC42E43B /* FeedingWorkspace.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeedingWorkspace.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -136,6 +139,7 @@
 			isa = PBXGroup;
 			children = (
 				071B3FB99E139970DF18CBA2 /* Atlas */,
+				F39BEA2AD12A5268EB0E538C /* AtlasPhone */,
 				8BC05A2DCB0F814BEC46CBFF /* Products */,
 			);
 			sourceTree = "<group>";
@@ -158,6 +162,7 @@
 			isa = PBXGroup;
 			children = (
 				413A56C9FFE04C7BBD65B964 /* Atlas.app */,
+				E7E13CD657029F8E06445118 /* AtlasPhone.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -220,9 +225,34 @@
 			path = Medications;
 			sourceTree = "<group>";
 		};
+		F39BEA2AD12A5268EB0E538C /* AtlasPhone */ = {
+			isa = PBXGroup;
+			children = (
+				DA4A25D7AC819E5E07F76125 /* AtlasPhoneApp.swift */,
+			);
+			path = AtlasPhone;
+			sourceTree = "<group>";
+		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
+		2B750855A2F8AB00A67FE2B3 /* AtlasPhone */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 7D5A646A4D3D7B99398D71E8 /* Build configuration list for PBXNativeTarget "AtlasPhone" */;
+			buildPhases = (
+				BD8D24C8B1EC4B51CCF55D2B /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = AtlasPhone;
+			packageProductDependencies = (
+			);
+			productName = AtlasPhone;
+			productReference = E7E13CD657029F8E06445118 /* AtlasPhone.app */;
+			productType = "com.apple.product-type.application";
+		};
 		BEE0910772920D84B133CC47 /* Atlas */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 22181CD7CED82AE7DBD59B1A /* Build configuration list for PBXNativeTarget "Atlas" */;
@@ -270,6 +300,7 @@
 			projectRoot = "";
 			targets = (
 				BEE0910772920D84B133CC47 /* Atlas */,
+				2B750855A2F8AB00A67FE2B3 /* AtlasPhone */,
 			);
 		};
 /* End PBXProject section */
@@ -329,6 +360,14 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		BD8D24C8B1EC4B51CCF55D2B /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AEC7C662C0D41AFC21DCA8D4 /* AtlasPhoneApp.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin XCBuildConfiguration section */
@@ -353,6 +392,44 @@
 				SDKROOT = macosx;
 			};
 			name = Release;
+		};
+		12AF70958DFC5DC63E6D2D5B /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGNING_ALLOWED = NO;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				INFOPLIST_KEY_CFBundleDisplayName = Atlas;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = org.example.Atlas.iPhonePrototype;
+				PRODUCT_NAME = Atlas;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		3C478C686C6240E2B18510AE /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGNING_ALLOWED = NO;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				INFOPLIST_KEY_CFBundleDisplayName = Atlas;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = org.example.Atlas.iPhonePrototype;
+				PRODUCT_NAME = Atlas;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
 		};
 		6C075FD071D9C4DB3D554A55 /* Release */ = {
 			isa = XCBuildConfiguration;
@@ -401,12 +478,12 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.1;
 				MACOSX_DEPLOYMENT_TARGET = 26.0;
 				MARKETING_VERSION = 0.1.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				SDKROOT = macosx;
 				SWIFT_COMPILATION_MODE = wholemodule;
 				SWIFT_OPTIMIZATION_LEVEL = "-O";
 				SWIFT_STRICT_CONCURRENCY = complete;
@@ -489,13 +566,13 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.1;
 				MACOSX_DEPLOYMENT_TARGET = 26.0;
 				MARKETING_VERSION = 0.1.0;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				SDKROOT = macosx;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				SWIFT_STRICT_CONCURRENCY = complete;
@@ -511,6 +588,15 @@
 			buildConfigurations = (
 				804FE0C9BF065A009759B8FF /* Debug */,
 				0357C3208ED930145396B664 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		7D5A646A4D3D7B99398D71E8 /* Build configuration list for PBXNativeTarget "AtlasPhone" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				3C478C686C6240E2B18510AE /* Debug */,
+				12AF70958DFC5DC63E6D2D5B /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;

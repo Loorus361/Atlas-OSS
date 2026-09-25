@@ -9,7 +9,7 @@ Persönliche native Mac-App für unabhängige Lebens- und Arbeitsbereiche. Rosie
 - **Daten:** lokale Speicherung, einmalig übernommene Web-App-Historie, Sicherungsexport und geschützte Wiederherstellung. Der normale Datenstand enthält echte Daten und eigene Änderungen.
 - **Gestaltung:** Fokus, Kalender und direkte Uhrzeiteingabe sind abgenommen. Die alten Designstudien wurden entfernt.
 
-Gassi, Tierarzt und Versicherung sind noch nicht eingerichtet. Arbeit und Privat haben noch keine Fachfunktionen. iPhone, Sync und KI-Zugriff sind noch nicht implementiert. Die Web-App bleibt bis zum ausdrücklich vereinbarten Wechsel unabhängig nutzbar; kein Live-Abgleich.
+Gassi, Tierarzt und Versicherung sind noch nicht eingerichtet. Arbeit und Privat haben noch keine Fachfunktionen. Für das iPhone gibt es einen abgenommenen Gestaltungsprototyp mit erfundenen Werten (`AtlasPhone`); eine echte iPhone-App, Sync und KI-Zugriff sind noch nicht implementiert. Die Web-App bleibt bis zum ausdrücklich vereinbarten Wechsel unabhängig nutzbar; kein Live-Abgleich.
 
 ## Starten
 
@@ -19,7 +19,7 @@ Gassi, Tierarzt und Versicherung sind noch nicht eingerichtet. Arbeit und Privat
 ./script/build_and_run.sh
 ```
 
-Derselbe Befehl ist im Codex-Run-Knopf hinterlegt. **Einstellungen → Daten & Sicherung** zeigt Speicherort, Importstand und Sicherungsfunktionen. Prüfungen verwenden einen eigenen Datenstand über `ATLAS_TEST_STORE`.
+Derselbe Befehl ist im Codex-Run-Knopf hinterlegt. Den iPhone-Prototyp startet `./script/run_iphone_prototype.sh` im iPhone-17-Simulator. **Einstellungen → Daten & Sicherung** zeigt Speicherort, Importstand und Sicherungsfunktionen. Prüfungen verwenden einen eigenen Datenstand über `ATLAS_TEST_STORE`.
 
 ## Nächster Schritt
 
@@ -38,7 +38,8 @@ Als späteres Roadmap-Ziel ist **Siri-Zugriff auf alle Atlas-Bereiche** für Les
 | [docs/SYNC.md](docs/SYNC.md) | Getroffene Sync-Entscheidungen und Pilotkriterien |
 | [docs/VPS-STAND.md](docs/VPS-STAND.md) | Serverzugang, letzter geprüfter Stand, Vorbereitung |
 | [docs/architektur/index.html](docs/architektur/index.html) | Anschauliche Erklärung des aktuellen Aufbaus |
-| `Atlas/` | App-Code und verwendete Assets |
+| `Atlas/` | Mac-App: Code und verwendete Assets |
+| `AtlasPhone/` | iPhone-Designprototyp, ohne Daten und ohne geteilten Code |
 | `Tests/AtlasLogicTests/` | Gezielte Fachlogik- und Speicherprüfungen |
 | `script/` | Bauen und Starten |
 | `local-data/` | Private Importquelle, Sicherungen und getrennte Prüfexporte; nicht in Git |
