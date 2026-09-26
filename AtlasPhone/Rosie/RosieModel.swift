@@ -121,6 +121,15 @@ final class RosieModel {
         perform { try openStore().removeMeal(meal.id) }
     }
 
+    @discardableResult func correct(_ dose: MedicationAdministration, amount: String, unit: String, at time: Date) -> Bool {
+        perform { try openStore().correctDose(dose, amount: amount, unit: unit, at: time) }
+    }
+
+    /// Nimmt eine bestimmte Gabe zurück (auch an früheren Tagen); sie bleibt als zurückgenommen erhalten.
+    @discardableResult func void(_ dose: MedicationAdministration) -> Bool {
+        perform { try openStore().voidDose(dose.id) }
+    }
+
     /// Wirkt nur auf den angezeigten Tag. Hat inzwischen ein neuer Tag begonnen, wird nur die Anzeige
     /// aktualisiert; so wird keine gestrige Gabe versehentlich zurückgenommen.
     func toggle(_ schedule: MedicationSchedule) {

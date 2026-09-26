@@ -75,6 +75,33 @@ extension RosieStore {
         }
     }
 
+    /// Korrigiert Uhrzeit, Menge und Einheit einer Gabe wie am Mac: Das Original bleibt zurückgenommen erhalten,
+    /// die korrigierte Gabe entsteht neu (gleiche Einnahmezeit bzw. Einzelgabe, gleicher Tag). Unverändert: nichts.
+    @discardableResult
+    func correctDose(_ dose: MedicationAdministration, amount: String, unit: String, at time: Date,
+                     now: Date = .now) throws -> MedicationAdministration? {
+        let amount = amount.trimmingCharacters(in: .whitespacesAndNewlines)
+        let unit = unit.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard DayKey.string(time) == dose.day, time <= now else {
+            throw FeedingFailure.invalid("Die Uhrzeit muss am Tag der Gabe und nicht in der Zukunft liegen.")
+        }
+        guard !amount.isEmpty, !unit.isEmpty else { throw FeedingFailure.invalid("Menge und Einheit angeben.") }
+        return try writer.write { db in
+            guard let row = try StoredDoseRow.fetchOne(db, key: Self.key(dose.id)), row.deleted_at == nil,
+                  var original = try? row.dose(), original.voidedAt == nil else {
+                throw FeedingFailure.invalid("Diese Gabe wurde inzwischen zurückgenommen oder geändert.")
+            }
+            guard original.amount != amount || original.unit != unit || original.givenAt != time else { return nil }
+            original.voidedAt = now
+            let corrected = MedicationAdministration(scheduleID: original.scheduleID, day: original.day, name: original.name,
+                                                     amount: amount, unit: unit, slot: original.slot, givenAt: time,
+                                                     medicationID: original.medicationID)
+            try Self.upsert(StoredDoseRow(original), now: now, in: db)
+            try Self.upsert(StoredDoseRow(corrected), now: now, in: db)
+            return corrected
+        }
+    }
+
     private static func checkMeal(day: String, at time: Date, portions: [FoodPortion], now: Date) throws {
         guard DayKey.string(time) == day, time <= now else {
             throw FeedingFailure.invalid("Die Uhrzeit muss am Tag der Fütterung und nicht in der Zukunft liegen.")

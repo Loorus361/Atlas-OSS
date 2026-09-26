@@ -108,9 +108,12 @@ struct HistoryView: View {
         case .meal(let meal):
             MealHistoryRow(meal: meal)
         case .dose(let dose):
-            line(DayKey.time(dose.givenAt), dose.name,
-                 [RosieText.dose(amount: dose.amount, unit: dose.unit), dose.slot?.rawValue ?? "Einzelgabe"].joined(separator: " · "),
-                 "pills", .purple)
+            // Tippen öffnet die Korrektur (auch an früheren Tagen).
+            CorrectableDose(dose: dose) {
+                line(DayKey.time(dose.givenAt), dose.name,
+                     [RosieText.dose(amount: dose.amount, unit: dose.unit), dose.slot?.rawValue ?? "Einzelgabe"].joined(separator: " · "),
+                     "pills", .purple)
+            }
         case .note(let note):
             NavigationLink(value: note.id) {
                 let isLink = NoteText.link(in: note.body) != nil

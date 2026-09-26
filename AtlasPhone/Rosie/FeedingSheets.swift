@@ -158,6 +158,67 @@ struct MealCorrectionSheet: View {
     }
 }
 
+/// Gegebene Medikamente korrigieren (Uhrzeit, Menge, Einheit) oder zurücknehmen. Wie am Mac bleibt das
+/// Original als zurückgenommen erhalten; die korrigierte Gabe gilt weiter für dieselbe Einnahmezeit.
+struct DoseCorrectionSheet: View {
+    @Environment(RosieModel.self) private var rosie
+    @Environment(\.dismiss) private var dismiss
+    let dose: MedicationAdministration
+    @State private var amount = ""
+    @State private var unit = ""
+    @State private var time = Date.now
+    @State private var loaded = false
+    @State private var confirmVoid = false
+
+    private var valid: Bool {
+        ![amount, unit].contains { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+    }
+    private var dayRange: ClosedRange<Date> {
+        let start = DayKey.calendar.startOfDay(for: dose.givenAt)
+        let end = DayKey.calendar.date(byAdding: DateComponents(day: 1, second: -1), to: start)!
+        return start...min(end, .now)
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    LabeledContent("Tag", value: RosieText.dayTitle(dose.day, today: rosie.today))
+                    LabeledContent("Einnahme", value: dose.slot?.rawValue ?? "Einzelgabe")
+                    DatePicker("Uhrzeit", selection: $time, in: dayRange, displayedComponents: .hourAndMinute)
+                }
+                Section("Menge") {
+                    TextField("Menge", text: $amount, prompt: Text("z. B. 1/2"))
+                    TextField("Einheit", text: $unit, prompt: Text("z. B. Tablette"))
+                }
+                Section {
+                    Button("Gabe zurücknehmen", role: .destructive) { confirmVoid = true }
+                        .confirmationDialog("Gabe zurücknehmen?", isPresented: $confirmVoid, titleVisibility: .visible) {
+                            Button("Zurücknehmen", role: .destructive) { if rosie.void(dose) { dismiss() } }
+                        } message: {
+                            Text(dose.slot.map { "\(dose.name) (\($0.rawValue)) ist danach wieder offen." } ?? "Die Einzelgabe wird zurückgenommen.")
+                        }
+                }
+            }
+            .navigationTitle(dose.name)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Abbrechen", systemImage: "xmark") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Sichern", systemImage: "checkmark") {
+                        if rosie.correct(dose, amount: amount, unit: unit, at: time) { dismiss() }
+                    }
+                    .disabled(!valid)
+                }
+            }
+        }
+        .onAppear {
+            guard !loaded else { return }
+            loaded = true; amount = dose.amount; unit = dose.unit; time = dose.givenAt
+        }
+    }
+}
+
 /// Eine Futtersorte mit Grammfeld und ±5-g-Schritten.
 struct GramRow: View {
     let name, kind: String

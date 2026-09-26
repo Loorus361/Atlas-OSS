@@ -83,3 +83,32 @@ extension RosieEditsTests {
         #expect(try store.content().meals.count == 2)
     }
 }
+
+extension RosieEditsTests {
+    /// Korrektur wie am Mac: Original bleibt zurückgenommen erhalten, die neue Gabe zählt für die Einnahmezeit,
+    /// keine Doppelgabe; falscher Tag, Zukunft und bereits zurückgenommene Gaben werden abgewiesen.
+    @Test func doseCorrectionVoidsOriginalAndKeepsSchedule() throws {
+        let store = try store()
+        let schedule = MedicationSchedule(medicationID: "pain", name: "Schmerzmittel", amount: "1/2", unit: "Tablette",
+                                          slot: .afternoon, startDate: "2026-09-01")
+        let dose = try store.giveDose(schedule, day: "2026-09-22", at: now, now: now)
+        let earlier = now.addingTimeInterval(-2 * 3600)
+
+        #expect(throws: FeedingFailure.self) { try store.correctDose(dose, amount: "1", unit: "Tablette", at: now.addingTimeInterval(-86400), now: now) }
+        #expect(throws: FeedingFailure.self) { try store.correctDose(dose, amount: "1", unit: "Tablette", at: now.addingTimeInterval(60), now: now) }
+        #expect(throws: FeedingFailure.self) { try store.correctDose(dose, amount: " ", unit: "Tablette", at: earlier, now: now) }
+        #expect(try store.correctDose(dose, amount: "1/2", unit: "Tablette", at: now, now: now) == nil)
+
+        let corrected = try #require(try store.correctDose(dose, amount: "1", unit: "Tablette", at: earlier, now: now))
+        let doses = try store.content().doses
+        #expect(doses.count == 2)
+        #expect(doses.first { $0.id == dose.id }?.voidedAt == now)
+        let valid = try #require(doses.first { $0.voidedAt == nil })
+        #expect(valid.id == corrected.id && valid.givenAt == earlier && valid.amount == "1")
+        #expect(valid.scheduleID == schedule.id && valid.slot == .afternoon && valid.medicationID == "pain")
+        #expect(DuplicateCheck.doses(doses).isEmpty)
+        #expect(throws: FeedingFailure.self) { try store.giveDose(schedule, day: "2026-09-22", at: now, now: now) }
+        // Das zurückgenommene Original lässt sich nicht erneut korrigieren.
+        #expect(throws: FeedingFailure.self) { try store.correctDose(dose, amount: "2", unit: "Tablette", at: earlier, now: now) }
+    }
+}

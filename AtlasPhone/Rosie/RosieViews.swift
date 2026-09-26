@@ -55,15 +55,19 @@ struct MedList: View {
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(dose == nil ? "\(schedule.name) als gegeben abhaken" : "\(schedule.name) gegeben, zurücknehmen")
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(schedule.name)
-                        Text("\(schedule.slot.rawValue) · \(RosieText.dose(amount: schedule.amount, unit: schedule.unit))")
-                            .font(.caption).foregroundStyle(.secondary)
-                        if let dose, rosie.duplicateDoses.contains(dose.id) { DuplicateLabel() }
-                    }
-                    Spacer()
-                    if let dose {
-                        Text(DayKey.time(dose.givenAt)).foregroundStyle(.secondary).monospacedDigit()
+                    CorrectableDose(dose: dose) {
+                        HStack {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(schedule.name)
+                                Text("\(schedule.slot.rawValue) · \(RosieText.dose(amount: dose?.amount ?? schedule.amount, unit: dose?.unit ?? schedule.unit))")
+                                    .font(.caption).foregroundStyle(.secondary)
+                                if let dose, rosie.duplicateDoses.contains(dose.id) { DuplicateLabel() }
+                            }
+                            Spacer()
+                            if let dose {
+                                Text(DayKey.time(dose.givenAt)).foregroundStyle(.secondary).monospacedDigit()
+                            }
+                        }
                     }
                 }
             }
@@ -108,6 +112,24 @@ struct DuplicateLabel: View {
     }
 }
 
+/// Macht eine gegebene Gabe antippbar: öffnet die Korrektur. Ohne Gabe bleibt der Inhalt unverändert.
+struct CorrectableDose<Content: View>: View {
+    let dose: MedicationAdministration?
+    @ViewBuilder let content: Content
+    @State private var correcting: MedicationAdministration?
+
+    var body: some View {
+        if let dose {
+            Button { correcting = dose } label: { content.contentShape(.rect) }
+                .buttonStyle(.plain)
+                .accessibilityHint("Uhrzeit oder Menge korrigieren")
+                .sheet(item: $correcting) { DoseCorrectionSheet(dose: $0) }
+        } else {
+            content
+        }
+    }
+}
+
 struct DoneRow: View {
     let time, title, detail, symbol: String
     let tint: Color
@@ -137,8 +159,10 @@ struct TodayView: View {
                 Section("Erledigt") {
                     ForEach(rosie.todayMeals) { MealRow(meal: $0) }
                     ForEach(doneDoses) { dose in
-                        DoneRow(time: DayKey.time(dose.givenAt), title: dose.name,
-                                detail: dose.slot?.rawValue ?? "Einzelgabe", symbol: "pills", tint: .purple)
+                        CorrectableDose(dose: dose) {
+                            DoneRow(time: DayKey.time(dose.givenAt), title: dose.name,
+                                    detail: dose.slot?.rawValue ?? "Einzelgabe", symbol: "pills", tint: .purple)
+                        }
                     }
                 }
             }
@@ -190,8 +214,10 @@ struct RosieView: View {
                 }
                 MedList()
                 ForEach(singleDoses) { dose in
-                    DoneRow(time: DayKey.time(dose.givenAt), title: dose.name,
-                            detail: RosieText.dose(amount: dose.amount, unit: dose.unit), symbol: "pills", tint: .purple)
+                    CorrectableDose(dose: dose) {
+                        DoneRow(time: DayKey.time(dose.givenAt), title: dose.name,
+                                detail: RosieText.dose(amount: dose.amount, unit: dose.unit), symbol: "pills", tint: .purple)
+                    }
                 }
             } header: {
                 Label("Medikamente", systemImage: "pills")
