@@ -34,6 +34,18 @@ final class FeedingWorkspace {
         document.plans.filter { $0.effectiveDate <= today }.max { $0.effectiveDate < $1.effectiveDate }
     }
 
+    /// Zwei Fütterungen derselben Mahlzeit bzw. zwei Gaben derselben Einnahmezeit am selben Tag
+    /// (z. B. offline auf zwei Geräten erfasst). Werden markiert, nie still zusammengeführt.
+    var duplicateMeals: Set<UUID> {
+        DuplicateCheck.meals(document.days.flatMap { day, snapshot in
+            snapshot.completed.compactMap { meal in
+                meal.recordedAt.map { MealEntry(id: meal.id, day: day, number: SQLiteFeedingRepository.mealNumber(meal.name),
+                                                recordedAt: $0, portions: meal.portions) }
+            }
+        })
+    }
+    var duplicateDoses: Set<UUID> { DuplicateCheck.doses(document.administrations) }
+
     func load() {
         guard !loaded else { return }
         do {

@@ -11,6 +11,7 @@ struct MedicationGivenRow: View {
             VStack(alignment: .leading, spacing: 5) {
                 Text(dose.name).font(.headline)
                 Text("\(dose.amount) \(dose.unit)").foregroundStyle(Palette.muted)
+                if workspace.duplicateDoses.contains(dose.id) { DuplicateNote() }
             }
             Spacer()
             Text("\(DayKey.time(dose.givenAt)) Uhr").monospacedDigit().foregroundStyle(Palette.green)

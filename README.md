@@ -12,7 +12,9 @@ Persönliche native Mac-App für unabhängige Lebens- und Arbeitsbereiche. Rosie
 - **Gestaltung:** Fokus, Kalender und direkte Uhrzeiteingabe sind abgenommen. Die alten Designstudien wurden entfernt.
 - **Notizen (Pilot):** bereichsübergreifende Notizen/Links auf Mac und iPhone, optional einem Bereich zugeordnet. Lokal zuerst (SQLite/GRDB), Abgleich mit dem eigenen Server `https://atlas.example.invalid` inklusive Offline-Erfassung, Konfliktauflösung, Echtzeit und Papierkorb (30 Tage). Nur Testinhalte.
 
-Gassi, Tierarzt und Versicherung sind noch nicht eingerichtet. Arbeit und Privat haben außer Notizen keine Fachfunktionen. Die iPhone-App (`AtlasPhone`) ist bis auf den Tab „Notizen“ weiterhin der Gestaltungsprototyp mit erfundenen Werten. Fütterung/Medikamente gleicht bisher nur die Mac-App ab ([Plan](docs/FUETTERUNG-ABGLEICH.md), [Serververtrag](server/notes-pilot/ROSIE-CONTRACT.md)); das iPhone folgt. KI-Zugriff ist zurückgestellt. Die Web-App bleibt bis zum ausdrücklich vereinbarten Wechsel unabhängig nutzbar; kein Live-Abgleich.
+- **iPhone (`AtlasPhone`):** „Heute“, „Rosie“ und „Verlauf“ zeigen echte Fütterungen, Gaben und Notizen aus der lokalen Datenbank; Fütterung eintragen, korrigieren und entfernen, Einnahmezeiten abhaken und zurücknehmen. Abgleich über denselben Server wie der Mac ([Plan](docs/FUETTERUNG-ABGLEICH.md), [Serververtrag](server/notes-pilot/ROSIE-CONTRACT.md)). Pläne und Einnahmezeiten richtet nur der Mac ein.
+
+Gassi, Tierarzt und Versicherung sind noch nicht eingerichtet; Gassi ist auf dem iPhone bis zur Umsetzung ausgeblendet, Suche/Tierarzt/Versicherung sind dort noch Gestaltungsprototyp. Arbeit und Privat haben außer Notizen keine Fachfunktionen. KI-Zugriff ist zurückgestellt. Die Web-App bleibt bis zum ausdrücklich vereinbarten Wechsel unabhängig nutzbar; kein Live-Abgleich.
 
 ## Starten
 
@@ -26,7 +28,7 @@ Derselbe Befehl ist im Codex-Run-Knopf hinterlegt. Die iPhone-App startet `./scr
 
 ## Nächster Schritt
 
-Der **Notizen-Pilot** läuft auf Mac und iPhone ([Übergabe](docs/UEBERGABE.md#notizen-pilot-mac-und-iphone), [SYNC.md](docs/SYNC.md), [Serververtrag](server/notes-pilot/README.md)). Offen sind externes Backup und die Entscheidung, ob Notizen mit echten Inhalten genutzt werden. ChatGPT-Anbindung auf Carlos’ Entscheidung zurückgestellt, Custom-GPT-Weg verworfen; auch Plugin/MCP wird derzeit nicht umgesetzt. Fütterung/Medikamente: Kern, Datenbank und Abgleich auf dem Mac sind fertig; nächster Schritt ist das iPhone mit echten Daten (Schritt 3 im [Abgleichplan](docs/FUETTERUNG-ABGLEICH.md)).
+Der **Notizen-Pilot** läuft auf Mac und iPhone ([Übergabe](docs/UEBERGABE.md#notizen-pilot-mac-und-iphone), [SYNC.md](docs/SYNC.md), [Serververtrag](server/notes-pilot/README.md)). Offen sind externes Backup und die Entscheidung, ob Notizen mit echten Inhalten genutzt werden. ChatGPT-Anbindung auf Carlos’ Entscheidung zurückgestellt, Custom-GPT-Weg verworfen; auch Plugin/MCP wird derzeit nicht umgesetzt. Fütterung/Medikamente: Mac und iPhone sind bereit (Schritte 1–3 im [Abgleichplan](docs/FUETTERUNG-ABGLEICH.md)); nächster Schritt ist der Umstieg (Schritt 4): Testdaten auf dem Server bereinigen, Web-App-Historie einmalig übernehmen.
 
 Als späteres Roadmap-Ziel ist **Siri-Zugriff auf alle Atlas-Bereiche** für Lesen, Suchen und Zusammenfassen vorgemerkt, beispielsweise zu Arzt-/Tierarztterminen und deren Notizen. Umfang und Umsetzungshinweise stehen in der [Übergabe](docs/UEBERGABE.md#roadmap-siri-zugriff-auf-alle-atlas-bereiche); noch nicht implementiert. Ebenfalls als spätere Idee vorgemerkt: [Things-Anbindung](docs/UEBERGABE.md#roadmap-things-anbindung) (Aufgaben lesen und anlegen, kein Abgleich in beide Richtungen).
 
@@ -43,7 +45,8 @@ Als späteres Roadmap-Ziel ist **Siri-Zugriff auf alle Atlas-Bereiche** für Les
 | [docs/VPS-STAND.md](docs/VPS-STAND.md) | Serverzugang, letzter geprüfter Stand, Vorbereitung |
 | [docs/architektur/index.html](docs/architektur/index.html) | Anschauliche Erklärung des aktuellen Aufbaus |
 | `Atlas/` | Mac-App: Code und verwendete Assets |
-| `AtlasPhone/` | iPhone-App: Tab „Notizen“ echt, übrige Tabs Designprototyp |
+| `AtlasPhone/` | iPhone-App: Heute, Verlauf, Rosie und Notizen echt; Suche noch Prototyp |
+| `AtlasRosie/` | Gemeinsamer Fütterungs-/Medikamentenkern für Mac und iPhone: Regeln, lokale Datenbank, Abgleich |
 | `AtlasNotes/` | Gemeinsamer Notizkern für Mac und iPhone: Regeln, lokale Datenbank, Abgleich |
 | `Tests/AtlasLogicTests/` | Gezielte Fachlogik- und Speicherprüfungen |
 | `Tests/AtlasNotesLogicTests/` | Abgleichs-, Konflikt- und Papierkorbregeln der Notizen |

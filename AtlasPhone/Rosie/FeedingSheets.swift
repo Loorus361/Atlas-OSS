@@ -1,0 +1,186 @@
+import SwiftUI
+
+/// Fütterung eintragen: nächste offene Mahlzeit mit Mengenvorschlag aus dem Futterplan (Regeln wie am Mac).
+/// Eine manuell geänderte Menge bleibt fest, die übrigen passen sich an.
+struct FeedingSheet: View {
+    @Environment(RosieModel.self) private var rosie
+    @Environment(\.dismiss) private var dismiss
+    @State private var day: FeedingDay?
+    @State private var time = Date.now
+
+    var body: some View {
+        NavigationStack {
+            Group {
+                if let day, let meal = day.nextMeal {
+                    form(day, meal: meal)
+                } else {
+                    ContentUnavailableView("Kein Futterplan", systemImage: "fork.knife",
+                                           description: Text("Futterplan am Mac einrichten"))
+                }
+            }
+            .navigationTitle("Fütterung eintragen")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Abbrechen", systemImage: "xmark") { dismiss() } }
+            }
+        }
+        .safeAreaInset(edge: .bottom) {
+            if let day {
+                Button {
+                    if rosie.feed(day, at: min(time, .now)) { dismiss() }
+                } label: {
+                    Text("Eintragen").font(.headline).frame(maxWidth: .infinity).padding(.vertical, 8)
+                }
+                .buttonStyle(.glassProminent)
+                .disabled(!day.canFeed)
+                .padding(.horizontal, 20).padding(.bottom, 8)
+            }
+        }
+        .presentationDetents([.large])
+        .onAppear { if day == nil { day = rosie.nextFeeding(); time = .now } }
+    }
+
+    private func form(_ day: FeedingDay, meal: PlannedMeal) -> some View {
+        Form {
+            Section {
+                LabeledContent("Mahlzeit", value: meal.name)
+                DatePicker("Uhrzeit", selection: $time, in: DayKey.calendar.startOfDay(for: .now)...Date.now,
+                           displayedComponents: .hourAndMinute)
+            }
+            Section {
+                ForEach(day.foods) { food in
+                    GramRow(name: food.name, kind: food.kind, locked: day.foods.count > 1 && day.locked.contains(food.id),
+                            text: Binding(get: { day.drafts[food.id] ?? "" }, set: { day.edit(foodID: food.id, text: $0) }),
+                            step: { day.adjust(foodID: food.id, by: $0) }, unlock: { day.unlock(foodID: food.id) })
+                }
+            } header: {
+                Text("Menge")
+            }
+            Section {
+                if day.canFeed {
+                    LabeledContent("Diese Mahlzeit", value: RosieText.kcal(day.draftKcal))
+                    LabeledContent("Danach heute", value: "\(RosieText.number((day.consumed + day.draftKcal).rounded())) / \(RosieText.kcal(day.targetKcal))")
+                } else {
+                    Text(day.draftKcal == 0 ? "Keine weitere Menge empfohlen" : "Mengen von 0 bis 2.000 g")
+                        .foregroundStyle(.orange)
+                }
+            }
+            .monospacedDigit()
+        }
+    }
+}
+
+/// Erfasste Fütterung korrigieren oder entfernen. Futtersorten und damalige Energiedichten bleiben erhalten.
+struct MealCorrectionSheet: View {
+    @Environment(RosieModel.self) private var rosie
+    @Environment(\.dismiss) private var dismiss
+    let meal: MealEntry
+    @State private var grams: [String] = []
+    @State private var time = Date.now
+    @State private var confirmRemove = false
+
+    private var values: [Double]? {
+        let parsed = grams.map(FeedingMath.grams)
+        guard parsed.allSatisfy({ $0 != nil }), parsed.contains(where: { $0! > 0 }) else { return nil }
+        return parsed.map { $0! }
+    }
+    private var removalHint: String {
+        if meal.number == nil { return "Die zusätzliche Fütterung wird entfernt." }
+        if rosie.duplicateMeals.contains(meal.id) { return "Der andere Eintrag für \(meal.name) bleibt erhalten." }
+        return "\(meal.name) ist danach wieder offen."
+    }
+    private var dayRange: ClosedRange<Date> {
+        let start = DayKey.calendar.startOfDay(for: meal.recordedAt)
+        let end = DayKey.calendar.date(byAdding: DateComponents(day: 1, second: -1), to: start)!
+        return start...min(end, .now)
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    LabeledContent("Tag", value: RosieText.dayTitle(meal.day, today: rosie.today))
+                    DatePicker("Uhrzeit", selection: $time, in: dayRange, displayedComponents: .hourAndMinute)
+                }
+                if grams.count == meal.portions.count {
+                    Section("Menge") {
+                        ForEach(meal.portions.indices, id: \.self) { index in
+                            let food = meal.portions[index].food
+                            GramRow(name: food.name, kind: food.kind, locked: false, text: $grams[index],
+                                    step: { delta in
+                                        let current = FeedingMath.grams(grams[index]) ?? 0
+                                        grams[index] = FeedingMath.text(min(2000, max(0, current + delta)))
+                                    }, unlock: nil)
+                        }
+                    }
+                }
+                Section {
+                    if let values {
+                        LabeledContent("Diese Mahlzeit", value: RosieText.kcal(zip(meal.portions, values).reduce(0) {
+                            $0 + $1.1 * $1.0.food.kcalPer100g / 100
+                        }))
+                    } else {
+                        Text("Mengen von 0 bis 2.000 g, mindestens eine über 0").foregroundStyle(.orange)
+                    }
+                }
+                .monospacedDigit()
+                Section {
+                    Button("Fütterung entfernen", role: .destructive) { confirmRemove = true }
+                        .confirmationDialog("Fütterung entfernen?", isPresented: $confirmRemove, titleVisibility: .visible) {
+                            Button("Entfernen", role: .destructive) { if rosie.remove(meal) { dismiss() } }
+                        } message: {
+                            Text(removalHint)
+                        }
+                }
+            }
+            .navigationTitle(meal.name)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Abbrechen", systemImage: "xmark") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Sichern", systemImage: "checkmark") {
+                        if let values, rosie.correct(meal, grams: values, at: time) { dismiss() }
+                    }
+                    .disabled(values == nil)
+                }
+            }
+        }
+        .onAppear {
+            guard grams.isEmpty else { return }
+            grams = meal.portions.map { FeedingMath.text($0.grams) }
+            time = meal.recordedAt
+        }
+    }
+}
+
+/// Eine Futtersorte mit Grammfeld und ±5-g-Schritten.
+struct GramRow: View {
+    let name, kind: String
+    let locked: Bool
+    @Binding var text: String
+    let step: (Double) -> Void
+    let unlock: (() -> Void)?
+
+    var body: some View {
+        HStack(spacing: 10) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(name)
+                if locked, let unlock {
+                    Button { unlock() } label: { Text(Image(systemName: "lock.fill")) + Text(" Fixiert") }
+                        .font(.caption).buttonStyle(.borderless)
+                        .accessibilityHint("Löst die feste Menge und verwendet wieder den Vorschlag")
+                } else {
+                    Text(RosieText.kind(kind)).font(.caption).foregroundStyle(.secondary)
+                }
+            }
+            Spacer()
+            TextField("0", text: $text)
+                .keyboardType(.decimalPad).multilineTextAlignment(.trailing)
+                .font(.body.weight(.semibold)).monospacedDigit().frame(width: 58)
+                .accessibilityLabel("\(name) in Gramm")
+            Text("g").foregroundStyle(.secondary)
+            Stepper("\(name) um 5 g ändern", onIncrement: { step(5) }, onDecrement: { step(-5) })
+                .labelsHidden()
+        }
+    }
+}

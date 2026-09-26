@@ -32,6 +32,11 @@ struct AtlasApp: App {
         guard rosieSync == nil, let store = try? RosieStore.shared.get() else { return }
         let sync = RosieSync(store: store)
         sync.onServerChange = { [workspace] in workspace.reloadFromStore() }
+        sync.onRejectedChange = { [workspace] table in
+            workspace.showNotice(table == .plans
+                ? "Die Planänderung wurde nicht übernommen: Der Plan wurde inzwischen auf einem anderen Gerät geändert. Angezeigt wird dieser neuere Stand."
+                : "Die Änderung der Einnahmezeit wurde nicht übernommen: Sie wurde inzwischen auf einem anderen Gerät geändert. Angezeigt wird dieser neuere Stand.")
+        }
         workspace.onCommit = { [notes] in notes.sync.localChange() }
         notes.sync.add(sync)
         rosieSync = sync

@@ -1,0 +1,208 @@
+import SwiftUI
+
+/// Karte „nächste Fütterung“ in „Heute“: Mahlzeit, Abstand zur letzten Fütterung, Mengenvorschlag.
+struct NextFeedingButton: View {
+    @Environment(RosieModel.self) private var rosie
+    @Binding var feeding: Bool
+
+    var body: some View {
+        if let snapshot = rosie.todaySnapshot {
+            Button { feeding = true } label: {
+                HStack(spacing: 14) {
+                    Image(systemName: "fork.knife").font(.title3).foregroundStyle(.tint)
+                        .frame(width: 44, height: 44).background(.tint.opacity(0.12), in: .circle)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("\(snapshot.open.first?.name ?? "Zusätzliche Fütterung") eintragen")
+                            .font(.headline).foregroundStyle(.primary)
+                        TimelineView(.everyMinute) { context in
+                            Text(rosie.lastMeal.map { "Letzte \(RosieText.since($0.recordedAt, now: context.date))" } ?? "Noch keine Fütterung erfasst")
+                        }
+                        .font(.subheadline).foregroundStyle(.secondary)
+                        if !snapshot.open.isEmpty, let proposal = rosie.nextFeeding() {
+                            Text(proposal.foods.map { "\(proposal.drafts[$0.id] ?? "0") g \($0.name)" }.joined(separator: " · "))
+                                .font(.caption).foregroundStyle(.secondary).lineLimit(2)
+                        } else {
+                            Text("Alle \(snapshot.plan.mealCount) Mahlzeiten erfasst").font(.caption).foregroundStyle(.secondary)
+                        }
+                    }
+                    Spacer()
+                    Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
+                }
+                .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+        } else {
+            Label("Kein Futterplan – am Mac einrichten", systemImage: "fork.knife")
+                .foregroundStyle(.secondary)
+        }
+    }
+}
+
+/// Einnahmezeiten des Tages zum Abhaken. `onlyOpen`: nur Offene plus die in diesem Besuch abgehakten.
+struct MedList: View {
+    @Environment(RosieModel.self) private var rosie
+    var onlyOpen = false
+
+    var body: some View {
+        ForEach(rosie.todaySchedules) { schedule in
+            let dose = rosie.dose(for: schedule)
+            if !onlyOpen || dose == nil || rosie.checkedHere.contains(schedule.id) {
+                HStack(spacing: 12) {
+                    Button { withAnimation { rosie.toggle(schedule) } } label: {
+                        Image(systemName: dose == nil ? "circle" : "checkmark.circle.fill")
+                            .font(.title2).foregroundStyle(dose == nil ? Color.secondary : Color.purple)
+                            .contentTransition(.symbolEffect(.replace))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(dose == nil ? "\(schedule.name) als gegeben abhaken" : "\(schedule.name) gegeben, zurücknehmen")
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(schedule.name)
+                        Text("\(schedule.slot.rawValue) · \(RosieText.dose(amount: schedule.amount, unit: schedule.unit))")
+                            .font(.caption).foregroundStyle(.secondary)
+                        if let dose, rosie.duplicateDoses.contains(dose.id) { DuplicateLabel() }
+                    }
+                    Spacer()
+                    if let dose {
+                        Text(DayKey.time(dose.givenAt)).foregroundStyle(.secondary).monospacedDigit()
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// Erfasste Fütterung als Zeile; Tippen öffnet die Korrektur.
+struct MealRow: View {
+    @Environment(RosieModel.self) private var rosie
+    let meal: MealEntry
+    var detailed = false
+    @State private var correcting = false
+
+    var body: some View {
+        Button { correcting = true } label: {
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                if !detailed { Image(systemName: "fork.knife").foregroundStyle(.blue).frame(width: 22) }
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack {
+                        Text(meal.name).foregroundStyle(.primary)
+                        Spacer()
+                        Text("\(DayKey.time(meal.recordedAt)) · \(RosieText.kcal(meal.record.kcal))")
+                            .font(detailed ? .body : .subheadline).foregroundStyle(.secondary).monospacedDigit()
+                    }
+                    if detailed { Text(RosieText.portions(meal.portions)).font(.caption).foregroundStyle(.secondary) }
+                    if rosie.duplicateMeals.contains(meal.id) { DuplicateLabel() }
+                }
+            }
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .sheet(isPresented: $correcting) { MealCorrectionSheet(meal: meal) }
+    }
+}
+
+/// Zwei Einträge für dieselbe Mahlzeit bzw. Gabe (z. B. offline auf zwei Geräten). Einen davon entfernen.
+struct DuplicateLabel: View {
+    var body: some View {
+        (Text(Image(systemName: "exclamationmark.triangle.fill")) + Text(" Möglicher Doppeleintrag"))
+            .font(.caption).foregroundStyle(.orange)
+    }
+}
+
+struct DoneRow: View {
+    let time, title, detail, symbol: String
+    let tint: Color
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: symbol).foregroundStyle(tint).frame(width: 22)
+            Text(title)
+            Spacer()
+            Text("\(time) · \(detail)").font(.subheadline).foregroundStyle(.secondary).monospacedDigit()
+        }
+    }
+}
+
+// MARK: Heute
+
+struct TodayView: View {
+    @Environment(RosieModel.self) private var rosie
+    @Binding var feeding: Bool
+
+    var body: some View {
+        List {
+            Section("Jetzt") {
+                NextFeedingButton(feeding: $feeding)
+                MedList(onlyOpen: true)
+            }
+            if !rosie.todayMeals.isEmpty || !doneDoses.isEmpty {
+                Section("Erledigt") {
+                    ForEach(rosie.todayMeals) { MealRow(meal: $0) }
+                    ForEach(doneDoses) { dose in
+                        DoneRow(time: DayKey.time(dose.givenAt), title: dose.name,
+                                detail: dose.slot?.rawValue ?? "Einzelgabe", symbol: "pills", tint: .purple)
+                    }
+                }
+            }
+        }
+        .navigationTitle("Heute")
+        .navigationSubtitle(DayKey.date(rosie.today).map {
+            $0.formatted(.dateTime.weekday(.wide).day().month(.wide).locale(Locale(identifier: "de_DE")))
+        } ?? "")
+        .onDisappear { rosie.checkedHere.removeAll() }
+        .toolbar {
+            ToolbarItem(placement: .topBarLeading) { SyncStatusButton() }
+                .sharedBackgroundVisibility(.hidden)
+            ToolbarItem(placement: .topBarTrailing) { QuickNoteButton() }
+        }
+    }
+
+    /// Gaben, die nicht gerade oben als abgehakt stehen.
+    private var doneDoses: [MedicationAdministration] {
+        rosie.todayDoses.filter { dose in dose.scheduleID.map { !rosie.checkedHere.contains($0) } ?? true }
+    }
+}
+
+// MARK: Rosie
+
+struct RosieView: View {
+    @Environment(RosieModel.self) private var rosie
+    @Binding var feeding: Bool
+
+    var body: some View {
+        List {
+            Section {
+                ForEach(rosie.todayMeals) { MealRow(meal: $0, detailed: true) }
+                if rosie.todayPlan != nil {
+                    Button("Fütterung eintragen", systemImage: "plus") { feeding = true }
+                } else {
+                    Text("Kein Futterplan – am Mac einrichten").foregroundStyle(.secondary)
+                }
+            } header: {
+                Label("Fütterung", systemImage: "fork.knife")
+            } footer: {
+                if let snapshot = rosie.todaySnapshot {
+                    Text("\(RosieText.number(rosie.todayKcal.rounded())) / \(RosieText.kcal(snapshot.plan.targetKcal)) · \(snapshot.open.count) von \(snapshot.plan.mealCount) offen")
+                        .monospacedDigit()
+                }
+            }
+            Section {
+                if rosie.todaySchedules.isEmpty && singleDoses.isEmpty {
+                    Text("Heute keine Einnahmezeiten").foregroundStyle(.secondary)
+                }
+                MedList()
+                ForEach(singleDoses) { dose in
+                    DoneRow(time: DayKey.time(dose.givenAt), title: dose.name,
+                            detail: RosieText.dose(amount: dose.amount, unit: dose.unit), symbol: "pills", tint: .purple)
+                }
+            } header: {
+                Label("Medikamente", systemImage: "pills")
+            }
+            Section {
+                NavigationLink { Text("Tierarzt") } label: { Label("Tierarzt", systemImage: "cross.case") }
+                NavigationLink { Text("Versicherung") } label: { Label("Versicherung", systemImage: "doc.text") }
+            }
+        }
+        .navigationTitle("Rosie")
+    }
+
+    private var singleDoses: [MedicationAdministration] { rosie.todayDoses.filter { $0.scheduleID == nil } }
+}

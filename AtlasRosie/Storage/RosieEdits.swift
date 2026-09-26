@@ -1,0 +1,83 @@
+import Foundation
+import GRDB
+
+/// Einzelne Erfassungen direkt auf den Datensätzen (iPhone). Jede Aktion prüft ihre Fachregeln selbst,
+/// schreibt über `upsert`/`delete` und wird damit wie jede lokale Änderung abgeglichen.
+/// Pläne und Einnahmezeiten werden hier bewusst nicht geändert; das bleibt dem Mac vorbehalten.
+extension RosieStore {
+    /// Laufender Stand für die Oberfläche; meldet sich bei jeder lokalen oder abgeglichenen Änderung neu.
+    func observeContent() -> AsyncValueObservation<RosieContent> {
+        ValueObservation.tracking { db in try Self.content(db) }.values(in: writer)
+    }
+
+    /// Neue Fütterung mit eigener ID (so bleiben Erfassungen derselben Mahlzeit auf zwei Geräten unterscheidbar).
+    /// `number` ist die geplante Mahlzeit, `nil` eine zusätzliche Fütterung.
+    @discardableResult
+    func recordMeal(day: String, number: Int?, at time: Date, portions: [FoodPortion], now: Date = .now) throws -> MealEntry {
+        try Self.checkMeal(day: day, at: time, portions: portions, now: now)
+        let entry = MealEntry(id: UUID(), day: day, number: number, recordedAt: time, portions: portions)
+        try writer.write { db in try Self.upsert(try StoredMealRow(entry), now: now, in: db) }
+        return entry
+    }
+
+    /// Korrigiert Mengen und Uhrzeit. Futtersorten und damalige Energiedichten bleiben unverändert.
+    func correctMeal(_ meal: MealEntry, at time: Date, grams: [Double], now: Date = .now) throws {
+        guard grams.count == meal.portions.count else { throw FeedingFailure.invalid("Mengen passen nicht zur Fütterung.") }
+        let portions = zip(meal.portions, grams).map { FoodPortion(food: $0.food, grams: $1) }
+        try Self.checkMeal(day: meal.day, at: time, portions: portions, now: now)
+        let updated = MealEntry(id: meal.id, day: meal.day, number: meal.number, recordedAt: time, portions: portions)
+        try writer.write { db in
+            guard try StoredMealRow.fetchOne(db, key: Self.key(meal.id))?.deleted_at == nil else {
+                throw FeedingFailure.invalid("Diese Fütterung wurde inzwischen entfernt.")
+            }
+            try Self.upsert(try StoredMealRow(updated), now: now, in: db)
+        }
+    }
+
+    /// Entfernt eine Fütterung (Löschvermerk). Ohne weiteren Eintrag ist die Mahlzeit danach wieder offen.
+    func removeMeal(_ id: UUID, now: Date = .now) throws {
+        try writer.write { db in try Self.delete(StoredMealRow.self, id: Self.key(id), now: now, in: db) }
+    }
+
+    /// Hakt eine Einnahmezeit für einen Tag ab. Eine bereits gültige Gabe wird nicht verdoppelt.
+    @discardableResult
+    func giveDose(_ schedule: MedicationSchedule, day: String, at time: Date, now: Date = .now) throws -> MedicationAdministration {
+        guard DayKey.string(time) == day, time <= now, schedule.applies(to: day) else {
+            throw FeedingFailure.invalid("Diese Einnahmezeit gilt an diesem Tag nicht.")
+        }
+        let dose = MedicationAdministration(scheduleID: schedule.id, day: day, name: schedule.name, amount: schedule.amount,
+                                            unit: schedule.unit, slot: schedule.slot, givenAt: time, medicationID: schedule.medicationID)
+        try writer.write { db in
+            let given = try StoredDoseRow.filter(sql: "deleted_at IS NULL AND voided_at IS NULL AND day = ? AND schedule_id = ?",
+                                                 arguments: [day, Self.key(schedule.id)]).fetchCount(db)
+            guard given == 0 else { throw FeedingFailure.invalid("Diese Gabe ist bereits erfasst.") }
+            try Self.upsert(StoredDoseRow(dose), now: now, in: db)
+        }
+        return dose
+    }
+
+    /// Nimmt eine Gabe zurück. Sie bleibt mit Rücknahmezeitpunkt erhalten (wie am Mac).
+    func voidDose(_ id: UUID, now: Date = .now) throws {
+        try writer.write { db in
+            guard let row = try StoredDoseRow.fetchOne(db, key: Self.key(id)), row.deleted_at == nil else { return }
+            var dose = try row.dose()
+            guard dose.voidedAt == nil else { return }
+            dose.voidedAt = now
+            try Self.upsert(StoredDoseRow(dose), now: now, in: db)
+        }
+    }
+
+    private static func checkMeal(day: String, at time: Date, portions: [FoodPortion], now: Date) throws {
+        guard DayKey.string(time) == day, time <= now else {
+            throw FeedingFailure.invalid("Die Uhrzeit muss am Tag der Fütterung und nicht in der Zukunft liegen.")
+        }
+        guard !portions.isEmpty, portions.allSatisfy({ $0.grams.isFinite && (0...2000).contains($0.grams) }) else {
+            throw FeedingFailure.invalid("Alle Mengen müssen zwischen 0 und 2.000 g liegen.")
+        }
+        guard portions.contains(where: { $0.grams > 0 }) else {
+            throw FeedingFailure.invalid("Mindestens eine Menge muss größer als 0 sein.")
+        }
+    }
+
+    private static func key(_ id: UUID) -> String { id.uuidString.lowercased() }
+}

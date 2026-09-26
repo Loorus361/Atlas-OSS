@@ -2,7 +2,7 @@ import Foundation
 import GRDB
 
 /// Aktueller lokaler Stand ohne Löschvermerke und ohne Datensätze in unbekannter Formatversion.
-struct RosieContent {
+struct RosieContent: Sendable {
     var plans: [FeedingPlan] = []
     var meals: [MealEntry] = []
     var schedules: [MedicationSchedule] = []
@@ -24,12 +24,14 @@ final class RosieStore: Sendable {
     // MARK: Lesen
 
     func content() throws -> RosieContent {
-        try writer.read { db in
-            RosieContent(plans: try Self.visible(StoredPlanRow.self, db).map { try $0.plan() },
-                         meals: try Self.visible(StoredMealRow.self, db).map { try $0.entry() },
-                         schedules: try Self.visible(StoredScheduleRow.self, db).map { try $0.schedule() },
-                         doses: try Self.visible(StoredDoseRow.self, db).map { try $0.dose() })
-        }
+        try writer.read(Self.content)
+    }
+
+    static func content(_ db: Database) throws -> RosieContent {
+        RosieContent(plans: try visible(StoredPlanRow.self, db).map { try $0.plan() },
+                     meals: try visible(StoredMealRow.self, db).map { try $0.entry() },
+                     schedules: try visible(StoredScheduleRow.self, db).map { try $0.schedule() },
+                     doses: try visible(StoredDoseRow.self, db).map { try $0.dose() })
     }
 
     /// Enthält die Datenbank überhaupt etwas (auch Gelöschtes oder unbekannte Formate)?

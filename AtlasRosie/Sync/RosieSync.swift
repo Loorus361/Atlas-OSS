@@ -10,6 +10,9 @@ final class RosieSync: SyncParticipant {
     let store: RosieStore
     /// Wird aufgerufen, wenn sich lokal etwas durch den Server geändert hat (Ansichten neu laden).
     var onServerChange: (() -> Void)?
+    /// Eine Plan- bzw. Einnahmezeitänderung traf auf einen neueren Serverstand und wurde nicht übernommen;
+    /// lokal gilt jetzt die Serverfassung.
+    var onRejectedChange: ((RosieTable) -> Void)?
 
     init(store: RosieStore) { self.store = store }
 
@@ -84,29 +87,33 @@ final class RosieSync: SyncParticipant {
             }
             let record = try response.record?.row()
             let status = response.status, rpc = table.rpc
-            try await store.writer.write { [sent] db in
+            let replaced = try await store.writer.write { [sent] db -> Bool in
                 switch status {
                 case "ok", "stale", "conflict":
                     // ok: bestätigt. stale/conflict: Die Serverfassung ist maßgeblich (neuer bzw. andere Grundlage).
-                    if let record { try Self.settle(sent, with: record, in: db) }
-                    else { try Self.markMissing(sent, in: db) }   // Plan/Einnahmezeit fehlt auf dem Server
+                    if let record { return try Self.settle(sent, with: record, in: db) }
+                    try Self.markMissing(sent, in: db)   // Plan/Einnahmezeit fehlt auf dem Server
+                    return false
                 default:
                     throw RosieSyncError.unexpected("\(rpc): \(status)")
                 }
             }
             if status != "ok" { serverChanges = true }
+            if status == "conflict", replaced, sent.deleted_at == nil { onRejectedChange?(table) }
         }
     }
 
-    /// Übernimmt die Serverfassung, sofern lokal seit dem Senden nichts geändert wurde.
+    /// Übernimmt die Serverfassung, sofern lokal seit dem Senden nichts geändert wurde (Rückgabe `true`).
     /// Sonst bleibt die neuere lokale Änderung ausstehend und bekommt nur die neue Basisversion.
-    nonisolated private static func settle<R: RosieRow>(_ sent: R, with server: R?, in db: Database) throws {
-        guard var current = try R.fetchOne(db, key: sent.id) else { return }
+    @discardableResult
+    nonisolated private static func settle<R: RosieRow>(_ sent: R, with server: R?, in db: Database) throws -> Bool {
+        guard var current = try R.fetchOne(db, key: sent.id) else { return false }
         guard current.edited_at == sent.edited_at else {
             if let server { current.server_version = server.server_version; try current.update(db) }
-            return
+            return false
         }
         if let server { try server.update(db) } else { current.pending = false; try current.update(db) }
+        return true
     }
 
     nonisolated private static func markMissing<R: RosieRow>(_ sent: R, in db: Database) throws {

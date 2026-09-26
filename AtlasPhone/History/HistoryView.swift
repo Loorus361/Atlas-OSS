@@ -1,0 +1,152 @@
+import SwiftUI
+
+/// Ein Ereignis im Verlauf aller Bereiche: Fütterung, Medikamentengabe oder neu angelegte Notiz.
+struct HistoryEntry: Identifiable {
+    enum Kind { case meal(MealEntry), dose(MedicationAdministration), note(LocalNote) }
+    let kind: Kind
+    let at: Date
+    /// Bereich für den Filter; Notizen ohne Zuordnung erscheinen nur unter „Alle Bereiche“.
+    let area: String?
+
+    var id: String {
+        switch kind {
+        case .meal(let m): "meal-\(m.id)"
+        case .dose(let d): "dose-\(d.id)"
+        case .note(let n): "note-\(n.id)"
+        }
+    }
+
+    /// Fütterungen und gültige Gaben (zurückgenommene nicht) plus Notizen nach Anlagezeitpunkt, neueste zuerst.
+    static func build(rosie: RosieContent, notes: [LocalNote]) -> [(day: String, entries: [HistoryEntry])] {
+        var all = rosie.meals.map { HistoryEntry(kind: .meal($0), at: $0.recordedAt, area: NoteArea.rosie.rawValue) }
+        all += rosie.doses.filter { $0.voidedAt == nil }
+            .map { HistoryEntry(kind: .dose($0), at: $0.givenAt, area: NoteArea.rosie.rawValue) }
+        all += notes.filter { !$0.isDeleted && !$0.title.isEmpty }
+            .map { HistoryEntry(kind: .note($0), at: $0.createdAt, area: $0.area) }
+        return Dictionary(grouping: all) { DayKey.string($0.at) }
+            .map { (day: $0.key, entries: $0.value.sorted { $0.at > $1.at }) }
+            .sorted { $0.day > $1.day }
+    }
+}
+
+struct HistoryView: View {
+    @Environment(RosieModel.self) private var rosie
+    @Environment(NotesModel.self) private var notes
+    /// Gewählter Bereich; leer = alle. Bleibt auf diesem Gerät gemerkt.
+    @AppStorage("history.areaFilter") private var filterRaw = ""
+    @State private var pickingDay = false
+    @State private var jumpDate = Date.now
+    @State private var jumpTarget: String?
+
+    var body: some View {
+        let days = shownDays
+        ScrollViewReader { proxy in
+            List {
+                if days.isEmpty {
+                    ContentUnavailableView("Noch keine Einträge", systemImage: "clock")
+                        .listRowBackground(Color.clear)
+                }
+                ForEach(days, id: \.day) { group in
+                    Section(RosieText.dayTitle(group.day, today: rosie.today)) {
+                        ForEach(group.entries) { row($0) }
+                    }
+                    .id(group.day)
+                }
+            }
+            .onChange(of: jumpTarget) { _, target in
+                guard let target else { return }
+                // Ohne Einträge an diesem Tag: nächster früherer Tag mit Einträgen.
+                let day = days.first { $0.day <= target }?.day ?? days.last?.day
+                if let day { withAnimation { proxy.scrollTo(day, anchor: .top) } }
+                jumpTarget = nil
+            }
+        }
+        .navigationTitle("Verlauf")
+        .navigationDestination(for: UUID.self) { NoteEditorView(id: $0) }
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Menu {
+                    Picker("Bereich", selection: $filterRaw) {
+                        Text("Alle Bereiche").tag("")
+                        ForEach(NoteArea.allCases) { Label($0.title, systemImage: $0.symbol).tag($0.rawValue) }
+                    }
+                } label: {
+                    Label("Filter", systemImage: filterRaw.isEmpty ? "line.3.horizontal.decrease" : "line.3.horizontal.decrease.circle.fill")
+                }
+            }
+            ToolbarItem(placement: .topBarTrailing) {
+                Button("Kalender", systemImage: "calendar") { jumpDate = .now; pickingDay = true }
+            }
+        }
+        .sheet(isPresented: $pickingDay) {
+            NavigationStack {
+                DatePicker("Tag", selection: $jumpDate, in: ...Date.now, displayedComponents: .date)
+                    .datePickerStyle(.graphical).padding()
+                    .navigationTitle("Zu Tag springen").navigationBarTitleDisplayMode(.inline)
+                    .toolbar {
+                        ToolbarItem(placement: .cancellationAction) { Button("Abbrechen", systemImage: "xmark") { pickingDay = false } }
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button("Anzeigen", systemImage: "checkmark") { pickingDay = false; jumpTarget = DayKey.string(jumpDate) }
+                        }
+                    }
+            }
+            .presentationDetents([.medium, .large])
+        }
+    }
+
+    private var shownDays: [(day: String, entries: [HistoryEntry])] {
+        let all = HistoryEntry.build(rosie: rosie.content, notes: notes.notes)
+        guard !filterRaw.isEmpty else { return all }
+        return all.compactMap { group in
+            let entries = group.entries.filter { $0.area == filterRaw }
+            return entries.isEmpty ? nil : (group.day, entries)
+        }
+    }
+
+    @ViewBuilder private func row(_ entry: HistoryEntry) -> some View {
+        switch entry.kind {
+        case .meal(let meal):
+            MealHistoryRow(meal: meal)
+        case .dose(let dose):
+            line(DayKey.time(dose.givenAt), dose.name,
+                 [RosieText.dose(amount: dose.amount, unit: dose.unit), dose.slot?.rawValue ?? "Einzelgabe"].joined(separator: " · "),
+                 "pills", .purple)
+        case .note(let note):
+            NavigationLink(value: note.id) {
+                let isLink = NoteText.link(in: note.body) != nil
+                line(note.createdAt.formatted(date: .omitted, time: .shortened),
+                     isLink ? "Link gespeichert" : "Notiz", note.title, isLink ? "link" : "note.text", .orange)
+            }
+        }
+    }
+}
+
+/// Fütterung im Verlauf; Tippen öffnet die Korrektur (auch an früheren Tagen).
+private struct MealHistoryRow: View {
+    @Environment(RosieModel.self) private var rosie
+    let meal: MealEntry
+    @State private var correcting = false
+    var body: some View {
+        Button { correcting = true } label: {
+            VStack(alignment: .leading, spacing: 2) {
+                line(DayKey.time(meal.recordedAt), meal.name,
+                     "\(RosieText.kcal(meal.record.kcal)) · \(RosieText.portions(meal.portions))", "fork.knife", .blue)
+                if rosie.duplicateMeals.contains(meal.id) { DuplicateLabel().padding(.leading, 90) }
+            }
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .sheet(isPresented: $correcting) { MealCorrectionSheet(meal: meal) }
+    }
+}
+
+private func line(_ time: String, _ title: String, _ detail: String, _ symbol: String, _ tint: Color) -> some View {
+    HStack(spacing: 12) {
+        Text(time).font(.subheadline).monospacedDigit().foregroundStyle(.secondary).frame(width: 44, alignment: .leading)
+        Image(systemName: symbol).foregroundStyle(tint).frame(width: 22)
+        VStack(alignment: .leading, spacing: 1) {
+            Text(title)
+            Text(detail).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+        }
+    }
+}

@@ -16,7 +16,7 @@ Stand: 26. September 2026. Native SwiftUI-Apps; einzige zusätzliche Bibliotheke
 | `Assets.xcassets/` | Verwendetes App-Icon; Master und Herkunft unter [design/](design/APP-ICON.md) |
 | `Features/Notes/` | Mac-Seiten „Notizen“ und „Zuletzt gelöscht“, Konfliktvergleich, Abgleichsanzeige |
 
-Gemeinsam mit dem iPhone: `AtlasNotes/` (`Logic/` Regeln ohne Abhängigkeiten, `Storage/` GRDB, `Sync/` Server und Abgleich, `State/` Modell für die Oberfläche). iPhone-Oberfläche der Notizen unter `AtlasPhone/Notes/UI/`. `AtlasRosie/Logic/`: Fachmodelle, Gramm-/Energieberechnung, Planentwurf, Datum und Uhrzeit, Tagesberechnung aus Einzeleinträgen und Doppeleintragserkennung; `AtlasRosie/Storage/`: lokale Rosie-Datenbank (GRDB) mit Abgleichsvermerken. Von beiden Apps kompiliert, auf dem iPhone noch ungenutzt ([Plan](FUETTERUNG-ABGLEICH.md)).
+Gemeinsam mit dem iPhone: `AtlasNotes/` (`Logic/` Regeln ohne Abhängigkeiten, `Storage/` GRDB, `Sync/` Server und Abgleich, `State/` Modell für die Oberfläche). iPhone-Oberfläche der Notizen unter `AtlasPhone/Notes/UI/`. `AtlasRosie/Logic/`: Fachmodelle, Gramm-/Energieberechnung, Planentwurf, Datum und Uhrzeit, Tagesberechnung aus Einzeleinträgen und Doppeleintragserkennung; `AtlasRosie/Storage/`: lokale Rosie-Datenbank (GRDB) mit Abgleichsvermerken. `RosieEdits.swift` enthält die Einzelerfassungen des iPhones. Von beiden Apps kompiliert ([Plan](FUETTERUNG-ABGLEICH.md)); iPhone-Oberfläche unter `AtlasPhone/Rosie/` (Modell `RosieModel`, Heute/Rosie, Fütterungsblätter) und `AtlasPhone/History/` (Verlauf).
 
 App-Rahmen und Seitenleiste besitzen keine Demo-Datensätze. Fütterung und Medikamente haben eigene Datensätze, teilen sich derzeit Ablaufsteuerung und Speicherdatei. Das ist keine fertige universelle Modul- oder Sync-Architektur. [Anschauliche Übersicht](architektur/index.html).
 
@@ -34,10 +34,10 @@ Voraussetzungen: Xcode, Swift und XcodeGen. `project.yml` erzeugt `Atlas.xcodepr
 
 ```sh
 ./script/run_iphone_prototype.sh                      # bauen, im iPhone-17-Simulator installieren und starten
-./script/run_iphone_prototype.sh -tab rosie -walk 1   # mit Startargumenten für Prüfansichten
+./script/run_iphone_prototype.sh -tab rosie -sheet feed   # mit Startargumenten für Prüfansichten
 ```
 
-Ziel und Scheme `AtlasPhone` in `project.yml`, iOS 26.1+, Quellen in `AtlasPhone/`. Build nach `/private/tmp/AtlasPhone-build`, Protokoll `/private/tmp/AtlasPhone-build.log`. Anderer Simulator über `ATLAS_SIMULATOR`. Unter Xcode 27 gibt es kein eigenständiges Simulator-Fenster mehr; Anzeige über Xcode bzw. Device Hub. Startargumente stehen oben in der Quelldatei. Kein Zugriff auf die Rosie-Daten des Macs; nur Notizen werden gespeichert und abgeglichen.
+Ziel und Scheme `AtlasPhone` in `project.yml`, iOS 26.1+, Quellen in `AtlasPhone/`. Build nach `/private/tmp/AtlasPhone-build`, Protokoll `/private/tmp/AtlasPhone-build.log`. Anderer Simulator über `ATLAS_SIMULATOR`. Unter Xcode 27 gibt es kein eigenständiges Simulator-Fenster mehr; Anzeige über Xcode bzw. Device Hub. Startargumente stehen oben in der Quelldatei. Notizen, Fütterung und Medikamente werden lokal gespeichert und über den Server abgeglichen (eigene Datenbanken im App-Container, `Application Support/Rosie/rosie.sqlite`).
 
 Auf Carlos' iPhone: in Xcode Scheme `AtlasPhone` und das Gerät wählen, Run. Signierung automatisch mit dem persönlichen Team aus `project.yml` (nicht nur in Xcode einstellen, sonst überschreibt XcodeGen es). Mit persönlichem Team läuft die App 7 Tage und muss danach erneut aus Xcode installiert werden. iPhone mit iOS 27 und aktivem Entwicklermodus am 25. September geprüft.
 

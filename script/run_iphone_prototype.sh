@@ -1,5 +1,5 @@
 #!/bin/bash
-# Baut den iPhone-Designprototyp und startet ihn im iPhone-17-Simulator. Berührt keine Atlas-Daten.
+# Baut die iPhone-App und startet sie im iPhone-17-Simulator. Nutzt nur die Daten dieses Simulators (gleicht mit dem Server ab, wenn dort angemeldet).
 set -euo pipefail
 ATLAS_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 PHONE_BUILD="/private/tmp/AtlasPhone-build"

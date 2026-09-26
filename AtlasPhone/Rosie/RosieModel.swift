@@ -1,0 +1,161 @@
+import Foundation
+import Observation
+
+/// Fütterung und Medikamente auf dem iPhone: liest den lokalen Rosie-Stand laufend mit und schreibt
+/// Erfassungen über `RosieStore` (AtlasRosie/Storage/RosieEdits.swift). Pläne und Einnahmezeiten richtet der Mac ein.
+@MainActor @Observable
+final class RosieModel {
+    private(set) var content = RosieContent()
+    /// Kalendertag „heute“; wird beim Aktivieren der App neu bestimmt.
+    private(set) var today = DayKey.string(.now)
+    /// Meldung für die Oberfläche (fehlgeschlagene Erfassung oder nicht lesbare Datenbank).
+    var error: String?
+    /// Während eines Besuchs von „Heute“ abgehakt: bleiben dort sichtbar und lassen sich zurücknehmen.
+    var checkedHere: Set<UUID> = []
+    /// Nach jeder lokalen Änderung (stößt den Abgleich an).
+    @ObservationIgnored var onCommit: (() -> Void)?
+    @ObservationIgnored let store: RosieStore?
+    @ObservationIgnored private var observation: Task<Void, Never>?
+
+    init(store: RosieStore?) {
+        self.store = store
+        guard let store else { return }
+        content = (try? store.content()) ?? RosieContent()
+        observation = Task { [weak self] in
+            do {
+                for try await content in store.observeContent() { self?.content = content }
+            } catch {
+                self?.error = "Rosie-Daten konnten nicht gelesen werden: \(error.localizedDescription)"
+            }
+        }
+    }
+
+    static func makeDefault() -> RosieModel {
+        switch RosieStore.shared {
+        case .success(let store): return RosieModel(store: store)
+        case .failure(let failure):
+            let model = RosieModel(store: nil)
+            model.error = "Rosie-Datenbank konnte nicht geöffnet werden: \(failure.localizedDescription)"
+            return model
+        }
+    }
+
+    func refreshDay() { today = DayKey.string(.now) }
+
+    // MARK: Heute
+
+    var todayPlan: FeedingPlan? { FeedingDayDerivation.plan(on: today, from: content.plans) }
+    var todaySnapshot: FeedingSnapshot? {
+        FeedingDayDerivation.snapshot(on: today, plans: content.plans, meals: content.meals)
+    }
+    var todayMeals: [MealEntry] { meals(on: today) }
+    var todayKcal: Double { todayMeals.reduce(0) { $0 + $1.record.kcal } }
+    var lastMeal: MealEntry? { content.meals.max { $0.recordedAt < $1.recordedAt } }
+    var duplicateMeals: Set<UUID> { DuplicateCheck.meals(content.meals) }
+    var duplicateDoses: Set<UUID> { DuplicateCheck.doses(content.doses) }
+
+    func meals(on day: String) -> [MealEntry] {
+        content.meals.filter { $0.day == day }.sorted { $0.recordedAt < $1.recordedAt }
+    }
+
+    var todaySchedules: [MedicationSchedule] {
+        content.schedules.filter { $0.applies(to: today) }.sorted {
+            (MedicationSlot.allCases.firstIndex(of: $0.slot)!, $0.name) < (MedicationSlot.allCases.firstIndex(of: $1.slot)!, $1.name)
+        }
+    }
+
+    /// Gültige Gaben von heute, auch Einzelgaben und Gaben zu inzwischen beendeten Einnahmezeiten.
+    var todayDoses: [MedicationAdministration] {
+        content.doses.filter { $0.day == today && $0.voidedAt == nil }.sorted { $0.givenAt < $1.givenAt }
+    }
+
+    func dose(for schedule: MedicationSchedule) -> MedicationAdministration? {
+        todayDoses.first { $0.scheduleID == schedule.id }
+    }
+
+    /// Mengenvorschlag für die nächste offene Mahlzeit (wie am Mac); `nil` ohne Plan.
+    /// Sind alle geplanten Mahlzeiten erfasst, gilt der Vorschlag einer zusätzlichen Fütterung.
+    func nextFeeding() -> FeedingDay? {
+        guard let snapshot = todaySnapshot else { return nil }
+        let open = snapshot.open.isEmpty ? [PlannedMeal(name: "Zusätzliche Fütterung")] : snapshot.open
+        return FeedingDay(targetKcal: snapshot.plan.targetKcal, foods: snapshot.plan.foods,
+                          completed: snapshot.completed, open: open)
+    }
+
+    // MARK: Erfassen
+
+    @discardableResult func feed(_ day: FeedingDay, at time: Date) -> Bool {
+        perform {
+            guard let meal = day.nextMeal, day.canFeed else { throw FeedingFailure.invalid("Mengen prüfen.") }
+            let portions = day.foods.map { FoodPortion(food: $0, grams: FeedingMath.grams(day.drafts[$0.id] ?? "") ?? 0) }
+            try openStore().recordMeal(day: DayKey.string(time), number: Self.mealNumber(meal.name), at: time, portions: portions)
+        }
+    }
+
+    @discardableResult func correct(_ meal: MealEntry, grams: [Double], at time: Date) -> Bool {
+        perform { try openStore().correctMeal(meal, at: time, grams: grams) }
+    }
+
+    @discardableResult func remove(_ meal: MealEntry) -> Bool {
+        perform { try openStore().removeMeal(meal.id) }
+    }
+
+    func toggle(_ schedule: MedicationSchedule) {
+        if let dose = dose(for: schedule) {
+            if perform({ try openStore().voidDose(dose.id) }) { checkedHere.remove(schedule.id) }
+        } else {
+            if perform({ try openStore().giveDose(schedule, day: today, at: .now) }) { checkedHere.insert(schedule.id) }
+        }
+    }
+
+    /// „Mahlzeit 2“ → 2; „Zusätzliche Fütterung“ → nil (wie am Mac).
+    static func mealNumber(_ name: String) -> Int? {
+        guard name.hasPrefix("Mahlzeit ") else { return nil }
+        return Int(name.dropFirst("Mahlzeit ".count))
+    }
+
+    private func openStore() throws -> RosieStore {
+        guard let store else { throw FeedingFailure.invalid("Die Rosie-Datenbank ist nicht geöffnet.") }
+        return store
+    }
+
+    private func perform(_ action: () throws -> Void) -> Bool {
+        do {
+            try action()
+            onCommit?()
+            return true
+        } catch {
+            self.error = error.localizedDescription
+            return false
+        }
+    }
+}
+
+/// Anzeigeformate für Fütterung und Medikamente auf dem iPhone.
+enum RosieText {
+    static func number(_ value: Double) -> String {
+        value.formatted(.number.locale(Locale(identifier: "de_DE")).precision(.fractionLength(0...1)))
+    }
+    static func kcal(_ value: Double) -> String { "\(number(value.rounded())) kcal" }
+    static func kind(_ kind: String) -> String { kind == "wet" ? "Nassfutter" : "Trockenfutter" }
+    static func portions(_ portions: [FoodPortion]) -> String {
+        portions.filter { $0.grams > 0 }.map { "\(number($0.grams)) g \($0.food.name)" }.joined(separator: " · ")
+    }
+    static func dose(amount: String, unit: String) -> String { "\(amount) \(unit)" }
+    /// „vor 3 Std. 12 min“, „vor 5 min“, „gerade eben“.
+    static func since(_ date: Date, now: Date = .now) -> String {
+        let minutes = max(0, Int(now.timeIntervalSince(date) / 60))
+        if minutes < 1 { return "gerade eben" }
+        let hours = minutes / 60, rest = minutes % 60
+        if hours == 0 { return "vor \(rest) min" }
+        if hours >= 24 { return "vor \(hours / 24) \(hours / 24 == 1 ? "Tag" : "Tagen")" }
+        return rest == 0 ? "vor \(hours) Std." : "vor \(hours) Std. \(rest) min"
+    }
+    static func dayTitle(_ key: String, today: String) -> String {
+        if key == today { return "Heute" }
+        if let date = DayKey.date(key), DayKey.string(DayKey.calendar.date(byAdding: .day, value: 1, to: date)!) == today { return "Gestern" }
+        guard let date = DayKey.date(key) else { return key }
+        let style = Date.FormatStyle.dateTime.weekday(.wide).day().month(.wide).locale(Locale(identifier: "de_DE"))
+        return date.formatted(key.prefix(4) == today.prefix(4) ? style : style.year())
+    }
+}

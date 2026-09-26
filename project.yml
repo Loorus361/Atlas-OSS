@@ -52,8 +52,7 @@ targets:
     scheme:
       gatherCoverageData: false
   AtlasPhone:
-    # iPhone-App: Notizen echt (Kern in AtlasNotes/, gemeinsam mit dem Mac) (lokal + Abgleich), übrige Bereiche noch Designprototyp mit erfundenen Werten.
-    # AtlasRosie/: gemeinsamer Fütterungs-/Medikamentenkern (docs/FUETTERUNG-ABGLEICH.md), auf dem iPhone noch nicht verwendet.
+    # iPhone-App: Notizen (AtlasNotes/) sowie Fütterung und Medikamente (AtlasRosie/) echt, lokal + Abgleich; Suche noch Designprototyp.
     type: application
     platform: iOS
     sources: [AtlasPhone, AtlasNotes, AtlasRosie]

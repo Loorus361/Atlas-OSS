@@ -71,6 +71,7 @@ struct FeedingDayHistory: View {
                                     Text("\(DisplayFormat.number(portion.grams)) g \(portion.food.name)")
                                 }
                                 Text("\(DisplayFormat.number(meal.kcal)) kcal").foregroundStyle(Palette.muted)
+                                if workspace.duplicateMeals.contains(meal.id) { DuplicateNote() }
                             }
                             Spacer()
                             Button("Korrigieren") { correction = meal }.buttonStyle(AtlasButtonStyle(compact: true))
@@ -89,8 +90,20 @@ struct FeedingDayHistory: View {
         }
         .confirmationDialog("Fütterung zurücknehmen?", isPresented: Binding(get: { removal != nil }, set: { if !$0 { removal = nil } }), titleVisibility: .visible) {
             Button("Fütterung zurücknehmen", role: .destructive) { if let removal { _ = workspace.removeMeal(removal) }; removal = nil }
-        } message: { Text("Die gespeicherten Mengen und die Uhrzeit dieser Fütterung werden entfernt. Die Mahlzeit wird wieder geöffnet. Medikamentengaben und andere Fütterungen bleiben erhalten.") }
+        } message: {
+            Text(removal.map { workspace.duplicateMeals.contains($0.id) } == true
+                 ? "Dieser Eintrag wird entfernt. Der andere Eintrag für diese Mahlzeit bleibt erhalten."
+                 : "Die gespeicherten Mengen und die Uhrzeit dieser Fütterung werden entfernt. Die Mahlzeit wird wieder geöffnet. Medikamentengaben und andere Fütterungen bleiben erhalten.")
+        }
         .sheet(item: $correction) { meal in MealCorrectionForm(workspace: workspace, meal: meal) }
+    }
+}
+
+/// Hinweis an einem von zwei Einträgen derselben Mahlzeit bzw. Gabe; einen davon zurücknehmen.
+struct DuplicateNote: View {
+    var body: some View {
+        Label("Möglicher Doppeleintrag – einen davon zurücknehmen", systemImage: "exclamationmark.triangle.fill")
+            .font(.callout).foregroundStyle(Palette.orange)
     }
 }
 
