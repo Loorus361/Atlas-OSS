@@ -12,7 +12,7 @@ Persönliche native Mac-App für unabhängige Lebens- und Arbeitsbereiche. Rosie
 - **Gestaltung:** Fokus, Kalender und direkte Uhrzeiteingabe sind abgenommen. Die alten Designstudien wurden entfernt.
 - **Notizen (Pilot):** bereichsübergreifende Notizen/Links auf Mac und iPhone, optional einem Bereich zugeordnet. Lokal zuerst (SQLite/GRDB), Abgleich mit dem eigenen Server `https://atlas.example.invalid` inklusive Offline-Erfassung, Konfliktauflösung, Echtzeit und Papierkorb (30 Tage). Nur Testinhalte.
 
-Gassi, Tierarzt und Versicherung sind noch nicht eingerichtet. Arbeit und Privat haben außer Notizen keine Fachfunktionen. Die iPhone-App (`AtlasPhone`) ist bis auf den Tab „Notizen“ weiterhin der Gestaltungsprototyp mit erfundenen Werten. Fütterung und Medikamente werden noch nicht abgeglichen; KI-Zugriff ist zurückgestellt. Die Web-App bleibt bis zum ausdrücklich vereinbarten Wechsel unabhängig nutzbar; kein Live-Abgleich.
+Gassi, Tierarzt und Versicherung sind noch nicht eingerichtet. Arbeit und Privat haben außer Notizen keine Fachfunktionen. Die iPhone-App (`AtlasPhone`) ist bis auf den Tab „Notizen“ weiterhin der Gestaltungsprototyp mit erfundenen Werten. Die vier Server-Tabellen für Fütterung/Medikamente sind mit Testdaten eingerichtet ([Vertrag](server/notes-pilot/ROSIE-CONTRACT.md)); die Apps gleichen diese Daten noch nicht ab; KI-Zugriff ist zurückgestellt. Die Web-App bleibt bis zum ausdrücklich vereinbarten Wechsel unabhängig nutzbar; kein Live-Abgleich.
 
 ## Starten
 
@@ -26,7 +26,7 @@ Derselbe Befehl ist im Codex-Run-Knopf hinterlegt. Die iPhone-App startet `./scr
 
 ## Nächster Schritt
 
-Der **Notizen-Pilot** läuft auf Mac und iPhone ([Übergabe](docs/UEBERGABE.md#notizen-pilot-mac-und-iphone), [SYNC.md](docs/SYNC.md), [Serververtrag](server/notes-pilot/README.md)). Offen sind externes Backup und die Entscheidung, ob Notizen mit echten Inhalten genutzt werden. ChatGPT-Anbindung auf Carlos’ Entscheidung zurückgestellt, Custom-GPT-Weg verworfen; auch Plugin/MCP wird derzeit nicht umgesetzt. Fütterung und Medikamente abzugleichen bleibt ein eigener späterer Schritt.
+Der **Notizen-Pilot** läuft auf Mac und iPhone ([Übergabe](docs/UEBERGABE.md#notizen-pilot-mac-und-iphone), [SYNC.md](docs/SYNC.md), [Serververtrag](server/notes-pilot/README.md)). Offen sind externes Backup und die Entscheidung, ob Notizen mit echten Inhalten genutzt werden. ChatGPT-Anbindung auf Carlos’ Entscheidung zurückgestellt, Custom-GPT-Weg verworfen; auch Plugin/MCP wird derzeit nicht umgesetzt. Der Serverteil für Fütterung/Medikamente ist eingerichtet; nächster Schritt ist die App-Anbindung nach dem [Abgleichplan](docs/FUETTERUNG-ABGLEICH.md).
 
 Als späteres Roadmap-Ziel ist **Siri-Zugriff auf alle Atlas-Bereiche** für Lesen, Suchen und Zusammenfassen vorgemerkt, beispielsweise zu Arzt-/Tierarztterminen und deren Notizen. Umfang und Umsetzungshinweise stehen in der [Übergabe](docs/UEBERGABE.md#roadmap-siri-zugriff-auf-alle-atlas-bereiche); noch nicht implementiert. Ebenfalls als spätere Idee vorgemerkt: [Things-Anbindung](docs/UEBERGABE.md#roadmap-things-anbindung) (Aufgaben lesen und anlegen, kein Abgleich in beide Richtungen).
 
