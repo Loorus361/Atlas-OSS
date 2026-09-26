@@ -55,9 +55,10 @@ final class NotesModel {
 
     /// Übernimmt Text aus einer Schreibfläche sofort in die Datenbank. So gibt es keinen ungespeicherten
     /// Zwischenstand, den eine Serveränderung oder Konfliktauflösung überholen könnte.
-    func edit(_ id: UUID, text: String) {
+    /// `newArea` gilt nur, wenn die Notiz dabei neu angelegt wird.
+    func edit(_ id: UUID, text: String, newArea: NoteArea? = nil) {
         guard (try? store.storedBody(id)) != text else { return }
-        try? store.update(id, body: text)
+        try? store.update(id, body: text, newArea: newArea)
         sync.localChange()
     }
 

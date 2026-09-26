@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// Kleine farbige Statusanzeige mit Text; Tippen öffnet „System & Synchronisation“.
+/// Farbpunkt ohne Hintergrund; Text nur, wenn etwas nicht stimmt. Tippen öffnet „System & Synchronisation“.
+/// Als `ToolbarItem` mit `.sharedBackgroundVisibility(.hidden)` einsetzen, damit kein Glas-Knopf entsteht.
 struct SyncStatusButton: View {
     @Environment(NotesModel.self) private var model
     @State private var open = false
@@ -10,14 +11,31 @@ struct SyncStatusButton: View {
             let s = model.sync.snapshot
             Button { open = true } label: {
                 HStack(spacing: 6) {
-                    Circle().fill(SyncHealth.evaluate(s, now: context.date).color).frame(width: 8, height: 8)
-                    Text(SyncHealth.label(s, now: context.date)).font(.footnote).foregroundStyle(.secondary)
+                    Circle().fill(SyncHealth.evaluate(s, now: context.date).color).frame(width: 9, height: 9)
+                    if let text = Self.shortText(s) {
+                        Text(text).font(.footnote).foregroundStyle(.secondary).lineLimit(1).fixedSize()
+                    }
                 }
-                .padding(.horizontal, 4)
+                .frame(minWidth: 44, minHeight: 44, alignment: .leading)
+                .contentShape(.rect)
             }
+            .buttonStyle(.plain)
             .accessibilityLabel("Abgleich: \(SyncHealth.label(s, now: context.date))")
         }
         .sheet(isPresented: $open) { SyncDetailView() }
+    }
+
+    /// Kurzer Hinweis nur bei echten Problemen. Mit Verbindung ist „ausstehend“ normales kurzes Warten
+    /// aufs Hochladen (gelber Punkt genügt); Einzelheiten stehen in der Detailansicht.
+    private static func shortText(_ s: SyncSnapshot) -> String? {
+        if s.conflicts > 0 { return s.conflicts == 1 ? "1 Konflikt" : "\(s.conflicts) Konflikte" }
+        switch s.connection {
+        case .reachable: return nil
+        case .offline: return "Offline"
+        case .failing: return "Gestört"
+        case .signedOut: return "Abgemeldet"
+        case .notConfigured: return "Nur lokal"
+        }
     }
 }
 

@@ -4,6 +4,8 @@ import SwiftUI
 struct NotesListView: View {
     @Environment(NotesModel.self) private var model
     @State private var draft = ""
+    /// Gewählter Bereich; leer = alle Notizen. Bleibt auf diesem Gerät gemerkt.
+    @AppStorage("notes.areaFilter") private var filterRaw = ""
     @State private var path: [UUID] = []
     @FocusState private var draftFocused: Bool
 
@@ -14,14 +16,19 @@ struct NotesListView: View {
                     ContentUnavailableView("Keine Notizen", systemImage: "note.text")
                         .listRowBackground(Color.clear)
                 } else {
-                    Section("Zuletzt") {
-                        ForEach(model.notes) { note in
+                    Section {
+                        if shown.isEmpty {
+                            Text("Keine Notizen in \(filter?.title ?? "")").foregroundStyle(.secondary)
+                        }
+                        ForEach(shown) { note in
                             NavigationLink(value: note.id) { NoteRowView(note: note) }
                                 .swipeActions {
                                     Button("Löschen", systemImage: "trash", role: .destructive) { model.delete(note.id) }
                                 }
                                 .contextMenu { AreaMenu(note: note) }
                         }
+                    } header: {
+                        AreaFilterMenu(selection: $filterRaw)
                     }
                 }
                 if !model.trash.isEmpty {
@@ -39,15 +46,24 @@ struct NotesListView: View {
             .refreshable { await model.sync.syncNow() }
             .scrollDismissesKeyboard(.immediately)
             .navigationTitle("Notizen")
-            .navigationDestination(for: UUID.self) { NoteEditorView(id: $0) }
+            .navigationDestination(for: UUID.self) { NoteEditorView(id: $0, newArea: filter) }
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) { SyncStatusButton() }
+                    .sharedBackgroundVisibility(.hidden)
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Neue Notiz", systemImage: "square.and.pencil") { path.append(UUID()) }
                 }
             }
             .safeAreaBar(edge: .bottom) { quickEntry }
         }
+    }
+
+    private var filter: NoteArea? { NoteArea(rawValue: filterRaw) }
+
+    /// Neueste zuerst (Reihenfolge aus dem Speicher), auf Wunsch nur ein Bereich.
+    private var shown: [LocalNote] {
+        guard let filter else { return model.notes }
+        return model.notes.filter { $0.knownArea == filter }
     }
 
     private var quickEntry: some View {
@@ -70,7 +86,7 @@ struct NotesListView: View {
     private func submit() {
         let text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return }
-        model.create(text)
+        model.create(text, area: filter)
         draft = ""
     }
 }
@@ -109,6 +125,28 @@ struct NoteRowView: View {
         parts.append(NoteDateFormat.short(note.updatedAt))
         if let source = NoteDateFormat.source(note.updatedBy), source != "iPhone", !note.pending { parts.append(source) }
         return parts.joined(separator: " · ")
+    }
+}
+
+/// Abschnittskopf der Liste: zeigt den gewählten Bereich, Tippen wechselt ihn.
+struct AreaFilterMenu: View {
+    @Binding var selection: String
+
+    var body: some View {
+        Menu {
+            Picker("Bereich", selection: $selection) {
+                Label("Alle", systemImage: "tray.full").tag("")
+                ForEach(NoteArea.allCases) { area in
+                    Label(area.title, systemImage: area.symbol).tag(area.rawValue)
+                }
+            }
+        } label: {
+            HStack(spacing: 4) {
+                Text(NoteArea(rawValue: selection)?.title ?? "Alle")
+                Image(systemName: "chevron.down").font(.caption2.weight(.semibold))
+            }
+        }
+        .accessibilityLabel("Bereich: \(NoteArea(rawValue: selection)?.title ?? "Alle")")
     }
 }
 

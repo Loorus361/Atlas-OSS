@@ -73,13 +73,14 @@ final class NotesStore: Sendable {
         return note.id
     }
 
-    /// Speichert geänderten Text; legt die Notiz beim ersten Zeichen an.
+    /// Speichert geänderten Text; legt die Notiz beim ersten Zeichen an (dann mit `newArea`).
     /// Wer in einer lokal gelöschten Notiz weiterschreibt, holt sie zurück.
-    func update(_ id: UUID, body: String, now: Date = .now) throws {
+    func update(_ id: UUID, body: String, newArea: NoteArea? = nil, now: Date = .now) throws {
         try writer.write { db in
             guard var note = try Self.fetch(id, db) else {
                 guard !body.isEmpty else { return }
-                try NoteRow(LocalNote(id: id, body: body, url: NoteText.link(in: body), createdAt: now, updatedAt: now)).insert(db)
+                try NoteRow(LocalNote(id: id, body: body, url: NoteText.link(in: body), area: newArea?.rawValue,
+                                      createdAt: now, updatedAt: now)).insert(db)
                 return
             }
             guard note.body != body || note.isDeleted else { return }

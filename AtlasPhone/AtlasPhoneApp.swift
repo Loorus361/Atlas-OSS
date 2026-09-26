@@ -271,6 +271,8 @@ struct TodayView: View {
         .navigationSubtitle("Donnerstag, 25. September")
         .onDisappear { demo.checkedHere.removeAll() }
         .toolbar {
+            ToolbarItem(placement: .topBarLeading) { SyncStatusButton() }
+                .sharedBackgroundVisibility(.hidden)
             ToolbarItem(placement: .topBarTrailing) { QuickNoteButton() }
         }
     }
