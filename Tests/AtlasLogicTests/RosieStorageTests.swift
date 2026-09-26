@@ -86,4 +86,60 @@ import Testing
         #expect(DuplicateCheck.doses(reloaded.document.administrations) == [dose.id, second.id])
         #expect(try count("SELECT COUNT(*) FROM medication_dose WHERE format > 1") == 1)
     }
+
+    // Review Astra 26.09., Befund 1: Gabe zu einer anderswo gelöschten Einnahmezeit.
+    @Test func doseForScheduleDeletedElsewhereKeepsDataUsable() throws {
+        let state = workspace()
+        #expect(state.savePlan(FeedingPlan(effectiveDate: "2026-09-22", targetKcal: 700, mealCount: 2, foods: [food])))
+        let schedule = MedicationSchedule(medicationID: "m", name: "Beispiel", amount: "1", unit: "Stück", slot: .morning, startDate: "2026-09-22")
+        #expect(state.addSchedule(schedule))
+        state.give(schedule)
+        try raw().write { try $0.execute(sql: "UPDATE medication_schedule SET deleted_at = 1, pending = 0") }
+        let reloaded = workspace()
+        #expect(reloaded.error == nil)
+        #expect(reloaded.day?.targetKcal == 700)
+        #expect(reloaded.document.administrations.count == 1)
+        #expect(try reloaded.backup().isEmpty == false)
+    }
+
+    // Befund 4: Entfernen eines Doppeleintrags darf die Mahlzeit nicht wieder öffnen.
+    @Test func removingDuplicateKeepsMealDone() throws {
+        let state = workspace()
+        #expect(state.savePlan(FeedingPlan(effectiveDate: "2026-09-22", targetKcal: 700, mealCount: 1, foods: [food])))
+        state.feed(try #require(state.day?.nextMeal?.id))
+        let first = try #require(state.day?.completed.first)
+        let twin = MealEntry(id: UUID(), day: "2026-09-22", number: 1, recordedAt: instant, portions: first.portions)
+        try raw().write { db in var row = try StoredMealRow(twin); row.pending = false; try row.insert(db) }
+        let reloaded = workspace()
+        #expect(reloaded.day?.completed.count == 2)
+        #expect(reloaded.removeMeal(try #require(reloaded.day?.completed.first { $0.id == twin.id })))
+        #expect(reloaded.day?.open.isEmpty == true)
+        #expect(workspace().day?.open.isEmpty == true)
+    }
+
+    // Befund 5: Heute angelegte, mit zurückgenommener Gabe erneut ab heute bearbeitete Einnahmezeit
+    // darf keinen leeren Zeitraum (Ende = Beginn) erzeugen, den der Server ablehnt.
+    @Test func editingScheduleSameDayCreatesNoEmptyRange() throws {
+        let state = workspace()
+        let schedule = MedicationSchedule(medicationID: "m", name: "Beispiel", amount: "1", unit: "Stück", slot: .morning, startDate: "2026-09-22")
+        #expect(state.addSchedule(schedule))
+        state.give(schedule)
+        state.undoDose(try #require(state.document.administrations.first))
+        var changed = schedule; changed.amount = "2"
+        #expect(state.editSchedule(schedule, replacement: changed))
+        #expect(state.document.schedules.allSatisfy { $0.endDate == nil || $0.endDate! > $0.startDate })
+        #expect(try count("SELECT COUNT(*) FROM medication_schedule WHERE end_date IS NOT NULL AND end_date <= start_date") == 0)
+    }
+
+    // Befund 6: Sicherung enthält auch einen zweiten Plan desselben Datums (z. B. von zwei Geräten).
+    @Test func backupContainsEveryPlan() throws {
+        let state = workspace()
+        #expect(state.savePlan(FeedingPlan(effectiveDate: "2026-09-22", targetKcal: 700, mealCount: 2, foods: [food])))
+        let other = FeedingPlan(effectiveDate: "2026-09-22", targetKcal: 900, mealCount: 2, foods: [food])
+        try raw().write { db in var row = try StoredPlanRow(other); row.pending = false; try row.insert(db) }
+        let reloaded = workspace()
+        #expect(reloaded.document.plans.count == 1)
+        let backup = try FileFeedingRepository.decode(try reloaded.backup(), fromSync: true)
+        #expect(backup.plans.count == 2)
+    }
 }

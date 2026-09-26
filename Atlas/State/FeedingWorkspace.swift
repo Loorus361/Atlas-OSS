@@ -160,18 +160,22 @@ final class FeedingWorkspace {
         perform {
             guard let day, let plan = dayPlan, day.completed.contains(where: { $0.id == meal.id }) else { return }
             var next = document
-            next.days[selectedDay] = FeedingSnapshot(plan: plan,
-                completed: day.completed.filter { $0.id != meal.id },
-                open: [PlannedMeal(id: meal.id, name: meal.name)] + day.open)
+            let remaining = day.completed.filter { $0.id != meal.id }
+            // Bei einem Doppeleintrag bleibt die Mahlzeit durch den anderen Eintrag erledigt.
+            let reopen = !remaining.contains { $0.name == meal.name }
+            next.days[selectedDay] = FeedingSnapshot(plan: plan, completed: remaining,
+                open: reopen ? [PlannedMeal(id: meal.id, name: meal.name)] + day.open : day.open)
             try commit(next); select(selectedDay)
-            notice = "Fütterung entfernt. Die Mahlzeit ist wieder offen."
+            notice = reopen ? "Fütterung entfernt. Die Mahlzeit ist wieder offen." : "Doppelten Eintrag entfernt."
         }
     }
-    // Sicherungen dürfen abgeglichene Doppelgaben enthalten (werden angezeigt, nicht blockiert).
-    func backup() throws -> Data { try FileFeedingRepository.encode(document, allowingDuplicateDoses: true) }
+    // Sicherungen enthalten den vollständigen gespeicherten Stand, auch abgeglichene Doppelgaben.
+    func backup() throws -> Data {
+        try FileFeedingRepository.encode(try repository.backupDocument() ?? document, fromSync: true)
+    }
     @discardableResult func restore(_ data: Data) -> Bool {
         perform(requireWritable: false) {
-            let restored = try FileFeedingRepository.decode(data, allowingDuplicateDoses: true)
+            let restored = try FileFeedingRepository.decode(data, fromSync: true)
             // Avoid overwriting an active dataset from a casual restore click.
             guard !writable || (document.sourceArchive == nil && document.days.isEmpty && document.plans.isEmpty && document.schedules.isEmpty) else {
                 throw FeedingFailure.invalid("Wiederherstellung ist nur in einem leeren oder nicht lesbaren Arbeitsstand möglich. Vorhandene Daten bleiben geschützt.")

@@ -23,22 +23,26 @@ final class RosieSync: SyncParticipant {
         }) ?? 0
     }
 
+    /// Seit dem letzten Neuladen lokal übernommene Serveränderungen. Auch wenn ein späterer Teil des
+    /// Durchlaufs scheitert, lädt die Oberfläche neu; sonst lägen übernommene Änderungen schon hinter dem Cursor
+    /// und ein veralteter Stand im Speicher könnte sie zurückschreiben.
+    private var serverChanges = false
+    /// Vom Server wegen ungültiger Werte abgewiesene Zeile; die übrigen werden trotzdem abgeglichen.
+    private var rejected: Error?
+
     func sync(using client: SupabaseClient) async throws {
-        var changed = false
-        var rejected: Error?
-        for table in RosieTable.allCases {
-            do { changed = try await push(table, client) || changed } catch let error as PostgrestError where error.code == "22023" {
-                rejected = error  // ungültige Werte: übrige Tabellen trotzdem abgleichen
-            }
+        rejected = nil
+        defer {
+            if serverChanges { serverChanges = false; onServerChange?() }
         }
-        for table in RosieTable.allCases { changed = try await pull(table, client) || changed }
-        if changed { onServerChange?() }
+        for table in RosieTable.allCases { try await push(table, client) }
+        for table in RosieTable.allCases { try await pull(table, client) }
         if let rejected { throw rejected }
     }
 
     // MARK: Hochladen
 
-    private func push(_ table: RosieTable, _ client: SupabaseClient) async throws -> Bool {
+    private func push(_ table: RosieTable, _ client: SupabaseClient) async throws {
         switch table {
         case .plans: try await push(ServerPlan.self, table, client, versioned: true) { try PlanParams(row: $0) }
         case .meals: try await push(ServerMeal.self, table, client, versioned: false) { try MealParams(row: $0) }
@@ -48,22 +52,34 @@ final class RosieSync: SyncParticipant {
     }
 
     private func push<S: ServerRecord, P: Encodable & Sendable>(_ type: S.Type, _ table: RosieTable, _ client: SupabaseClient,
-                                                                versioned: Bool, params: (S.Row) throws -> P) async throws -> Bool {
+                                                                versioned: Bool, params: (S.Row) throws -> P) async throws {
         let queue = try await store.writer.read { db in
             try S.Row.filter(sql: "pending = 1 AND format <= ?", arguments: [RosieFormat.current]).fetchAll(db)
         }
-        var changed = false
-        for sent in queue {
-            // Nie hochgeladener, lokal wieder gelöschter Plan bzw. Einnahmezeit: Der Server kennt ihn nicht
-            // und nimmt keine gelöschte Neuanlage an. Lokal genügt es, den Vermerk zu erledigen.
+        for queued in queue {
+            var sent = queued
+            // Gelöschter Plan bzw. Einnahmezeit ohne bestätigte Serverversion. Version 0 heißt nur „nicht bestätigt“:
+            // Ging die Antwort einer früheren Neuanlage verloren, kennt der Server den Eintrag doch. Dann die Löschung
+            // mit seiner Version hochladen; sonst lokal erledigen (der Server nimmt keine gelöschte Neuanlage an).
             if versioned, sent.server_version == 0, sent.deleted_at != nil {
-                try await store.writer.write { db in try Self.settle(sent, with: nil, in: db) }
+                let known: [VersionOnly] = try await client.from(table.rawValue).select("version")
+                    .eq("id", value: sent.id).execute().value
+                guard let version = known.first?.version else {
+                    try await store.writer.write { [sent] db in try Self.settle(sent, with: nil, in: db) }
+                    continue
+                }
+                sent.server_version = version
+            }
+            let response: RosiePushResponse<S>
+            do {
+                response = try await client.rpc(table.rpc, params: try params(sent)).execute().value
+            } catch let error as PostgrestError where error.code == "22023" {
+                rejected = error  // bleibt ausstehend und sichtbar; nachfolgende Zeilen trotzdem hochladen
                 continue
             }
-            let response: RosiePushResponse<S> = try await client.rpc(table.rpc, params: try params(sent)).execute().value
             let record = try response.record?.row()
             let status = response.status, rpc = table.rpc
-            try await store.writer.write { db in
+            try await store.writer.write { [sent] db in
                 switch status {
                 case "ok", "stale", "conflict":
                     // ok: bestätigt. stale/conflict: Die Serverfassung ist maßgeblich (neuer bzw. andere Grundlage).
@@ -73,9 +89,8 @@ final class RosieSync: SyncParticipant {
                     throw RosieSyncError.unexpected("\(rpc): \(status)")
                 }
             }
-            changed = changed || response.status != "ok"
+            if status != "ok" { serverChanges = true }
         }
-        return changed
     }
 
     /// Übernimmt die Serverfassung, sofern lokal seit dem Senden nichts geändert wurde.
@@ -97,7 +112,7 @@ final class RosieSync: SyncParticipant {
 
     // MARK: Lesen
 
-    private func pull(_ table: RosieTable, _ client: SupabaseClient) async throws -> Bool {
+    private func pull(_ table: RosieTable, _ client: SupabaseClient) async throws {
         switch table {
         case .plans: try await pull(ServerPlan.self, table, client)
         case .meals: try await pull(ServerMeal.self, table, client)
@@ -106,8 +121,7 @@ final class RosieSync: SyncParticipant {
         }
     }
 
-    private func pull<S: ServerRecord>(_ type: S.Type, _ table: RosieTable, _ client: SupabaseClient) async throws -> Bool {
-        var changed = false
+    private func pull<S: ServerRecord>(_ type: S.Type, _ table: RosieTable, _ client: SupabaseClient) async throws {
         while true {
             let cursor = try await store.writer.read { try Self.cursor(table, $0) }
             let page: [S] = try await client.from(table.rawValue).select()
@@ -126,8 +140,8 @@ final class RosieSync: SyncParticipant {
                 if let last { try RosieStore.setMeta(key, Data(String(last).utf8), in: db) }
                 return applied
             }
-            changed = changed || applied
-            if page.count < RosieTable.pageSize { return changed }
+            if applied { serverChanges = true }
+            if page.count < RosieTable.pageSize { return }
         }
     }
 
@@ -135,6 +149,8 @@ final class RosieSync: SyncParticipant {
         try RosieStore.meta("cursor.\(table.rawValue)", in: db).flatMap { Int64(String(decoding: $0, as: UTF8.self)) } ?? 0
     }
 }
+
+private struct VersionOnly: Decodable { let version: Int }
 
 enum RosieTable: String, CaseIterable {
     case plans = "feeding_plans", meals = "feeding_meals", schedules = "medication_schedules", doses = "medication_doses"

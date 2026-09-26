@@ -42,13 +42,22 @@ final class SQLiteFeedingRepository: FeedingRepository {
         }
         document.schedules = content.schedules
         document.administrations = content.doses.sorted { $0.givenAt < $1.givenAt }
-        try document.validate(allowingDuplicateDoses: true)
+        try document.validate(fromSync: true)
         baseline = document
         return document
     }
 
+    /// Wie `load`, aber mit allen Plänen (auch einem zweiten Plan desselben Datums). Fütterungen an Tagen ohne
+    /// lesbaren Plan und Datensätze unbekannter Formatversion kann das Sicherungsformat nicht abbilden; sie bleiben
+    /// nur in der Datenbank (und auf dem Server).
+    func backupDocument() throws -> FeedingDocument? {
+        guard var document = try load() else { return nil }
+        document.plans = try opened.get().content().plans.sorted(by: FeedingDayDerivation.precedes)
+        return document
+    }
+
     func save(_ document: FeedingDocument) throws {
-        try document.validate(allowingDuplicateDoses: true)
+        try document.validate(fromSync: true)
         let store = try opened.get()
         let old = baseline, now = Date()
         var saved = document
