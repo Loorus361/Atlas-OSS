@@ -15,3 +15,4 @@ config/*.local.xcconfig
 
 # Von XcodeGen bei jedem Build aus project.yml erzeugt; wechselt sonst ständig zwischen Xcode- und XcodeGen-Fassung
 Atlas.xcodeproj/xcshareddata/xcschemes/
+__pycache__/
