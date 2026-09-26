@@ -46,6 +46,7 @@ struct TrashPage: View {
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button("Wiederherstellen", systemImage: "arrow.uturn.backward") { if let selection { restore(selection) } }
+                    .labelStyle(.titleAndIcon)
                     .disabled(selection == nil)
                     .help("Ausgewählte Notiz wiederherstellen")
             }

@@ -1,6 +1,6 @@
 # Atlas
 
-Persönliche native Mac-App für unabhängige Lebens- und Arbeitsbereiche. Rosie ist der erste Bereich. Stand: 23. September 2026.
+Persönliche native Mac-App für unabhängige Lebens- und Arbeitsbereiche. Rosie ist der erste Bereich. Stand: 26. September 2026.
 
 **Leitsatz:** Atlas bündelt Informationen, die sonst an vielen Orten verstreut liegen. Spezial-Apps, die zu aufwendig nachzubauen wären, werden angebunden statt nachgebaut; das Beste einzelner Apps darf übernommen werden. Gestaltungsvorbild für Notizen und ruhige Schreibflächen ist Bear.
 
@@ -10,8 +10,9 @@ Persönliche native Mac-App für unabhängige Lebens- und Arbeitsbereiche. Rosie
 - **Medikamente:** unabhängige Einnahmezeiten, Einzelgaben, Korrektur und Rücknahme. Historische Rücknahmevermerke bleiben gespeichert, erscheinen aber nicht im normalen Verlauf.
 - **Daten:** lokale Speicherung, einmalig übernommene Web-App-Historie, Sicherungsexport und geschützte Wiederherstellung. Der normale Datenstand enthält echte Daten und eigene Änderungen.
 - **Gestaltung:** Fokus, Kalender und direkte Uhrzeiteingabe sind abgenommen. Die alten Designstudien wurden entfernt.
+- **Notizen (Pilot):** bereichsübergreifende Notizen/Links auf Mac und iPhone, optional einem Bereich zugeordnet. Lokal zuerst (SQLite/GRDB), Abgleich mit dem eigenen Server `https://atlas.example.invalid` inklusive Offline-Erfassung, Konfliktauflösung, Echtzeit und Papierkorb (30 Tage). Nur Testinhalte.
 
-Gassi, Tierarzt und Versicherung sind noch nicht eingerichtet. Arbeit und Privat haben noch keine Fachfunktionen. Für das iPhone gibt es einen abgenommenen Gestaltungsprototyp mit erfundenen Werten (`AtlasPhone`); eine echte iPhone-App, Sync und KI-Zugriff sind noch nicht implementiert. Die Web-App bleibt bis zum ausdrücklich vereinbarten Wechsel unabhängig nutzbar; kein Live-Abgleich.
+Gassi, Tierarzt und Versicherung sind noch nicht eingerichtet. Arbeit und Privat haben außer Notizen keine Fachfunktionen. Die iPhone-App (`AtlasPhone`) ist bis auf den Tab „Notizen“ weiterhin der Gestaltungsprototyp mit erfundenen Werten. Fütterung und Medikamente werden noch nicht abgeglichen; KI-Zugriff ist zurückgestellt. Die Web-App bleibt bis zum ausdrücklich vereinbarten Wechsel unabhängig nutzbar; kein Live-Abgleich.
 
 ## Starten
 
@@ -21,11 +22,11 @@ Gassi, Tierarzt und Versicherung sind noch nicht eingerichtet. Arbeit und Privat
 ./script/build_and_run.sh
 ```
 
-Derselbe Befehl ist im Codex-Run-Knopf hinterlegt. Den iPhone-Prototyp startet `./script/run_iphone_prototype.sh` im iPhone-17-Simulator. **Einstellungen → Daten & Sicherung** zeigt Speicherort, Importstand und Sicherungsfunktionen. Prüfungen verwenden einen eigenen Datenstand über `ATLAS_TEST_STORE`.
+Derselbe Befehl ist im Codex-Run-Knopf hinterlegt. Die iPhone-App startet `./script/run_iphone_prototype.sh` im iPhone-17-Simulator. Für den Notizen-Abgleich braucht der Build `config/AtlasServer.local.xcconfig` (nicht in Git, siehe [Entwicklung](docs/ENTWICKLUNG.md#notizen-abgleich)); ohne sie bleiben Notizen lokal. **Einstellungen → Daten & Sicherung** zeigt Speicherort, Importstand und Sicherungsfunktionen. Prüfungen verwenden einen eigenen Datenstand über `ATLAS_TEST_STORE`.
 
 ## Nächster Schritt
 
-Den begrenzten **Notizen-Pilot für Mac und iPhone** konkretisieren, ausschließlich mit erfundenen Inhalten. Eigener VPS und lokale Offline-Nutzung sind entschieden; lokal SQLite (GRDB), selbst gehostetes Supabase und ein eigener schlanker Abgleich ohne PowerSync sind die Pilotgrundlage ([SYNC.md](docs/SYNC.md)). Der Notizen-Server ist unter `https://atlas.example.invalid` mit Auth, Konfliktschutz und Realtime geprüft ([Serververtrag](server/notes-pilot/README.md)). Claude prüft den Abgleich zwischen Mac und iPhone. ChatGPT-Anbindung auf Carlos’ Entscheidung zurückgestellt, Custom-GPT-Weg verworfen; auch Plugin/MCP wird derzeit nicht umgesetzt. Der spätere Wechsel mit echten Daten bleibt ein eigener Schritt.
+Der **Notizen-Pilot** läuft auf Mac und iPhone ([Übergabe](docs/UEBERGABE.md#notizen-pilot-mac-und-iphone), [SYNC.md](docs/SYNC.md), [Serververtrag](server/notes-pilot/README.md)). Offen sind Serverleerung des Papierkorbs, externes Backup und die Entscheidung, ob Notizen mit echten Inhalten genutzt werden. ChatGPT-Anbindung auf Carlos’ Entscheidung zurückgestellt, Custom-GPT-Weg verworfen; auch Plugin/MCP wird derzeit nicht umgesetzt. Fütterung und Medikamente abzugleichen bleibt ein eigener späterer Schritt.
 
 Als späteres Roadmap-Ziel ist **Siri-Zugriff auf alle Atlas-Bereiche** für Lesen, Suchen und Zusammenfassen vorgemerkt, beispielsweise zu Arzt-/Tierarztterminen und deren Notizen. Umfang und Umsetzungshinweise stehen in der [Übergabe](docs/UEBERGABE.md#roadmap-siri-zugriff-auf-alle-atlas-bereiche); noch nicht implementiert. Ebenfalls als spätere Idee vorgemerkt: [Things-Anbindung](docs/UEBERGABE.md#roadmap-things-anbindung) (Aufgaben lesen und anlegen, kein Abgleich in beide Richtungen).
 
@@ -41,10 +42,14 @@ Als späteres Roadmap-Ziel ist **Siri-Zugriff auf alle Atlas-Bereiche** für Les
 | [docs/VPS-STAND.md](docs/VPS-STAND.md) | Serverzugang, letzter geprüfter Stand, Vorbereitung |
 | [docs/architektur/index.html](docs/architektur/index.html) | Anschauliche Erklärung des aktuellen Aufbaus |
 | `Atlas/` | Mac-App: Code und verwendete Assets |
-| `AtlasPhone/` | iPhone-Designprototyp, ohne Daten und ohne geteilten Code |
+| `AtlasPhone/` | iPhone-App: Tab „Notizen“ echt, übrige Tabs Designprototyp |
+| `AtlasNotes/` | Gemeinsamer Notizkern für Mac und iPhone: Regeln, lokale Datenbank, Abgleich |
 | `Tests/AtlasLogicTests/` | Gezielte Fachlogik- und Speicherprüfungen |
+| `Tests/AtlasNotesLogicTests/` | Abgleichs-, Konflikt- und Papierkorbregeln der Notizen |
+| `server/notes-pilot/` | Server-Einrichtung und Schnittstellenvertrag (ohne Schlüssel) |
+| `config/` | Serverzugang der Apps; echte Werte nur in `*.local.xcconfig`, nicht in Git |
 | `script/` | Bauen und Starten |
 | `local-data/` | Private Importquelle, Sicherungen und getrennte Prüfexporte; nicht in Git |
 | `build/` | Lokal gebaute App; nicht in Git |
 
-`project.yml` ist die Quelle des Xcode-Projekts. Projekt, Scheme und Code-Ordner heißen `Atlas`; Produkt: Atlas 0.1.0, Build 2, macOS 26+, Swift 6. Die Bundle-ID `org.example.Atlas.Layouts` und der Speicherpfad bleiben aus Kompatibilitätsgründen unverändert. Git ist lokal auf `main`, ohne Remote; es ersetzt kein externes Backup.
+`project.yml` ist die Quelle des Xcode-Projekts. Projekt, Scheme und Code-Ordner heißen `Atlas`; Produkt: Atlas 0.1.0, Build 2, macOS 26+, Swift 6. Die Bundle-ID `org.example.Atlas.Layouts` und der Speicherpfad bleiben aus Kompatibilitätsgründen unverändert. Git: `main`, privates GitHub-Repository `Loorus361/Atlas-OSS`; es ersetzt kein externes Backup der Nutzerdaten.
