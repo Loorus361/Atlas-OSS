@@ -1,11 +1,21 @@
 # Geräteabgleich – Entscheidungen und Pilot
 
-Stand 25. September 2026. Richtung aus dem Entscheidungsinterview vom 23. September, technische Umsetzung am 25. September mit Carlos präzisiert; noch keine implementierte Synchronisierung. VPS-Bereinigung ausdrücklich beauftragt und abgeschlossen, Installation und Pilot noch nicht begonnen.
+Stand 26. September 2026. Richtung aus dem Entscheidungsinterview vom 23. September, technische Umsetzung am 25./26. September mit Carlos präzisiert; noch keine implementierte Synchronisierung. VPS-Bereinigung abgeschlossen; Servervorbereitung für den ausdrücklich freigegebenen Notizen-Pilot begonnen. Der Serverpilot läuft öffentlich unter `https://atlas.example.invalid`; HTTP und Realtime über Cloudflare geprüft. Claude prüft den Mac-/iPhone-Abgleich. ChatGPT-Anbindung zurückgestellt, Custom-GPT-Weg verworfen.
+
+## Freigegebene Servervorbereitung vom 26. September
+
+Offizielles Supabase-Self-Hosting per Docker Compose mit gepinnten Versionen: Postgres, PostgREST, Auth, Kong, Realtime, Studio und Meta. Storage/imgproxy aus; Analytics, Edge Functions und Pooler für diesen Pilot nicht benötigt. Öffentlich ausschließlich die benötigten API-Routen unter `https://atlas.example.invalid` über Cloudflare Tunnel; keine neuen eingehenden Ports. Studio, Postgres und Kong-Admin bleiben privat. Bestehende SSH-, ufw-, Tailscale-, fail2ban- und SimpleLogin-MX-Konfiguration erhalten.
+
+Notizen sind bereichsübergreifend, optional zugeordnet über `area = rosie | arbeit | privat | null`. Bereichsänderungen einschließlich Zuordnung durch ChatGPT unterliegen derselben Versions- und Konfliktregel wie Textänderungen.
+
+Ein Auth-Konto für Carlos, öffentliche Registrierung aus. ChatGPT erhält einen eigenen widerrufbaren Schlüssel zum Lesen, Anlegen und versionsgeprüften Ändern, ohne Löschrecht. ChatGPT-Anbindung auf Carlos’ Entscheidung zurückgestellt, Custom-GPT-Weg verworfen; Plugin/MCP wird derzeit nicht umgesetzt. Die vorbereitete Serverrolle ist keine fertige ChatGPT-Integration. Secrets ausschließlich serverseitig in geschützten Dateien; `service_role` bleibt auf dem Server. Täglicher lokaler `pg_dump` reicht für den heutigen Testpilot, externes Backup bleibt offen.
+
+[Servervorbereitung und Schnittstellenvertrag](../server/notes-pilot/README.md) enthalten den tatsächlichen Stand und die noch ausstehenden Prüfungen. SSH aktuell erfolgreich geprüft; sudo benötigt Carlos' Passwort. Carlos hat Docker/Compose installiert; Installation und laufender Docker-Dienst geprüft. cloudflared installiert. Alle Container gesund; lokale API samt Auth-Testkonto, Konflikten, Bereichszuordnung, Schlüsselwiderruf und Realtime-WebSocket erfolgreich geprüft. Täglicher lokaler Dump aktiv, Notizen daraus separat wiederhergestellt und verglichen. Carlos hat sein Konto angelegt. Öffentliche API einschließlich Rechte-/Konflikttests und Realtime geprüft, Cloudflare-Cache-Bypass aktiv. Die tatsächliche ChatGPT-Verbindung ist zurückgestellt.
 
 ## Entschieden
 
 - Gemeinsame Datenbasis auf dem eigenen VPS, keine zusätzlichen SaaS-Abos. CloudKit ist nicht die bevorzugte Basis. Externe Geräte/Services sollen unabhängig von eingeschalteten Apple-Geräten zugreifen können.
-- Konkrete Ziele: Notizen/Leselinks suchen und zusammenfassen; Tierarzttermine und frühere Beobachtungen zusammen mit Gassidaten aufbereiten. Bereits im ersten Notizen-Pilot lesende und schreibende ChatGPT-Zugriffe auf erfundene Notizen; spätere Zugriffe auf echte Fachbereiche (z. B. diktierte Fütterung oder Tierarztnotiz) bleiben separat.
+- Konkrete Ziele: Notizen/Leselinks suchen und zusammenfassen; Tierarzttermine und frühere Beobachtungen zusammen mit Gassidaten aufbereiten. Lesende und schreibende ChatGPT-Zugriffe auf erfundene Notizen sind zurückgestellt; spätere Zugriffe auf echte Fachbereiche (z. B. diktierte Fütterung oder Tierarztnotiz) bleiben separat.
 - Begrenzte Rechte je Service/Fachbereich. Eine Prüfliste für KI-Schreibvorschläge ist eine spätere Gestaltungsentscheidung, kein bereits beschlossenes Freigabeschema.
 - Technische Grundlage für den Pilot (25. September): lokal SQLite über GRDB auf jedem Gerät, Server selbst gehostetes Supabase (Postgres, PostgREST, Auth) auf dem VPS, dazwischen ein eigener schlanker Abgleich über die REST-Schnittstelle. Kein PowerSync im Pilot: Für einen einzelnen Nutzer ist ein zusätzlicher Dienst mit eigener Regelsprache mehr Betrieb als Nutzen. PowerSync bleibt später nachrüstbar, ohne Server- oder lokale Datenbank zu wechseln.
 - GRDB statt SwiftData: explizite, versionierte Schemamigrationen, volle Kontrolle für den eigenen Abgleich, direkt prüfbare Datenbankdatei. Die bisherige JSON-Datei ist kein Zielformat; sie bleibt nur bis zur geprüften Übernahme der Fütterungsdaten.
@@ -47,14 +57,14 @@ Mac und iPhone können unabhängig vom Netz speichern. Beim nächsten Kontakt we
 
 ## Noch zu entscheiden
 
-Konkrete Supabase-/GRDB-Versionen, minimierter Dienstumfang (welche Supabase-Dienste tatsächlich laufen), öffentliche Erreichbarkeit für ChatGPT, Anmeldung und Geräteentzug, konkrete ChatGPT-Anbindung und deren begrenzte Zugriffsrechte, Rechte und Schema, Pilot-iPhone-Bereitstellung, Backupziel und Wiederherstellung (regelmäßiger `pg_dump` auf ein zweites Ziel, z. B. Hetzner Storage Box; nicht derselbe VPS), Statusfristen. Bestehende Repository-Grenzen und IDs helfen, sind aber kein fertiges Sync-System. VPS-Inventur und Bereinigung sind erledigt; siehe [VPS-STAND.md](VPS-STAND.md).
+Konkrete getestete Supabase-/GRDB-Versionen, Geräteentzug, Pilot-iPhone-Bereitstellung, externes Backupziel und Wiederherstellung (später regelmäßiger `pg_dump` auf ein zweites Ziel, z. B. Hetzner Storage Box; nicht derselbe VPS), Statusfristen. Serverumfang, öffentlicher Zugang und Rollen sind oben eingegrenzt; ihre Serverimplementierung und öffentliche API-Prüfung sind erfolgt; Claude prüft den Mac-/iPhone-Abgleich. ChatGPT-Anbindung zurückgestellt, Custom-GPT-Weg verworfen. Bestehende Repository-Grenzen und IDs helfen, sind aber kein fertiges Sync-System. VPS-Inventur und Bereinigung sind erledigt; siehe [VPS-STAND.md](VPS-STAND.md).
 
 ## Erster Pilot vor echter Datenübernahme
 
 Eine kleine unabhängige Notizenfunktion auf Mac und normalem iPhone-17-Simulator bzw. später Gerät, ausschließlich erfundene Inhalte. Keine echte Fütterung migrieren.
 
-- ChatGPT-Anbindung gehört auf Carlos’ Wunsch vom 23. September 2026 bereits zum ersten Pilot: erfundene Notizen über ChatGPT lesen, anlegen und ändern; anschließend die korrekte Übernahme auf Mac und iPhone prüfen. Technischen Anbindungsweg und Rechte vor Umsetzung festlegen; noch keine Integration eingerichtet.
-- Konflikt zwischen einer Offline-Bearbeitung auf Mac/iPhone und einer gleichzeitigen Änderung derselben Notiz über ChatGPT prüfen. Beide Fassungen erhalten und zur Auflösung anbieten.
+- ChatGPT-Anbindung: am 26. September von Carlos zurückgestellt, Custom-GPT-Weg verworfen. Bei späterer Wiederaufnahme erfundene Notizen lesen, anlegen und ändern sowie die Übernahme auf Mac und iPhone prüfen; keine Integration eingerichtet.
+- Bei späterer Wiederaufnahme der ChatGPT-Anbindung: Konflikt zwischen einer Offline-Bearbeitung auf Mac/iPhone und einer gleichzeitigen Änderung derselben Notiz über ChatGPT prüfen. Beide Fassungen erhalten und zur Auflösung anbieten.
 - Offline auf beiden Geräten anlegen/ändern; App- und Geräte-Neustarts überstehen.
 - Server-Neustart und Verbindungsabbruch überstehen; danach vollständig abgleichen, ohne Duplikate.
 - Unterschiedliche Notizen zusammen übernehmen. Gleichzeitige widersprüchliche Änderungen derselben Notiz als Konflikt erhalten; beide Fassungen zeigen, eine übernehmen oder gemeinsamen Text bearbeiten. Kein stilles Überschreiben.
