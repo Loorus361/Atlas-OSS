@@ -38,7 +38,7 @@ Elf Fachtabellen wurden ausschließlich lesend exportiert. Quellkopie: 283.366 B
 
 Tage: 14. August bis 22. September 2026. 103 Medikamentenzeilen besitzen einen Gabe-Zeitstempel, acht nicht. Zeilenanzahlen sind keine Anzahl bestätigter Fütterungen/Gaben. Token und interne Agent-Protokolle gehören nicht zur fachlichen Übernahme.
 
-Der seitenweise Export ist **kein transaktionaler Snapshot**. Beim endgültigen Wechsel müssen aktuelle Web-Daten ohne zwischenzeitliche Schreibzugriffe exportiert und zwischenzeitliche Atlas-Änderungen berücksichtigt werden. Import über bestehende lokale Daten bleibt gesperrt. Nicht die Sperre entfernen oder die Datei löschen; erst sichern und einen konkreten Übernahme-/Rückweg prüfen. Die Web-App wurde nicht verändert und wird nicht live abgeglichen.
+Der seitenweise Export ist **kein transaktionaler Snapshot**; für den Umstieg wurde deshalb nach dem letzten Web-Eintrag frisch exportiert (siehe unten). Import über bestehende lokale Daten bleibt gesperrt. Die Web-App wurde nie verändert, wird nicht live abgeglichen und seit 26. September nur noch gelesen.
 
 ## Übernahme der Web-Historie (26. September)
 

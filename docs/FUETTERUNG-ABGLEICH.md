@@ -5,7 +5,7 @@ Stand: 26. September 2026. Alle vier Schritte umgesetzt; seit dem Umstieg am 26.
 ## Ausgangslage
 
 - Die Rechenlogik der Web-App (Version 19, Commit `7a2966b`) ist in der Mac-App übernommen und durch Tests abgesichert. Die lokale Kopie der Web-App steht unverändert auf diesem Commit; die veröffentlichte Sites-Version 19 ist laut aktuellem Versions- und Deploymentnachweis genau diesem Commit zugeordnet (erfolgreiches Deployment, lesend geprüft am 26. September).
-- Die Mac-App speichert alles in einer JSON-Datei (`feeding-v1.json`) ohne Abgleich; sie wird noch nicht produktiv genutzt. Echte Einträge macht Carlos weiter in der Web-App.
+- Vor dem Umstieg speicherte die Mac-App alles in einer JSON-Datei (`feeding-v1.json`) ohne Abgleich; echte Einträge machte Carlos in der Web-App.
 - Der MCP-Zugang der Web-App (für Hermes Agent) ist derzeit nicht in Nutzung; beim Umstieg entfällt er ersatzlos.
 
 ## Ziel und Schritte
