@@ -1,10 +1,10 @@
 # Fütterung und Medikamente: Abgleich Mac ↔ iPhone
 
-Stand: 26. September 2026. Plan, noch nicht umgesetzt. Carlos hat den Ausbau freigegeben (Fütterung und Medikamente gemeinsam); die Umsetzung der einzelnen Schritte beginnt nach seinem Okay zu diesem Plan. Fachregeln: [DATEN-UND-FACHLOGIK.md](DATEN-UND-FACHLOGIK.md), Sync-Grundsätze: [SYNC.md](SYNC.md).
+Stand: 26. September 2026. Serverteil eingerichtet und mit erfundenen Daten geprüft; App-Schritte noch nicht umgesetzt. Carlos hat den Ausbau freigegeben (Fütterung und Medikamente gemeinsam); die Umsetzung der einzelnen Schritte beginnt nach seinem Okay zu diesem Plan. Fachregeln: [DATEN-UND-FACHLOGIK.md](DATEN-UND-FACHLOGIK.md), Sync-Grundsätze: [SYNC.md](SYNC.md).
 
 ## Ausgangslage
 
-- Die Rechenlogik der Web-App (Version 19, Commit `7a2966b`) ist in der Mac-App übernommen und durch Tests abgesichert. Die lokale Kopie der Web-App steht unverändert auf diesem Commit; ob die veröffentlichte Fassung identisch ist, prüft Astra.
+- Die Rechenlogik der Web-App (Version 19, Commit `7a2966b`) ist in der Mac-App übernommen und durch Tests abgesichert. Die lokale Kopie der Web-App steht unverändert auf diesem Commit; die veröffentlichte Sites-Version 19 ist laut aktuellem Versions- und Deploymentnachweis genau diesem Commit zugeordnet (erfolgreiches Deployment, lesend geprüft am 26. September).
 - Die Mac-App speichert alles in einer JSON-Datei (`feeding-v1.json`) ohne Abgleich; sie wird noch nicht produktiv genutzt. Echte Einträge macht Carlos weiter in der Web-App.
 - Das iPhone zeigt für Fütterung und Medikamente erfundene Werte.
 - Der MCP-Zugang der Web-App (für Hermes Agent) ist derzeit nicht in Nutzung; beim Umstieg entfällt er ersatzlos.
@@ -36,7 +36,9 @@ Statt eines Gesamtdokuments einzelne Datensätze mit stabiler UUID, auf dem Serv
 - **Unbekannte Datenversionen:** Jeder Datensatz trägt eine Formatversion. Eine App, die sie nicht kennt, zeigt den Datensatz nicht an und überschreibt ihn nicht.
 - **Konflikt bei Plänen/Einnahmezeiten:** Der Server lehnt eine Änderung auf veralteter Grundlage ab; der Mac zeigt den neueren Stand und die Meldung, dass die Änderung nicht übernommen wurde. Da nur der Mac plant, ist das praktisch nur bei zwei Macs denkbar.
 
-## Server (Auftrag an Astra)
+## Server (umgesetzt)
+
+Migration `server/notes-pilot/003-rosie.sql` auf example-host installiert. Endgültige Parameter, Validierung, Konfliktregeln, Rechte, Sequenz und Sicherung stehen im [Serververtrag](../server/notes-pilot/ROSIE-CONTRACT.md), Nachweise in [Prüfergebnisse](../server/notes-pilot/ROSIE-VERIFICATION.md). Eigener Branch `codex/rosie-server-tables`; keine Übernahme nach `main` ohne Carlos.
 
 Eigene Tabelle je Art mit festen Spalten (Carlos' Entscheidung vom 26. September), keine allgemeine Sammeltabelle. Der Server prüft Pflichtfelder und Wertebereiche selbst; Daten bleiben direkt lesbar und später für Siri/ChatGPT einfach abfragbar. Alle Tabellen folgen demselben Muster wie `notes`, damit spätere Bereiche (Gassi, Tierarzt) nur dieses Muster übernehmen.
 
@@ -49,7 +51,7 @@ Gemeinsame Spalten jeder Tabelle: `id uuid`, `format int`, `version int`, `edite
 | `medication_schedules` | `medication_id text`, `name text`, `amount text`, `unit text`, `slot text`, `start_date date`, `end_date date?` |
 | `medication_doses` | `day date`, `schedule_id uuid?`, `medication_id text?`, `name text`, `amount text`, `unit text`, `slot text?`, `given_at timestamptz`, `voided_at timestamptz?` |
 
-- `foods` und `portions` bleiben als Liste im Datensatz, weil Plan bzw. Fütterung immer als Ganzes gespeichert und abgeglichen werden. Der Server prüft ihren Aufbau: Futtersorte mit ID, Name, Art, kcal/100 g (> 0, ≤ 1.000) und Anteil bzw. Gramm (0–2.000); Anteile eines Plans ergeben 100 %.
+- `foods` und `portions` bleiben als Liste im Datensatz, weil Plan bzw. Fütterung immer als Ganzes gespeichert und abgeglichen werden. Der Server prüft ihren Aufbau: Futtersorte mit ID, Name, Art, kcal/100 g (> 0; bei Planfutter zusätzlich ≤ 1.000) und Anteil bzw. Gramm (0–2.000); Anteile eines Plans ergeben 100 % ±0,01 Prozentpunkte. Je Liste maximal 16.384 Bytes in JSONB-Textdarstellung.
 - Je Tabelle ein Schreibaufruf (`push_feeding_plan`, `push_feeding_meal`, `push_medication_schedule`, `push_medication_dose`) mit Antwort `{status: ok|conflict|stale, …}`.
   - Pläne und Einnahmezeiten: Regeln wie `push_note` mit Basisversion.
   - Fütterungen und Gaben: übernehmen, wenn `edited_at` neuer ist als gespeichert; sonst `stale` mit der gespeicherten Fassung. Neuanlage ohne Basisversion.
