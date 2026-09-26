@@ -2,6 +2,8 @@
 
 Persönliche native Mac-App für unabhängige Lebens- und Arbeitsbereiche. Rosie ist der erste Bereich. Stand: 23. September 2026.
 
+**Leitsatz:** Atlas bündelt Informationen, die sonst an vielen Orten verstreut liegen. Spezial-Apps, die zu aufwendig nachzubauen wären, werden angebunden statt nachgebaut; das Beste einzelner Apps darf übernommen werden. Gestaltungsvorbild für Notizen und ruhige Schreibflächen ist Bear.
+
 ## Aktueller Stand
 
 - **Fütterung:** Vorschläge mit manuellen Fixierungen, Bestätigung, Tagesverlauf, Mengen-/Zeitkorrektur und ab heute bearbeitbare Kalorienpläne.
@@ -25,7 +27,7 @@ Derselbe Befehl ist im Codex-Run-Knopf hinterlegt. Den iPhone-Prototyp startet `
 
 Den begrenzten **Notizen-Pilot für Mac und iPhone einschließlich ChatGPT-Anbindung** konkretisieren, ausschließlich mit erfundenen Inhalten. Eigener VPS und lokale Offline-Nutzung sind entschieden; lokal SQLite (GRDB), selbst gehostetes Supabase und ein eigener schlanker Abgleich ohne PowerSync sind die Pilotgrundlage ([SYNC.md](docs/SYNC.md)). Die Server-Altinstallation ist bereinigt. Installation, Pilot und späterer Wechsel mit echten Daten sind eigene Schritte.
 
-Als späteres Roadmap-Ziel ist **Siri-Zugriff auf alle Atlas-Bereiche** für Lesen, Suchen und Zusammenfassen vorgemerkt, beispielsweise zu Arzt-/Tierarztterminen und deren Notizen. Umfang und Umsetzungshinweise stehen in der [Übergabe](docs/UEBERGABE.md#roadmap-siri-zugriff-auf-alle-atlas-bereiche); noch nicht implementiert.
+Als späteres Roadmap-Ziel ist **Siri-Zugriff auf alle Atlas-Bereiche** für Lesen, Suchen und Zusammenfassen vorgemerkt, beispielsweise zu Arzt-/Tierarztterminen und deren Notizen. Umfang und Umsetzungshinweise stehen in der [Übergabe](docs/UEBERGABE.md#roadmap-siri-zugriff-auf-alle-atlas-bereiche); noch nicht implementiert. Ebenfalls als spätere Idee vorgemerkt: [Things-Anbindung](docs/UEBERGABE.md#roadmap-things-anbindung) (Aufgaben lesen und anlegen, kein Abgleich in beide Richtungen).
 
 ## Orientierung
 
