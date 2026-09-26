@@ -39,6 +39,7 @@ Als späteres Roadmap-Ziel ist **Siri-Zugriff auf alle Atlas-Bereiche** für Les
 | [docs/ENTWICKLUNG.md](docs/ENTWICKLUNG.md) | Aufbau, Build, Tests und Werkzeuge |
 | [docs/DATEN-UND-FACHLOGIK.md](docs/DATEN-UND-FACHLOGIK.md) | Speicherformat, Übernahme, Futter-/Medikamentenregeln |
 | [docs/SYNC.md](docs/SYNC.md) | Getroffene Sync-Entscheidungen und Pilotkriterien |
+| [docs/FUETTERUNG-ABGLEICH.md](docs/FUETTERUNG-ABGLEICH.md) | Plan: Fütterung und Medikamente auf Mac und iPhone abgleichen |
 | [docs/VPS-STAND.md](docs/VPS-STAND.md) | Serverzugang, letzter geprüfter Stand, Vorbereitung |
 | [docs/architektur/index.html](docs/architektur/index.html) | Anschauliche Erklärung des aktuellen Aufbaus |
 | `Atlas/` | Mac-App: Code und verwendete Assets |

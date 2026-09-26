@@ -1,0 +1,70 @@
+# Fütterung und Medikamente: Abgleich Mac ↔ iPhone
+
+Stand: 26. September 2026. Plan, noch nicht umgesetzt. Carlos hat den Ausbau freigegeben (Fütterung und Medikamente gemeinsam); die Umsetzung der einzelnen Schritte beginnt nach seinem Okay zu diesem Plan. Fachregeln: [DATEN-UND-FACHLOGIK.md](DATEN-UND-FACHLOGIK.md), Sync-Grundsätze: [SYNC.md](SYNC.md).
+
+## Ausgangslage
+
+- Die Rechenlogik der Web-App (Version 19, Commit `7a2966b`) ist in der Mac-App übernommen und durch Tests abgesichert. Die lokale Kopie der Web-App steht unverändert auf diesem Commit; ob die veröffentlichte Fassung identisch ist, prüft Astra.
+- Die Mac-App speichert alles in einer JSON-Datei (`feeding-v1.json`) ohne Abgleich; sie wird noch nicht produktiv genutzt. Echte Einträge macht Carlos weiter in der Web-App.
+- Das iPhone zeigt für Fütterung und Medikamente erfundene Werte.
+- Der MCP-Zugang der Web-App (für Hermes Agent) ist derzeit nicht in Nutzung; beim Umstieg entfällt er ersatzlos.
+
+## Ziel und Schritte
+
+1. **Gemeinsamer Kern:** Fachmodelle und Rechenlogik aus `Atlas/Domain` in ein gemeinsames Modul `AtlasRosie/` (wie `AtlasNotes/`), das Mac und iPhone nutzen. Logik wird verschoben, nicht neu geschrieben; bestehende Tests ziehen mit.
+2. **Lokale Datenbank und Abgleich:** Einträge als einzelne Datensätze in SQLite (GRDB), Abgleich über den eigenen Server wie bei den Notizen. Mac-Oberfläche bleibt unverändert, liest aber aus der neuen Datenbank.
+3. **iPhone mit echten Daten:** „Heute“ und „Rosie“ zeigen und erfassen echte Fütterungen und Gaben.
+4. **Umstieg:** Testdatensätze auf dem Server und in den Apps entfernen (vorher sichern), Web-App-Daten frisch exportieren, einmalig übernehmen, Web-App danach nur noch lesen.
+
+Bis Schritt 4 laufen ausschließlich Testdaten über den Server. Die bestehende JSON-Datei bleibt unverändert liegen (spätere Quelle bzw. Rückweg), wird nie überschrieben.
+
+## Datenmodell
+
+Statt eines Gesamtdokuments einzelne Datensätze mit stabiler UUID, auf dem Server je Art eine eigene Tabelle. Ein Tag wird nicht mehr gespeichert, sondern aus Plan und Ereignissen abgeleitet.
+
+| Art | Inhalt | Änderung auf | Konfliktregel |
+| --- | --- | --- | --- |
+| `feeding_plan` | gültig ab Datum, Tagesziel kcal, Mahlzeiten pro Tag, Futtersorten (Name, Art, kcal/100 g, Anteil) | Mac | Versionsvergleich wie Notizen |
+| `feeding_meal` | Tag, Mahlzeitnummer (leer = zusätzlich), Zeitpunkt, Portionen mit Gramm und damaliger Energiedichte | Mac, iPhone | zuletzt gespeichert gewinnt |
+| `medication_schedule` | Medikament, Menge, Einheit, Tageszeit, Start, Ende | Mac | Versionsvergleich wie Notizen |
+| `medication_dose` | Tag, Einnahmezeit oder Einzelgabe, Menge, Einheit, Zeitpunkt, Rücknahme | Mac, iPhone | zuletzt gespeichert gewinnt |
+
+- **Tag ableiten:** Plan = jüngster Plan mit `gültig ab ≤ Tag`. Offene Mahlzeiten = Mahlzeitnummern 1…n ohne gespeicherte Fütterung. Abgeschlossene Mahlzeiten behalten ihre eigenen Mengen und Energiedichten; eine Planänderung wirkt so automatisch nur auf offene Mahlzeiten.
+- **Löschen/Zurücknehmen:** Löschvermerk statt Entfernen. Eine entfernte Fütterung macht die Mahlzeit wieder offen; eine zurückgenommene Gabe bleibt mit `voidedAt` erhalten.
+- **Möglicher Doppeleintrag:** Zwei Fütterungen mit derselben Mahlzeitnummer am selben Tag bzw. zwei nicht zurückgenommene Gaben derselben Einnahmezeit am selben Tag (z. B. offline auf zwei Geräten erfasst) werden nicht still zusammengeführt, sondern sichtbar markiert; Carlos entfernt einen davon.
+- **Zuletzt gespeichert gewinnt:** maßgeblich ist der Bearbeitungszeitpunkt auf dem Gerät, nicht die Ankunft am Server. Eine verspätet hochgeladene ältere Änderung überschreibt keine neuere.
+- **Unbekannte Datenversionen:** Jeder Datensatz trägt eine Formatversion. Eine App, die sie nicht kennt, zeigt den Datensatz nicht an und überschreibt ihn nicht.
+- **Konflikt bei Plänen/Einnahmezeiten:** Der Server lehnt eine Änderung auf veralteter Grundlage ab; der Mac zeigt den neueren Stand und die Meldung, dass die Änderung nicht übernommen wurde. Da nur der Mac plant, ist das praktisch nur bei zwei Macs denkbar.
+
+## Server (Auftrag an Astra)
+
+Eigene Tabelle je Art mit festen Spalten (Carlos' Entscheidung vom 26. September), keine allgemeine Sammeltabelle. Der Server prüft Pflichtfelder und Wertebereiche selbst; Daten bleiben direkt lesbar und später für Siri/ChatGPT einfach abfragbar. Alle Tabellen folgen demselben Muster wie `notes`, damit spätere Bereiche (Gassi, Tierarzt) nur dieses Muster übernehmen.
+
+Gemeinsame Spalten jeder Tabelle: `id uuid`, `format int`, `version int`, `edited_at timestamptz` (Bearbeitungszeitpunkt vom Gerät), `created_at`, `updated_at`, `deleted_at`, `change_seq bigint`, `updated_by text`.
+
+| Tabelle | Eigene Spalten |
+| --- | --- |
+| `feeding_plans` | `effective_date date`, `target_kcal numeric` (> 0, ≤ 10.000), `meal_count int` (1–8), `foods jsonb` |
+| `feeding_meals` | `day date`, `meal_number int?` (leer = zusätzliche Fütterung), `name text`, `recorded_at timestamptz`, `portions jsonb` |
+| `medication_schedules` | `medication_id text`, `name text`, `amount text`, `unit text`, `slot text`, `start_date date`, `end_date date?` |
+| `medication_doses` | `day date`, `schedule_id uuid?`, `medication_id text?`, `name text`, `amount text`, `unit text`, `slot text?`, `given_at timestamptz`, `voided_at timestamptz?` |
+
+- `foods` und `portions` bleiben als Liste im Datensatz, weil Plan bzw. Fütterung immer als Ganzes gespeichert und abgeglichen werden. Der Server prüft ihren Aufbau: Futtersorte mit ID, Name, Art, kcal/100 g (> 0, ≤ 1.000) und Anteil bzw. Gramm (0–2.000); Anteile eines Plans ergeben 100 %.
+- Je Tabelle ein Schreibaufruf (`push_feeding_plan`, `push_feeding_meal`, `push_medication_schedule`, `push_medication_dose`) mit Antwort `{status: ok|conflict|stale, …}`.
+  - Pläne und Einnahmezeiten: Regeln wie `push_note` mit Basisversion.
+  - Fütterungen und Gaben: übernehmen, wenn `edited_at` neuer ist als gespeichert; sonst `stale` mit der gespeicherten Fassung. Neuanlage ohne Basisversion.
+  - Identischer Inhalt: `ok` ohne neue Version/Sequenznummer. Ungültige Werte: HTTP 400.
+- Lesen wie bei Notizen über `change_seq`-Cursor je Tabelle, Realtime als Wecksignal, dieselbe globale Schreibsperre, dieselben Rechte (nur freigeschalteter Nutzer, kein direktes Schreiben in die Tabellen, keine ChatGPT-Rolle).
+- Tägliches Backup umfasst die neuen Tabellen; Wiederherstellung mit Testdaten prüfen.
+
+## Apps
+
+- `AtlasRosie/Logic`: Modelle, `FeedingMath`, Tagesableitung, Doppeleintragserkennung. `Storage`: GRDB-Datenbank mit Migrationen. `Sync`: Hochladen/Lesen der vier Tabellen.
+- Anmeldung, Verbindung, Realtime und Statuspunkt teilen sich Notizen und Rosie; Statuspunkt zeigt den schlechteren der beiden Zustände. Das Notizverhalten bleibt unverändert.
+- Mac: `FeedingWorkspace`/`MedicationWorkspace` lesen und schreiben über den neuen Speicher; abgenommene Oberfläche unverändert. Sicherungsexport und Wiederherstellung werden auf das neue Format umgestellt.
+- Historie aus der Web-App wird erst in Schritt 4 übernommen (als Datensätze mit den Original-IDs); bis dahin zeigen neue Datenbanken nur Atlas-Einträge.
+
+## Prüfung
+
+- Unit-Tests nur für folgenreiche Logik: Tagesableitung gegen die bestehenden Rechenbeispiele, zuletzt-gespeichert-gewinnt, Doppeleintragserkennung, Formatversion, später Übernahme der Web-Historie (Anzahlen, IDs, Energiedichten).
+- Ende-zu-Ende mit Testkonto bzw. Testdaten: Mac, Simulator und Carlos' iPhone; Fütterung und Gabe erfassen, korrigieren, entfernen; Flugmodus auf beiden Geräten mit anschließendem Doppeleintrag; Planänderung am Mac erscheint auf dem iPhone.
