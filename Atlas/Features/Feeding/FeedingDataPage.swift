@@ -32,12 +32,14 @@ struct FeedingDataPage: View {
                         .font(.callout).foregroundStyle(Palette.muted)
                     Text("\(workspace.document.days.count) lokal gespeicherte Tage · \(workspace.document.administrations.filter { $0.voidedAt == nil }.count) lokale Medikamentengaben")
                         .font(.callout)
-                    HStack {
-                        Text(FileFeedingRepository.standard.url.path).font(.caption).foregroundStyle(Palette.muted).textSelection(.enabled)
-                        Spacer()
-                        Button("Im Finder zeigen", systemImage: "folder") {
-                            NSWorkspace.shared.activateFileViewerSelecting([FileFeedingRepository.standard.url])
-                        }.buttonStyle(AtlasButtonStyle(compact: true))
+                    if let location = workspace.storageURL {
+                        HStack {
+                            Text(location.path).font(.caption).foregroundStyle(Palette.muted).textSelection(.enabled)
+                            Spacer()
+                            Button("Im Finder zeigen", systemImage: "folder") {
+                                NSWorkspace.shared.activateFileViewerSelecting([location])
+                            }.buttonStyle(AtlasButtonStyle(compact: true))
+                        }
                     }
                     HStack {
                         Button("Sicherung exportieren") {

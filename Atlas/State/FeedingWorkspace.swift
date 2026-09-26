@@ -16,10 +16,14 @@ final class FeedingWorkspace {
     @ObservationIgnored private let repository: any FeedingRepository
     @ObservationIgnored private let now: () -> Date
 
-    init(repository: any FeedingRepository = FileFeedingRepository.standard, now: @escaping () -> Date = Date.init) {
+    init(repository: any FeedingRepository = SQLiteFeedingRepository.standard, now: @escaping () -> Date = Date.init) {
         self.repository = repository; self.now = now
     }
     var currentInstant: Date { now() }
+    /// Speicherort für die Anzeige unter „Daten & Sicherung“.
+    var storageURL: URL? {
+        (repository as? SQLiteFeedingRepository)?.url ?? (repository as? FileFeedingRepository)?.url
+    }
     var today: String { DayKey.string(now()) }
     var historyDays: [String] { Set((archive?.days ?? []) + Array(document.days.keys)).sorted(by: >) }
     var isToday: Bool { selectedDay == today }
@@ -110,7 +114,8 @@ final class FeedingWorkspace {
             guard isToday, let day, let plan = dayPlan, day.nextMeal?.id == id, day.canFeed else { return }
             let instant = now()
             let portions = day.foods.map { FoodPortion(food: $0, grams: FeedingMath.grams(day.drafts[$0.id]!)!) }
-            let meal = MealRecord(id: id, name: day.nextMeal!.name, time: DayKey.time(instant), portions: portions, recordedAt: instant)
+            // Eigene neue ID je Fütterung: Erfassen zwei Geräte dieselbe Mahlzeit, bleiben beide unterscheidbar.
+            let meal = MealRecord(id: UUID(), name: day.nextMeal!.name, time: DayKey.time(instant), portions: portions, recordedAt: instant)
             var next = document
             next.days[selectedDay] = FeedingSnapshot(plan: plan, completed: day.completed + [meal], open: Array(day.open.dropFirst()))
             try commit(next); select(selectedDay); notice = "Fütterung lokal gespeichert."
@@ -150,10 +155,11 @@ final class FeedingWorkspace {
             notice = "Fütterung entfernt. Die Mahlzeit ist wieder offen."
         }
     }
-    func backup() throws -> Data { try FileFeedingRepository.encode(document) }
+    // Sicherungen dürfen abgeglichene Doppelgaben enthalten (werden angezeigt, nicht blockiert).
+    func backup() throws -> Data { try FileFeedingRepository.encode(document, allowingDuplicateDoses: true) }
     @discardableResult func restore(_ data: Data) -> Bool {
         perform(requireWritable: false) {
-            let restored = try FileFeedingRepository.decode(data)
+            let restored = try FileFeedingRepository.decode(data, allowingDuplicateDoses: true)
             // Avoid overwriting an active dataset from a casual restore click.
             guard !writable || (document.sourceArchive == nil && document.days.isEmpty && document.plans.isEmpty && document.schedules.isEmpty) else {
                 throw FeedingFailure.invalid("Wiederherstellung ist nur in einem leeren oder nicht lesbaren Arbeitsstand möglich. Vorhandene Daten bleiben geschützt.")

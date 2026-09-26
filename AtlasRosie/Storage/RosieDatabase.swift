@@ -1,0 +1,90 @@
+import Foundation
+import GRDB
+
+/// Lokale SQLite-Datenbank für Fütterung und Medikamente (docs/FUETTERUNG-ABGLEICH.md).
+/// Tabellen entsprechen den Servertabellen; Schemaänderungen nur über neue, versionierte Migrationen.
+struct RosieDatabase: Sendable {
+    let writer: any DatabaseWriter
+
+    /// Standardort in Application Support. `ATLAS_ROSIE_STORE` setzt für Prüfungen eine eigene Datei;
+    /// mit `ATLAS_TEST_STORE` (Mac-Prüfkopie) liegt die Datenbank daneben.
+    static func defaultURL() throws -> URL {
+        let env = ProcessInfo.processInfo.environment
+        if let custom = env["ATLAS_ROSIE_STORE"], !custom.isEmpty { return URL(fileURLWithPath: custom) }
+        if let test = env["ATLAS_TEST_STORE"], !test.isEmpty { return URL(fileURLWithPath: test + ".rosie.sqlite") }
+        let dir = try FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask,
+                                              appropriateFor: nil, create: true)
+            .appending(path: "Rosie", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        return dir.appending(path: "rosie.sqlite")
+    }
+
+    static func open(at url: URL) throws -> RosieDatabase {
+        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        return try RosieDatabase(writer: DatabaseQueue(path: url.path))
+    }
+
+    init(writer: any DatabaseWriter) throws {
+        self.writer = writer
+        try Self.migrator.migrate(writer)
+    }
+
+    private static var migrator: DatabaseMigrator {
+        var m = DatabaseMigrator()
+        m.registerMigration("v1-rosie") { db in
+            /// Gemeinsame Abgleichsspalten: Formatversion, bestätigte Serverversion, Bearbeitungszeit auf dem Gerät,
+            /// Löschvermerk und „noch hochzuladen“.
+            func sync(_ t: TableDefinition) {
+                t.primaryKey("id", .text)
+                t.column("format", .integer).notNull()
+                t.column("server_version", .integer).notNull().defaults(to: 0)
+                t.column("edited_at", .double).notNull()
+                t.column("deleted_at", .double)
+                t.column("pending", .boolean).notNull().defaults(to: true)
+            }
+            try db.create(table: "feeding_plan") { t in
+                sync(t)
+                t.column("effective_date", .text).notNull()
+                t.column("target_kcal", .double).notNull()
+                t.column("meal_count", .integer).notNull()
+                t.column("foods", .text).notNull()
+            }
+            try db.create(table: "feeding_meal") { t in
+                sync(t)
+                t.column("day", .text).notNull().indexed()
+                t.column("meal_number", .integer)
+                t.column("name", .text).notNull()
+                t.column("recorded_at", .double).notNull()
+                t.column("portions", .text).notNull()
+            }
+            try db.create(table: "medication_schedule") { t in
+                sync(t)
+                t.column("medication_id", .text).notNull()
+                t.column("name", .text).notNull()
+                t.column("amount", .text).notNull()
+                t.column("unit", .text).notNull()
+                t.column("slot", .text).notNull()
+                t.column("start_date", .text).notNull()
+                t.column("end_date", .text)
+            }
+            try db.create(table: "medication_dose") { t in
+                sync(t)
+                t.column("day", .text).notNull().indexed()
+                t.column("schedule_id", .text)
+                t.column("medication_id", .text)
+                t.column("name", .text).notNull()
+                t.column("amount", .text).notNull()
+                t.column("unit", .text).notNull()
+                t.column("slot", .text)
+                t.column("given_at", .double).notNull()
+                t.column("voided_at", .double)
+            }
+            /// Nur lokal, wird nicht abgeglichen: Web-Importquelle, Revisionszähler, später Abgleichscursor.
+            try db.create(table: "local_meta") { t in
+                t.primaryKey("key", .text)
+                t.column("value", .blob).notNull()
+            }
+        }
+        return m
+    }
+}

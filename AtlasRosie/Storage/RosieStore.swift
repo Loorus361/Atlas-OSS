@@ -1,0 +1,99 @@
+import Foundation
+import GRDB
+
+/// Aktueller lokaler Stand ohne Löschvermerke und ohne Datensätze in unbekannter Formatversion.
+struct RosieContent {
+    var plans: [FeedingPlan] = []
+    var meals: [MealEntry] = []
+    var schedules: [MedicationSchedule] = []
+    var doses: [MedicationAdministration] = []
+    var isEmpty: Bool { plans.isEmpty && meals.isEmpty && schedules.isEmpty && doses.isEmpty }
+}
+
+/// Speicherzugriff für Fütterung und Medikamente. Jede lokale Änderung markiert den Datensatz als
+/// „noch hochzuladen“ und setzt den Bearbeitungszeitpunkt (Grundlage für „zuletzt gespeichert gewinnt“).
+/// Unveränderte Datensätze bleiben unberührt; Löschen ist immer ein Löschvermerk.
+final class RosieStore: Sendable {
+    let writer: any DatabaseWriter
+
+    init(_ database: RosieDatabase) { writer = database.writer }
+
+    // MARK: Lesen
+
+    func content() throws -> RosieContent {
+        try writer.read { db in
+            RosieContent(plans: try Self.visible(StoredPlanRow.self, db).map { try $0.plan() },
+                         meals: try Self.visible(StoredMealRow.self, db).map { try $0.entry() },
+                         schedules: try Self.visible(StoredScheduleRow.self, db).map { try $0.schedule() },
+                         doses: try Self.visible(StoredDoseRow.self, db).map { try $0.dose() })
+        }
+    }
+
+    /// Enthält die Datenbank überhaupt etwas (auch Gelöschtes oder unbekannte Formate)?
+    func hasAnyData() throws -> Bool {
+        try writer.read { db in
+            try StoredPlanRow.fetchCount(db) + StoredMealRow.fetchCount(db) +
+                StoredScheduleRow.fetchCount(db) + StoredDoseRow.fetchCount(db) +
+                Int.fetchOne(db, sql: "SELECT COUNT(*) FROM local_meta")! > 0
+        }
+    }
+
+    private static func visible<R: RosieRow>(_ type: R.Type, _ db: Database) throws -> [R] {
+        try R.filter(sql: "deleted_at IS NULL AND format <= ?", arguments: [RosieFormat.current]).fetchAll(db)
+    }
+
+    // MARK: Lokale Bearbeitung (innerhalb von `writer.write`)
+
+    /// Legt an oder übernimmt geänderten Inhalt. Ein gelöschter Datensatz derselben ID wird wiederbelebt.
+    static func upsert<R: RosieRow>(_ row: R, now: Date, in db: Database) throws {
+        guard let existing = try R.fetchOne(db, key: row.id) else {
+            var fresh = row
+            fresh.format = RosieFormat.current; fresh.server_version = 0
+            fresh.edited_at = now.timeIntervalSince1970; fresh.deleted_at = nil; fresh.pending = true
+            try fresh.insert(db)
+            return
+        }
+        guard existing.format <= RosieFormat.current else {
+            throw FeedingFailure.invalid("Ein Eintrag stammt aus einer neueren Atlas-Version und wird nicht überschrieben.")
+        }
+        var candidate = row
+        candidate.format = existing.format; candidate.server_version = existing.server_version
+        candidate.edited_at = existing.edited_at; candidate.deleted_at = nil; candidate.pending = existing.pending
+        guard candidate != existing else { return }
+        candidate.format = RosieFormat.current
+        candidate.edited_at = now.timeIntervalSince1970
+        candidate.pending = true
+        try candidate.update(db)
+    }
+
+    /// Setzt einen Löschvermerk (bleibt erhalten, damit kein anderes Gerät den Eintrag wiederbelebt).
+    static func delete<R: RosieRow>(_ type: R.Type, id: String, now: Date, in db: Database) throws {
+        guard var row = try R.fetchOne(db, key: id), row.deleted_at == nil else { return }
+        guard row.format <= RosieFormat.current else {
+            throw FeedingFailure.invalid("Ein Eintrag stammt aus einer neueren Atlas-Version und wird nicht gelöscht.")
+        }
+        row.deleted_at = now.timeIntervalSince1970
+        row.edited_at = now.timeIntervalSince1970
+        row.pending = true
+        try row.update(db)
+    }
+
+    /// IDs aller nicht gelöschten Datensätze einer Art (für den Abgleich eines Gesamtstands).
+    static func liveIDs<R: RosieRow>(_ type: R.Type, in db: Database) throws -> Set<String> {
+        Set(try String.fetchAll(db, sql: "SELECT id FROM \(R.databaseTableName) WHERE deleted_at IS NULL"))
+    }
+
+    // MARK: Nur lokale Werte
+
+    static func meta(_ key: String, in db: Database) throws -> Data? {
+        try Data.fetchOne(db, sql: "SELECT value FROM local_meta WHERE key = ?", arguments: [key])
+    }
+
+    static func setMeta(_ key: String, _ value: Data?, in db: Database) throws {
+        if let value {
+            try db.execute(sql: "INSERT OR REPLACE INTO local_meta (key, value) VALUES (?, ?)", arguments: [key, value])
+        } else {
+            try db.execute(sql: "DELETE FROM local_meta WHERE key = ?", arguments: [key])
+        }
+    }
+}
