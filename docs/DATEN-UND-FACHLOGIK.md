@@ -63,6 +63,7 @@ Referenz: `lib/feeding-energy.ts`, `lib/feeding-types.ts`, `db/schema.ts`, `db/f
 
 ## Medikamente
 
+- Einheiten aus fester Auswahl (`AtlasRosie/Logic/MedicationUnit.swift`): Tablette, Kapsel, Teelöffel, Esslöffel, Messlöffel (Packungslöffel), Tropfen, ml, g, Stück, Beutel; bei Löffeln Füllung ohne Angabe/gestrichen/gehäuft. Gespeichert als Text in der Einzahl (z. B. „gestrichener Messlöffel“), Plural nur in der Anzeige. Die Einheit gehört zum Medikament; Korrekturen ändern nur Uhrzeit und Menge. Ältere Freitexte bleiben lesbar. Am 26. September auf Carlos' Freigabe bereinigt: Magenschonpulver „Löffel“/„Löfflchen“ → „Messlöffel“ (5 Gaben), Phosphatbinder „gestrichene Löffel“ → „gestrichener Messlöffel“ (13 Gaben); Sicherung davor in `local-data/backups/2026-09-26-vor-einheiten-bereinigung/`.
 - Einnahmeplanung, tatsächliche Gabe, Korrektur und Rücknahme bleiben getrennt. Einzelgaben brauchen weder Zeitplan noch Tageszeitkategorie.
 - Neue regelmäßige Zeiten: Morgens, Mittags, Nachmittags, Abends. Historische „Zur Nacht“-Werte bleiben unverändert lesbar und bearbeitbar.
 - Importierte `given_at` bestimmen bestätigte Gaben; `meal_id` bleibt Herkunft. Ohne Zeitstempel keine Bestätigung und aus Mahlzeitnummern keinen Einnahmeplan erfinden.
