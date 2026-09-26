@@ -68,7 +68,7 @@ Eine kleine unabhängige Notizenfunktion auf Mac und normalem iPhone-17-Simulato
 - ✓ Offline auf beiden Geräten anlegen/ändern; App-Neustart übersteht ausstehende Änderungen (26. September, echter Flugmodus auf Carlos' iPhone).
 - Server-Neustart und Verbindungsabbruch überstehen; danach vollständig abgleichen, ohne Duplikate. (Verbindungsabbruch geprüft, Server-Neustart während des Abgleichs noch nicht.)
 - ✓ Unterschiedliche Notizen zusammen übernehmen. Gleichzeitige widersprüchliche Änderungen derselben Notiz als Konflikt erhalten; beide Fassungen zeigen, eine übernehmen oder gemeinsamen Text bearbeiten. Kein stilles Überschreiben.
-- Löschungen nach längerer Offlinezeit nicht wiederbeleben. (Regel umgesetzt und per Test abgedeckt; Papierkorb 30 Tage, Serverleerung offen.)
+- Löschungen nach längerer Offlinezeit nicht wiederbeleben. (Regel umgesetzt und per Test abgedeckt; Papierkorb 30 Tage; tägliche Serverleerung von Text/URL aktiviert, mit Versionserhöhung und neuer Änderungsnummer bei erhaltenem Löschvermerk.)
 - Serveränderungen bei leerer lokaler Versandliste zuverlässig erkennen; unterbrochene Verbindung und festgefahrenen Abgleich in der Anzeige unterscheiden.
 - Backup tatsächlich wiederherstellen, Dateninhalte vergleichen. Erst danach separate Entscheidung zur echten Datenübernahme.
 
