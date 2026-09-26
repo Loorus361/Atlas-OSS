@@ -114,12 +114,18 @@ public enum NoteText {
         return lines.count > 1 ? lines[1] : nil
     }
 
-    /// Link, wenn die Notiz ausschließlich aus einer http(s)-Adresse besteht.
+    /// Link, wenn die Notiz ausschließlich aus einer Webadresse besteht. Ohne Schema („apple.com“)
+    /// wird https ergänzt, sofern es wie ein Domainname aussieht.
     public static func link(in body: String) -> String? {
         let trimmed = body.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.contains(where: \.isWhitespace),
-              let url = URL(string: trimmed), let scheme = url.scheme?.lowercased(),
-              scheme == "http" || scheme == "https", url.host() != nil else { return nil }
-        return trimmed
+        guard !trimmed.isEmpty, !trimmed.contains(where: \.isWhitespace) else { return nil }
+        if let url = URL(string: trimmed), let scheme = url.scheme?.lowercased() {
+            return (scheme == "http" || scheme == "https") && url.host() != nil ? trimmed : nil
+        }
+        let candidate = "https://" + trimmed
+        guard let host = URL(string: candidate)?.host(), host.contains("."),
+              let tld = host.split(separator: ".").last, tld.count >= 2, tld.allSatisfy(\.isLetter),
+              !host.hasPrefix("."), !host.contains("..") else { return nil }
+        return candidate
     }
 }

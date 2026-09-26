@@ -43,8 +43,9 @@ final class SyncEngine {
     // MARK: Anstöße
 
     func becameActive() {
-        active = true
         Task { await syncNow() }
+        guard !active else { return }
+        active = true
         loopTask?.cancel()
         loopTask = Task { [weak self] in
             while !Task.isCancelled {

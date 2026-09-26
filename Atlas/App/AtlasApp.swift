@@ -13,7 +13,8 @@ struct AtlasApp: App {
                 .environment(notes)
         }
         .onChange(of: scenePhase, initial: true) { _, phase in
-            if phase == .active { notes.sync.becameActive() } else { notes.sync.becameInactive() }
+            // Nur echtes Verlassen pausiert; auf dem Mac ist „inactive“ schon ein anderes Fenster vorne.
+            if phase == .background { notes.sync.becameInactive() } else { notes.sync.becameActive() }
         }
         .defaultSize(width: 1240, height: 860)
         .windowResizability(.contentMinSize)

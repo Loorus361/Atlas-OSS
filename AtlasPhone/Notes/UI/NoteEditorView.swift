@@ -18,6 +18,7 @@ struct NoteEditorView: View {
             .font(.body)
             .focused($focused)
             .scrollContentBackground(.hidden)
+            .scrollDismissesKeyboard(.interactively)
             .contentMargins(.horizontal, 16, for: .scrollContent)
             .safeAreaInset(edge: .top) { if note?.conflict != nil { conflictBar } }
             .navigationBarTitleDisplayMode(.inline)
@@ -31,6 +32,12 @@ struct NoteEditorView: View {
                 }
                 if let url = note?.url.flatMap(URL.init(string:)) {
                     ToolbarItem(placement: .topBarTrailing) { Link(destination: url) { Image(systemName: "safari") } }
+                }
+                if focused {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button("Fertig", systemImage: "checkmark") { focused = false }
+                            .buttonStyle(.glassProminent)
+                    }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu {

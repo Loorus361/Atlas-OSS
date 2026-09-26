@@ -150,6 +150,11 @@ struct SyncHealthTests {
     @Test func linkDetectionAndTitle() {
         #expect(NoteText.link(in: " https://example.com/a \n") == "https://example.com/a")
         #expect(NoteText.link(in: "siehe https://example.com") == nil)
+        #expect(NoteText.link(in: "Xyz.com") == "https://Xyz.com")
+        #expect(NoteText.link(in: "apple.com/de/") == "https://apple.com/de/")
+        #expect(NoteText.link(in: "Version 1.5") == nil)
+        #expect(NoteText.link(in: "z.B.") == nil)
+        #expect(NoteText.link(in: "mailto:a@b.de") == nil)
         #expect(NoteText.title("\n\n# Einkauf\nMilch") == "Einkauf")
         #expect(NoteText.preview("Einkauf\n\nMilch") == "Milch")
     }

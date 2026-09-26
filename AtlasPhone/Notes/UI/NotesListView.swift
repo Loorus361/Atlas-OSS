@@ -26,6 +26,7 @@ struct NotesListView: View {
                 }
             }
             .refreshable { await model.sync.syncNow() }
+            .scrollDismissesKeyboard(.immediately)
             .navigationTitle("Notizen")
             .navigationDestination(for: UUID.self) { NoteEditorView(id: $0) }
             .toolbar {
