@@ -25,7 +25,8 @@ struct NoteEditorView: View {
             .toolbar {
                 ToolbarItem(placement: .principal) {
                     if let note {
-                        Text(NoteDateFormat.short(note.updatedAt)).font(.subheadline).foregroundStyle(.secondary)
+                        Text([note.knownArea?.title, NoteDateFormat.short(note.updatedAt)].compactMap { $0 }.joined(separator: " · "))
+                            .font(.subheadline).foregroundStyle(.secondary)
                     }
                 }
                 if let url = note?.url.flatMap(URL.init(string:)) {
@@ -33,7 +34,10 @@ struct NoteEditorView: View {
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu {
-                        if let note { ShareLink(item: note.body) }
+                        if let note {
+                            AreaMenu(note: note)
+                            ShareLink(item: note.body)
+                        }
                         Button("Löschen", systemImage: "trash", role: .destructive) {
                             model.delete(id)
                             dismiss()

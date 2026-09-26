@@ -9,8 +9,8 @@ let package = Package(
     targets: [
         .target(name: "AtlasLogic", path: "Atlas", exclude: ["App", "Design", "Features", "Assets.xcassets"], sources: ["Domain", "Infrastructure", "State"]),
         .testTarget(name: "AtlasLogicTests", dependencies: ["AtlasLogic"], path: "Tests/AtlasLogicTests"),
-        // Abgleichsregeln der iPhone-Notizen; dieselben Dateien kompiliert Xcode in AtlasPhone.
-        .target(name: "AtlasNotesLogic", path: "AtlasPhone/Notes/Logic"),
+        // Abgleichsregeln der iPhone-Notizen; dieselben Dateien kompiliert Xcode in beide Apps.
+        .target(name: "AtlasNotesLogic", path: "AtlasNotes/Logic"),
         .testTarget(name: "AtlasNotesLogicTests", dependencies: ["AtlasNotesLogic"], path: "Tests/AtlasNotesLogicTests")
     ]
 )

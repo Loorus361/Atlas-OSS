@@ -48,8 +48,8 @@ final class NotesStore: Sendable {
     // MARK: Lokale Bearbeitung
 
     @discardableResult
-    func create(id: UUID = UUID(), body: String, now: Date = .now) throws -> UUID {
-        let note = LocalNote(id: id, body: body, url: NoteText.link(in: body), createdAt: now, updatedAt: now)
+    func create(id: UUID = UUID(), body: String, area: NoteArea? = nil, now: Date = .now) throws -> UUID {
+        let note = LocalNote(id: id, body: body, url: NoteText.link(in: body), area: area?.rawValue, createdAt: now, updatedAt: now)
         try writer.write { try NoteRow(note).insert($0) }
         return note.id
     }
@@ -67,6 +67,17 @@ final class NotesStore: Sendable {
             note.body = body
             note.url = NoteText.link(in: body)
             note.deletedAt = nil
+            note.updatedAt = now
+            note.pending = true
+            try NoteRow(note).update(db)
+        }
+    }
+
+    /// Ordnet eine Notiz einem Bereich zu oder hebt die Zuordnung auf.
+    func setArea(_ id: UUID, _ area: NoteArea?, now: Date = .now) throws {
+        try writer.write { db in
+            guard var note = try Self.fetch(id, db), note.area != area?.rawValue else { return }
+            note.area = area?.rawValue
             note.updatedAt = now
             note.pending = true
             try NoteRow(note).update(db)

@@ -1,7 +1,7 @@
 import Foundation
 import Supabase
 
-/// Serverzugang aus der Build-Konfiguration (config/AtlasPhone.local.xcconfig). Fehlt er, bleibt alles lokal.
+/// Serverzugang aus der Build-Konfiguration (config/AtlasServer.local.xcconfig). Fehlt er, bleibt alles lokal.
 struct ServerConfig: Sendable {
     let url: URL
     let anonKey: String
@@ -90,13 +90,14 @@ private struct PushParams: Encodable {
     let note: LocalNote
     init(_ note: LocalNote) { self.note = note }
 
-    enum CodingKeys: String, CodingKey { case p_id, p_body, p_url, p_deleted, p_base_version }
+    enum CodingKeys: String, CodingKey { case p_id, p_body, p_url, p_area, p_deleted, p_base_version }
 
     func encode(to encoder: Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
         try c.encode(note.id.uuidString.lowercased(), forKey: .p_id)
         try c.encode(note.body, forKey: .p_body)
         try c.encode(note.url, forKey: .p_url)   // explizit null, damit die Funktion eindeutig aufgelöst wird
+        try c.encode(note.area, forKey: .p_area)
         try c.encode(note.isDeleted, forKey: .p_deleted)
         try c.encode(note.serverVersion, forKey: .p_base_version)
     }

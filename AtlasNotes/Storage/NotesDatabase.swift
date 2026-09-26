@@ -5,11 +5,15 @@ import GRDB
 struct NotesDatabase: Sendable {
     let writer: any DatabaseWriter
 
-    /// Standardort in Application Support. `ATLAS_NOTES_STORE` setzt für Prüfungen eine eigene Datei.
+    /// Standardort in Application Support. `ATLAS_NOTES_STORE` setzt für Prüfungen eine eigene Datei;
+    /// mit `ATLAS_TEST_STORE` (Mac-Prüfkopie) liegen die Notizen daneben.
     static func openDefault() throws -> NotesDatabase {
+        let env = ProcessInfo.processInfo.environment
         let url: URL
-        if let custom = ProcessInfo.processInfo.environment["ATLAS_NOTES_STORE"], !custom.isEmpty {
+        if let custom = env["ATLAS_NOTES_STORE"], !custom.isEmpty {
             url = URL(fileURLWithPath: custom)
+        } else if let test = env["ATLAS_TEST_STORE"], !test.isEmpty {
+            url = URL(fileURLWithPath: test + ".notes.sqlite")
         } else {
             let dir = try FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask,
                                                   appropriateFor: nil, create: true)
@@ -45,6 +49,9 @@ struct NotesDatabase: Sendable {
                 t.column("value", .text).notNull()
             }
         }
+        m.registerMigration("v2-note-area") { db in
+            try db.alter(table: "note") { t in t.add(column: "area", .text) }
+        }
         return m
     }
 }
@@ -55,6 +62,7 @@ struct NoteRow: Codable, FetchableRecord, PersistableRecord {
     var id: String
     var body: String
     var url: String?
+    var area: String?
     var created_at: Date
     var updated_at: Date
     var deleted_at: Date?
@@ -64,14 +72,14 @@ struct NoteRow: Codable, FetchableRecord, PersistableRecord {
     var updated_by: String?
 
     init(_ n: LocalNote) {
-        id = n.id.uuidString.lowercased(); body = n.body; url = n.url
+        id = n.id.uuidString.lowercased(); body = n.body; url = n.url; area = n.area
         created_at = n.createdAt; updated_at = n.updatedAt; deleted_at = n.deletedAt
         server_version = n.serverVersion; pending = n.pending; updated_by = n.updatedBy
         conflict = n.conflict.flatMap { try? Self.conflictCoder.encode($0) }
     }
 
     var note: LocalNote {
-        LocalNote(id: UUID(uuidString: id) ?? UUID(), body: body, url: url, createdAt: created_at,
+        LocalNote(id: UUID(uuidString: id) ?? UUID(), body: body, url: url, area: area, createdAt: created_at,
                   updatedAt: updated_at, deletedAt: deleted_at, serverVersion: server_version, pending: pending,
                   conflict: conflict.flatMap { try? Self.conflictDecoder.decode(ServerNote.self, from: $0) },
                   updatedBy: updated_by)

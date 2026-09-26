@@ -1,7 +1,7 @@
 import SwiftUI
 import MapKit
 
-// iPhone-App im Aufbau. Echt: Notizen im Tab „Privat“ (lokal gespeichert, Abgleich über den eigenen Server, Notes/).
+// iPhone-App im Aufbau. Echt: Notizen im Tab „Notizen“ (lokal gespeichert, Abgleich über den eigenen Server, AtlasNotes/).
 // Alles andere ist noch der abgenommene Designprototyp mit erfundenen Werten, ohne Speicherung.
 // Startargumente für Prüfansichten: -tab today|history|rosie|personal|search, -walk 1, -sheet feed|walk, -checked 1, -walkstyle a|b
 
@@ -72,7 +72,7 @@ struct RootView: View {
             SwiftUI.Tab("Rosie", systemImage: "dog", value: Tab.rosie) {
                 NavigationStack { RosieView(feeding: $feeding) }
             }
-            SwiftUI.Tab("Privat", systemImage: "person", value: Tab.personal) {
+            SwiftUI.Tab("Notizen", systemImage: "note.text", value: Tab.personal) {
                 NotesListView()
             }
             SwiftUI.Tab(value: Tab.search, role: .search) {

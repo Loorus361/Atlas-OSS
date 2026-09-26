@@ -63,6 +63,16 @@ struct NoteMergeTests {
         #expect(after.conflict == nil && !after.pending && after.serverVersion == 2)
     }
 
+    @Test func areaChangeElsewhereIsAConflictWithOfflineAreaChange() {
+        var mine = local("x", base: 1, pending: true)
+        mine.area = "rosie"
+        var theirs = server("x", v: 2)
+        theirs.area = "privat"
+        #expect(NoteMerge.apply(theirs, to: mine).conflict?.area == "privat")
+        theirs.area = "rosie"
+        #expect(NoteMerge.apply(theirs, to: mine).conflict == nil)
+    }
+
     @Test func resolutionsKeepData() {
         var conflicted = local("meins", base: 2, pending: true)
         conflicted.conflict = server("deins", v: 3)

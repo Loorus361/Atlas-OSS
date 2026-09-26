@@ -23,7 +23,18 @@ targets:
   Atlas:
     type: application
     platform: macOS
-    sources: [Atlas]
+    sources: [Atlas, AtlasNotes]
+    configFiles:
+      Debug: config/AtlasServer.xcconfig
+      Release: config/AtlasServer.xcconfig
+    info:
+      path: Atlas/Info.plist
+      properties:
+        AtlasServerHost: $(ATLAS_SERVER_HOST)
+        AtlasAnonKey: $(ATLAS_ANON_KEY)
+    dependencies:
+      - package: GRDB
+      - package: Supabase
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: org.example.Atlas.Layouts
@@ -36,16 +47,18 @@ targets:
         CODE_SIGN_STYLE: Manual
         ENABLE_APP_SANDBOX: YES
         ENABLE_USER_SELECTED_FILES: readwrite
+        # Notizen-Abgleich mit dem eigenen Server
+        ENABLE_OUTGOING_NETWORK_CONNECTIONS: YES
     scheme:
       gatherCoverageData: false
   AtlasPhone:
-    # iPhone-App: Notizen echt (lokal + Abgleich), übrige Bereiche noch Designprototyp mit erfundenen Werten.
+    # iPhone-App: Notizen echt (Kern in AtlasNotes/, gemeinsam mit dem Mac) (lokal + Abgleich), übrige Bereiche noch Designprototyp mit erfundenen Werten.
     type: application
     platform: iOS
-    sources: [AtlasPhone]
+    sources: [AtlasPhone, AtlasNotes]
     configFiles:
-      Debug: config/AtlasPhone.xcconfig
-      Release: config/AtlasPhone.xcconfig
+      Debug: config/AtlasServer.xcconfig
+      Release: config/AtlasServer.xcconfig
     info:
       path: AtlasPhone/Info.plist
       properties:

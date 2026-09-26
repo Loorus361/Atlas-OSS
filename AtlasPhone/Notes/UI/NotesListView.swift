@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Privat: zuletzt gespeicherte Notizen und Links, Eingabefeld unten für schnelle Erfassung.
+/// Alle Notizen und Links, bereichsübergreifend; Eingabefeld unten für schnelle Erfassung.
 struct NotesListView: View {
     @Environment(NotesModel.self) private var model
     @State private var draft = ""
@@ -20,12 +20,13 @@ struct NotesListView: View {
                                 .swipeActions {
                                     Button("Löschen", systemImage: "trash", role: .destructive) { model.delete(note.id) }
                                 }
+                                .contextMenu { AreaMenu(note: note) }
                         }
                     }
                 }
             }
             .refreshable { await model.sync.syncNow() }
-            .navigationTitle("Privat")
+            .navigationTitle("Notizen")
             .navigationDestination(for: UUID.self) { NoteEditorView(id: $0) }
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) { SyncStatusButton() }
@@ -91,9 +92,27 @@ struct NoteRowView: View {
 
     private var detail: String {
         var parts: [String] = []
+        if let area = note.knownArea { parts.append(area.title) }
         if let url = note.url { parts.append(url) } else if let p = NoteText.preview(note.body) { parts.append(p) }
         parts.append(NoteDateFormat.short(note.updatedAt))
         if let source = NoteDateFormat.source(note.updatedBy), source != "iPhone", !note.pending { parts.append(source) }
         return parts.joined(separator: " · ")
+    }
+}
+
+/// Bereich zuordnen; ohne Auswahl bleibt die Notiz bereichsübergreifend.
+struct AreaMenu: View {
+    @Environment(NotesModel.self) private var model
+    let note: LocalNote
+    var body: some View {
+        Picker(selection: Binding(get: { note.knownArea }, set: { model.setArea(note.id, $0) })) {
+            Text("Kein Bereich").tag(NoteArea?.none)
+            ForEach(NoteArea.allCases) { area in
+                Label(area.title, systemImage: area.symbol).tag(Optional(area))
+            }
+        } label: {
+            Label("Bereich", systemImage: "square.grid.2x2")
+        }
+        .pickerStyle(.menu)
     }
 }

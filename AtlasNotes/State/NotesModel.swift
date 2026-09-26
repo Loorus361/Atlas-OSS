@@ -36,14 +36,19 @@ final class NotesModel {
     func note(_ id: UUID) -> LocalNote? { notes.first { $0.id == id } ?? (try? store.note(id)) ?? nil }
 
     @discardableResult
-    func create(_ body: String) -> UUID? {
-        let id = try? store.create(body: body)
+    func create(_ body: String, area: NoteArea? = nil) -> UUID? {
+        let id = try? store.create(body: body, area: area)
         sync.localChange()
         return id
     }
 
     func update(_ id: UUID, body: String) {
         try? store.update(id, body: body)
+        sync.localChange()
+    }
+
+    func setArea(_ id: UUID, _ area: NoteArea?) {
+        try? store.setArea(id, area)
         sync.localChange()
     }
 

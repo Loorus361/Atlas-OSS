@@ -1,5 +1,0 @@
-// Serverzugang der iPhone-App. Echte Werte stehen in AtlasPhone.local.xcconfig (nicht in Git).
-// Ohne diese Datei läuft die App nur lokal, ohne Abgleich.
-ATLAS_SERVER_HOST =
-ATLAS_ANON_KEY =
-#include? "AtlasPhone.local.xcconfig"

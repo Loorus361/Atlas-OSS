@@ -76,7 +76,7 @@ public enum NoteMerge {
             return [adopt(server)]
         case .keepBoth(let newID):
             guard !local.isDeleted else { return [adopt(server)] }
-            let copy = LocalNote(id: newID, body: local.body, url: local.url, createdAt: now, updatedAt: now,
+            let copy = LocalNote(id: newID, body: local.body, url: local.url, area: local.area, createdAt: now, updatedAt: now,
                                  serverVersion: 0, pending: true)
             return [adopt(server), copy]
         case .merged(let text):
@@ -93,7 +93,7 @@ public enum NoteMerge {
     }
 
     static func adopt(_ server: ServerNote) -> LocalNote {
-        LocalNote(id: server.id, body: server.body, url: server.url, createdAt: server.createdAt,
+        LocalNote(id: server.id, body: server.body, url: server.url, area: server.area, createdAt: server.createdAt,
                   updatedAt: server.updatedAt, deletedAt: server.deletedAt, serverVersion: server.version,
                   pending: false, conflict: nil, updatedBy: server.updatedBy)
     }

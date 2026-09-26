@@ -26,7 +26,7 @@ struct RosieWorkspaceContent: View {
                 .toolbar { FeedingDayNavigation(workspace: workspace) }
             case .rosie(.medications):
                 PageScroll { MedicationPage(workspace: workspace) }
-            case .rosie(.walks), .rosie(.appointments), .rosie(.insurance):
+            case .rosie(.walks), .rosie(.appointments), .rosie(.insurance), .notes:
                 ContentUnavailableView("Noch nicht eingerichtet", systemImage: page.symbol,
                     description: Text("Für diesen Bereich sind noch keine Funktionen eingerichtet."))
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
