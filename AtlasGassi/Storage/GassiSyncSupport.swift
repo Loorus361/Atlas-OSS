@@ -1,0 +1,163 @@
+import Foundation
+import GRDB
+
+enum GassiTable: String, CaseIterable, Sendable {
+    case walks = "gassi_walks", routes = "gassi_routes"
+}
+
+/// Zusammengehöriger Uploadstand; Punkte und Metadaten stammen aus derselben Lesetransaktion.
+struct GassiRouteUpload: Equatable, Sendable {
+    var row: StoredGassiRouteRow
+    var wire: GassiRouteWire
+}
+
+extension GassiStore {
+    func pendingWalks() throws -> [StoredGassiWalkRow] {
+        try writer.read { db in
+            try StoredGassiWalkRow.filter(sql: "pending = 1 AND format <= ?", arguments: [GassiFormat.current]).fetchAll(db)
+        }
+    }
+    func pendingRoutes() throws -> [GassiRouteUpload] {
+        try writer.read { db in
+            let rows = try StoredGassiRouteRow.fetchAll(db, sql: """
+                SELECT r.* FROM gassi_route r JOIN gassi_walk w ON w.id = r.id
+                WHERE r.pending = 1 AND r.format <= ? AND w.format <= ?
+                  AND (w.ended_at IS NOT NULL OR w.deleted_at IS NOT NULL)
+                """, arguments: [GassiFormat.current, GassiFormat.current])
+            return try rows.map { try Self.upload($0, in: db) }
+        }
+    }
+    func routeWire(walkID: UUID) throws -> GassiRouteWire? {
+        try writer.read { db in
+            guard let row = try StoredGassiRouteRow.fetchOne(db, key: gassiKey(walkID)),
+                  row.format <= GassiFormat.current else { return nil }
+            return try Self.upload(row, in: db).wire
+        }
+    }
+    private static func upload(_ row: StoredGassiRouteRow, in db: Database) throws -> GassiRouteUpload {
+        var route = GassiRoute()
+        route.points = try StoredGassiPointRow.filter(Column("walk_id") == row.id).order(Column("idx"))
+            .fetchAll(db).map { try $0.point() }
+        guard row.point_count == route.points.count else { throw GassiRouteError.invalidRoute }
+        return GassiRouteUpload(row: row, wire: GassiRouteWire(route))
+    }
+
+    @discardableResult
+    func settle(_ sent: StoredGassiWalkRow, with server: StoredGassiWalkRow?) throws -> Bool {
+        try writer.write { db in
+            guard var current = try StoredGassiWalkRow.fetchOne(db, key: sent.id) else { return false }
+            guard current.format <= GassiFormat.current else { throw GassiWalkError.newerFormat }
+            if let server { try Self.validateServer(server, matching: sent.id) }
+            guard current == sent else {
+                if let server { current.server_version = server.server_version; try current.update(db) }
+                return false
+            }
+            if var server {
+                server.pending = false
+                try server.update(db)
+            } else { current.pending = false; try current.update(db) }
+            return true
+        }
+    }
+
+    @discardableResult
+    func settle(_ sent: GassiRouteUpload, with server: GassiRouteUpload?) throws -> Bool {
+        try writer.write { db in
+            guard var current = try StoredGassiRouteRow.fetchOne(db, key: sent.row.id) else { return false }
+            guard current.format <= GassiFormat.current else { throw GassiWalkError.newerFormat }
+            if let server {
+                guard server.row.id == sent.row.id, server.row.server_version >= 0,
+                      server.row.edited_at.isFinite, server.row.deleted_at?.isFinite != false else {
+                    throw GassiRouteError.invalidRoute
+                }
+                let route = try server.wire.route()
+                guard route.points.count == server.row.point_count else { throw GassiRouteError.invalidRoute }
+            }
+            guard try Self.upload(current, in: db) == sent else {
+                if let server { current.server_version = server.row.server_version; try current.update(db) }
+                return false
+            }
+            if let server { try Self.saveServerRoute(server, in: db) }
+            else { current.pending = false; try current.update(db) }
+            return true
+        }
+    }
+
+    @discardableResult
+    func applyServerWalk(_ row: StoredGassiWalkRow) throws -> Bool {
+        try writer.write { try Self.applyServerWalk(row, in: $0) }
+    }
+    @discardableResult
+    func applyServerRoute(_ upload: GassiRouteUpload) throws -> Bool {
+        try writer.write { try Self.applyServerRoute(upload, in: $0) }
+    }
+
+    /// Übernahme und Cursorfortschritt sind atomar; Fehler lassen die ganze Seite unangetastet.
+    func applyServerWalks(_ rows: [StoredGassiWalkRow], cursor: Int64) throws {
+        try writer.write { db in
+            for row in rows { _ = try Self.applyServerWalk(row, in: db) }
+            try Self.setCursor(cursor, table: .walks, in: db)
+        }
+    }
+    func applyServerRoutes(_ rows: [GassiRouteUpload], cursor: Int64) throws {
+        try writer.write { db in
+            for row in rows { _ = try Self.applyServerRoute(row, in: db) }
+            try Self.setCursor(cursor, table: .routes, in: db)
+        }
+    }
+    private static func validateServer(_ row: StoredGassiWalkRow, matching id: String) throws {
+        guard row.id == id, UUID(uuidString: id) != nil,
+              row.edited_at.isFinite, row.deleted_at?.isFinite != false,
+              row.server_version >= 0 else { throw GassiWalkError.invalidTime }
+        if row.format <= GassiFormat.current { _ = try row.walk() }
+    }
+    private static func applyServerWalk(_ row: StoredGassiWalkRow, in db: Database) throws -> Bool {
+        if let local = try StoredGassiWalkRow.fetchOne(db, key: row.id) {
+            guard local.format <= GassiFormat.current else { throw GassiWalkError.newerFormat }
+            if local.pending { return false }
+        }
+        try validateServer(row, matching: row.id)
+        var row = row
+        row.pending = false
+        try row.save(db)
+        return true
+    }
+    private static func applyServerRoute(_ upload: GassiRouteUpload, in db: Database) throws -> Bool {
+        if let local = try StoredGassiRouteRow.fetchOne(db, key: upload.row.id) {
+            guard local.format <= GassiFormat.current else { throw GassiWalkError.newerFormat }
+            if local.pending { return false }
+        }
+        try saveServerRoute(upload, in: db)
+        return true
+    }
+    private static func saveServerRoute(_ upload: GassiRouteUpload, in db: Database) throws {
+        var row = upload.row
+        guard UUID(uuidString: row.id) != nil, row.edited_at.isFinite,
+              row.deleted_at?.isFinite != false, row.server_version >= 0 else { throw GassiRouteError.invalidRoute }
+        // Der Server kennt kein laufendes lokales Segment. Neue Aufnahme beginnt getrennt.
+        let route = try upload.wire.route(currentSegmentID: UUID())
+        guard row.point_count == route.points.count else { throw GassiRouteError.invalidRoute }
+        if row.format <= GassiFormat.current,
+           let walkRow = try StoredGassiWalkRow.fetchOne(db, key: row.id), walkRow.format <= GassiFormat.current {
+            let walk = try walkRow.walk()
+            try route.validate(startedAt: walk.startedAt, endedAt: walk.endedAt)
+        }
+        row.current_segment = gassiKey(route.currentSegmentID); row.pending = false
+        try replacePoints(row.id, route: route, in: db)
+        try row.save(db)
+    }
+    func cursor(_ table: GassiTable) throws -> Int64 {
+        try writer.read { db in
+            try Data.fetchOne(db, sql: "SELECT value FROM local_meta WHERE key = ?",
+                              arguments: ["cursor." + table.rawValue])
+                .flatMap { Int64(String(decoding: $0, as: UTF8.self)) } ?? 0
+        }
+    }
+    func setCursor(_ cursor: Int64, for table: GassiTable) throws {
+        try writer.write { try Self.setCursor(cursor, table: table, in: $0) }
+    }
+    private static func setCursor(_ cursor: Int64, table: GassiTable, in db: Database) throws {
+        try db.execute(sql: "INSERT OR REPLACE INTO local_meta (key, value) VALUES (?, ?)",
+                       arguments: ["cursor." + table.rawValue, Data(String(cursor).utf8)])
+    }
+}

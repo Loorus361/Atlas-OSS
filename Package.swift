@@ -8,6 +8,10 @@ let package = Package(
     products: [.library(name: "AtlasLogic", targets: ["AtlasLogic"])],
     dependencies: [.package(url: "https://github.com/groue/GRDB.swift", exact: "7.11.1")],
     targets: [
+        .target(name: "AtlasGassiLogic", dependencies: [.product(name: "GRDB", package: "GRDB.swift")],
+                path: "AtlasGassi", sources: ["Logic", "Storage"]),
+        .testTarget(name: "AtlasGassiLogicTests", dependencies: ["AtlasGassiLogic"],
+                    path: "Tests/AtlasGassiLogicTests"),
         // Gemeinsamer Rosie-Kern (AtlasRosie/Logic) plus Mac-Speicher und -Abläufe.
         .target(name: "AtlasLogic", dependencies: [.product(name: "GRDB", package: "GRDB.swift")], path: ".",
                 // Alles außer den drei Quellordnern ausschließen, damit Build-Ausgaben und Daten nicht als Ressourcen gelten.
