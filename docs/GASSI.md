@@ -59,6 +59,40 @@ anderes steht.
   `local_meta/rejected.gassi_walks.<id>` aufbewahrt; eine spätere gültige Fassung entfernt den Vermerk.
   Beim Beenden/Korrigieren werden Routenpunkte außerhalb der Runde entfernt, ohne Aufnahmefilter erneut anzuwenden.
 
+Serverseitig (`005-gassi-schutz.sql`): Ein Löschvermerk bleibt auch gegen eine neuere Inhaltsänderung einer älteren
+Offline-Kopie bestehen, eine beendete Runde wird nicht wieder geöffnet; das Gerät übernimmt dann die Serverfassung.
+
+**Bekannte Grenzen (bewusst offen, weil heute nur das iPhone Runden aufzeichnet und bearbeitet):** Bearbeiten zwei
+Geräte dieselbe Runde, kann eine verworfene Zeitkorrektur trotzdem ihre gekürzte Route hochladen, und ein auf einem
+anderen Gerät gesetztes Rundenende kürzt die lokal weiter aufgezeichnete Route nicht. Vor einem Mac-Abgleich mit
+Bearbeitung lösen (Route an die Rundenfassung koppeln, beim Übernehmen fremder Zeiten lokal kürzen).
+
+## Laufzeit auf dem iPhone
+
+- `AtlasPhone/Gassi/Runtime/`: `GassiModel` (Schnittstelle für die Oberfläche, Aktionsprüfung, Strecken-/Kartencache,
+  Anzeigestand), `GassiLocation` (ein CoreLocation-Strom, Drei-Sekunden-Batches, Hintergrund-/Service-Sitzung),
+  `GassiLiveActivity` (private Sitzungsbindung, serialisierte ActivityKit-Aufrufe), `GassiRuntimeFiles` (private
+  Nebendateien neben der Datenbank in `<Datenbank>.runtime/`). `GassiModel.makeDefault()` registriert den
+  Aktionshandler und setzt eine laufende Runde fort; die App registriert zusätzlich `GassiSync` im gemeinsamen Abgleich.
+- `AtlasPhoneWidgets/Shared/` (App und Extension): Attribute, Anzeigestand, Aktionen und die Ansichten der Live
+  Activity. `AtlasPhoneWidgets/Extension/`: WidgetBundle, Live Activity, Schalter.
+- Eine neue Aktionsmarke folgt jeder Bedienaktion und jeder beobachteten Änderung der laufenden Runde, nicht einzelnen
+  GPS-Proben. Die Marke ist an die ganze laufende Runde gebunden; ohne sichere Bindung scheitert eine Aktion
+  ausdrücklich. Eine weggewischte Activity wird für dieselbe Runde nicht neu angefordert, verwaiste werden beendet.
+
+## Prüfen
+
+- Paket-Tests: `swift test --disable-sandbox --filter AtlasGassiLogicTests` (Zeiten, GPS-Filter, Speicher, Abgleich,
+  Aktionsmarken, Vertrag mit dem Server).
+- Vertrag mit echten Serverdaten, ohne App-Anmeldung: `GASSI_CONTRACT_PULL=<Export>` (Serverzeilen übernehmen) bzw.
+  `GASSI_CONTRACT_OUT=<Ordner>` (App-RPC-Körper erzeugen, dann `verify-gassi.py … --cleanup --bodies <Ordner>` auf
+  example-host). Exporte echter Daten nur unter `/private/tmp` oder `local-data/`.
+- Simulator: eigener Prüfsimulator „Atlas Gassi Test“ (leer, nicht angemeldet), nicht der normale iPhone-17-Simulator
+  mit echten Daten – das System kann die App für GPS oder Aktionen ohne Prüfvariablen starten. Startargumente (DEBUG):
+  `-gassi-intent start|pause|resume|finish|stale-finish` (Aktionsweg von Schalter/Live Activity),
+  `-gassi-sheet 1|ende` (Rundenblatt), `-gassi-activity-preview` (Live-Activity-Ansichten; der Simulator zeigt die
+  echte Activity nicht in Bildschirmfotos). Simulierte Strecke: `xcrun simctl location <Gerät> start …`.
+
 ## Live Activity und Schalter
 
 - Live Activity startet mit der Runde: Gesamtzeit (Systemtimer), Pausenzustand, Strecke, GPS-Status; Knöpfe
@@ -72,10 +106,12 @@ anderes steht.
 
 ## Übernahme aus Rosie Gassi
 
-Einmalig mit `script/gassi-import/` (Ablauf und Rückweg dort im README). Quelle: Vollbackup
+Einmalig mit `script/gassi-import/uebernahme.sh <Backup>` (Probelauf in frischer Serverkopie mit unabhängigem
+Vergleich; `--echt` sichert danach und übernimmt; Ablauf und Rückweg im README dort). Quelle: Vollbackup
 `local-data/imports/Rosie-Gassi-Backup-2026-09-26-233627.json` (Schema 3, SHA-256 `bfb5711e…a7a8`): 107 Runden
 (23.08.–26.09.2026), 62 mit Route (25.136 Punkte), 57 mit Wetter; „Futter vor Gassi“ 12 ja / 27 nein, „mit Izzy“
 2 ja / 32 nein, sonst leer. IDs, Zeiten, Pausen, Bewertungen, Stationen, Notizen und Punkte bleiben erhalten;
 Wetter, alle eigenen Felder, Routen-Metadaten und Quellangaben liegen unverändert in `extra`. Stationen alter Runden
-ohne Angabe bleiben leer. Probelauf in getrennter Prüfdatenbank: alle Vergleichskategorien bestanden; ein zweiter
-Lauf bricht ab. Das Originalbackup bleibt dauerhaft aufbewahrt (enthält auch den Feldkatalog).
+ohne Angabe bleiben leer. Punkt- und Pausenzeiten werden auf Mikrosekunden gerundet (Genauigkeit der App-Zahlen);
+Start/Ende hat der Server ohnehin in Mikrosekunden. Probelauf in frischer Serverkopie: alle Vergleichskategorien bestanden, ein zweiter Lauf
+bricht ab; derselbe Export wird von der App-Logik fehlerfrei übernommen (107/62/25.136, keine Ablehnung). Das Originalbackup bleibt dauerhaft aufbewahrt (enthält auch den Feldkatalog).

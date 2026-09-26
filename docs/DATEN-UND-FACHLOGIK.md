@@ -1,6 +1,6 @@
 # Daten und Fachlogik
 
-Stand: 26. September 2026. Fütterung und Medikamente werden über den eigenen Server zwischen Mac und iPhone abgeglichen; die Web-Historie ist seit 26. September übernommen. Der normale Datenstand ist kein wegwerfbarer Testbestand.
+Stand: 26. September 2026. Fütterung und Medikamente werden über den eigenen Server zwischen Mac und iPhone abgeglichen; die Web-Historie ist seit 26. September übernommen. Der normale Datenstand ist kein wegwerfbarer Testbestand. Gassi hat eine eigene Datenbank (`Application Support/Gassi/gassi.sqlite`, nur iPhone); Regeln und Übernahme aus Rosie Gassi in [GASSI.md](GASSI.md).
 
 ## Speicher und Sicherung
 
@@ -18,6 +18,8 @@ Private Projektdateien, sämtlich außerhalb von Git:
 | --- | --- |
 | `local-data/imports/rosies-tagebuch-2026-09-22.json` | Unveränderte Importquelle |
 | `local-data/backups/2026-09-22_22-12-35-atlas-feierabend.json` | Sicherung des damaligen echten Nutzerstands, kein aktueller Ersatz |
+| `local-data/imports/Rosie-Gassi-Backup-2026-09-26-233627.json` | Unveränderte Rosie-Gassi-Quelle (107 Runden), dauerhaft aufbewahren |
+| `local-data/imports/gassi-import-*/` | Umwandlung und Vergleichsexporte je Übernahmelauf |
 | `local-data/test-exports/atlas-ui-2026-09-22.json` | Alter Prüfexport mit Teständerungen, niemals als Nutzerstand übernehmen |
 
 Der letzte Prüfexport wurde aus zwei bytegleichen Dateien unter `build/Imports/` zusammengeführt. Die dortige zusätzliche Quellkopie entsprach exakt der Datei in `local-data/imports/`. Build-Ausgaben enthalten jetzt keine Sicherungen mehr. Temporäre Prüfkopien und Logs sind entbehrlich und können fehlen.
