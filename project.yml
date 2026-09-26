@@ -12,6 +12,13 @@ settings:
     GENERATE_INFOPLIST_FILE: YES
     MARKETING_VERSION: "0.1.0"
     CURRENT_PROJECT_VERSION: "2"
+packages:
+  GRDB:
+    url: https://github.com/groue/GRDB.swift
+    exactVersion: 7.11.1
+  Supabase:
+    url: https://github.com/supabase/supabase-swift
+    exactVersion: 2.55.2
 targets:
   Atlas:
     type: application
@@ -32,10 +39,21 @@ targets:
     scheme:
       gatherCoverageData: false
   AtlasPhone:
-    # iPhone-Designprototyp mit erfundenen Werten; teilt keinen Code und keine Daten mit der Mac-App.
+    # iPhone-App: Notizen echt (lokal + Abgleich), übrige Bereiche noch Designprototyp mit erfundenen Werten.
     type: application
     platform: iOS
     sources: [AtlasPhone]
+    configFiles:
+      Debug: config/AtlasPhone.xcconfig
+      Release: config/AtlasPhone.xcconfig
+    info:
+      path: AtlasPhone/Info.plist
+      properties:
+        AtlasServerHost: $(ATLAS_SERVER_HOST)
+        AtlasAnonKey: $(ATLAS_ANON_KEY)
+    dependencies:
+      - package: GRDB
+      - package: Supabase
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: org.example.Atlas.iPhonePrototype

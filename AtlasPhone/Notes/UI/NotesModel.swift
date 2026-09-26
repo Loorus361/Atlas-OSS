@@ -1,0 +1,87 @@
+import Foundation
+import Observation
+
+/// Verbindet Speicher, Abgleich und Oberfläche. Die Ansichten schreiben nur über dieses Modell.
+@MainActor @Observable
+final class NotesModel {
+    private(set) var notes: [LocalNote] = []
+    private(set) var loadError: String?
+    let sync: SyncEngine
+    private let store: NotesStore
+    private var observation: Task<Void, Never>?
+
+    init(store: NotesStore, sync: SyncEngine) {
+        self.store = store
+        self.sync = sync
+        observation = Task { [weak self] in
+            do {
+                for try await notes in store.observeVisible() { self?.notes = notes }
+            } catch {
+                self?.loadError = error.localizedDescription
+            }
+        }
+    }
+
+    /// Öffnet die App ohne Speicher (z. B. wenn die Datenbank nicht geöffnet werden kann) nie stillschweigend leer.
+    static func makeDefault() -> NotesModel {
+        let store: NotesStore
+        do {
+            store = NotesStore(try NotesDatabase.openDefault())
+        } catch {
+            fatalError("Notizdatenbank konnte nicht geöffnet werden: \(error)")
+        }
+        return NotesModel(store: store, sync: SyncEngine(store: store))
+    }
+
+    func note(_ id: UUID) -> LocalNote? { notes.first { $0.id == id } ?? (try? store.note(id)) ?? nil }
+
+    @discardableResult
+    func create(_ body: String) -> UUID? {
+        let id = try? store.create(body: body)
+        sync.localChange()
+        return id
+    }
+
+    func update(_ id: UUID, body: String) {
+        try? store.update(id, body: body)
+        sync.localChange()
+    }
+
+    func delete(_ id: UUID) {
+        try? store.delete(id)
+        sync.localChange()
+    }
+
+    func deleteIfEmpty(_ id: UUID) {
+        try? store.deleteIfEmpty(id)
+        sync.localChange()
+    }
+
+    func resolve(_ id: UUID, _ resolution: NoteMerge.Resolution) {
+        try? store.resolve(id, resolution)
+        sync.localChange()
+    }
+}
+
+enum NoteDateFormat {
+    /// Heute: Uhrzeit; gestern: „Gestern“; diese Woche: Wochentag; sonst Datum.
+    static func short(_ date: Date, now: Date = .now) -> String {
+        let cal = Calendar.current
+        if cal.isDateInToday(date) { return date.formatted(date: .omitted, time: .shortened) }
+        if cal.isDateInYesterday(date) { return "Gestern" }
+        if let days = cal.dateComponents([.day], from: date, to: now).day, days < 7 {
+            return date.formatted(.dateTime.weekday(.wide))
+        }
+        return date.formatted(.dateTime.day().month(.abbreviated).year())
+    }
+
+    static func source(_ updatedBy: String?) -> String? {
+        switch updatedBy {
+        case "chatgpt": "ChatGPT"
+        case "iphone": "iPhone"
+        case "mac": "Mac"
+        case nil, "": nil
+        case let other?: other
+        }
+    }
+}

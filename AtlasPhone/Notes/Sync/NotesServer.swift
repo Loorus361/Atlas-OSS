@@ -1,0 +1,103 @@
+import Foundation
+import Supabase
+
+/// Serverzugang aus der Build-Konfiguration (config/AtlasPhone.local.xcconfig). Fehlt er, bleibt alles lokal.
+struct ServerConfig: Sendable {
+    let url: URL
+    let anonKey: String
+
+    static let current: ServerConfig? = {
+        let info = Bundle.main.infoDictionary ?? [:]
+        guard let host = (info["AtlasServerHost"] as? String)?.trimmingCharacters(in: .whitespaces), !host.isEmpty,
+              let key = (info["AtlasAnonKey"] as? String)?.trimmingCharacters(in: .whitespaces), !key.isEmpty,
+              let url = URL(string: "https://\(host)") else { return nil }
+        return ServerConfig(url: url, anonKey: key)
+    }()
+}
+
+/// Netzwerkzugriff auf die Notizen-Schnittstelle (Supabase: PostgREST, Auth, Realtime).
+final class NotesServer: Sendable {
+    let config: ServerConfig
+    let client: SupabaseClient
+
+    /// Beim Lesen wird etwas überlappt, weil gleichzeitige Transaktionen ihre Nummern nicht streng
+    /// in Reihenfolge sichtbar machen. Die Übernahme ist idempotent.
+    static let overlap: Int64 = 50
+    static let pageSize = 500
+
+    init(config: ServerConfig) {
+        self.config = config
+        client = SupabaseClient(
+            supabaseURL: config.url, supabaseKey: config.anonKey,
+            options: SupabaseClientOptions(auth: .init(emitLocalSessionAsInitialSession: true))
+        )
+    }
+
+    var isSignedIn: Bool { client.auth.currentSession != nil }
+
+    func signIn(email: String, password: String) async throws {
+        try await client.auth.signIn(email: email, password: password)
+    }
+
+    /// Meldet nur dieses Gerät ab.
+    func signOut() async throws {
+        try await client.auth.signOut(scope: .local)
+    }
+
+    func signedInEmail() -> String? { client.auth.currentSession?.user.email }
+
+    func fetchChanges(after cursor: Int64) async throws -> [ServerNote] {
+        try await client.from("notes")
+            .select()
+            .gt("change_seq", value: String(max(0, cursor - Self.overlap)))
+            .order("change_seq", ascending: true)
+            .limit(Self.pageSize)
+            .execute()
+            .value
+    }
+
+    func push(_ note: LocalNote) async throws -> NoteMerge.PushResult {
+        let response: PushResponse = try await client
+            .rpc("push_note", params: PushParams(note))
+            .execute()
+            .value
+        switch response.status {
+        case "ok": return .ok(response.note)
+        case "conflict": return .conflict(response.note)
+        default: throw NotesServerError.unexpected("push_note: \(response.status)")
+        }
+    }
+
+    /// Meldet Änderungen an `notes`; nur ein Signal, den Abgleich anzustoßen.
+    func changeSignals() async -> (RealtimeChannelV2, AsyncStream<AnyAction>) {
+        let channel = client.channel("notes-sync")
+        let stream = channel.postgresChange(AnyAction.self, schema: "public", table: "notes")
+        return (channel, stream)
+    }
+}
+
+enum NotesServerError: LocalizedError {
+    case unexpected(String)
+    var errorDescription: String? { if case .unexpected(let m) = self { m } else { nil } }
+}
+
+private struct PushResponse: Decodable {
+    let status: String
+    let note: ServerNote
+}
+
+private struct PushParams: Encodable {
+    let note: LocalNote
+    init(_ note: LocalNote) { self.note = note }
+
+    enum CodingKeys: String, CodingKey { case p_id, p_body, p_url, p_deleted, p_base_version }
+
+    func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(note.id.uuidString.lowercased(), forKey: .p_id)
+        try c.encode(note.body, forKey: .p_body)
+        try c.encode(note.url, forKey: .p_url)   // explizit null, damit die Funktion eindeutig aufgelöst wird
+        try c.encode(note.isDeleted, forKey: .p_deleted)
+        try c.encode(note.serverVersion, forKey: .p_base_version)
+    }
+}

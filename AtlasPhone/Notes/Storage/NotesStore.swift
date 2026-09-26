@@ -1,0 +1,124 @@
+import Foundation
+import GRDB
+
+/// Speicherzugriff für Notizen: lokale Bearbeitung und Übernahme von Abgleichsergebnissen.
+/// Jede Änderung ist eine Transaktion; die Fachregeln stehen in `NoteMerge`.
+final class NotesStore: Sendable {
+    private let writer: any DatabaseWriter
+
+    init(_ database: NotesDatabase) { writer = database.writer }
+
+    // MARK: Lesen
+
+    /// Laufend aktualisierte Liste der sichtbaren Notizen, neueste zuerst.
+    func observeVisible() -> AsyncValueObservation<[LocalNote]> {
+        ValueObservation.tracking { db in
+            try NoteRow.filter(sql: "deleted_at IS NULL OR conflict IS NOT NULL")
+                .order(sql: "updated_at DESC").fetchAll(db).map(\.note)
+        }
+        .values(in: writer)
+    }
+
+    func note(_ id: UUID) throws -> LocalNote? {
+        try writer.read { try Self.fetch(id, $0) }
+    }
+
+    /// Hochzuladende Notizen; Notizen mit offenem Konflikt warten auf die Auflösung,
+    /// leere Entwürfe bleiben lokal, bis Text darin steht.
+    func uploadQueue() throws -> [LocalNote] {
+        try writer.read { db in
+            try NoteRow.filter(sql: "pending = 1 AND conflict IS NULL AND NOT (deleted_at IS NULL AND trim(body) = '')")
+                .order(sql: "updated_at").fetchAll(db).map(\.note)
+        }
+    }
+
+    func counts() throws -> (pending: Int, conflicts: Int) {
+        try writer.read { db in
+            (try NoteRow.filter(sql: "pending = 1").fetchCount(db),
+             try NoteRow.filter(sql: "conflict IS NOT NULL").fetchCount(db))
+        }
+    }
+
+    func cursor() throws -> Int64 {
+        try writer.read { db in
+            try String.fetchOne(db, sql: "SELECT value FROM sync_state WHERE key = 'cursor'").flatMap(Int64.init) ?? 0
+        }
+    }
+
+    // MARK: Lokale Bearbeitung
+
+    @discardableResult
+    func create(id: UUID = UUID(), body: String, now: Date = .now) throws -> UUID {
+        let note = LocalNote(id: id, body: body, url: NoteText.link(in: body), createdAt: now, updatedAt: now)
+        try writer.write { try NoteRow(note).insert($0) }
+        return note.id
+    }
+
+    /// Speichert geänderten Text; legt die Notiz beim ersten Zeichen an.
+    /// Wer in einer lokal gelöschten Notiz weiterschreibt, holt sie zurück.
+    func update(_ id: UUID, body: String, now: Date = .now) throws {
+        try writer.write { db in
+            guard var note = try Self.fetch(id, db) else {
+                guard !body.isEmpty else { return }
+                try NoteRow(LocalNote(id: id, body: body, url: NoteText.link(in: body), createdAt: now, updatedAt: now)).insert(db)
+                return
+            }
+            guard note.body != body || note.isDeleted else { return }
+            note.body = body
+            note.url = NoteText.link(in: body)
+            note.deletedAt = nil
+            note.updatedAt = now
+            note.pending = true
+            try NoteRow(note).update(db)
+        }
+    }
+
+    /// Löschen ist immer ein Löschvermerk, damit kein anderes Gerät die Notiz wiederbelebt.
+    func delete(_ id: UUID, now: Date = .now) throws {
+        try writer.write { db in
+            guard var note = try Self.fetch(id, db), !note.isDeleted else { return }
+            note.deletedAt = now
+            note.updatedAt = now
+            note.pending = true
+            try NoteRow(note).update(db)
+        }
+    }
+
+    /// Eine komplett geleerte Notiz gilt beim Schließen als gelöscht.
+    func deleteIfEmpty(_ id: UUID) throws {
+        guard let note = try note(id), note.body.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
+        try delete(id)
+    }
+
+    // MARK: Abgleich
+
+    func applyServer(_ rows: [ServerNote]) throws {
+        try writer.write { db in
+            var cursor = try String.fetchOne(db, sql: "SELECT value FROM sync_state WHERE key = 'cursor'").flatMap(Int64.init) ?? 0
+            for server in rows {
+                let merged = NoteMerge.apply(server, to: try Self.fetch(server.id, db))
+                try NoteRow(merged).save(db)
+                cursor = max(cursor, server.changeSeq)
+            }
+            try db.execute(sql: "INSERT OR REPLACE INTO sync_state (key, value) VALUES ('cursor', ?)", arguments: [String(cursor)])
+        }
+    }
+
+    func applyPush(_ id: UUID, sent: NoteMerge.Sent, result: NoteMerge.PushResult) throws {
+        try writer.write { db in
+            guard let current = try Self.fetch(id, db) else { return }
+            try NoteRow(NoteMerge.afterPush(current, sent: sent, result: result)).save(db)
+        }
+    }
+
+    func resolve(_ id: UUID, _ resolution: NoteMerge.Resolution, now: Date = .now) throws {
+        try writer.write { db in
+            guard let current = try Self.fetch(id, db) else { return }
+            for note in NoteMerge.resolve(current, resolution, now: now) { try NoteRow(note).save(db) }
+        }
+    }
+
+    private static func fetch(_ id: UUID, _ db: Database) throws -> LocalNote? {
+        try NoteRow.fetchOne(db, key: id.uuidString.lowercased())?.note
+    }
+}
