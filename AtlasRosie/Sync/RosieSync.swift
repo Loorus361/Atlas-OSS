@@ -10,8 +10,8 @@ final class RosieSync: SyncParticipant {
     let store: RosieStore
     /// Wird aufgerufen, wenn sich lokal etwas durch den Server geändert hat (Ansichten neu laden).
     var onServerChange: (() -> Void)?
-    /// Eine Plan- bzw. Einnahmezeitänderung traf auf einen neueren Serverstand und wurde nicht übernommen;
-    /// lokal gilt jetzt die Serverfassung.
+    /// Eine Plan- bzw. Einnahmezeitänderung (auch eine Löschung) traf auf einen neueren Serverstand und wurde
+    /// nicht übernommen; lokal gilt jetzt die Serverfassung.
     var onRejectedChange: ((RosieTable) -> Void)?
 
     init(store: RosieStore) { self.store = store }
@@ -99,7 +99,7 @@ final class RosieSync: SyncParticipant {
                 }
             }
             if status != "ok" { serverChanges = true }
-            if status == "conflict", replaced, sent.deleted_at == nil { onRejectedChange?(table) }
+            if status == "conflict", replaced { onRejectedChange?(table) }
         }
     }
 

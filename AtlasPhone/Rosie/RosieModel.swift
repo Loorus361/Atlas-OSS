@@ -16,9 +16,17 @@ final class RosieModel {
     @ObservationIgnored var onCommit: (() -> Void)?
     @ObservationIgnored let store: RosieStore?
     @ObservationIgnored private var observation: Task<Void, Never>?
+    @ObservationIgnored private var clock: Task<Void, Never>?
 
     init(store: RosieStore?) {
         self.store = store
+        // Tageswechsel auch bei geöffneter App im Vordergrund (Mitternacht).
+        clock = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(30))
+                self?.refreshDay()
+            }
+        }
         guard let store else { return }
         content = (try? store.content()) ?? RosieContent()
         observation = Task { [weak self] in
@@ -40,7 +48,14 @@ final class RosieModel {
         }
     }
 
-    func refreshDay() { today = DayKey.string(.now) }
+    /// Setzt „heute“ neu; `true`, wenn sich der Tag geändert hat.
+    @discardableResult func refreshDay() -> Bool {
+        let now = DayKey.string(.now)
+        guard now != today else { return false }
+        today = now
+        checkedHere.removeAll()
+        return true
+    }
 
     // MARK: Heute
 
@@ -84,8 +99,14 @@ final class RosieModel {
 
     // MARK: Erfassen
 
-    @discardableResult func feed(_ day: FeedingDay, at time: Date) -> Bool {
-        perform {
+    /// `dayKey`: Tag, für den das Blatt seinen Vorschlag berechnet hat. Hat der Tag inzwischen gewechselt,
+    /// wird nichts gespeichert (Vorschlag und Mahlzeitnummer gehörten zum Vortag).
+    @discardableResult func feed(_ day: FeedingDay, planned dayKey: String, at time: Date) -> Bool {
+        refreshDay()
+        return perform {
+            guard DayKey.string(time) == dayKey, dayKey == today else {
+                throw FeedingFailure.invalid("Inzwischen hat ein neuer Tag begonnen. Bitte die Fütterung neu öffnen.")
+            }
             guard let meal = day.nextMeal, day.canFeed else { throw FeedingFailure.invalid("Mengen prüfen.") }
             let portions = day.foods.map { FoodPortion(food: $0, grams: FeedingMath.grams(day.drafts[$0.id] ?? "") ?? 0) }
             try openStore().recordMeal(day: DayKey.string(time), number: Self.mealNumber(meal.name), at: time, portions: portions)
@@ -100,7 +121,10 @@ final class RosieModel {
         perform { try openStore().removeMeal(meal.id) }
     }
 
+    /// Wirkt nur auf den angezeigten Tag. Hat inzwischen ein neuer Tag begonnen, wird nur die Anzeige
+    /// aktualisiert; so wird keine gestrige Gabe versehentlich zurückgenommen.
     func toggle(_ schedule: MedicationSchedule) {
+        guard !refreshDay() else { return }
         if let dose = dose(for: schedule) {
             if perform({ try openStore().voidDose(dose.id) }) { checkedHere.remove(schedule.id) }
         } else {

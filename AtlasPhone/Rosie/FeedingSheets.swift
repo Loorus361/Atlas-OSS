@@ -6,6 +6,7 @@ struct FeedingSheet: View {
     @Environment(RosieModel.self) private var rosie
     @Environment(\.dismiss) private var dismiss
     @State private var day: FeedingDay?
+    @State private var dayKey = ""
     @State private var time = Date.now
 
     var body: some View {
@@ -27,7 +28,7 @@ struct FeedingSheet: View {
         .safeAreaInset(edge: .bottom) {
             if let day {
                 Button {
-                    if rosie.feed(day, at: min(time, .now)) { dismiss() }
+                    if rosie.feed(day, planned: dayKey, at: min(time, .now)) { dismiss() }
                 } label: {
                     Text("Eintragen").font(.headline).frame(maxWidth: .infinity).padding(.vertical, 8)
                 }
@@ -37,7 +38,11 @@ struct FeedingSheet: View {
             }
         }
         .presentationDetents([.large])
-        .onAppear { if day == nil { day = rosie.nextFeeding(); time = .now } }
+        .onAppear {
+            guard day == nil else { return }
+            rosie.refreshDay()
+            day = rosie.nextFeeding(); dayKey = rosie.today; time = .now
+        }
     }
 
     private func form(_ day: FeedingDay, meal: PlannedMeal) -> some View {

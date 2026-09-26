@@ -69,3 +69,17 @@ struct RosieEditsTests {
         #expect(throws: FeedingFailure.self) { try store.giveDose(ended, day: "2026-09-22", at: now, now: now) }
     }
 }
+
+extension RosieEditsTests {
+    /// Blatt mit altem Stand: Dieselbe geplante Mahlzeit ist inzwischen (vom Mac) erfasst → nichts doppelt schreiben.
+    @Test func plannedMealAlreadyRecordedIsNotRecordedAgain() throws {
+        let store = try store()
+        try store.recordMeal(day: "2026-09-22", number: 1, at: now, portions: [FoodPortion(food: food, grams: 100)], now: now)
+        #expect(throws: FeedingFailure.self) {
+            try store.recordMeal(day: "2026-09-22", number: 1, at: now, portions: [FoodPortion(food: food, grams: 90)], now: now)
+        }
+        // Zusätzliche Fütterungen haben keine Nummer und bleiben jederzeit möglich.
+        try store.recordMeal(day: "2026-09-22", number: nil, at: now, portions: [FoodPortion(food: food, grams: 20)], now: now)
+        #expect(try store.content().meals.count == 2)
+    }
+}
