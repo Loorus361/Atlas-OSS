@@ -33,7 +33,14 @@ public struct GassiRouteWire: Codable, Equatable, Sendable {
             }
         }
         route.currentSegmentID = currentSegmentID ?? route.points.last?.segmentID ?? UUID()
-        try route.validate(startedAt: .distantPast, endedAt: .distantFuture)
+        // Transportvertrag, nicht die strengeren lokalen Aufnahmefilter (Tempo/Segmentlücke).
+        guard route.points.count <= GassiRoute.maximumPoints else { throw GassiRouteError.pointBudgetExceeded }
+        var previous: Date?
+        for point in route.points {
+            guard GassiRoute.valid(point), (0...32_503_680_000).contains(point.timestamp.timeIntervalSince1970),
+                  previous.map({ point.timestamp > $0 }) ?? true else { throw GassiRouteError.invalidRoute }
+            previous = point.timestamp
+        }
         return route
     }
 

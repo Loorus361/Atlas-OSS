@@ -1,31 +1,46 @@
 import SwiftUI
 
-// iPhone-App. Echt: Notizen (AtlasNotes/), Fütterung und Medikamente (AtlasRosie/, Oberfläche in Rosie/) und der
-// Verlauf daraus, alles lokal gespeichert und über den eigenen Server abgeglichen. Suche, Tierarzt und Versicherung
-// sind noch Gestaltungsprototyp. Startargumente für Prüfansichten: -tab today|history|rosie|personal|search, -sheet feed
+// iPhone-App. Echt: Notizen (AtlasNotes/), Fütterung und Medikamente (AtlasRosie/, Oberfläche in Rosie/), Gassi
+// (AtlasGassi/, Oberfläche und Laufzeit in Gassi/) und der Verlauf daraus, alles lokal gespeichert und über den
+// eigenen Server abgeglichen. Suche, Tierarzt und Versicherung
+// sind noch Gestaltungsprototyp. Startargumente für Prüfansichten: -tab today|history|rosie|personal|search, -sheet feed,
+// -gassi-sheet 1, -gassi-intent start|pause|resume|finish|stale-finish (nur DEBUG)
 
 @main
 struct AtlasPhoneApp: App {
     @State private var notes: NotesModel
     @State private var rosie: RosieModel
+    @State private var gassi: GassiModel
+    @State private var presentation = GassiPresentation()
     @Environment(\.scenePhase) private var scenePhase
 
     init() {
         let notes = NotesModel.makeDefault()
         let rosie = RosieModel.makeDefault()
+        let gassi = GassiModel.makeDefault()
         // Fütterung und Medikamente laufen im selben Abgleich wie die Notizen (docs/FUETTERUNG-ABGLEICH.md).
         if let store = rosie.store { notes.sync.add(RosieSync(store: store)) }
+        // Gassi ebenso; die Oberfläche folgt Serveränderungen über die Datenbankbeobachtung in GassiModel.
+        if let store = gassi.store { notes.sync.add(GassiSync(store: store)) }
         rosie.onCommit = { [notes] in notes.sync.localChange() }
+        gassi.onCommit = { [notes] in notes.sync.localChange() }
         _notes = State(initialValue: notes)
         _rosie = State(initialValue: rosie)
+        _gassi = State(initialValue: gassi)
     }
 
     var body: some Scene {
-        WindowGroup { RootView().environment(notes).environment(rosie) }
-            .onChange(of: scenePhase, initial: true) { _, phase in
-                // Nur echtes Verlassen pausiert.
-                if phase == .background { notes.sync.becameInactive() } else { notes.sync.becameActive(); rosie.refreshDay() }
+        WindowGroup {
+            RootView().environment(notes).environment(rosie).environment(gassi).environment(presentation)
+        }
+        .onChange(of: scenePhase, initial: true) { _, phase in
+            // Nur echtes Verlassen pausiert. Eine laufende Gassirunde zeichnet im Hintergrund weiter auf.
+            if phase == .background {
+                notes.sync.becameInactive(); gassi.sceneEnteredBackground()
+            } else {
+                notes.sync.becameActive(); rosie.refreshDay(); gassi.sceneBecameActive()
             }
+        }
     }
 }
 
@@ -39,11 +54,15 @@ private func launchArg(_ name: String) -> String? {
 
 struct RootView: View {
     @Environment(RosieModel.self) private var rosie
+    @Environment(GassiModel.self) private var gassi
+    @Environment(GassiPresentation.self) private var presentation
     @State private var tab = Tab(rawValue: launchArg("tab") ?? "") ?? .today
     @State private var feeding = launchArg("sheet") == "feed"
 
     var body: some View {
         @Bindable var rosie = rosie
+        @Bindable var gassi = gassi
+        @Bindable var presentation = presentation
         TabView(selection: $tab) {
             SwiftUI.Tab("Heute", systemImage: "sun.max", value: Tab.today) {
                 NavigationStack { TodayView(feeding: $feeding) }
@@ -62,11 +81,24 @@ struct RootView: View {
             }
         }
         .tabBarMinimizeBehavior(.onScrollDown)
+        .tabViewBottomAccessory(isEnabled: gassi.running != nil) { RunningWalkBar() }
         .sheet(isPresented: $feeding) { FeedingSheet() }
+        .sheet(isPresented: Binding(get: { presentation.walkID != nil }, set: { if !$0 { presentation.walkID = nil } })) {
+            if let id = presentation.walkID { WalkDetailView(walkID: id) }
+        }
         .alert("Nicht gespeichert", isPresented: Binding(get: { rosie.error != nil }, set: { if !$0 { rosie.error = nil } })) {
             Button("OK") { rosie.error = nil }
         } message: {
             Text(rosie.error ?? "")
+        }
+        .task {
+            // Prüfansicht: -gassi-sheet öffnet die laufende bzw. neueste Runde.
+            if launchArg("gassi-sheet") != nil { presentation.walkID = gassi.running?.id ?? gassi.walks.first?.id }
+        }
+        .alert("Gassi", isPresented: Binding(get: { gassi.error != nil }, set: { if !$0 { gassi.error = nil } })) {
+            Button("OK") { gassi.error = nil }
+        } message: {
+            Text(gassi.error ?? "")
         }
     }
 }
@@ -114,6 +146,7 @@ struct SearchView: View {
             Section("Vorschläge") {
                 Label("Letzter Tierarzttermin", systemImage: "cross.case")
                 Label("Links dieser Woche", systemImage: "link")
+                Label("Gassi letzte 7 Tage", systemImage: "figure.walk")
             }
         }
         .navigationTitle("Suche")

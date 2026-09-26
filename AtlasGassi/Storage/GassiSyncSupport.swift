@@ -105,6 +105,8 @@ extension GassiStore {
             try Self.setCursor(cursor, table: .routes, in: db)
         }
     }
+    private struct RejectedWalk: Encodable { let row: StoredGassiWalkRow; let reason: String }
+
     private static func validateServer(_ row: StoredGassiWalkRow, matching id: String) throws {
         guard row.id == id, UUID(uuidString: id) != nil,
               row.edited_at.isFinite, row.deleted_at?.isFinite != false,
@@ -116,7 +118,17 @@ extension GassiStore {
             guard local.format <= GassiFormat.current else { throw GassiWalkError.newerFormat }
             if local.pending { return false }
         }
-        try validateServer(row, matching: row.id)
+        do {
+            try validateServer(row, matching: row.id)
+        } catch {
+            guard row.format <= GassiFormat.current else { throw error }
+            // Originalzeile samt Ursache aufbewahren; ein fehlerhafter Datensatz sperrt keine ganze Seite.
+            let rejection = RejectedWalk(row: row, reason: String(describing: error))
+            try db.execute(sql: "INSERT OR REPLACE INTO local_meta (key, value) VALUES (?, ?)",
+                           arguments: ["rejected.gassi_walks." + row.id, Data(try gassiJSON(rejection).utf8)])
+            return false
+        }
+        try db.execute(sql: "DELETE FROM local_meta WHERE key = ?", arguments: ["rejected.gassi_walks." + row.id])
         var row = row
         row.pending = false
         try row.save(db)
@@ -137,11 +149,6 @@ extension GassiStore {
         // Der Server kennt kein laufendes lokales Segment. Neue Aufnahme beginnt getrennt.
         let route = try upload.wire.route(currentSegmentID: UUID())
         guard row.point_count == route.points.count else { throw GassiRouteError.invalidRoute }
-        if row.format <= GassiFormat.current,
-           let walkRow = try StoredGassiWalkRow.fetchOne(db, key: row.id), walkRow.format <= GassiFormat.current {
-            let walk = try walkRow.walk()
-            try route.validate(startedAt: walk.startedAt, endedAt: walk.endedAt)
-        }
         row.current_segment = gassiKey(route.currentSegmentID); row.pending = false
         try replacePoints(row.id, route: route, in: db)
         try row.save(db)

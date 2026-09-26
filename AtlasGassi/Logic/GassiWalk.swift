@@ -138,6 +138,26 @@ public struct GassiWalk: Identifiable, Codable, Equatable, Sendable {
         }
     }
 
+    /// Nur lokal neu gesetzte Zeiten normalisieren; gelesene historische Werte bleiben unverändert.
+    mutating func normalizeLocalTimes(comparedTo original: GassiWalk? = nil) throws {
+        try validate()
+        if startedAt != original?.startedAt { startedAt = gassiMicrosecondFloor(startedAt) }
+        var previous = startedAt
+        pauses = pauses.enumerated().map { index, pause in
+            let old = original.flatMap { index < $0.pauses.count ? $0.pauses[index] : nil }
+            let start = pause.startedAt == old?.startedAt ? pause.startedAt
+                : gassiMicrosecondTime(pause.startedAt, notBefore: previous)
+            let end = pause.endedAt == old?.endedAt ? pause.endedAt
+                : pause.endedAt.map { gassiMicrosecondTime($0, notBefore: start) }
+            previous = end ?? start
+            return GassiPause(startedAt: start, endedAt: end)
+        }
+        if endedAt != original?.endedAt {
+            endedAt = endedAt.map { gassiMicrosecondTime($0, notBefore: previous) }
+        }
+        try validate()
+    }
+
     /// Korrigiert Zeiten atomar, ohne eine Runde zu öffnen oder abzuschließen.
     public mutating func correctTimes(start: Date, end: Date?) throws {
         var candidate = self
@@ -151,3 +171,24 @@ public struct GassiWalk: Identifiable, Codable, Equatable, Sendable {
 
 /// Unveränderter JSON-Objekt-Text übernommener Zusatzfelder.
 public typealias GassiExtra = String
+
+/// Monotone Quantisierung: Start wird nicht aufgerundet, gleichzeitige Ereignisse bleiben geordnet.
+func gassiMicrosecondFloor(_ date: Date) -> Date {
+    var micros = (date.timeIntervalSince1970 * 1_000_000).rounded(.down)
+    var result = Date(timeIntervalSince1970: micros / 1_000_000)
+    // Die Double-Multiplikation kann unmittelbar unter einer Mikrosekunde aufrunden.
+    if result > date {
+        micros -= 1
+        result = Date(timeIntervalSince1970: micros / 1_000_000)
+    }
+    return result
+}
+
+/// Eine historische Pause kann noch Submikrosekunden enthalten. Neue Folgezeiten dürfen sie nicht überholen.
+private func gassiMicrosecondTime(_ date: Date, notBefore lowerBound: Date) -> Date {
+    let result = gassiMicrosecondFloor(date)
+    guard result < lowerBound else { return result }
+    let floor = gassiMicrosecondFloor(lowerBound)
+    if floor == lowerBound { return lowerBound }
+    return Date(timeIntervalSince1970: ((floor.timeIntervalSince1970 * 1_000_000).rounded() + 1) / 1_000_000)
+}

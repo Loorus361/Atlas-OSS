@@ -155,6 +155,7 @@ struct TodayView: View {
                 NextFeedingButton(feeding: $feeding)
                 MedList(onlyOpen: true)
             }
+            WalkSection()
             if !rosie.todayMeals.isEmpty || !doneDoses.isEmpty {
                 Section("Erledigt") {
                     ForEach(rosie.todayMeals) { MealRow(meal: $0) }
@@ -193,6 +194,7 @@ struct RosieView: View {
 
     var body: some View {
         List {
+            WalkSection(showsSettings: true)
             Section {
                 ForEach(rosie.todayMeals) { MealRow(meal: $0, detailed: true) }
                 if rosie.todayPlan != nil {

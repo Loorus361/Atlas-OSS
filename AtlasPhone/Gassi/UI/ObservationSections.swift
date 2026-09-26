@@ -1,0 +1,134 @@
+import SwiftUI
+
+/// Beobachtungen einer Runde. Jede Änderung wird sofort gespeichert; nicht erfasst bleibt leer (nie 0 oder „OK“).
+struct ObservationSections: View {
+    @Environment(GassiModel.self) private var gassi
+    let walk: GassiWalk
+    @State private var notes = ""
+
+    var body: some View {
+        Section("Beobachtungen") {
+            ScoreRow(title: "Lahmheit", value: binding(\.lameness))
+            ScoreRow(title: "Motivation", value: binding(\.motivation))
+        }
+        Section("Stationen") {
+            CheckpointRow(title: "Fahrstuhl", value: binding(\.elevator))
+            CheckpointRow(title: "Flur", value: binding(\.hallway))
+            CheckpointRow(title: "Hof", value: binding(\.courtyard))
+        }
+        Section {
+            YesNoRow(title: "Futter vor Gassi", value: binding(\.foodBefore))
+            YesNoRow(title: "mit Izzy", value: binding(\.withIzzy))
+        }
+        Section("Notiz") {
+            TextField("Notiz", text: $notes, axis: .vertical)
+                .lineLimit(2...8)
+                .onAppear { notes = walk.notes }
+                .onChange(of: notes) { _, text in
+                    if text != walk.notes { gassi.update(walk.id) { $0.notes = text } }
+                }
+                .onChange(of: walk.notes) { _, stored in if stored != notes { notes = stored } }
+        }
+    }
+
+    private func binding<T: Equatable>(_ path: WritableKeyPath<GassiWalk, T>) -> Binding<T> {
+        Binding(get: { walk[keyPath: path] }, set: { value in
+            guard value != walk[keyPath: path] else { return }
+            gassi.update(walk.id) { $0[keyPath: path] = value }
+        })
+    }
+}
+
+/// Bewertung 1–7 in halben Schritten wie in Rosie Gassi; historische Zwischenwerte bleiben ungerundet stehen,
+/// bis der Regler bewegt wird.
+private struct ScoreRow: View {
+    let title: String
+    @Binding var value: Double?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Text(title)
+                Spacer()
+                if value != nil {
+                    Text(GassiText.score(value)).monospacedDigit().foregroundStyle(.tint)
+                    Button { value = nil } label: {
+                        Image(systemName: "xmark.circle.fill").foregroundStyle(.tertiary)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("\(title) offen lassen")
+                } else {
+                    Button("Bewerten") { value = 4 }.buttonStyle(.bordered).controlSize(.small)
+                }
+            }
+            if let current = value {
+                HStack(spacing: 8) {
+                    Text("1").font(.caption).foregroundStyle(.secondary)
+                    Slider(value: Binding(get: { current }, set: { value = ($0 * 2).rounded() / 2 }), in: 1...7, step: 0.5)
+                        .accessibilityLabel(title)
+                        .accessibilityValue(GassiText.score(current))
+                    Text("7").font(.caption).foregroundStyle(.secondary)
+                }
+            }
+        }
+    }
+}
+
+/// Station mit OK / Zögerlich / Schlecht; erneutes Tippen auf die Auswahl lässt sie offen.
+private struct CheckpointRow: View {
+    let title: String
+    @Binding var value: GassiCheckpoint?
+
+    var body: some View {
+        HStack {
+            Text(title)
+            Spacer(minLength: 12)
+            Choice(options: GassiCheckpoint.allCases, label: \.displayName, value: $value)
+                .frame(maxWidth: 240)
+        }
+    }
+}
+
+private struct YesNoRow: View {
+    let title: String
+    @Binding var value: Bool?
+
+    var body: some View {
+        HStack {
+            Text(title)
+            Spacer(minLength: 12)
+            Choice(options: [true, false], label: { $0 ? "Ja" : "Nein" }, value: $value)
+                .frame(maxWidth: 140)
+        }
+    }
+}
+
+/// Kompakte Auswahl ohne vorbelegten Wert. Tippen auf die gewählte Option hebt die Auswahl auf.
+private struct Choice<Option: Hashable>: View {
+    let options: [Option]
+    let label: (Option) -> String
+    @Binding var value: Option?
+
+    var body: some View {
+        HStack(spacing: 2) {
+            ForEach(options, id: \.self) { option in
+                let selected = value == option
+                Button { value = selected ? nil : option } label: {
+                    Text(label(option))
+                        .font(.subheadline.weight(selected ? .semibold : .regular))
+                        .lineLimit(1).minimumScaleFactor(0.8)
+                        .frame(maxWidth: .infinity, minHeight: 32)
+                        .foregroundStyle(selected ? Color.primary : Color.secondary)
+                        .background(selected ? Color(uiColor: .systemBackground) : .clear, in: .rect(cornerRadius: 7))
+                        .shadow(color: .black.opacity(selected ? 0.08 : 0), radius: 1, y: 1)
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(selected ? .isSelected : [])
+            }
+        }
+        .padding(2)
+        .background(Color(uiColor: .tertiarySystemFill), in: .rect(cornerRadius: 9))
+        .sensoryFeedback(.selection, trigger: value)
+    }
+}

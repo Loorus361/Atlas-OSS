@@ -54,7 +54,8 @@ final class GassiStore: Sendable {
                    recordRoute: Bool = false) throws -> GassiWalk {
         try writer.write { db in
             if let running = try Self.runningWalk(db) { return running }
-            let walk = GassiWalk(startedAt: date, timeZoneID: timeZoneID, recordRoute: recordRoute)
+            var walk = GassiWalk(startedAt: date, timeZoneID: timeZoneID, recordRoute: recordRoute)
+            try walk.normalizeLocalTimes()
             var row = try StoredGassiWalkRow(walk)
             row.edited_at = date.timeIntervalSince1970
             try row.insert(db)
@@ -74,7 +75,7 @@ final class GassiStore: Sendable {
             var walk = original
             try mutate(&walk)
             guard walk.id == original.id else { throw GassiWalkError.missing }
-            try walk.validate()
+            try walk.normalizeLocalTimes(comparedTo: original)
             guard walk != original else { return walk }
             guard now.timeIntervalSince1970.isFinite else { throw GassiWalkError.invalidTime }
             var updated = try StoredGassiWalkRow(walk)
@@ -122,7 +123,6 @@ final class GassiStore: Sendable {
         var row = try editableRoute(id, in: db)
         guard var route = try route(id, in: db) else { return }
         route.removePointsOutside(startedAt: walk.startedAt, endedAt: walk.endedAt)
-        try route.validate(startedAt: walk.startedAt, endedAt: walk.endedAt)
         try replacePoints(id, route: route, in: db)
         row.point_count = route.points.count; row.pending = true; row.edited_at = now.timeIntervalSince1970
         try row.update(db)
