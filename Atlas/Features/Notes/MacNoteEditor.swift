@@ -63,9 +63,7 @@ struct MacNoteEditor: View {
     private func conflictBar(_ other: ServerNote) -> some View {
         HStack(spacing: 10) {
             Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.yellow)
-            Text(other.deletedAt != nil
-                 ? "Auf \(NoteDateFormat.source(other.updatedBy) ?? "anderem Gerät") gelöscht"
-                 : "Auch auf \(NoteDateFormat.source(other.updatedBy) ?? "anderem Gerät") geändert")
+            Text(NoteDateFormat.conflictTitle(other))
             Spacer()
             Button("Fassungen vergleichen …") { comparing = true }
         }

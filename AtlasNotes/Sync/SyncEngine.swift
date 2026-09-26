@@ -26,6 +26,8 @@ final class SyncEngine {
     private let pathMonitor = NWPathMonitor()
 
     static let interval: Duration = .seconds(60)
+    /// Prüfhilfe: `ATLAS_NOTES_OFFLINE=1` verhält sich wie fehlendes Netz (Offline- und Konflikttests).
+    private let simulateOffline = ProcessInfo.processInfo.environment["ATLAS_NOTES_OFFLINE"] == "1"
 
     init(store: NotesStore, config: ServerConfig? = .current) {
         self.store = store
@@ -102,6 +104,7 @@ final class SyncEngine {
         lastAttempt = .now
         guard let server else { return setConnection(.notConfigured) }
         guard server.isSignedIn else { return setConnection(.signedOut) }
+        if simulateOffline { return handle(URLError(.notConnectedToInternet)) }
         do {
             // Eine vom Server abgewiesene Notiz darf den Abgleich der übrigen nicht blockieren.
             var rejected: Error?
@@ -173,7 +176,7 @@ final class SyncEngine {
     // MARK: Echtzeit
 
     private func startRealtime() {
-        guard let server, server.isSignedIn, realtimeTask == nil, active else { return }
+        guard let server, server.isSignedIn, realtimeTask == nil, active, !simulateOffline else { return }
         realtimeTask = Task { [weak self] in
             let (channel, stream) = await server.changeSignals()
             await MainActor.run { self?.channel = channel }

@@ -81,7 +81,6 @@ struct NoteEditorView: View {
     }
 
     private var conflictTitle: String {
-        let source = NoteDateFormat.source(note?.conflict?.updatedBy) ?? "anderem Gerät"
-        return note?.conflict?.deletedAt != nil ? "Auf \(source) gelöscht" : "Auch auf \(source) geändert"
+        note?.conflict.map(NoteDateFormat.conflictTitle) ?? ""
     }
 }

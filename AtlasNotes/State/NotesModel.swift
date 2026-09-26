@@ -91,12 +91,22 @@ enum NoteDateFormat {
         return date.formatted(.dateTime.day().month(.abbreviated).year())
     }
 
+    /// Hinweis im Konfliktbalken, z. B. „Auch von ChatGPT geändert“.
+    static func conflictTitle(_ other: ServerNote) -> String {
+        let deleted = other.deletedAt != nil
+        if let source = source(other.updatedBy) {
+            return deleted ? "Von \(source) gelöscht" : "Auch von \(source) geändert"
+        }
+        return deleted ? "Auf einem anderen Gerät gelöscht" : "Auch auf einem anderen Gerät geändert"
+    }
+
     static func source(_ updatedBy: String?) -> String? {
         switch updatedBy {
         case "chatgpt": "ChatGPT"
         case "iphone": "iPhone"
         case "mac": "Mac"
-        case nil, "": nil
+        // Der Server unterscheidet nur App und ChatGPT; eigene Geräte werden nicht extra genannt.
+        case nil, "", "app": nil
         case let other?: other
         }
     }
