@@ -13,6 +13,8 @@ final class NotesModel {
     init(store: NotesStore, sync: SyncEngine) {
         self.store = store
         self.sync = sync
+        // Sofort lesen, damit beim Start nicht kurz „Keine Notizen“ erscheint.
+        notes = (try? store.visible()) ?? []
         observation = Task { [weak self] in
             do {
                 for try await notes in store.observeVisible() { self?.notes = notes }

@@ -10,13 +10,17 @@ final class NotesStore: Sendable {
 
     // MARK: Lesen
 
-    /// Laufend aktualisierte Liste der sichtbaren Notizen, neueste zuerst.
+    /// Sichtbare Notizen, neueste zuerst. Gelöschte nur, solange ein Konflikt offen ist.
+    func visible() throws -> [LocalNote] { try writer.read(Self.fetchVisible) }
+
+    /// Laufend aktualisierte Liste der sichtbaren Notizen.
     func observeVisible() -> AsyncValueObservation<[LocalNote]> {
-        ValueObservation.tracking { db in
-            try NoteRow.filter(sql: "deleted_at IS NULL OR conflict IS NOT NULL")
-                .order(sql: "updated_at DESC").fetchAll(db).map(\.note)
-        }
-        .values(in: writer)
+        ValueObservation.tracking(Self.fetchVisible).values(in: writer)
+    }
+
+    private static func fetchVisible(_ db: Database) throws -> [LocalNote] {
+        try NoteRow.filter(sql: "deleted_at IS NULL OR conflict IS NOT NULL")
+            .order(sql: "updated_at DESC").fetchAll(db).map(\.note)
     }
 
     func note(_ id: UUID) throws -> LocalNote? {
