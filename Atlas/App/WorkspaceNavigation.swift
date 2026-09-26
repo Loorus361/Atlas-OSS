@@ -20,13 +20,14 @@ enum WorkspaceArea: String, CaseIterable, Identifiable {
 }
 
 enum WorkspacePage: Hashable {
-    case overview, notes, rosie(RosiePage)
+    case overview, notes, trash, rosie(RosiePage)
     /// Seiten, die in jedem Bereich gleich sind (bereichsübergreifend).
-    static let global: [WorkspacePage] = [.notes]
+    static let global: [WorkspacePage] = [.notes, .trash]
     var title: String {
         switch self {
         case .overview: "Übersicht"
         case .notes: "Notizen"
+        case .trash: "Zuletzt gelöscht"
         case .rosie(let page): page.rawValue
         }
     }
@@ -34,6 +35,7 @@ enum WorkspacePage: Hashable {
         switch self {
         case .overview: "square.grid.2x2"
         case .notes: "note.text"
+        case .trash: "trash"
         case .rosie(let page): page.symbol
         }
     }

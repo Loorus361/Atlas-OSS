@@ -5,16 +5,25 @@ import Observation
 @MainActor @Observable
 final class NotesModel {
     private(set) var notes: [LocalNote] = []
+    private(set) var trash: [LocalNote] = []
     private(set) var loadError: String?
     let sync: SyncEngine
     private let store: NotesStore
     private var observation: Task<Void, Never>?
+    private var trashObservation: Task<Void, Never>?
 
     init(store: NotesStore, sync: SyncEngine) {
         self.store = store
         self.sync = sync
         // Sofort lesen, damit beim Start nicht kurz „Keine Notizen“ erscheint.
         notes = (try? store.visible()) ?? []
+        trashObservation = Task { [weak self] in
+            do {
+                for try await trash in store.observeTrash() { self?.trash = trash }
+            } catch {
+                self?.loadError = error.localizedDescription
+            }
+        }
         observation = Task { [weak self] in
             do {
                 for try await notes in store.observeVisible() { self?.notes = notes }
@@ -68,6 +77,11 @@ final class NotesModel {
         sync.localChange()
     }
 
+    func restore(_ id: UUID) {
+        try? store.restore(id)
+        sync.localChange()
+    }
+
     func deleteIfEmpty(_ id: UUID) {
         try? store.deleteIfEmpty(id)
         sync.localChange()
@@ -89,6 +103,20 @@ enum NoteDateFormat {
             return date.formatted(.dateTime.weekday(.wide))
         }
         return date.formatted(.dateTime.day().month(.abbreviated).year())
+    }
+
+    /// „Gelöscht um 16:01“, „Gelöscht gestern“, „Gelöscht am Montag“, „Gelöscht am 3. Sept. 2026“.
+    static func deleted(_ date: Date, now: Date = .now) -> String {
+        let cal = Calendar.current
+        if cal.isDateInToday(date) { return "Gelöscht um " + date.formatted(date: .omitted, time: .shortened) }
+        if cal.isDateInYesterday(date) { return "Gelöscht gestern" }
+        return "Gelöscht am " + short(date, now: now)
+    }
+
+    /// „noch 12 Tage“ bis zur endgültigen Leerung im Papierkorb.
+    static func daysLeft(_ deletedAt: Date, now: Date = .now) -> String {
+        let days = NoteTrash.daysLeft(deletedAt: deletedAt, now: now)
+        return "noch \(days) \(days == 1 ? "Tag" : "Tage")"
     }
 
     /// Hinweis im Konfliktbalken, z. B. „Auch von ChatGPT geändert“.

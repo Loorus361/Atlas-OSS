@@ -24,6 +24,17 @@ struct NotesListView: View {
                         }
                     }
                 }
+                if !model.trash.isEmpty {
+                    Section {
+                        NavigationLink { TrashView() } label: {
+                            LabeledContent {
+                                Text("\(model.trash.count)")
+                            } label: {
+                                Label("Zuletzt gelöscht", systemImage: "trash").foregroundStyle(.primary)
+                            }
+                        }
+                    }
+                }
             }
             .refreshable { await model.sync.syncNow() }
             .scrollDismissesKeyboard(.immediately)

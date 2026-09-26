@@ -13,6 +13,16 @@ final class NotesStore: Sendable {
     /// Sichtbare Notizen, neueste zuerst. Gelöschte nur, solange ein Konflikt offen ist.
     func visible() throws -> [LocalNote] { try writer.read(Self.fetchVisible) }
 
+    /// Laufend aktualisierter Papierkorb, zuletzt gelöschte zuerst (Regeln in `NoteTrash`).
+    func observeTrash() -> AsyncValueObservation<[LocalNote]> {
+        ValueObservation.tracking { db in
+            try NoteRow.filter(sql: "deleted_at IS NOT NULL AND conflict IS NULL")
+                .order(sql: "deleted_at DESC").fetchAll(db).map(\.note)
+                .filter { NoteTrash.contains($0, now: .now) }
+        }
+        .values(in: writer)
+    }
+
     /// Laufend aktualisierte Liste der sichtbaren Notizen.
     func observeVisible() -> AsyncValueObservation<[LocalNote]> {
         ValueObservation.tracking(Self.fetchVisible).values(in: writer)
@@ -98,6 +108,17 @@ final class NotesStore: Sendable {
         try writer.write { db in
             guard var note = try Self.fetch(id, db), !note.isDeleted else { return }
             note.deletedAt = now
+            note.updatedAt = now
+            note.pending = true
+            try NoteRow(note).update(db)
+        }
+    }
+
+    /// Holt eine Notiz aus dem Papierkorb zurück; gleicht sich wie jede Änderung ab.
+    func restore(_ id: UUID, now: Date = .now) throws {
+        try writer.write { db in
+            guard var note = try Self.fetch(id, db), note.isDeleted else { return }
+            note.deletedAt = nil
             note.updatedAt = now
             note.pending = true
             try NoteRow(note).update(db)

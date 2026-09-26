@@ -20,10 +20,12 @@
 		27368E2AF6D3912C24AA5C45 /* NoteMerge.swift in Sources */ = {isa = PBXBuildFile; fileRef = E047B027B5DC06D7D3B72729 /* NoteMerge.swift */; };
 		28CE3461FC9A485957DB74A6 /* NotesServer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28CC76637E7343A88F3BE209 /* NotesServer.swift */; };
 		30FE6DFFF34F9DC6AB44F46E /* NoteEditorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 30D0853D49161E72F61014B7 /* NoteEditorView.swift */; };
+		314A738A9F30DA1783D7A10A /* TrashPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 410361E8B3BA5E3C376EC2EB /* TrashPage.swift */; };
 		33E81FDDF5F01359DC7F8B12 /* FeedingWorkspace.swift in Sources */ = {isa = PBXBuildFile; fileRef = F83391C523AE6082EC42E43B /* FeedingWorkspace.swift */; };
 		36BED69646FBEA7957F18835 /* NoteModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 919DFEABBC5E37188E7D6944 /* NoteModels.swift */; };
 		36C79E71F0D9DFE20D7E9E53 /* SyncHealth.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD59409C661B638BB6A8C921 /* SyncHealth.swift */; };
 		37B5A060F37CD2A8780BCF85 /* FeedingCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9E390B5A9AFDC0BD9E540D7D /* FeedingCard.swift */; };
+		387CF47C66EAD474C24AF7EC /* TrashView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 71F963CE39F3913257C685D1 /* TrashView.swift */; };
 		3FA6314B8F17E28464001783 /* Components.swift in Sources */ = {isa = PBXBuildFile; fileRef = 054968431ED32795D80F98AE /* Components.swift */; };
 		41259AA7390BB4C8E022B492 /* WorkspaceAreaSwitcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4927A3B71D1E6CCD67F838C /* WorkspaceAreaSwitcher.swift */; };
 		467583977498878621DACEB2 /* NoteMerge.swift in Sources */ = {isa = PBXBuildFile; fileRef = E047B027B5DC06D7D3B72729 /* NoteMerge.swift */; };
@@ -49,12 +51,14 @@
 		9A598ECCF08EA88E21807BCD /* ConflictView.swift in Sources */ = {isa = PBXBuildFile; fileRef = EC0F458C994BE4D57569CD66 /* ConflictView.swift */; };
 		9A79429855204BA36FFBA420 /* FeedingRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F74D7ABF8517DC60461A523 /* FeedingRepository.swift */; };
 		9F802FA2F83E4DF4F38D2065 /* NotesDatabase.swift in Sources */ = {isa = PBXBuildFile; fileRef = 93F308D0E8ECBCA39419DC6A /* NotesDatabase.swift */; };
+		A2506D3894D90A51082CD210 /* NoteTrash.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3B3167BFE179D5B243D3494A /* NoteTrash.swift */; };
 		A5C02730D6D4C7F302FCC62E /* NotesPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9242463F452FCA15B2FE2274 /* NotesPage.swift */; };
 		A5E45D7C50C2AE4E5E8002B9 /* NotesServer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28CC76637E7343A88F3BE209 /* NotesServer.swift */; };
 		AA3E20448AB21E482D761722 /* NotesListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4CA9C396B8FF38FFBBD853A6 /* NotesListView.swift */; };
 		AC66D028A0039F7390DCD7F3 /* FeedingPlanDraft.swift in Sources */ = {isa = PBXBuildFile; fileRef = D558D109D1C30EC5D1599518 /* FeedingPlanDraft.swift */; };
 		AEC7C662C0D41AFC21DCA8D4 /* AtlasPhoneApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA4A25D7AC819E5E07F76125 /* AtlasPhoneApp.swift */; };
 		AEF44F941C636916E08AE0A9 /* WorkspaceLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = 26EE015C895AF1F3E9557E99 /* WorkspaceLayout.swift */; };
+		B002A5083862B30C940F508F /* NoteTrash.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3B3167BFE179D5B243D3494A /* NoteTrash.swift */; };
 		B2D0242D7B11BA1D8661A81C /* TimeEntry.swift in Sources */ = {isa = PBXBuildFile; fileRef = E65C63CB1B9B73616536073B /* TimeEntry.swift */; };
 		B3DE0163049D524374CE6B59 /* MedicationRecords.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5866026F1070F25F532F576B /* MedicationRecords.swift */; };
 		B583A07F3EC8E998522D7B64 /* MedicationDoseCorrection.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5BA87A3088823DE834283B6 /* MedicationDoseCorrection.swift */; };
@@ -64,6 +68,7 @@
 		C38C5FE45FDDD98112616356 /* AtlasCalendar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 168E964B18788DCDC1F294B6 /* AtlasCalendar.swift */; };
 		C593E9E187180B0439F46702 /* FeedingPlanViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7953E4123EF0AF77C2BD34B0 /* FeedingPlanViews.swift */; };
 		D0FE94C1165FCCCE4B5B880B /* Supabase in Frameworks */ = {isa = PBXBuildFile; productRef = 5DAD7AC959363A673FBCE71F /* Supabase */; };
+		D32A319525199E0F56BE653F /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 2CB03C527EBA4C47BAE36490 /* Assets.xcassets */; };
 		D3E1DF4D25DB67C9DDA836FC /* AtlasButtonStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5994BE6DE70C9985B81F2E9D /* AtlasButtonStyle.swift */; };
 		D7065579ED094E295E3F3AB2 /* SyncHealth.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD59409C661B638BB6A8C921 /* SyncHealth.swift */; };
 		D8425C7A5BDEF6E24E3C5C32 /* AtlasTimeInput.swift in Sources */ = {isa = PBXBuildFile; fileRef = 50E36BE5215BE1E3232F32D3 /* AtlasTimeInput.swift */; };
@@ -86,7 +91,10 @@
 		28CC76637E7343A88F3BE209 /* NotesServer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotesServer.swift; sourceTree = "<group>"; };
 		29B18EF94B7B791CC2B2D8D0 /* FormSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FormSheet.swift; sourceTree = "<group>"; };
 		2A8098D340F357B49F7101A7 /* MedicationViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MedicationViews.swift; sourceTree = "<group>"; };
+		2CB03C527EBA4C47BAE36490 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		30D0853D49161E72F61014B7 /* NoteEditorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteEditorView.swift; sourceTree = "<group>"; };
+		3B3167BFE179D5B243D3494A /* NoteTrash.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteTrash.swift; sourceTree = "<group>"; };
+		410361E8B3BA5E3C376EC2EB /* TrashPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrashPage.swift; sourceTree = "<group>"; };
 		413A56C9FFE04C7BBD65B964 /* Atlas.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Atlas.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		431B77DF9EB982DCCBD261BB /* WebFeedingArchive.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebFeedingArchive.swift; sourceTree = "<group>"; };
 		47E7FBE72B5B72844957CFD8 /* WorkspaceSidebar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkspaceSidebar.swift; sourceTree = "<group>"; };
@@ -100,6 +108,7 @@
 		5D900B2C089C8F512114005E /* FeedingWorkspaceViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeedingWorkspaceViews.swift; sourceTree = "<group>"; };
 		5DF2D1E5AA5AE20CA754D007 /* AtlasServer.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = AtlasServer.xcconfig; sourceTree = "<group>"; };
 		6DBB2D8DA3BA7AA013C6D346 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		71F963CE39F3913257C685D1 /* TrashView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrashView.swift; sourceTree = "<group>"; };
 		756976DE2CB3A0A8FF465B8C /* AtlasRoot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AtlasRoot.swift; sourceTree = "<group>"; };
 		793979FABA9C419FA10556A3 /* RosiePage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RosiePage.swift; sourceTree = "<group>"; };
 		793CED14FF15DE6FEA87344C /* FeedingDataPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeedingDataPage.swift; sourceTree = "<group>"; };
@@ -226,6 +235,7 @@
 				30D0853D49161E72F61014B7 /* NoteEditorView.swift */,
 				4CA9C396B8FF38FFBBD853A6 /* NotesListView.swift */,
 				C1B59FCE67AF2DB860CE74F4 /* SyncStatusView.swift */,
+				71F963CE39F3913257C685D1 /* TrashView.swift */,
 			);
 			path = UI;
 			sourceTree = "<group>";
@@ -303,6 +313,7 @@
 			children = (
 				E047B027B5DC06D7D3B72729 /* NoteMerge.swift */,
 				919DFEABBC5E37188E7D6944 /* NoteModels.swift */,
+				3B3167BFE179D5B243D3494A /* NoteTrash.swift */,
 				CD59409C661B638BB6A8C921 /* SyncHealth.swift */,
 			);
 			path = Logic;
@@ -349,6 +360,7 @@
 				4E4D91DCA9E7E2416BF4C183 /* MacNoteEditor.swift */,
 				A0FDDCBB9E5564D02DDE1DC5 /* MacSyncStatus.swift */,
 				9242463F452FCA15B2FE2274 /* NotesPage.swift */,
+				410361E8B3BA5E3C376EC2EB /* TrashPage.swift */,
 			);
 			path = Notes;
 			sourceTree = "<group>";
@@ -382,6 +394,7 @@
 		F39BEA2AD12A5268EB0E538C /* AtlasPhone */ = {
 			isa = PBXGroup;
 			children = (
+				2CB03C527EBA4C47BAE36490 /* Assets.xcassets */,
 				DA4A25D7AC819E5E07F76125 /* AtlasPhoneApp.swift */,
 				20B877C092060046DE49FE8C /* Info.plist */,
 				3DCE86C755986F7E740A9A36 /* Notes */,
@@ -397,6 +410,7 @@
 			buildConfigurationList = 7D5A646A4D3D7B99398D71E8 /* Build configuration list for PBXNativeTarget "AtlasPhone" */;
 			buildPhases = (
 				BD8D24C8B1EC4B51CCF55D2B /* Sources */,
+				087CB1A7A48BB2478C8B64B2 /* Resources */,
 				C99C01663099E074B9F879BA /* Frameworks */,
 			);
 			buildRules = (
@@ -476,6 +490,14 @@
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
+		087CB1A7A48BB2478C8B64B2 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				D32A319525199E0F56BE653F /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		AEB035FE95E36701E46D468A /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -522,6 +544,7 @@
 				F7DBC5FE2400172B5100E96C /* MedicationWorkspace.swift in Sources */,
 				467583977498878621DACEB2 /* NoteMerge.swift in Sources */,
 				36BED69646FBEA7957F18835 /* NoteModels.swift in Sources */,
+				B002A5083862B30C940F508F /* NoteTrash.swift in Sources */,
 				9F802FA2F83E4DF4F38D2065 /* NotesDatabase.swift in Sources */,
 				0A8B3C4CD2ECD0AD7E5C2ABD /* NotesModel.swift in Sources */,
 				A5C02730D6D4C7F302FCC62E /* NotesPage.swift in Sources */,
@@ -533,6 +556,7 @@
 				E4455E405393CB2F27E84F33 /* SyncEngine.swift in Sources */,
 				D7065579ED094E295E3F3AB2 /* SyncHealth.swift in Sources */,
 				B2D0242D7B11BA1D8661A81C /* TimeEntry.swift in Sources */,
+				314A738A9F30DA1783D7A10A /* TrashPage.swift in Sources */,
 				4B1452BE8C3EA42C0B2020ED /* WebFeedingArchive.swift in Sources */,
 				41259AA7390BB4C8E022B492 /* WorkspaceAreaSwitcher.swift in Sources */,
 				AEF44F941C636916E08AE0A9 /* WorkspaceLayout.swift in Sources */,
@@ -550,6 +574,7 @@
 				30FE6DFFF34F9DC6AB44F46E /* NoteEditorView.swift in Sources */,
 				27368E2AF6D3912C24AA5C45 /* NoteMerge.swift in Sources */,
 				14DCD41CD6AF2E5C897B29DD /* NoteModels.swift in Sources */,
+				A2506D3894D90A51082CD210 /* NoteTrash.swift in Sources */,
 				08CCFC6EC9941F3FEC6D3C6C /* NotesDatabase.swift in Sources */,
 				AA3E20448AB21E482D761722 /* NotesListView.swift in Sources */,
 				5801BFAAF148C7A112A1B583 /* NotesModel.swift in Sources */,
@@ -558,6 +583,7 @@
 				7C41D7964CE5B9B96237B906 /* SyncEngine.swift in Sources */,
 				36C79E71F0D9DFE20D7E9E53 /* SyncHealth.swift in Sources */,
 				88907F8E4805F61FFA714FFB /* SyncStatusView.swift in Sources */,
+				387CF47C66EAD474C24AF7EC /* TrashView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

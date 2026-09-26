@@ -159,3 +159,26 @@ struct SyncHealthTests {
         #expect(NoteText.preview("Einkauf\n\nMilch") == "Milch")
     }
 }
+
+struct NoteTrashTests {
+    let cal: Calendar = { var c = Calendar(identifier: .gregorian); c.timeZone = TimeZone(identifier: "Europe/Berlin")!; return c }()
+    let now = Date(timeIntervalSince1970: 1_790_000_000)
+
+    func deleted(daysAgo: Int, body: String = "Text") -> LocalNote {
+        let at = cal.date(byAdding: .day, value: -daysAgo, to: now)!
+        return LocalNote(body: body, createdAt: at, updatedAt: at, deletedAt: at, serverVersion: 2, pending: false)
+    }
+
+    @Test func keepsDeletedNotesForThirtyDays() {
+        #expect(NoteTrash.contains(deleted(daysAgo: 0), now: now, calendar: cal))
+        #expect(NoteTrash.daysLeft(deletedAt: deleted(daysAgo: 0).deletedAt!, now: now, calendar: cal) == 30)
+        #expect(NoteTrash.contains(deleted(daysAgo: 29), now: now, calendar: cal))
+        #expect(!NoteTrash.contains(deleted(daysAgo: 30), now: now, calendar: cal))
+    }
+
+    @Test func emptiedTombstonesAndActiveNotesAreNotInTrash() {
+        #expect(!NoteTrash.contains(deleted(daysAgo: 1, body: ""), now: now, calendar: cal))
+        let active = LocalNote(body: "x", createdAt: now, updatedAt: now)
+        #expect(!NoteTrash.contains(active, now: now, calendar: cal))
+    }
+}

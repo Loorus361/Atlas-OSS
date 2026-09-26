@@ -73,6 +73,8 @@ targets:
         PRODUCT_NAME: Atlas
         INFOPLIST_KEY_CFBundleDisplayName: Atlas
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        # Gleiches Motiv wie die Mac-App (Atlas/Assets.xcassets/AtlasIcon)
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         TARGETED_DEVICE_FAMILY: "1"
         # Persönliches Team für Tests auf Carlos' iPhone; Profile sind 7 Tage gültig.
 
