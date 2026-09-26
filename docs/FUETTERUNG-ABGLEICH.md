@@ -1,6 +1,6 @@
 # Fütterung und Medikamente: Abgleich Mac ↔ iPhone
 
-Stand: 26. September 2026. Schritte 1–3 umgesetzt und mit Testdaten geprüft; Schritt 4 (Umstieg) folgt auf Carlos' Startsignal. Fachregeln: [DATEN-UND-FACHLOGIK.md](DATEN-UND-FACHLOGIK.md), Sync-Grundsätze: [SYNC.md](SYNC.md).
+Stand: 26. September 2026. Alle vier Schritte umgesetzt; seit dem Umstieg am 26. September laufen echte Daten über Atlas. Fachregeln: [DATEN-UND-FACHLOGIK.md](DATEN-UND-FACHLOGIK.md), Sync-Grundsätze: [SYNC.md](SYNC.md).
 
 ## Ausgangslage
 
@@ -13,9 +13,9 @@ Stand: 26. September 2026. Schritte 1–3 umgesetzt und mit Testdaten geprüft; 
 1. **Gemeinsamer Kern** (erledigt auf Branch `rosie-kern`): Fachmodelle und Rechenlogik von `Atlas/Domain` nach `AtlasRosie/Logic` verschoben, unverändert; beide Apps kompilieren den Kern. Neu: Tagesberechnung aus Plan und Fütterungen (`FeedingDayDerivation`) und Doppeleintragserkennung (`DuplicateCheck`), noch nicht in der Mac-App verwendet.
 2. **Lokale Datenbank und Abgleich:** Einträge als einzelne Datensätze in SQLite (GRDB), Abgleich über den eigenen Server wie bei den Notizen. Mac-Oberfläche bleibt unverändert, liest aber aus der neuen Datenbank. *Auf Branch `rosie-kern` umgesetzt:* lokale Datenbank (`AtlasRosie/Storage`, Mac-Anschluss `SQLiteFeedingRepository`) und Abgleich (`AtlasRosie/Sync/RosieSync`) nach Astras [Serververtrag](../server/notes-pilot/ROSIE-CONTRACT.md); am 26. September mit zwei Mac-Prüfinstanzen gegen den Server geprüft (siehe Prüfung).
 3. **iPhone mit echten Daten** (umgesetzt 26. September): „Heute“, „Rosie“ und „Verlauf“ zeigen und erfassen echte Fütterungen und Gaben. Erfassung direkt auf den Datensätzen (`AtlasRosie/Storage/RosieEdits.swift`), Oberfläche `AtlasPhone/Rosie/`; Pläne und Einnahmezeiten nur am Mac.
-4. **Umstieg:** Testdatensätze auf dem Server und in den Apps entfernen (vorher sichern), Web-App-Daten frisch exportieren, einmalig übernehmen, Web-App danach nur noch lesen.
+4. **Umstieg** (erledigt 26. September): Server geleert, Web-App frisch exportiert und mit `script/rosie-web-import/` einmalig übernommen (Original-IDs, damalige Mengen und Energiegehalte, [Regeln](DATEN-UND-FACHLOGIK.md#übernahme-der-web-historie-26-september)); Web-App nur noch zum Nachlesen.
 
-Bis Schritt 4 laufen ausschließlich Testdaten über den Server. Die bestehende JSON-Datei bleibt unverändert liegen (spätere Quelle bzw. Rückweg), wird nie überschrieben.
+Die bestehende JSON-Datei bleibt unverändert liegen, wird nie überschrieben.
 
 ## Datenmodell
 
@@ -69,7 +69,7 @@ Gemeinsame Spalten jeder Tabelle: `id uuid`, `format int`, `version int`, `edite
 - Mac: `FeedingWorkspace`/`MedicationWorkspace` lesen und schreiben über `SQLiteFeedingRepository`; abgenommene Oberfläche unverändert. Der Anschluss schreibt nur, was sich gegenüber dem zuletzt geladenen Stand geändert hat, damit ein veralteter Stand im Arbeitsspeicher keine abgeglichenen Einträge überschreibt. Sicherungsexport und Wiederherstellung behalten das bisherige JSON-Format.
 - Neue Datenbank: `Application Support/Rosie/rosie.sqlite` (Prüfkopie: `<ATLAS_TEST_STORE>.rosie.sqlite`). Sie startet leer; die bisherige Datei `Application Support/Atlas/feeding-v1.json` bleibt unangetastet und lässt sich bei Bedarf über „Sicherung wiederherstellen“ einspielen (nur in eine leere Datenbank). Mit Abgleich würden diese Daten dann auf den Server gehen; bis zum Umstieg nicht vorgesehen.
 - Jede Fütterung erhält beim Speichern eine eigene neue ID (nicht mehr die der geplanten Mahlzeit), damit zwei Geräte dieselbe Mahlzeit unterscheidbar erfassen.
-- Historie aus der Web-App wird erst in Schritt 4 übernommen (als Datensätze mit den Original-IDs); bis dahin zeigen neue Datenbanken nur Atlas-Einträge.
+- Die Web-Historie liegt als normale Datensätze mit Original-IDs vor (Schritt 4); die App liest keinen Web-Export mehr zur Laufzeit.
 
 ## Prüfung
 

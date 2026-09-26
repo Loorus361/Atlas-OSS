@@ -1,6 +1,6 @@
 # Daten und Fachlogik
 
-Stand: 23. September 2026. Atlas speichert auf einem Mac; keine Synchronisierung. Die echte Historienübernahme erfolgte am 22. September. Der normale Datenstand ist kein wegwerfbarer Testbestand.
+Stand: 26. September 2026. Fütterung und Medikamente werden über den eigenen Server zwischen Mac und iPhone abgeglichen; die Web-Historie ist seit 26. September übernommen. Der normale Datenstand ist kein wegwerfbarer Testbestand.
 
 ## Speicher und Sicherung
 
@@ -39,6 +39,16 @@ Elf Fachtabellen wurden ausschließlich lesend exportiert. Quellkopie: 283.366 B
 Tage: 14. August bis 22. September 2026. 103 Medikamentenzeilen besitzen einen Gabe-Zeitstempel, acht nicht. Zeilenanzahlen sind keine Anzahl bestätigter Fütterungen/Gaben. Token und interne Agent-Protokolle gehören nicht zur fachlichen Übernahme.
 
 Der seitenweise Export ist **kein transaktionaler Snapshot**. Beim endgültigen Wechsel müssen aktuelle Web-Daten ohne zwischenzeitliche Schreibzugriffe exportiert und zwischenzeitliche Atlas-Änderungen berücksichtigt werden. Import über bestehende lokale Daten bleibt gesperrt. Nicht die Sperre entfernen oder die Datei löschen; erst sichern und einen konkreten Übernahme-/Rückweg prüfen. Die Web-App wurde nicht verändert und wird nicht live abgeglichen.
+
+## Übernahme der Web-Historie (26. September)
+
+Einmalig mit `swift run RosieWebImport <export> <ziel.sqlite> --summary <datei>` (`script/rosie-web-import/`); schreibt nur in eine Datenbank ohne aktive oder ausstehende Einträge und ohne ID-Überschneidung, die Mac-App muss beendet sein. Regeln:
+
+- Pläne: je Datum die zuletzt angelegte Planfassung mit Original-ID; ersetzte Fassungen desselben Datums entfallen (galten nie). Jeder Tag erhält so den Plan, den die Web-App damals verwendet hat.
+- Energiegehalte: Web-Regel nach Datum. Die Web-App erfasste sie erst ab 05.09. (Strayz ab 08.09., vorher nicht gefüttert); für frühere Tage gilt der erste bekannte Wert derselben Sorte (Carlos: dieselben Produkte). Betrifft 198 Portionen.
+- Gramm-Pläne (bis 15.09.) als gleichwertige Kalorienpläne: Tagesziel = Summe aus Plangramm × Energiegehalt, Anteile entsprechend.
+- Fütterungen: nur abgeschlossene, mit Original-ID, Zeitpunkt und tatsächlichen Gramm. Mahlzeitnummer wie in der Web-App = Rang unter den regulären Mahlzeiten des Tages; zusätzliche Fütterungen ohne Nummer.
+- Gaben: nur mit Zeitstempel (8 ohne entfallen), als Einzelgabe ohne Einnahmezeit; feste ID aus Mahlzeit + Medikament, weil die Web-App keine eigene hat. Einnahmezeiten legt eigene Daten an.
 
 ## Fütterung
 
