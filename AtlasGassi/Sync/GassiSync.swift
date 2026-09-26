@@ -28,14 +28,19 @@ final class GassiSync: SyncParticipant {
         defer {
             if serverChanges { serverChanges = false; onServerChange?() }
         }
-        try await pushWalks(client)
-        try await pushRoutes(client)
-        try await pullWalks(client)
-        try await pullRoutes(client)
+        // Anmeldung und HTTP-Transport übernehmen; nur die Gassi-JSON-Codierung vereinheitlichen.
+        var configuration = client.schema("public").configuration
+        configuration.encoder = gassiServerEncoder()
+        configuration.decoder = gassiServerDecoder()
+        let transport = PostgrestClient(configuration: configuration)
+        try await pushWalks(transport)
+        try await pushRoutes(transport)
+        try await pullWalks(transport)
+        try await pullRoutes(transport)
         if let rejected { throw rejected }
     }
 
-    private func pushWalks(_ client: SupabaseClient) async throws {
+    private func pushWalks(_ client: PostgrestClient) async throws {
         for sent in try store.pendingWalks() {
             let response: GassiWalkResponse
             do {
@@ -51,7 +56,7 @@ final class GassiSync: SyncParticipant {
         }
     }
 
-    private func pushRoutes(_ client: SupabaseClient) async throws {
+    private func pushRoutes(_ client: PostgrestClient) async throws {
         for sent in try store.pendingRoutes() {
             let response: GassiRouteResponse
             do {
@@ -67,7 +72,7 @@ final class GassiSync: SyncParticipant {
         }
     }
 
-    private func pullWalks(_ client: SupabaseClient) async throws {
+    private func pullWalks(_ client: PostgrestClient) async throws {
         while true {
             let cursor = try store.cursor(.walks)
             let page: [GassiServerWalk] = try await client.from("gassi_walks").select()
@@ -81,7 +86,7 @@ final class GassiSync: SyncParticipant {
         }
     }
 
-    private func pullRoutes(_ client: SupabaseClient) async throws {
+    private func pullRoutes(_ client: PostgrestClient) async throws {
         while true {
             let cursor = try store.cursor(.routes)
             let page: [GassiServerRoute] = try await client.from("gassi_routes").select()

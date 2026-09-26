@@ -9,7 +9,7 @@ let package = Package(
     dependencies: [.package(url: "https://github.com/groue/GRDB.swift", exact: "7.11.1")],
     targets: [
         .target(name: "AtlasGassiLogic", dependencies: [.product(name: "GRDB", package: "GRDB.swift")],
-                path: "AtlasGassi", sources: ["Logic", "Storage"]),
+                path: "AtlasGassi", sources: ["Logic", "Storage", "Sync/GassiServerTypes.swift"]),
         .testTarget(name: "AtlasGassiLogicTests", dependencies: ["AtlasGassiLogic"],
                     path: "Tests/AtlasGassiLogicTests"),
         // Gemeinsamer Rosie-Kern (AtlasRosie/Logic) plus Mac-Speicher und -Abläufe.

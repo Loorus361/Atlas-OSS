@@ -9,6 +9,7 @@ struct GassiControlWidget: ControlWidget {
                 action: SetGassiControlIntent(walkID: snapshot.walkID, token: snapshot.actionToken)) { running in
                 Label(running ? "Beenden" : "Starten", systemImage: "figure.walk")
             }
+            .tint(.green)
             .disabled(!snapshot.isAvailable)
         }
         .displayName("Gassi")

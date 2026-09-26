@@ -31,7 +31,13 @@ struct AtlasPhoneApp: App {
 
     var body: some Scene {
         WindowGroup {
+            #if DEBUG
+            if ProcessInfo.processInfo.arguments.contains("-gassi-activity-preview") { GassiActivityPreview() } else {
+                RootView().environment(notes).environment(rosie).environment(gassi).environment(presentation)
+            }
+            #else
             RootView().environment(notes).environment(rosie).environment(gassi).environment(presentation)
+            #endif
         }
         .onChange(of: scenePhase, initial: true) { _, phase in
             // Nur echtes Verlassen pausiert. Eine laufende Gassirunde zeichnet im Hintergrund weiter auf.

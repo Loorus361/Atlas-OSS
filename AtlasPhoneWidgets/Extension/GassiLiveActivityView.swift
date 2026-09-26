@@ -3,82 +3,42 @@ import AppIntents
 import SwiftUI
 import WidgetKit
 
+/// Laufende Gassirunde auf Sperrbildschirm und Dynamic Island: Zeit, Strecke, Pausenzustand;
+/// GPS nur, wenn es nicht aufzeichnet. Knöpfe Pause/Weiter und Beenden laufen im App-Prozess.
 struct GassiLiveActivityView: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: GassiActivityAttributes.self) { context in
-            VStack(alignment: .leading, spacing: 8) {
-                HStack {
-                    Image(systemName: "figure.walk").foregroundStyle(.green)
-                    GassiActivityTimer(start: context.state.startedAt).font(.largeTitle)
-                    Spacer(minLength: 8)
-                    GassiActivityMetrics(state: context.state)
-                }
-                GassiActivityButtons(walkID: context.attributes.walkID, state: context.state)
-            }
-            .padding()
-            .activitySystemActionForegroundColor(.primary)
+            GassiLockScreenContent(walkID: context.attributes.walkID, state: context.state)
+                .activitySystemActionForegroundColor(.green)
         } dynamicIsland: { context in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    Label("Gassi", systemImage: "figure.walk").foregroundStyle(.green)
-                }
-                DynamicIslandExpandedRegion(.trailing) {
-                    GassiActivityMetrics(state: context.state)
+                    GassiSymbol(paused: context.state.isPaused).padding(.leading, 4)
                 }
                 DynamicIslandExpandedRegion(.center) {
-                    GassiActivityTimer(start: context.state.startedAt).font(.title2)
+                    VStack(spacing: 0) {
+                        GassiActivityTimer(start: context.state.startedAt)
+                            .font(.system(.title2, design: .rounded, weight: .semibold))
+                        GassiStatusLine(state: context.state)
+                    }
+                }
+                DynamicIslandExpandedRegion(.trailing) {
+                    GassiDistance(meters: context.state.distanceMeters)
+                        .font(.system(.body, design: .rounded, weight: .semibold))
+                        .padding(.trailing, 4).frame(maxHeight: .infinity)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
-                    GassiActivityButtons(walkID: context.attributes.walkID, state: context.state)
+                    GassiActivityButtons(walkID: context.attributes.walkID, state: context.state).padding(.top, 4)
                 }
             } compactLeading: {
-                Image(systemName: "figure.walk").foregroundStyle(.green)
+                Image(systemName: context.state.isPaused ? "pause.fill" : "figure.walk").foregroundStyle(.green)
             } compactTrailing: {
-                GassiActivityTimer(start: context.state.startedAt).frame(width: 54)
+                GassiActivityTimer(start: context.state.startedAt)
+                    .frame(maxWidth: 64).foregroundStyle(.green)
             } minimal: {
-                Image(systemName: "figure.walk").foregroundStyle(.green)
+                Image(systemName: context.state.isPaused ? "pause.fill" : "figure.walk").foregroundStyle(.green)
             }
             .keylineTint(.green)
         }
-    }
-}
-
-private struct GassiActivityTimer: View {
-    let start: Date
-    var body: some View {
-        // System-Timer: Gesamtzeit läuft auch während manueller Pausen ohne App-Updates weiter.
-        Text(timerInterval: start...Date.distantFuture, countsDown: false)
-            .monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
-    }
-}
-
-private struct GassiActivityMetrics: View {
-    let state: GassiActivityAttributes.ContentState
-    var body: some View {
-        VStack(alignment: .trailing, spacing: 2) {
-            if let distance = state.distanceMeters {
-                Text(Measurement(value: distance, unit: UnitLength.meters), format: .measurement(width: .abbreviated, usage: .road))
-            } else { Text("–") }
-            Text(state.isPaused ? "Pausiert" : "Unterwegs")
-            Text(state.gps.title).foregroundStyle(.secondary)
-        }
-        .font(.caption)
-    }
-}
-
-private struct GassiActivityButtons: View {
-    let walkID: UUID
-    let state: GassiActivityAttributes.ContentState
-    var body: some View {
-        HStack {
-            Button(intent: SetGassiPausedIntent(walkID: walkID, token: state.actionToken, paused: !state.isPaused)) {
-                Label(state.isPaused ? "Weiter" : "Pause", systemImage: state.isPaused ? "play.fill" : "pause.fill")
-            }
-            Spacer()
-            Button(intent: FinishGassiIntent(walkID: walkID, token: state.actionToken)) {
-                Label("Beenden", systemImage: "stop.fill")
-            }
-        }
-        .buttonStyle(.bordered)
     }
 }

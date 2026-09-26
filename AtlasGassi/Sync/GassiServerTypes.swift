@@ -1,7 +1,7 @@
 import Foundation
 
 /// JSON-Zusatzfelder bleiben Objekte; unbekannte Schlüssel und verschachtelte Werte bleiben erhalten.
-indirect enum GassiJSONValue: Codable, Sendable {
+indirect enum GassiJSONValue: Codable, Equatable, Sendable {
     case object([String: GassiJSONValue]), array([GassiJSONValue]), string(String), number(Decimal), bool(Bool), null
 
     init(from decoder: Decoder) throws {
@@ -71,13 +71,13 @@ struct GassiWalkParams: Encodable, Sendable {
     let p_deleted: Bool, p_edited_at: String, p_format: Int, p_base_version: Int
 
     init(_ r: StoredGassiWalkRow) throws {
-        p_id = r.id; p_started_at = rosieTimestamp(r.started_at); p_ended_at = r.ended_at.map(rosieTimestamp)
+        p_id = r.id; p_started_at = gassiTimestamp(r.started_at); p_ended_at = r.ended_at.map(gassiTimestamp)
         p_time_zone = r.time_zone; p_pauses = try gassiDecode([GassiJSONValue].self, r.pauses)
         p_motivation = r.motivation; p_lameness = r.lameness
         p_elevator = r.elevator; p_hallway = r.hallway; p_courtyard = r.courtyard; p_notes = r.notes
         p_food_before = r.food_before; p_with_izzy = r.with_izzy; p_route_requested = r.route_requested
         p_extra = try gassiDecode([String: GassiJSONValue].self, r.extra)
-        p_deleted = r.deleted_at != nil; p_edited_at = rosieTimestamp(r.edited_at)
+        p_deleted = r.deleted_at != nil; p_edited_at = gassiTimestamp(r.edited_at)
         p_format = r.format; p_base_version = r.server_version
     }
     enum CodingKeys: String, CodingKey {
@@ -105,7 +105,7 @@ struct GassiRouteParams: Encodable, Sendable {
     init(_ upload: GassiRouteUpload) {
         let r = upload.row
         p_id = r.id; p_route = upload.wire; p_deleted = r.deleted_at != nil
-        p_edited_at = rosieTimestamp(r.edited_at); p_format = r.format; p_base_version = r.server_version
+        p_edited_at = gassiTimestamp(r.edited_at); p_format = r.format; p_base_version = r.server_version
     }
     enum CodingKeys: String, CodingKey { case p_id, p_route, p_deleted, p_edited_at, p_format, p_base_version }
     func encode(to encoder: Encoder) throws {
@@ -114,4 +114,44 @@ struct GassiRouteParams: Encodable, Sendable {
         try c.encode(p_deleted, forKey: .p_deleted); try c.encode(p_edited_at, forKey: .p_edited_at)
         try c.encode(p_format, forKey: .p_format); try c.encode(p_base_version, forKey: .p_base_version)
     }
+}
+
+/// Gemeinsame Transportcodierung für Live-Abgleich und Dateivertragstest.
+func gassiServerEncoder() -> JSONEncoder {
+    let encoder = JSONEncoder()
+    encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
+    return encoder
+}
+
+func gassiServerDecoder() -> JSONDecoder {
+    let decoder = JSONDecoder()
+    decoder.dateDecodingStrategy = .custom { decoder in
+        let c = try decoder.singleValueContainer()
+        let text = try c.decode(String.self)
+        guard let date = gassiServerDate(text) else {
+            throw DecodingError.dataCorruptedError(in: c, debugDescription: "Ungültiger Serverzeitpunkt")
+        }
+        return date
+    }
+    return decoder
+}
+
+func gassiServerDate(_ text: String) -> Date? {
+    // ISO8601DateFormatter allein verliert Nachkommastellen unter Millisekunden.
+    if let dot = text.firstIndex(of: ".") {
+        let tail = text[text.index(after: dot)...]
+        let digits = tail.prefix(while: { $0.isNumber })
+        guard !digits.isEmpty, let fraction = Double("0." + digits),
+              let base = ISO8601DateFormatter().date(from: String(text[..<dot]) + tail.dropFirst(digits.count)) else { return nil }
+        return Date(timeIntervalSince1970: base.timeIntervalSince1970 + fraction)
+    }
+    return ISO8601DateFormatter().date(from: text)
+}
+
+func gassiTimestamp(_ seconds: Double) -> String {
+    var whole = seconds.rounded(.down)
+    var micro = Int(((seconds - whole) * 1_000_000).rounded())
+    if micro == 1_000_000 { whole += 1; micro = 0 }
+    let base = ISO8601DateFormatter().string(from: Date(timeIntervalSince1970: whole))
+    return String(base.dropLast()) + String(format: ".%06d+00:00", micro)
 }
