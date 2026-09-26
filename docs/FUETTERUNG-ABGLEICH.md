@@ -12,7 +12,7 @@ Stand: 26. September 2026. Plan, noch nicht umgesetzt. Carlos hat den Ausbau fre
 ## Ziel und Schritte
 
 1. **Gemeinsamer Kern** (erledigt auf Branch `rosie-kern`): Fachmodelle und Rechenlogik von `Atlas/Domain` nach `AtlasRosie/Logic` verschoben, unverändert; beide Apps kompilieren den Kern. Neu: Tagesberechnung aus Plan und Fütterungen (`FeedingDayDerivation`) und Doppeleintragserkennung (`DuplicateCheck`), noch nicht in der Mac-App verwendet.
-2. **Lokale Datenbank und Abgleich:** Einträge als einzelne Datensätze in SQLite (GRDB), Abgleich über den eigenen Server wie bei den Notizen. Mac-Oberfläche bleibt unverändert, liest aber aus der neuen Datenbank. *Lokale Datenbank erledigt auf Branch `rosie-kern`* (`AtlasRosie/Storage`, Mac-Anschluss `SQLiteFeedingRepository`); Abgleich folgt nach Astras Serververtrag.
+2. **Lokale Datenbank und Abgleich:** Einträge als einzelne Datensätze in SQLite (GRDB), Abgleich über den eigenen Server wie bei den Notizen. Mac-Oberfläche bleibt unverändert, liest aber aus der neuen Datenbank. *Auf Branch `rosie-kern` umgesetzt:* lokale Datenbank (`AtlasRosie/Storage`, Mac-Anschluss `SQLiteFeedingRepository`) und Abgleich (`AtlasRosie/Sync/RosieSync`) nach Astras [Serververtrag](../server/notes-pilot/ROSIE-CONTRACT.md); Ende-zu-Ende-Prüfung gegen den Server steht noch aus.
 3. **iPhone mit echten Daten:** „Heute“ und „Rosie“ zeigen und erfassen echte Fütterungen und Gaben.
 4. **Umstieg:** Testdatensätze auf dem Server und in den Apps entfernen (vorher sichern), Web-App-Daten frisch exportieren, einmalig übernehmen, Web-App danach nur noch lesen.
 
@@ -60,7 +60,11 @@ Gemeinsame Spalten jeder Tabelle: `id uuid`, `format int`, `version int`, `edite
 ## Apps
 
 - `AtlasRosie/Logic`: Modelle, `FeedingMath`, Tagesableitung, Doppeleintragserkennung. `Storage`: GRDB-Datenbank mit Migrationen. `Sync`: Hochladen/Lesen der vier Tabellen.
-- Anmeldung, Verbindung, Realtime und Statuspunkt teilen sich Notizen und Rosie; Statuspunkt zeigt den schlechteren der beiden Zustände. Das Notizverhalten bleibt unverändert.
+- Anmeldung, Verbindung, Realtime und Statuspunkt teilen sich Notizen und Rosie: `RosieSync` hängt sich als `SyncParticipant` in den Notizabgleich (eine Serververbindung, damit sich zwei Anmeldungen beim Erneuern nicht gegenseitig abmelden). Ausstehende Rosie-Einträge zählen im Statuspunkt mit. Das Notizverhalten bleibt unverändert.
+- Futterlisten liegen lokal bereits in Serverform (`PlanFood`, `MealPortion`); der Planteil einer Futtersorte gehört nicht zur Fütterung und wird dort nicht gespeichert.
+- Hochladen: Serverantwort `ok`, `stale` oder `conflict` übernimmt die Serverfassung, sofern lokal seit dem Senden nichts geändert wurde. Ein nie hochgeladener, lokal gelöschter Plan bzw. eine Einnahmezeit wird nur lokal erledigt. Lesen: je Tabelle eigener Cursor; lokal ausstehende Einträge werden nicht überschrieben.
+- Zwei Pläne mit demselben Datum (gleichzeitig auf zwei Geräten angelegt): Alle Geräte verwenden denselben (größere ID).
+- Offen: Hinweis am Mac, wenn eine Planänderung wegen Konflikt nicht übernommen wurde.
 - Mac: `FeedingWorkspace`/`MedicationWorkspace` lesen und schreiben über `SQLiteFeedingRepository`; abgenommene Oberfläche unverändert. Der Anschluss schreibt nur, was sich gegenüber dem zuletzt geladenen Stand geändert hat, damit ein veralteter Stand im Arbeitsspeicher keine abgeglichenen Einträge überschreibt. Sicherungsexport und Wiederherstellung behalten das bisherige JSON-Format.
 - Neue Datenbank: `Application Support/Rosie/rosie.sqlite` (Prüfkopie: `<ATLAS_TEST_STORE>.rosie.sqlite`). Sie startet leer; die bisherige Datei `Application Support/Atlas/feeding-v1.json` bleibt unangetastet und lässt sich bei Bedarf über „Sicherung wiederherstellen“ einspielen (nur in eine leere Datenbank). Mit Abgleich würden diese Daten dann auf den Server gehen; bis zum Umstieg nicht vorgesehen.
 - Jede Fütterung erhält beim Speichern eine eigene neue ID (nicht mehr die der geplanten Mahlzeit), damit zwei Geräte dieselbe Mahlzeit unterscheidbar erfassen.

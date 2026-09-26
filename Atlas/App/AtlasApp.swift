@@ -4,6 +4,7 @@ import SwiftUI
 struct AtlasApp: App {
     @State private var workspace = FeedingWorkspace()
     @State private var notes = NotesModel.makeDefault()
+    @State private var rosieSync: RosieSync?
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some Scene {
@@ -11,6 +12,7 @@ struct AtlasApp: App {
             AtlasRoot(workspace: workspace)
                 .frame(minWidth: 720, minHeight: 520)
                 .environment(notes)
+                .task { connectRosie() }
         }
         .onChange(of: scenePhase, initial: true) { _, phase in
             // Nur echtes Verlassen pausiert; auf dem Mac ist „inactive“ schon ein anderes Fenster vorne.
@@ -23,5 +25,15 @@ struct AtlasApp: App {
         Settings {
             AtlasSettings(workspace: workspace)
         }
+    }
+
+    /// Fütterung und Medikamente laufen im selben Abgleich wie die Notizen (docs/FUETTERUNG-ABGLEICH.md).
+    private func connectRosie() {
+        guard rosieSync == nil, let store = try? RosieStore.shared.get() else { return }
+        let sync = RosieSync(store: store)
+        sync.onServerChange = { [workspace] in workspace.reloadFromStore() }
+        workspace.onCommit = { [notes] in notes.sync.localChange() }
+        notes.sync.add(sync)
+        rosieSync = sync
     }
 }

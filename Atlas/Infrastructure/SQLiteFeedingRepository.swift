@@ -14,14 +14,13 @@ final class SQLiteFeedingRepository: FeedingRepository {
         opened = Result { RosieStore(try RosieDatabase.open(at: url)) }
     }
 
+    /// Nutzt die gemeinsame Verbindung, die auch der Abgleich verwendet.
     static var standard: SQLiteFeedingRepository {
-        do { return SQLiteFeedingRepository(url: try RosieDatabase.defaultURL()) } catch {
-            return SQLiteFeedingRepository(failed: error)
-        }
+        SQLiteFeedingRepository(url: (try? RosieDatabase.defaultURL()) ?? URL(fileURLWithPath: "/dev/null"), opened: RosieStore.shared)
     }
 
-    private init(failed: Error) {
-        url = URL(fileURLWithPath: "/dev/null"); opened = .failure(failed)
+    private init(url: URL, opened: Result<RosieStore, any Error>) {
+        self.url = url; self.opened = opened
     }
 
     func load() throws -> FeedingDocument? {
@@ -33,7 +32,7 @@ final class SQLiteFeedingRepository: FeedingRepository {
             document.sourceArchive = try RosieStore.meta("source_archive", in: db)
             document.revision = try RosieStore.meta("revision", in: db).flatMap { Int(String(decoding: $0, as: UTF8.self)) } ?? 0
         }
-        document.plans = content.plans.sorted { $0.effectiveDate < $1.effectiveDate }
+        document.plans = FeedingDayDerivation.effectivePlans(content.plans)
         // Tage entstehen aus Plan und Fütterungen. Ohne gültigen Plan (z. B. Plan noch nicht abgeglichen)
         // bleibt der Tag vorerst unsichtbar; seine Fütterungen bleiben unverändert gespeichert.
         for day in Set(content.meals.map(\.day)) {

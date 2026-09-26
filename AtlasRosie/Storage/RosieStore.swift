@@ -16,6 +16,9 @@ struct RosieContent {
 final class RosieStore: Sendable {
     let writer: any DatabaseWriter
 
+    /// Eine gemeinsame Verbindung je App für Ansichten und Abgleich.
+    static let shared: Result<RosieStore, any Error> = Result { RosieStore(try RosieDatabase.open(at: try RosieDatabase.defaultURL())) }
+
     init(_ database: RosieDatabase) { writer = database.writer }
 
     // MARK: Lesen

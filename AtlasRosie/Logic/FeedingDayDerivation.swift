@@ -18,9 +18,20 @@ struct MealEntry: Identifiable, Equatable {
 
 /// Ein Tag wird nicht gespeichert, sondern aus Plänen und Fütterungen berechnet.
 enum FeedingDayDerivation {
-    /// Gültiger Plan: jüngster mit `effectiveDate ≤ day`. Pro Datum liefert der Speicher höchstens einen Plan.
+    /// Gültiger Plan: jüngster mit `effectiveDate ≤ day`. Legen zwei Geräte gleichzeitig einen Plan für dasselbe
+    /// Datum an, wählen alle Geräte denselben (größere ID), damit überall derselbe Tag entsteht.
     static func plan(on day: String, from plans: [FeedingPlan]) -> FeedingPlan? {
-        plans.filter { $0.effectiveDate <= day }.max { $0.effectiveDate < $1.effectiveDate }
+        plans.filter { $0.effectiveDate <= day }.max { precedes($0, $1) }
+    }
+
+    static func precedes(_ a: FeedingPlan, _ b: FeedingPlan) -> Bool {
+        (a.effectiveDate, a.id.uuidString) < (b.effectiveDate, b.id.uuidString)
+    }
+
+    /// Je Datum nur der maßgebliche Plan (siehe `plan(on:from:)`).
+    static func effectivePlans(_ plans: [FeedingPlan]) -> [FeedingPlan] {
+        Dictionary(grouping: plans, by: \.effectiveDate).values.compactMap { $0.max(by: precedes) }
+            .sorted { $0.effectiveDate < $1.effectiveDate }
     }
 
     /// Abgeschlossen = gespeicherte Fütterungen des Tages (Mengen und Energiedichten wie damals erfasst).

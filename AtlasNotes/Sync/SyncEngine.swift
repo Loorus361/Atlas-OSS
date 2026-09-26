@@ -3,6 +3,14 @@ import Network
 import Observation
 import Supabase
 
+/// Weiterer Datenbereich (z. B. Rosie), der Anmeldung, Anstöße und Statusanzeige des Abgleichs mitbenutzt.
+/// Eine gemeinsame Serververbindung, damit sich zwei Anmeldungen beim Erneuern nicht gegenseitig abmelden.
+@MainActor protocol SyncParticipant: AnyObject {
+    var realtimeTables: [String] { get }
+    func sync(using client: SupabaseClient) async throws
+    func pendingCount() -> Int
+}
+
 /// Ablauf des Abgleichs: erst ausstehende Änderungen hochladen, dann alles seit dem letzten Stand lesen.
 /// Anstöße: App aktiv, Netzwechsel, lokale Änderung, Echtzeit-Signal, Ziehen zum Aktualisieren, etwa jede Minute.
 @MainActor @Observable
@@ -16,6 +24,7 @@ final class SyncEngine {
 
     private let store: NotesStore
     private let server: NotesServer?
+    private var participants: [any SyncParticipant] = []
     private var rerun = false
     private var failingSince: Date?
     private var active = false
@@ -38,6 +47,13 @@ final class SyncEngine {
             Task { @MainActor in if self?.active == true { await self?.syncNow() } }
         }
         pathMonitor.start(queue: .global(qos: .utility))
+    }
+
+    /// Nimmt einen weiteren Bereich in den Abgleich auf (einmal beim Start).
+    func add(_ participant: any SyncParticipant) {
+        participants.append(participant)
+        refreshCounts()
+        if realtimeTask != nil { stopRealtime(); startRealtime() }
     }
 
     // MARK: Anstöße
@@ -125,6 +141,7 @@ final class SyncEngine {
                 try store.applyServer(rows)
                 if rows.count < NotesServer.pageSize { break }
             }
+            for participant in participants { try await participant.sync(using: server.client) }
             if let rejected { throw rejected }
             failingSince = nil
             lastError = nil
@@ -156,7 +173,7 @@ final class SyncEngine {
 
     func refreshCounts() {
         if let counts = try? store.counts() {
-            snapshot.pending = counts.pending
+            snapshot.pending = counts.pending + participants.reduce(0) { $0 + $1.pendingCount() }
             snapshot.conflicts = counts.conflicts
         }
     }
@@ -179,7 +196,8 @@ final class SyncEngine {
     private func startRealtime() {
         guard let server, server.isSignedIn, realtimeTask == nil, active, !simulateOffline else { return }
         realtimeTask = Task { [weak self] in
-            let (channel, stream) = await server.changeSignals()
+            let tables = await MainActor.run { ["notes"] + (self?.participants.flatMap(\.realtimeTables) ?? []) }
+            let (channel, streams) = await server.changeSignals(tables: tables)
             await MainActor.run { self?.channel = channel }
             do {
                 try await channel.subscribeWithError()
@@ -189,8 +207,10 @@ final class SyncEngine {
                 await MainActor.run { self?.realtimeTask = nil; self?.channel = nil }
                 return
             }
-            for await _ in stream {
-                await self?.syncNow()
+            await withTaskGroup(of: Void.self) { group in
+                for stream in streams {
+                    group.addTask { for await _ in stream { await self?.syncNow() } }
+                }
             }
         }
     }

@@ -69,11 +69,11 @@ final class NotesServer: Sendable {
         }
     }
 
-    /// Meldet Änderungen an `notes`; nur ein Signal, den Abgleich anzustoßen.
-    func changeSignals() async -> (RealtimeChannelV2, AsyncStream<AnyAction>) {
-        let channel = client.channel("notes-sync")
-        let stream = channel.postgresChange(AnyAction.self, schema: "public", table: "notes")
-        return (channel, stream)
+    /// Meldet Änderungen an den genannten Tabellen; nur ein Signal, den Abgleich anzustoßen.
+    func changeSignals(tables: [String]) async -> (RealtimeChannelV2, [AsyncStream<AnyAction>]) {
+        let channel = client.channel("atlas-sync")
+        let streams = tables.map { channel.postgresChange(AnyAction.self, schema: "public", table: $0) }
+        return (channel, streams)
     }
 }
 

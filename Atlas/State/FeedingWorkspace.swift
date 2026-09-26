@@ -15,6 +15,8 @@ final class FeedingWorkspace {
     private(set) var notice: String?
     @ObservationIgnored private let repository: any FeedingRepository
     @ObservationIgnored private let now: () -> Date
+    /// Nach jeder gespeicherten Änderung (stößt den Abgleich an).
+    @ObservationIgnored var onCommit: (() -> Void)?
 
     init(repository: any FeedingRepository = SQLiteFeedingRepository.standard, now: @escaping () -> Date = Date.init) {
         self.repository = repository; self.now = now
@@ -41,6 +43,16 @@ final class FeedingWorkspace {
         } catch { self.error = "Daten konnten nicht geöffnet werden: \(error.localizedDescription)" }
         loaded = true
         select(today)
+    }
+    /// Nach einem Abgleich mit neuen Serverdaten: gespeicherten Stand neu lesen. Noch nicht bestätigte
+    /// Mengenentwürfe im offenen Tag werden dabei neu vorgeschlagen.
+    func reloadFromStore() {
+        guard loaded, writable else { return }
+        do {
+            document = try repository.load() ?? FeedingDocument()
+            archive = try document.sourceArchive.map(WebFeedingArchive.init(data:))
+            select(selectedDay)
+        } catch { self.error = "Daten konnten nicht neu gelesen werden: \(error.localizedDescription)" }
     }
     func clearError() { error = nil }
     func showNotice(_ message: String) { notice = message }
@@ -174,6 +186,7 @@ final class FeedingWorkspace {
         var next = value; next.schemaVersion = 2; next.revision = document.revision + 1
         try repository.save(next)
         document = next
+        onCommit?()
     }
     func perform(requireWritable: Bool = true, _ operation: () throws -> Void) -> Bool {
         do {
