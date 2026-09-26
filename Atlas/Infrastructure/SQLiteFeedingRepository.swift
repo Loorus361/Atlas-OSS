@@ -24,8 +24,25 @@ final class SQLiteFeedingRepository: FeedingRepository {
     }
 
     func load() throws -> FeedingDocument? {
+        let document = try read()
+        baseline = document ?? FeedingDocument()
+        return document
+    }
+
+    /// Wie `load`, aber mit allen Plänen (auch einem zweiten Plan desselben Datums). Ändert den Vergleichsstand
+    /// nicht: Sonst hielte ein anschließendes Speichern aus dem älteren Arbeitsstand inzwischen abgeglichene
+    /// Einträge für gelöscht. Fütterungen an Tagen ohne lesbaren Plan und Datensätze unbekannter Formatversion
+    /// kann das Sicherungsformat nicht abbilden; sie bleiben nur in der Datenbank (und auf dem Server).
+    func backupDocument() throws -> FeedingDocument? {
+        guard var document = try read() else { return nil }
+        document.plans = try opened.get().content().plans.sorted(by: FeedingDayDerivation.precedes)
+        return document
+    }
+
+    /// Liest den gespeicherten Stand, ohne den Vergleichsstand zu verändern.
+    private func read() throws -> FeedingDocument? {
         let store = try opened.get()
-        guard try store.hasAnyData() else { baseline = FeedingDocument(); return nil }
+        guard try store.hasAnyData() else { return nil }
         let content = try store.content()
         var document = FeedingDocument()
         try store.writer.read { db in
@@ -43,16 +60,6 @@ final class SQLiteFeedingRepository: FeedingRepository {
         document.schedules = content.schedules
         document.administrations = content.doses.sorted { $0.givenAt < $1.givenAt }
         try document.validate(fromSync: true)
-        baseline = document
-        return document
-    }
-
-    /// Wie `load`, aber mit allen Plänen (auch einem zweiten Plan desselben Datums). Fütterungen an Tagen ohne
-    /// lesbaren Plan und Datensätze unbekannter Formatversion kann das Sicherungsformat nicht abbilden; sie bleiben
-    /// nur in der Datenbank (und auf dem Server).
-    func backupDocument() throws -> FeedingDocument? {
-        guard var document = try load() else { return nil }
-        document.plans = try opened.get().content().plans.sorted(by: FeedingDayDerivation.precedes)
         return document
     }
 

@@ -59,16 +59,21 @@ final class RosieSync: SyncParticipant {
         for queued in queue {
             var sent = queued
             // Gelöschter Plan bzw. Einnahmezeit ohne bestätigte Serverversion. Version 0 heißt nur „nicht bestätigt“:
-            // Ging die Antwort einer früheren Neuanlage verloren, kennt der Server den Eintrag doch. Dann die Löschung
-            // mit seiner Version hochladen; sonst lokal erledigen (der Server nimmt keine gelöschte Neuanlage an).
+            // Ging die Antwort einer früheren Neuanlage verloren, kennt der Server den Eintrag doch. Die Löschung
+            // mit Basis 0 schicken; der Server antwortet eindeutig: Konflikt mit seiner Version (existiert → mit
+            // dieser Version erneut löschen) oder „gelöschte Neuanlage“ (existiert nicht → lokal erledigen).
+            // Fehlende Berechtigung ist ein Fehler und erledigt nichts (ein Lesezugriff wäre dann nur leer).
             if versioned, sent.server_version == 0, sent.deleted_at != nil {
-                let known: [VersionOnly] = try await client.from(table.rawValue).select("version")
-                    .eq("id", value: sent.id).execute().value
-                guard let version = known.first?.version else {
+                do {
+                    let probe: RosiePushResponse<S> = try await client.rpc(table.rpc, params: try params(sent)).execute().value
+                    guard probe.status == "conflict", let version = try probe.record?.row().server_version else {
+                        throw RosieSyncError.unexpected("\(table.rpc): \(probe.status) bei Löschung ohne Version")
+                    }
+                    sent.server_version = version
+                } catch let error as PostgrestError where error.code == "22023" && error.message.contains("Cannot create a deleted") {
                     try await store.writer.write { [sent] db in try Self.settle(sent, with: nil, in: db) }
                     continue
                 }
-                sent.server_version = version
             }
             let response: RosiePushResponse<S>
             do {
@@ -149,8 +154,6 @@ final class RosieSync: SyncParticipant {
         try RosieStore.meta("cursor.\(table.rawValue)", in: db).flatMap { Int64(String(decoding: $0, as: UTF8.self)) } ?? 0
     }
 }
-
-private struct VersionOnly: Decodable { let version: Int }
 
 enum RosieTable: String, CaseIterable {
     case plans = "feeding_plans", meals = "feeding_meals", schedules = "medication_schedules", doses = "medication_doses"

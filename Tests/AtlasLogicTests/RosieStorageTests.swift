@@ -142,4 +142,17 @@ import Testing
         let backup = try FileFeedingRepository.decode(try reloaded.backup(), fromSync: true)
         #expect(backup.plans.count == 2)
     }
+
+    // Nachprüfung Astra: Sicherung aus einem veralteten Arbeitsstand darf keine Löschung auslösen.
+    @Test func backupFromStaleWorkspaceKeepsSyncedEntries() throws {
+        let state = workspace()
+        #expect(state.savePlan(FeedingPlan(effectiveDate: "2026-09-22", targetKcal: 700, mealCount: 3, foods: [food])))
+        // Abgleich hat eine Fütterung eines anderen Geräts gespeichert; die Oberfläche hat noch nicht neu geladen.
+        let synced = MealEntry(id: UUID(), day: "2026-09-22", number: 1, recordedAt: instant,
+                               portions: [FoodPortion(food: food, grams: 50)])
+        try raw().write { db in var row = try StoredMealRow(synced); row.pending = false; try row.insert(db) }
+        _ = try state.backup()
+        state.feed(try #require(state.day?.nextMeal?.id))  // unabhängige Änderung aus dem alten Stand
+        #expect(try count("SELECT COUNT(*) FROM feeding_meal WHERE id = '\(synced.id.uuidString.lowercased())' AND deleted_at IS NULL AND pending = 0") == 1)
+    }
 }
