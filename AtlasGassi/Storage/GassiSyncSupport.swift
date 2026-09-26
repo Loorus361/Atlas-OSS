@@ -53,6 +53,15 @@ extension GassiStore {
                 return false
             }
             if var server {
+                if current.deleted_at != nil, server.deleted_at == nil,
+                   var route = try StoredGassiRouteRow.fetchOne(db, key: current.id) {
+                    // Die verworfene Rundenlöschung darf keine Routenlöschung nach sich ziehen.
+                    // Punkte und Segment bleiben für eine laufende Aufnahme erhalten.
+                    guard route.format <= GassiFormat.current else { throw GassiWalkError.newerFormat }
+                    route.deleted_at = nil
+                    route.pending = false
+                    try route.update(db)
+                }
                 server.pending = false
                 try server.update(db)
             } else { current.pending = false; try current.update(db) }

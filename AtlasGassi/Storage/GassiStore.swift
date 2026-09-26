@@ -119,8 +119,8 @@ final class GassiStore: Sendable {
     }
 
     private static func trimRoute(_ id: String, walk: GassiWalk, now: Date, in db: Database) throws {
-        guard try StoredGassiRouteRow.fetchOne(db, key: id) != nil else { return }
-        var row = try editableRoute(id, in: db)
+        guard var row = try StoredGassiRouteRow.fetchOne(db, key: id), row.deleted_at == nil else { return }
+        guard row.format <= GassiFormat.current else { throw GassiWalkError.newerFormat }
         guard var route = try route(id, in: db) else { return }
         route.removePointsOutside(startedAt: walk.startedAt, endedAt: walk.endedAt)
         try replacePoints(id, route: route, in: db)
@@ -141,7 +141,10 @@ final class GassiStore: Sendable {
             let id = gassiKey(walkID)
             let walk = try Self.editableWalk(id, in: db).walk()
             guard walk.isRunning, walk.routeRequested else { throw GassiRouteError.captureDisabled }
-            var row = try Self.editableRoute(id, in: db)
+            // Restproben werden auch unmittelbar vor dem Beenden geleert. Eine inzwischen
+            // entfernte Route darf diesen Ablauf nicht sperren oder wieder angelegt werden.
+            guard var row = try StoredGassiRouteRow.fetchOne(db, key: id), row.deleted_at == nil else { return 0 }
+            guard row.format <= GassiFormat.current else { throw GassiWalkError.newerFormat }
             guard let segment = UUID(uuidString: row.current_segment) else { throw GassiRouteError.invalidRoute }
             let last = try StoredGassiPointRow.filter(Column("walk_id") == id).order(Column("idx").desc).fetchOne(db)
             var tail = GassiRoute()
