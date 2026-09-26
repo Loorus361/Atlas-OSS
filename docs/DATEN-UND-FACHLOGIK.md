@@ -4,7 +4,7 @@ Stand: 23. September 2026. Atlas speichert auf einem Mac; keine Synchronisierung
 
 ## Speicher und Sicherung
 
-- Nutzerdatei im bisher geprüften Build: `~/Library/Application Support/Atlas/feeding-v1.json`. Bei anderer Signierung/Sandbox kann der Pfad abweichen; eine leere Ansicht rechtfertigt kein Ersetzen vorhandener Daten.
+- Ab Branch `rosie-kern`: Die Mac-App speichert in `~/Library/Application Support/Rosie/rosie.sqlite` (einzelne Datensätze, [Plan](FUETTERUNG-ABGLEICH.md)). Die bisherige Nutzerdatei `~/Library/Application Support/Atlas/feeding-v1.json` wird nicht mehr beschrieben und bleibt als Quelle/Rückweg erhalten; die Regeln unten zu Schema, `.previous` und Backup gelten für sie und für Sicherungsexporte. Bei anderer Signierung/Sandbox kann der Pfad abweichen; eine leere Ansicht rechtfertigt kein Ersetzen vorhandener Daten.
 - **Schema 2**, trotz beibehaltenem Dateinamen. Schema 1 bleibt lesbar und wird erst beim erfolgreichen Speichern umgestellt. Ursprüngliche Bytes bleiben vorher dauerhaft als `.schema-1-backup` erhalten.
 - `FileFeedingRepository` validiert und ersetzt atomar die gesamte Datei. `.previous` bewahrt den vorigen Schreibstand, ersetzt aber kein unabhängiges Backup.
 - Unbekannte Atlas-Felder/-Versionen und beschädigte Dateien werden abgewiesen. Es entsteht kein leerer schreibbarer Ersatzbestand. Die eingebettete Web-Quelle bleibt dagegen vollständig und bytegetreu einschließlich unbekannter Felder erhalten.

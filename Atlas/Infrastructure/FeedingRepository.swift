@@ -9,7 +9,11 @@ struct FeedingDocument: Codable {
     var schedules: [MedicationSchedule] = []
     var administrations: [MedicationAdministration] = []
 
-    func validate() throws {
+    /// `fromSync`: Abgeglichene Daten dürfen Zustände enthalten, die ein einzelnes Gerät nie erzeugt:
+    /// dieselbe Gabe von zwei Geräten (angezeigt über `DuplicateCheck`) oder eine Gabe zu einer anderswo
+    /// gelöschten bzw. nicht lesbaren Einnahmezeit (die Gabe trägt Name, Menge und Tageszeit selbst).
+    /// Beides darf Öffnen, Speichern und Sichern nicht blockieren.
+    func validate(fromSync: Bool = false) throws {
         guard (1...2).contains(schemaVersion) else { throw FeedingFailure.invalid("Dieser Datenstand benötigt eine neuere Atlas-Version.") }
         if let sourceArchive { _ = try WebFeedingArchive(data: sourceArchive) }
         for plan in plans { try plan.validate() }
@@ -34,10 +38,10 @@ struct FeedingDocument: Codable {
                 throw FeedingFailure.invalid("Ungültige Medikamentengabe.")
             }
             if let scheduleID = dose.scheduleID {
-                guard schedules.contains(where: { $0.id == scheduleID }), dose.slot != nil else {
+                guard fromSync || schedules.contains(where: { $0.id == scheduleID }), dose.slot != nil else {
                     throw FeedingFailure.invalid("Die Einnahmezeit zu einer Gabe fehlt.")
                 }
-                if dose.voidedAt == nil, !given.insert("\(scheduleID)/\(dose.day)").inserted {
+                if !fromSync, dose.voidedAt == nil, !given.insert("\(scheduleID)/\(dose.day)").inserted {
                     throw FeedingFailure.invalid("Doppelte Medikamentengabe.")
                 }
             } else {
@@ -52,6 +56,12 @@ struct FeedingDocument: Codable {
 protocol FeedingRepository {
     func load() throws -> FeedingDocument?
     func save(_ document: FeedingDocument) throws
+    /// Vollständiger gespeicherter Stand für Sicherungen, falls er mehr enthält als das sichtbare Dokument.
+    func backupDocument() throws -> FeedingDocument?
+}
+
+extension FeedingRepository {
+    func backupDocument() throws -> FeedingDocument? { nil }
 }
 
 struct FileFeedingRepository: FeedingRepository {
@@ -66,13 +76,13 @@ struct FileFeedingRepository: FeedingRepository {
         guard FileManager.default.fileExists(atPath: url.path) else { return nil }
         return try Self.decode(Data(contentsOf: url))
     }
-    static func decode(_ data: Data) throws -> FeedingDocument {
+    static func decode(_ data: Data, fromSync: Bool = false) throws -> FeedingDocument {
         guard data.count <= 60_000_000, let root = try JSONSerialization.jsonObject(with: data) as? [String: Any],
               Set(root.keys).isSubset(of: ["schemaVersion", "revision", "sourceArchive", "plans", "days", "schedules", "administrations"]) else {
             throw FeedingFailure.invalid("Unbekannte Erweiterungen im Atlas-Datenstand. Die Datei bleibt unverändert.")
         }
         let result = try JSONDecoder().decode(FeedingDocument.self, from: data)
-        try result.validate()
+        try result.validate(fromSync: fromSync)
         let known = try JSONSerialization.jsonObject(with: JSONEncoder().encode(result))
         guard Self.containsOnlyKnownFields(root, known: known) else {
             throw FeedingFailure.invalid("Unbekannte Erweiterungen im Datenstand. Die Datei bleibt unverändert.")
@@ -91,8 +101,8 @@ struct FileFeedingRepository: FeedingRepository {
         }
         return true
     }
-    static func encode(_ document: FeedingDocument) throws -> Data {
-        try document.validate()
+    static func encode(_ document: FeedingDocument, fromSync: Bool = false) throws -> Data {
+        try document.validate(fromSync: fromSync)
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys, .prettyPrinted]
         return try encoder.encode(document)

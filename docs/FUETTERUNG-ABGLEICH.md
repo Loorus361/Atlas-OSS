@@ -11,8 +11,8 @@ Stand: 26. September 2026. Serverteil eingerichtet und mit erfundenen Daten gepr
 
 ## Ziel und Schritte
 
-1. **Gemeinsamer Kern:** Fachmodelle und Rechenlogik aus `Atlas/Domain` in ein gemeinsames Modul `AtlasRosie/` (wie `AtlasNotes/`), das Mac und iPhone nutzen. Logik wird verschoben, nicht neu geschrieben; bestehende Tests ziehen mit.
-2. **Lokale Datenbank und Abgleich:** Einträge als einzelne Datensätze in SQLite (GRDB), Abgleich über den eigenen Server wie bei den Notizen. Mac-Oberfläche bleibt unverändert, liest aber aus der neuen Datenbank.
+1. **Gemeinsamer Kern** (erledigt auf Branch `rosie-kern`): Fachmodelle und Rechenlogik von `Atlas/Domain` nach `AtlasRosie/Logic` verschoben, unverändert; beide Apps kompilieren den Kern. Neu: Tagesberechnung aus Plan und Fütterungen (`FeedingDayDerivation`) und Doppeleintragserkennung (`DuplicateCheck`), noch nicht in der Mac-App verwendet.
+2. **Lokale Datenbank und Abgleich:** Einträge als einzelne Datensätze in SQLite (GRDB), Abgleich über den eigenen Server wie bei den Notizen. Mac-Oberfläche bleibt unverändert, liest aber aus der neuen Datenbank. *Auf Branch `rosie-kern` umgesetzt:* lokale Datenbank (`AtlasRosie/Storage`, Mac-Anschluss `SQLiteFeedingRepository`) und Abgleich (`AtlasRosie/Sync/RosieSync`) nach Astras [Serververtrag](../server/notes-pilot/ROSIE-CONTRACT.md); am 26. September mit zwei Mac-Prüfinstanzen gegen den Server geprüft (siehe Prüfung).
 3. **iPhone mit echten Daten:** „Heute“ und „Rosie“ zeigen und erfassen echte Fütterungen und Gaben.
 4. **Umstieg:** Testdatensätze auf dem Server und in den Apps entfernen (vorher sichern), Web-App-Daten frisch exportieren, einmalig übernehmen, Web-App danach nur noch lesen.
 
@@ -62,11 +62,21 @@ Gemeinsame Spalten jeder Tabelle: `id uuid`, `format int`, `version int`, `edite
 ## Apps
 
 - `AtlasRosie/Logic`: Modelle, `FeedingMath`, Tagesableitung, Doppeleintragserkennung. `Storage`: GRDB-Datenbank mit Migrationen. `Sync`: Hochladen/Lesen der vier Tabellen.
-- Anmeldung, Verbindung, Realtime und Statuspunkt teilen sich Notizen und Rosie; Statuspunkt zeigt den schlechteren der beiden Zustände. Das Notizverhalten bleibt unverändert.
-- Mac: `FeedingWorkspace`/`MedicationWorkspace` lesen und schreiben über den neuen Speicher; abgenommene Oberfläche unverändert. Sicherungsexport und Wiederherstellung werden auf das neue Format umgestellt.
+- Anmeldung, Verbindung, Realtime und Statuspunkt teilen sich Notizen und Rosie: `RosieSync` hängt sich als `SyncParticipant` in den Notizabgleich (eine Serververbindung, damit sich zwei Anmeldungen beim Erneuern nicht gegenseitig abmelden). Ausstehende Rosie-Einträge zählen im Statuspunkt mit. Das Notizverhalten bleibt unverändert.
+- Futterlisten liegen lokal bereits in Serverform (`PlanFood`, `MealPortion`); der Planteil einer Futtersorte gehört nicht zur Fütterung und wird dort nicht gespeichert.
+- Hochladen: Serverantwort `ok`, `stale` oder `conflict` übernimmt die Serverfassung, sofern lokal seit dem Senden nichts geändert wurde. Ein nie hochgeladener, lokal gelöschter Plan bzw. eine Einnahmezeit wird nur lokal erledigt. Lesen: je Tabelle eigener Cursor; lokal ausstehende Einträge werden nicht überschrieben.
+- Zwei Pläne mit demselben Datum (gleichzeitig auf zwei Geräten angelegt): Alle Geräte verwenden denselben (größere ID).
+- Offen: Hinweis am Mac, wenn eine Planänderung wegen Konflikt nicht übernommen wurde; sichtbare Markierung „möglicher Doppeleintrag“ (Erkennung `DuplicateCheck` vorhanden, Anzeige fehlt noch).
+- Mac: `FeedingWorkspace`/`MedicationWorkspace` lesen und schreiben über `SQLiteFeedingRepository`; abgenommene Oberfläche unverändert. Der Anschluss schreibt nur, was sich gegenüber dem zuletzt geladenen Stand geändert hat, damit ein veralteter Stand im Arbeitsspeicher keine abgeglichenen Einträge überschreibt. Sicherungsexport und Wiederherstellung behalten das bisherige JSON-Format.
+- Neue Datenbank: `Application Support/Rosie/rosie.sqlite` (Prüfkopie: `<ATLAS_TEST_STORE>.rosie.sqlite`). Sie startet leer; die bisherige Datei `Application Support/Atlas/feeding-v1.json` bleibt unangetastet und lässt sich bei Bedarf über „Sicherung wiederherstellen“ einspielen (nur in eine leere Datenbank). Mit Abgleich würden diese Daten dann auf den Server gehen; bis zum Umstieg nicht vorgesehen.
+- Jede Fütterung erhält beim Speichern eine eigene neue ID (nicht mehr die der geplanten Mahlzeit), damit zwei Geräte dieselbe Mahlzeit unterscheidbar erfassen.
 - Historie aus der Web-App wird erst in Schritt 4 übernommen (als Datensätze mit den Original-IDs); bis dahin zeigen neue Datenbanken nur Atlas-Einträge.
 
 ## Prüfung
 
 - Unit-Tests nur für folgenreiche Logik: Tagesableitung gegen die bestehenden Rechenbeispiele, zuletzt-gespeichert-gewinnt, Doppeleintragserkennung, Formatversion, später Übernahme der Web-Historie (Anzahlen, IDs, Energiedichten).
 - Ende-zu-Ende mit Testkonto bzw. Testdaten: Mac, Simulator und Carlos' iPhone; Fütterung und Gabe erfassen, korrigieren, entfernen; Flugmodus auf beiden Geräten mit anschließendem Doppeleintrag; Planänderung am Mac erscheint auf dem iPhone.
+
+**Geprüft am 26. September** (Branch `rosie-kern`, zwei Mac-Instanzen mit getrennten Prüfspeichern, Carlos' Konto, nur Testdaten „TEST Abgleichfutter“): Erstabgleich lädt Astras Prüf-Löschvermerke; Plan und Fütterung von A erscheinen in B, Fütterung von B erscheint in A; beide offline (`ATLAS_NOTES_OFFLINE=1`) dieselbe Mahlzeit 3 mit unterschiedlicher Menge erfasst, danach online: beide Einträge erhalten, nichts überschrieben. Echte Mac-Daten per Prüfsumme unverändert. 23 Logiktests. Nicht geprüft: iPhone (noch nicht angeschlossen), Plan-/Einnahmezeitkonflikt, Realtime-Anstoß ohne Neustart.
+
+**Review Astra (26. September) eingearbeitet:** Gabe zu anderswo gelöschter Einnahmezeit blockiert nichts mehr; gelöschter Plan bzw. Einnahmezeit ohne bestätigte Version wird vor lokalem Erledigen beim Server nachgefragt; Oberfläche lädt auch nach Teilfehlern neu; Entfernen eines Doppeleintrags öffnet die Mahlzeit nicht erneut; abgewiesene Zeilen blockieren die übrigen nicht, Bearbeiten erzeugt keine Einnahmezeit mit Ende = Beginn mehr; Sicherung enthält alle Pläne und liest, ohne den Vergleichsstand der Mac-App zu verändern (Nachprüfung); die Löschung eines Plans bzw. einer Einnahmezeit ohne bestätigte Version geht direkt an den Server, damit ein gesperrtes Konto nicht mit einem fehlenden Eintrag verwechselt wird. Grenze: Fütterungen an Tagen ohne lesbaren Plan und Datensätze unbekannter Formatversion enthält die JSON-Sicherung nicht (bleiben in Datenbank und auf dem Server). 28 Logiktests; Abgleich danach erneut gegen den Server geprüft (Einzelgabe hochgeladen).

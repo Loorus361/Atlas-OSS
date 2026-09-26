@@ -95,7 +95,10 @@ extension FeedingWorkspace {
                 (replacement.endDate == nil || $0.startDate < replacement.endDate!)
             }) else { throw FeedingFailure.invalid("Diese Einnahmezeit ist bereits eingerichtet.") }
             var next = document
-            if original.startDate >= replacement.startDate && !document.administrations.contains(where: { $0.scheduleID == original.id }) {
+            // Beginnt die alte Einnahmezeit nicht vor der neuen, bliebe beim Beenden ein leerer Zeitraum
+            // (Ende = Beginn), den der Server ablehnt. Ihre Gaben sind dann alle zurückgenommen (Prüfung oben)
+            // und tragen ihre Angaben selbst; die Einnahmezeit wird deshalb direkt ersetzt.
+            if original.startDate >= replacement.startDate {
                 var updated = replacement; updated.id = original.id
                 next.schedules[index] = updated
             } else {
