@@ -19,7 +19,7 @@ struct MedicationScheduleForm: View {
     @State private var customTime = false
     var body: some View {
         FormSheet(title: title, subtitle: singleDose ? "Heute · \(DayKey.display(workspace.today))" : "Regelmäßige Einnahme",
-                  height: singleDose ? 360 : 380, validation: validation,
+                  height: (singleDose ? 360 : 380) + (MedicationUnit(text: unit)?.kind.isSpoon == true ? 36 : 0), validation: validation,
                   primaryTitle: singleDose ? "Gabe speichern" : "Einnahmezeit speichern",
                   primaryDisabled: singleDose && customTime && !timeValid, primary: save) {
             Section {
@@ -31,7 +31,7 @@ struct MedicationScheduleForm: View {
                 .disabled(editing != nil)
                 if medicationID == "new" { TextField("Name", text: $name, prompt: Text("Name des Medikaments")) }
                 TextField("Menge", text: $amount, prompt: Text("z. B. 1/2"))
-                TextField("Einheit", text: $unit, prompt: Text("z. B. Tablette"))
+                MedicationUnitPicker(unit: $unit)
             }
             if singleDose {
                 Section {

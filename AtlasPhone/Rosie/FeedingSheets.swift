@@ -158,20 +158,19 @@ struct MealCorrectionSheet: View {
     }
 }
 
-/// Gegebene Medikamente korrigieren (Uhrzeit, Menge, Einheit) oder zurücknehmen. Wie am Mac bleibt das
+/// Gegebene Medikamente korrigieren (Uhrzeit, Menge) oder zurücknehmen. Die Einheit gehört zum Medikament. Wie am Mac bleibt das
 /// Original als zurückgenommen erhalten; die korrigierte Gabe gilt weiter für dieselbe Einnahmezeit.
 struct DoseCorrectionSheet: View {
     @Environment(RosieModel.self) private var rosie
     @Environment(\.dismiss) private var dismiss
     let dose: MedicationAdministration
     @State private var amount = ""
-    @State private var unit = ""
     @State private var time = Date.now
     @State private var loaded = false
     @State private var confirmVoid = false
 
     private var valid: Bool {
-        ![amount, unit].contains { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+        !amount.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
     private var dayRange: ClosedRange<Date> {
         let start = DayKey.calendar.startOfDay(for: dose.givenAt)
@@ -188,8 +187,11 @@ struct DoseCorrectionSheet: View {
                     DatePicker("Uhrzeit", selection: $time, in: dayRange, displayedComponents: .hourAndMinute)
                 }
                 Section("Menge") {
-                    TextField("Menge", text: $amount, prompt: Text("z. B. 1/2"))
-                    TextField("Einheit", text: $unit, prompt: Text("z. B. Tablette"))
+                    HStack {
+                        TextField("Menge", text: $amount, prompt: Text("z. B. 1/2"))
+                        Text(MedicationUnit(text: dose.unit)?.phrase(plural: (MedicationUnit.quantity(amount) ?? 0) > 1) ?? dose.unit)
+                            .foregroundStyle(.secondary)
+                    }
                 }
                 Section {
                     Button("Gabe zurücknehmen", role: .destructive) { confirmVoid = true }
@@ -206,7 +208,7 @@ struct DoseCorrectionSheet: View {
                 ToolbarItem(placement: .cancellationAction) { Button("Abbrechen", systemImage: "xmark") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Sichern", systemImage: "checkmark") {
-                        if rosie.correct(dose, amount: amount, unit: unit, at: time) { dismiss() }
+                        if rosie.correct(dose, amount: amount, at: time) { dismiss() }
                     }
                     .disabled(!valid)
                 }
@@ -214,7 +216,7 @@ struct DoseCorrectionSheet: View {
         }
         .onAppear {
             guard !loaded else { return }
-            loaded = true; amount = dose.amount; unit = dose.unit; time = dose.givenAt
+            loaded = true; amount = dose.amount; time = dose.givenAt
         }
     }
 }

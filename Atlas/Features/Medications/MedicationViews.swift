@@ -92,7 +92,7 @@ struct MedicationPage: View {
                     HStack {
                         VStack(alignment: .leading, spacing: 8) {
                             Text("Ab \(DayKey.display(schedule.startDate)) · \(schedule.name)").font(.headline)
-                            Text("\(schedule.slot.rawValue) · \(schedule.amount) \(schedule.unit)").foregroundStyle(Palette.muted)
+                            Text("\(schedule.slot.rawValue) · \(MedicationUnit.display(amount: schedule.amount, unit: schedule.unit))").foregroundStyle(Palette.muted)
                         }
                         Spacer()
                         Button("Bearbeiten") { editing = schedule }.buttonStyle(AtlasButtonStyle(compact: true))
@@ -173,7 +173,8 @@ private struct MedicationScheduleRow: View {
                 .frame(width: 36, height: 36).background(Palette.fill, in: .rect(cornerRadius: 9))
             VStack(alignment: .leading, spacing: 5) {
                 Text(schedule.name).font(.headline)
-                Text(workspace.administration(for: schedule).map { "\($0.amount) \($0.unit)" } ?? "\(schedule.amount) \(schedule.unit)")
+                Text(workspace.administration(for: schedule).map { MedicationUnit.display(amount: $0.amount, unit: $0.unit) }
+                     ?? MedicationUnit.display(amount: schedule.amount, unit: schedule.unit))
                     .font(.callout).foregroundStyle(Palette.muted)
             }
             Spacer()
@@ -213,7 +214,7 @@ struct MedicationHistory: View {
                 ForEach(archive.doses(on: workspace.selectedDay)) { dose in
                     Surface(padding: 16) {
                         HStack {
-                            Text("\(dose.givenAt.map(DayKey.time) ?? "Nicht bestätigt") · \(dose.name) · \(dose.amount) \(dose.unit)")
+                            Text("\(dose.givenAt.map(DayKey.time) ?? "Nicht bestätigt") · \(dose.name) · \(MedicationUnit.display(amount: dose.amount, unit: dose.unit))")
                             Spacer()
                             Text("Web-App").font(.caption).foregroundStyle(Palette.muted)
                         }

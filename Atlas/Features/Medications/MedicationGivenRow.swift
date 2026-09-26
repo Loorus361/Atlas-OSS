@@ -10,7 +10,7 @@ struct MedicationGivenRow: View {
             Image(systemName: "checkmark.circle.fill").foregroundStyle(Palette.green).font(.title3)
             VStack(alignment: .leading, spacing: 5) {
                 Text(dose.name).font(.headline)
-                Text("\(dose.amount) \(dose.unit)").foregroundStyle(Palette.muted)
+                Text(MedicationUnit.display(amount: dose.amount, unit: dose.unit)).foregroundStyle(Palette.muted)
                 if workspace.duplicateDoses.contains(dose.id) { DuplicateNote() }
             }
             Spacer()

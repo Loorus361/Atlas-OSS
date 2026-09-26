@@ -121,8 +121,9 @@ final class RosieModel {
         perform { try openStore().removeMeal(meal.id) }
     }
 
-    @discardableResult func correct(_ dose: MedicationAdministration, amount: String, unit: String, at time: Date) -> Bool {
-        perform { try openStore().correctDose(dose, amount: amount, unit: unit, at: time) }
+    /// Die Einheit gehört zum Medikament und bleibt; korrigiert werden Uhrzeit und Menge.
+    @discardableResult func correct(_ dose: MedicationAdministration, amount: String, at time: Date) -> Bool {
+        perform { try openStore().correctDose(dose, amount: amount, unit: dose.unit, at: time) }
     }
 
     /// Nimmt eine bestimmte Gabe zurück (auch an früheren Tagen); sie bleibt als zurückgenommen erhalten.
@@ -174,7 +175,7 @@ enum RosieText {
     static func portions(_ portions: [FoodPortion]) -> String {
         portions.filter { $0.grams > 0 }.map { "\(number($0.grams)) g \($0.food.name)" }.joined(separator: " · ")
     }
-    static func dose(amount: String, unit: String) -> String { "\(amount) \(unit)" }
+    static func dose(amount: String, unit: String) -> String { MedicationUnit.display(amount: amount, unit: unit) }
     /// „vor 3 Std. 12 min“, „vor 5 min“, „gerade eben“.
     static func since(_ date: Date, now: Date = .now) -> String {
         let minutes = max(0, Int(now.timeIntervalSince(date) / 60))

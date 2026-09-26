@@ -15,7 +15,7 @@ struct MedicationDoseCorrection: View {
                   primaryDisabled: !timeValid, primary: save) {
             Section {
                 TextField("Menge", text: $amount, prompt: Text("z. B. 1/2"))
-                TextField("Einheit", text: $unit, prompt: Text("z. B. Tablette"))
+                LabeledContent("Einheit", value: unit)
                 HStack { Text("Gegeben um"); Spacer(); AtlasTimeInput(time: $time, valid: $timeValid) }
             }
         }
