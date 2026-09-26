@@ -14,6 +14,9 @@ let package = Package(
                 exclude: ["Atlas/Assets.xcassets", "AtlasPhone", "Atlas.xcodeproj", "build", "local-data", "docs", "server", "script", "config"],
                 sources: ["AtlasRosie/Logic", "AtlasRosie/Storage", "Atlas/Infrastructure", "Atlas/State"]),
         .testTarget(name: "AtlasLogicTests", dependencies: ["AtlasLogic"], path: "Tests/AtlasLogicTests"),
+        // Einmalige Übernahme der Web-App-Historie (docs/FUETTERUNG-ABGLEICH.md, Schritt 4); kein App-Bestandteil.
+        .executableTarget(name: "RosieWebImport", dependencies: ["AtlasLogic", .product(name: "GRDB", package: "GRDB.swift")],
+                          path: "script/rosie-web-import"),
         // Abgleichsregeln der iPhone-Notizen; dieselben Dateien kompiliert Xcode in beide Apps.
         .target(name: "AtlasNotesLogic", path: "AtlasNotes/Logic"),
         .testTarget(name: "AtlasNotesLogicTests", dependencies: ["AtlasNotesLogic"], path: "Tests/AtlasNotesLogicTests")
