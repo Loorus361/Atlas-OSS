@@ -11,7 +11,7 @@ Stand: 26. September 2026. Plan, noch nicht umgesetzt. Carlos hat den Ausbau fre
 
 ## Ziel und Schritte
 
-1. **Gemeinsamer Kern:** Fachmodelle und Rechenlogik aus `Atlas/Domain` in ein gemeinsames Modul `AtlasRosie/` (wie `AtlasNotes/`), das Mac und iPhone nutzen. Logik wird verschoben, nicht neu geschrieben; bestehende Tests ziehen mit.
+1. **Gemeinsamer Kern** (erledigt auf Branch `rosie-kern`): Fachmodelle und Rechenlogik von `Atlas/Domain` nach `AtlasRosie/Logic` verschoben, unverändert; beide Apps kompilieren den Kern. Neu: Tagesberechnung aus Plan und Fütterungen (`FeedingDayDerivation`) und Doppeleintragserkennung (`DuplicateCheck`), noch nicht in der Mac-App verwendet.
 2. **Lokale Datenbank und Abgleich:** Einträge als einzelne Datensätze in SQLite (GRDB), Abgleich über den eigenen Server wie bei den Notizen. Mac-Oberfläche bleibt unverändert, liest aber aus der neuen Datenbank.
 3. **iPhone mit echten Daten:** „Heute“ und „Rosie“ zeigen und erfassen echte Fütterungen und Gaben.
 4. **Umstieg:** Testdatensätze auf dem Server und in den Apps entfernen (vorher sichern), Web-App-Daten frisch exportieren, einmalig übernehmen, Web-App danach nur noch lesen.
