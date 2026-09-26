@@ -53,11 +53,31 @@ struct WalkSection: View {
 /// Abgeschlossene Runde: Start · dünne grüne Zeitlinie mit Dauer darüber · Ende · Strecke.
 struct WalkRow: View {
     @Environment(GassiModel.self) private var gassi
+    @Environment(\.dynamicTypeSize) private var typeSize
     let walk: GassiWalk
 
     var body: some View {
         let end = walk.endedAt ?? .now
         let distance = gassi.summary(walk).distanceMeters
+        Group {
+            if typeSize.isAccessibilitySize {
+                // Sehr große Schrift: zweizeilig statt umgebrochener Uhrzeiten.
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("\(DayKey.time(walk.startedAt)) – \(walk.endedAt.map(DayKey.time) ?? "–")").monospacedDigit()
+                    Text("\(GassiText.duration(walk.totalDuration(at: end))) · \(GassiText.distance(distance))")
+                        .foregroundStyle(.secondary).monospacedDigit()
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                timeline(end: end, distance: distance)
+            }
+        }
+        .contentShape(.rect)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("Runde von \(DayKey.time(walk.startedAt)) bis \(walk.endedAt.map(DayKey.time) ?? "offen"), \(GassiText.duration(walk.totalDuration(at: end))), \(GassiText.distance(distance))")
+    }
+
+    private func timeline(end: Date, distance: Double?) -> some View {
         HStack(spacing: 10) {
             Text(DayKey.time(walk.startedAt)).monospacedDigit()
             VStack(spacing: 3) {
@@ -73,11 +93,10 @@ struct WalkRow: View {
             .frame(maxWidth: .infinity).padding(.bottom, 12)
             Text(walk.endedAt.map(DayKey.time) ?? "–").monospacedDigit()
             Text(GassiText.distance(distance))
-                .foregroundStyle(.secondary).monospacedDigit().frame(width: 62, alignment: .trailing)
+                .foregroundStyle(.secondary).monospacedDigit().lineLimit(1).fixedSize()
+                .frame(minWidth: 62, alignment: .trailing)
         }
-        .contentShape(.rect)
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("Runde von \(DayKey.time(walk.startedAt)) bis \(walk.endedAt.map(DayKey.time) ?? "offen"), \(GassiText.duration(walk.totalDuration(at: end))), \(GassiText.distance(distance))")
+        .lineLimit(1)
     }
 }
 
