@@ -44,9 +44,18 @@ final class NotesModel {
         return id
     }
 
-    func update(_ id: UUID, body: String) {
-        try? store.update(id, body: body)
+    /// Übernimmt Text aus einer Schreibfläche sofort in die Datenbank. So gibt es keinen ungespeicherten
+    /// Zwischenstand, den eine Serveränderung oder Konfliktauflösung überholen könnte.
+    func edit(_ id: UUID, text: String) {
+        guard (try? store.storedBody(id)) != text else { return }
+        try? store.update(id, body: text)
         sync.localChange()
+    }
+
+    /// Gespeicherter Text, falls er von außen (Abgleich, Konfliktauflösung) vom angezeigten abweicht.
+    func externalBody(_ id: UUID, shown: String) -> String? {
+        guard let stored = try? store.storedBody(id), stored != shown else { return nil }
+        return stored
     }
 
     func setArea(_ id: UUID, _ area: NoteArea?) {

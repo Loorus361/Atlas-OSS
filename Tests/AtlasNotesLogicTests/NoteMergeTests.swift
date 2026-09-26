@@ -73,6 +73,33 @@ struct NoteMergeTests {
         #expect(NoteMerge.apply(theirs, to: mine).conflict == nil)
     }
 
+    // Review Astra, Befund 1: offline angelegt und gelöscht darf den Abgleich nicht blockieren.
+    @Test func offlineCreatedThenDeletedIsNotUploaded() {
+        let deletedDraft = local("x", base: 0, pending: true, deleted: true)
+        #expect(!NoteMerge.isUploadable(deletedDraft))
+        #expect(!NoteMerge.isUploadable(local("  \n", base: 0, pending: true)))
+        #expect(NoteMerge.isUploadable(local("x", base: 0, pending: true)))
+        #expect(NoteMerge.isUploadable(local("x", base: 2, pending: true, deleted: true)))
+    }
+
+    @Test func lostCreateResponseThenDeletedRebasesDeletionOnOwnCreate() {
+        let merged = NoteMerge.apply(server("x", v: 1, by: "iphone"), to: local("x", base: 0, pending: true, deleted: true))
+        #expect(merged.isDeleted && merged.pending && merged.serverVersion == 1 && merged.conflict == nil)
+        #expect(NoteMerge.isUploadable(merged))
+    }
+
+    @Test func lostCreateResponseButEditedElsewhereIsAConflict() {
+        let merged = NoteMerge.apply(server("von ChatGPT", v: 2), to: local("x", base: 0, pending: true, deleted: true))
+        #expect(merged.conflict?.body == "von ChatGPT")
+    }
+
+    // Review Astra, Befund 4: Server kennt die Notiz nicht (mehr) → lokal behalten und neu anlegen.
+    @Test func missingOnServerKeepsLocalAndReuploads() {
+        let sent = NoteMerge.Sent(content: NoteContent(body: "a", url: nil, deleted: false), baseVersion: 3)
+        let after = NoteMerge.afterPush(local("a", base: 3, pending: true), sent: sent, result: .missing)
+        #expect(after.body == "a" && after.pending && after.serverVersion == 0 && NoteMerge.isUploadable(after))
+    }
+
     @Test func resolutionsKeepData() {
         var conflicted = local("meins", base: 2, pending: true)
         conflicted.conflict = server("deins", v: 3)

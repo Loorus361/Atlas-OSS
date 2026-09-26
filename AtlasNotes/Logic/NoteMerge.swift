@@ -14,6 +14,15 @@ public enum NoteMerge {
         }
 
         // Lokal gibt es unbestätigte Änderungen.
+        if local.isDeleted && local.serverVersion == 0 {
+            // Offline angelegt und wieder gelöscht, nie bestätigt. Kam der Upload doch an und ging nur
+            // die Antwort verloren, liegt jetzt unsere Anlage als Version 1 vor: Löschung darauf setzen.
+            if server.deletedAt != nil { return adopt(server) }
+            if server.version == 1 {
+                local.serverVersion = 1
+                return local
+            }
+        }
         if server.version <= local.serverVersion { return local }
         if server.content == local.content { return adopt(server) }
         if let known = local.conflict, known.version >= server.version { return local }
@@ -31,6 +40,16 @@ public enum NoteMerge {
     public enum PushResult: Equatable, Sendable {
         case ok(ServerNote)
         case conflict(ServerNote)
+        /// Server kennt die Notiz nicht (mehr), z. B. nach Wiederherstellung eines älteren Backups.
+        case missing
+    }
+
+    /// Ob eine Notiz hochgeladen werden kann. Offene Konflikte warten auf die Auflösung, leere Entwürfe
+    /// bleiben lokal, und nie bestätigte gelöschte Notizen gibt es auf dem Server nicht.
+    public static func isUploadable(_ note: LocalNote) -> Bool {
+        guard note.pending, note.conflict == nil else { return false }
+        if note.isDeleted { return note.serverVersion > 0 }
+        return !note.body.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
     /// Verarbeitet die Antwort von `push_note`.
@@ -46,6 +65,11 @@ public enum NoteMerge {
             if server.content == current.content { return adopt(server) }
             var next = current
             next.conflict = server
+            return next
+        case .missing:
+            // Lokale Fassung bleibt vollständig erhalten und wird als neue Notiz erneut hochgeladen.
+            var next = current
+            next.serverVersion = 0
             return next
         }
     }

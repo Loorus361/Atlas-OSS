@@ -27,20 +27,25 @@ final class NotesStore: Sendable {
         try writer.read { try Self.fetch(id, $0) }
     }
 
-    /// Hochzuladende Notizen; Notizen mit offenem Konflikt warten auf die Auflösung,
-    /// leere Entwürfe bleiben lokal, bis Text darin steht.
+    /// Hochzuladende Notizen (Regeln in `NoteMerge.isUploadable`).
     func uploadQueue() throws -> [LocalNote] {
         try writer.read { db in
-            try NoteRow.filter(sql: "pending = 1 AND conflict IS NULL AND NOT (deleted_at IS NULL AND trim(body) = '')")
-                .order(sql: "updated_at").fetchAll(db).map(\.note)
+            try NoteRow.filter(sql: "pending = 1").order(sql: "updated_at").fetchAll(db).map(\.note)
+                .filter(NoteMerge.isUploadable)
         }
     }
 
+    /// Ausstehend zählt nur, was tatsächlich hochgeladen wird; Konflikte separat.
     func counts() throws -> (pending: Int, conflicts: Int) {
         try writer.read { db in
-            (try NoteRow.filter(sql: "pending = 1").fetchCount(db),
-             try NoteRow.filter(sql: "conflict IS NOT NULL").fetchCount(db))
+            let pending = try NoteRow.filter(sql: "pending = 1").fetchAll(db).map(\.note)
+            return (pending.filter(NoteMerge.isUploadable).count, pending.filter { $0.conflict != nil }.count)
         }
+    }
+
+    /// Aktuell gespeicherter Text, direkt aus der Datenbank (für den Abgleich mit der Schreibfläche).
+    func storedBody(_ id: UUID) throws -> String? {
+        try writer.read { try Self.fetch(id, $0) }.map(\.body)
     }
 
     func cursor() throws -> Int64 {

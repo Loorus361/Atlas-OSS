@@ -103,10 +103,17 @@ final class SyncEngine {
         guard let server else { return setConnection(.notConfigured) }
         guard server.isSignedIn else { return setConnection(.signedOut) }
         do {
+            // Eine vom Server abgewiesene Notiz darf den Abgleich der übrigen nicht blockieren.
+            var rejected: Error?
             for note in try store.uploadQueue() {
                 let sent = NoteMerge.Sent(content: note.content, baseVersion: note.serverVersion)
-                let result = try await server.push(note)
-                try store.applyPush(note.id, sent: sent, result: result)
+                do {
+                    let result = try await server.push(note)
+                    try store.applyPush(note.id, sent: sent, result: result)
+                    if result == .missing { rerun = true }
+                } catch let error as PostgrestError where !Self.isAuthProblem(error) {
+                    rejected = error
+                }
             }
             while true {
                 let cursor = try store.cursor()
@@ -114,10 +121,12 @@ final class SyncEngine {
                 try store.applyServer(rows)
                 if rows.count < NotesServer.pageSize { break }
             }
+            if let rejected { throw rejected }
             failingSince = nil
             lastError = nil
             snapshot.lastSuccess = .now
             setConnection(.reachable)
+            startRealtime()
         } catch {
             handle(error)
         }
@@ -156,7 +165,8 @@ final class SyncEngine {
 
     private static func isAuthProblem(_ error: Error) -> Bool {
         if error is AuthError { return true }
-        if let pg = error as? PostgrestError, pg.code == "PGRST301" || pg.code == "PGRST303" { return true }
+        // PGRST301 ungültiges, PGRST303 abgelaufenes Token; 42501 ohne Nutzertoken (anonym).
+        if let pg = error as? PostgrestError, ["PGRST301", "PGRST303", "42501"].contains(pg.code) { return true }
         return false
     }
 
@@ -167,7 +177,14 @@ final class SyncEngine {
         realtimeTask = Task { [weak self] in
             let (channel, stream) = await server.changeSignals()
             await MainActor.run { self?.channel = channel }
-            do { try await channel.subscribeWithError() } catch { return }
+            do {
+                try await channel.subscribeWithError()
+            } catch {
+                // Neuer Versuch beim nächsten erfolgreichen Abgleich; bis dahin genügt das Minutenintervall.
+                await server.client.removeChannel(channel)
+                await MainActor.run { self?.realtimeTask = nil; self?.channel = nil }
+                return
+            }
             for await _ in stream {
                 await self?.syncNow()
             }

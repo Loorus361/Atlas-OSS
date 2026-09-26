@@ -20,9 +20,9 @@ final class NotesServer: Sendable {
     let config: ServerConfig
     let client: SupabaseClient
 
-    /// Beim Lesen wird etwas überlappt, weil gleichzeitige Transaktionen ihre Nummern nicht streng
-    /// in Reihenfolge sichtbar machen. Die Übernahme ist idempotent.
-    static let overlap: Int64 = 50
+    /// Der Server serialisiert Schreibvorgänge, `change_seq > cursor` genügt. Die kleine Überlappung ist
+    /// nur eine Absicherung, falls sich das serverseitig ändert; die Übernahme ist idempotent.
+    static let overlap: Int64 = 5
     static let pageSize = 500
 
     init(config: ServerConfig) {
@@ -61,9 +61,10 @@ final class NotesServer: Sendable {
             .rpc("push_note", params: PushParams(note))
             .execute()
             .value
-        switch response.status {
-        case "ok": return .ok(response.note)
-        case "conflict": return .conflict(response.note)
+        switch (response.status, response.note) {
+        case ("ok", let note?): return .ok(note)
+        case ("conflict", let note?): return .conflict(note)
+        case ("conflict", nil): return .missing
         default: throw NotesServerError.unexpected("push_note: \(response.status)")
         }
     }
@@ -83,7 +84,7 @@ enum NotesServerError: LocalizedError {
 
 private struct PushResponse: Decodable {
     let status: String
-    let note: ServerNote
+    let note: ServerNote?
 }
 
 private struct PushParams: Encodable {

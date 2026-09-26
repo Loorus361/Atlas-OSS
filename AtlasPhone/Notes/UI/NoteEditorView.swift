@@ -1,13 +1,13 @@
 import SwiftUI
 
-/// Ruhige Schreibfläche wie in Bear: nur Text, erste Zeile ist der Titel, Speichern geschieht beim Tippen.
+/// Ruhige Schreibfläche wie in Bear: nur Text, erste Zeile ist der Titel. Jeder Tastendruck wird sofort
+/// lokal gespeichert; nur das Hochladen wartet kurz (SyncEngine).
 struct NoteEditorView: View {
     @Environment(NotesModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     let id: UUID
     @State private var text = ""
     @State private var loaded = false
-    @State private var save: Task<Void, Never>?
     @State private var comparing = false
     @FocusState private var focused: Bool
 
@@ -51,22 +51,19 @@ struct NoteEditorView: View {
                 loaded = true
                 if text.isEmpty { focused = true }
             }
-            .onChange(of: text) { _, new in scheduleSave(new) }
-            .onChange(of: note?.body) { _, server in
-                // Änderung von einem anderen Gerät übernehmen, solange hier nichts Ungespeichertes steht.
-                if let server, save == nil, note?.pending == false, server != text { text = server }
+            .onChange(of: text) { _, new in if loaded { model.edit(id, text: new) } }
+            .onChange(of: note?.body) {
+                // Änderung von außen (Abgleich, Konfliktauflösung) anzeigen; eigene Eingaben sind bereits gespeichert.
+                if let stored = model.externalBody(id, shown: text) { text = stored }
             }
-            .onDisappear {
-                flush()
-                model.deleteIfEmpty(id)
-            }
+            .onDisappear { model.deleteIfEmpty(id) }
             .sheet(isPresented: $comparing) {
                 if let note { ConflictView(note: note) }
             }
     }
 
     private var conflictBar: some View {
-        Button { flush(); comparing = true } label: {
+        Button { comparing = true } label: {
             HStack(spacing: 10) {
                 Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.yellow)
                 VStack(alignment: .leading, spacing: 1) {
@@ -86,21 +83,5 @@ struct NoteEditorView: View {
     private var conflictTitle: String {
         let source = NoteDateFormat.source(note?.conflict?.updatedBy) ?? "anderem Gerät"
         return note?.conflict?.deletedAt != nil ? "Auf \(source) gelöscht" : "Auch auf \(source) geändert"
-    }
-
-    private func scheduleSave(_ value: String) {
-        guard loaded, value != note?.body || note?.isDeleted == true else { return }
-        save?.cancel()
-        save = Task {
-            try? await Task.sleep(for: .milliseconds(600))
-            guard !Task.isCancelled else { return }
-            model.update(id, body: value)
-            save = nil
-        }
-    }
-
-    private func flush() {
-        save?.cancel(); save = nil
-        if loaded, text != (note?.body ?? "") { model.update(id, body: text) }
     }
 }
