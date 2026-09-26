@@ -12,11 +12,29 @@ settings:
     GENERATE_INFOPLIST_FILE: YES
     MARKETING_VERSION: "0.1.0"
     CURRENT_PROJECT_VERSION: "2"
+packages:
+  GRDB:
+    url: https://github.com/groue/GRDB.swift
+    exactVersion: 7.11.1
+  Supabase:
+    url: https://github.com/supabase/supabase-swift
+    exactVersion: 2.55.2
 targets:
   Atlas:
     type: application
     platform: macOS
-    sources: [Atlas]
+    sources: [Atlas, AtlasNotes]
+    configFiles:
+      Debug: config/AtlasServer.xcconfig
+      Release: config/AtlasServer.xcconfig
+    info:
+      path: Atlas/Info.plist
+      properties:
+        AtlasServerHost: $(ATLAS_SERVER_HOST)
+        AtlasAnonKey: $(ATLAS_ANON_KEY)
+    dependencies:
+      - package: GRDB
+      - package: Supabase
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: org.example.Atlas.Layouts
@@ -29,19 +47,34 @@ targets:
         CODE_SIGN_STYLE: Manual
         ENABLE_APP_SANDBOX: YES
         ENABLE_USER_SELECTED_FILES: readwrite
+        # Notizen-Abgleich mit dem eigenen Server
+        ENABLE_OUTGOING_NETWORK_CONNECTIONS: YES
     scheme:
       gatherCoverageData: false
   AtlasPhone:
-    # iPhone-Designprototyp mit erfundenen Werten; teilt keinen Code und keine Daten mit der Mac-App.
+    # iPhone-App: Notizen echt (Kern in AtlasNotes/, gemeinsam mit dem Mac) (lokal + Abgleich), übrige Bereiche noch Designprototyp mit erfundenen Werten.
     type: application
     platform: iOS
-    sources: [AtlasPhone]
+    sources: [AtlasPhone, AtlasNotes]
+    configFiles:
+      Debug: config/AtlasServer.xcconfig
+      Release: config/AtlasServer.xcconfig
+    info:
+      path: AtlasPhone/Info.plist
+      properties:
+        AtlasServerHost: $(ATLAS_SERVER_HOST)
+        AtlasAnonKey: $(ATLAS_ANON_KEY)
+    dependencies:
+      - package: GRDB
+      - package: Supabase
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: org.example.Atlas.iPhonePrototype
         PRODUCT_NAME: Atlas
         INFOPLIST_KEY_CFBundleDisplayName: Atlas
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        # Gleiches Motiv wie die Mac-App (Atlas/Assets.xcassets/AtlasIcon)
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         TARGETED_DEVICE_FAMILY: "1"
         # Persönliches Team für Tests auf Carlos' iPhone; Profile sind 7 Tage gültig.
 

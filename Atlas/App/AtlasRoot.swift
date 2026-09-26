@@ -11,7 +11,11 @@ struct AtlasRoot: View {
     var body: some View {
         WorkspaceLayout(area: area, page: page, subtitle: subtitle, selectPage: navigate, selectArea: selectArea) {
             Group {
-                if area == .rosie {
+                if page == .notes {
+                    NotesPage()
+                } else if page == .trash {
+                    TrashPage()
+                } else if area == .rosie {
                     RosieWorkspaceContent(workspace: workspace, page: page, navigate: navigate)
                 } else {
                     ContentUnavailableView {
@@ -37,6 +41,8 @@ struct AtlasRoot: View {
     }
     private var subtitle: String {
         switch page {
+        case .notes: "Alle Bereiche"
+        case .trash: "Nach \(NoteTrash.retentionDays) Tagen endgültig entfernt"
         case .rosie(.history), .rosie(.medications): "\(area.rawValue) · \(DayKey.display(workspace.selectedDay))"
         default: "\(area.rawValue) · \(DayKey.display(workspace.today))"
         }

@@ -1,0 +1,5 @@
+// Serverzugang der Apps (Notizen-Abgleich). Echte Werte stehen in AtlasServer.local.xcconfig (nicht in Git).
+// Ohne diese Datei läuft die App nur lokal, ohne Abgleich.
+ATLAS_SERVER_HOST =
+ATLAS_ANON_KEY =
+#include? "AtlasServer.local.xcconfig"

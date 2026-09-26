@@ -1,6 +1,6 @@
 # Geräteabgleich – Entscheidungen und Pilot
 
-Stand 26. September 2026. Richtung aus dem Entscheidungsinterview vom 23. September, technische Umsetzung am 25./26. September mit Carlos präzisiert; noch keine implementierte Synchronisierung. VPS-Bereinigung abgeschlossen; Servervorbereitung für den ausdrücklich freigegebenen Notizen-Pilot begonnen. Der Serverpilot läuft öffentlich unter `https://atlas.example.invalid`; HTTP und Realtime über Cloudflare geprüft. Claude prüft den Mac-/iPhone-Abgleich. ChatGPT-Anbindung zurückgestellt, Custom-GPT-Weg verworfen.
+Stand 26. September 2026. Richtung aus dem Entscheidungsinterview vom 23. September, technische Umsetzung am 25./26. September mit Carlos präzisiert. Am 26. September für Notizen auf Mac und iPhone umgesetzt und geprüft; Fütterung und Medikamente werden noch nicht abgeglichen. VPS-Bereinigung abgeschlossen; Servervorbereitung für den ausdrücklich freigegebenen Notizen-Pilot begonnen. Der Serverpilot läuft öffentlich unter `https://atlas.example.invalid`; HTTP und Realtime über Cloudflare geprüft. Mac-/iPhone-Abgleich der Notizen umgesetzt (Stand und Prüfung in der [Übergabe](UEBERGABE.md#notizen-pilot-mac-und-iphone)). ChatGPT-Anbindung zurückgestellt, Custom-GPT-Weg verworfen.
 
 ## Freigegebene Servervorbereitung vom 26. September
 
@@ -57,7 +57,7 @@ Mac und iPhone können unabhängig vom Netz speichern. Beim nächsten Kontakt we
 
 ## Noch zu entscheiden
 
-Konkrete getestete Supabase-/GRDB-Versionen, Geräteentzug, Pilot-iPhone-Bereitstellung, externes Backupziel und Wiederherstellung (später regelmäßiger `pg_dump` auf ein zweites Ziel, z. B. Hetzner Storage Box; nicht derselbe VPS), Statusfristen. Serverumfang, öffentlicher Zugang und Rollen sind oben eingegrenzt; ihre Serverimplementierung und öffentliche API-Prüfung sind erfolgt; Claude prüft den Mac-/iPhone-Abgleich. ChatGPT-Anbindung zurückgestellt, Custom-GPT-Weg verworfen. Bestehende Repository-Grenzen und IDs helfen, sind aber kein fertiges Sync-System. VPS-Inventur und Bereinigung sind erledigt; siehe [VPS-STAND.md](VPS-STAND.md).
+Geräteentzug, dauerhafte iPhone-Bereitstellung (persönliches Team: 7 Tage; Entwickler-Mitgliedschaft offen), externes Backupziel und Wiederherstellung (später regelmäßiger `pg_dump` auf ein zweites Ziel, z. B. Hetzner Storage Box; nicht derselbe VPS), Statusfristen. Serverumfang, öffentlicher Zugang und Rollen sind oben eingegrenzt; ihre Serverimplementierung und öffentliche API-Prüfung sind erfolgt; der Mac-/iPhone-Abgleich der Notizen ist umgesetzt. Versionen im Client: GRDB 7.11.1, supabase-swift 2.55.2 (`project.yml`). ChatGPT-Anbindung zurückgestellt, Custom-GPT-Weg verworfen. Bestehende Repository-Grenzen und IDs helfen, sind aber kein fertiges Sync-System. VPS-Inventur und Bereinigung sind erledigt; siehe [VPS-STAND.md](VPS-STAND.md).
 
 ## Erster Pilot vor echter Datenübernahme
 
@@ -65,10 +65,10 @@ Eine kleine unabhängige Notizenfunktion auf Mac und normalem iPhone-17-Simulato
 
 - ChatGPT-Anbindung: am 26. September von Carlos zurückgestellt, Custom-GPT-Weg verworfen. Bei späterer Wiederaufnahme erfundene Notizen lesen, anlegen und ändern sowie die Übernahme auf Mac und iPhone prüfen; keine Integration eingerichtet.
 - Bei späterer Wiederaufnahme der ChatGPT-Anbindung: Konflikt zwischen einer Offline-Bearbeitung auf Mac/iPhone und einer gleichzeitigen Änderung derselben Notiz über ChatGPT prüfen. Beide Fassungen erhalten und zur Auflösung anbieten.
-- Offline auf beiden Geräten anlegen/ändern; App- und Geräte-Neustarts überstehen.
-- Server-Neustart und Verbindungsabbruch überstehen; danach vollständig abgleichen, ohne Duplikate.
-- Unterschiedliche Notizen zusammen übernehmen. Gleichzeitige widersprüchliche Änderungen derselben Notiz als Konflikt erhalten; beide Fassungen zeigen, eine übernehmen oder gemeinsamen Text bearbeiten. Kein stilles Überschreiben.
-- Löschungen nach längerer Offlinezeit nicht wiederbeleben.
+- ✓ Offline auf beiden Geräten anlegen/ändern; App-Neustart übersteht ausstehende Änderungen (26. September, echter Flugmodus auf Carlos' iPhone).
+- Server-Neustart und Verbindungsabbruch überstehen; danach vollständig abgleichen, ohne Duplikate. (Verbindungsabbruch geprüft, Server-Neustart während des Abgleichs noch nicht.)
+- ✓ Unterschiedliche Notizen zusammen übernehmen. Gleichzeitige widersprüchliche Änderungen derselben Notiz als Konflikt erhalten; beide Fassungen zeigen, eine übernehmen oder gemeinsamen Text bearbeiten. Kein stilles Überschreiben.
+- Löschungen nach längerer Offlinezeit nicht wiederbeleben. (Regel umgesetzt und per Test abgedeckt; Papierkorb 30 Tage, Serverleerung offen.)
 - Serveränderungen bei leerer lokaler Versandliste zuverlässig erkennen; unterbrochene Verbindung und festgefahrenen Abgleich in der Anzeige unterscheiden.
 - Backup tatsächlich wiederherstellen, Dateninhalte vergleichen. Erst danach separate Entscheidung zur echten Datenübernahme.
 

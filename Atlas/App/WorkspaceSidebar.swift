@@ -8,6 +8,12 @@ struct WorkspaceSidebar: View {
 
     var body: some View {
         List(selection: Binding(get: { page }, set: { if let value = $0 { selectPage(value) } })) {
+            Section {
+                ForEach(WorkspacePage.global, id: \.self) { destination in
+                    Label(destination.title, systemImage: destination.symbol)
+                        .tag(destination)
+                }
+            }
             Section(area.rawValue) {
                 ForEach(area.pages, id: \.self) { destination in
                     Label(destination.title, systemImage: destination.symbol)
@@ -36,7 +42,7 @@ struct WorkspaceRail: View {
 
     var body: some View {
         VStack(spacing: 4) {
-            ForEach(area.pages, id: \.self) { destination in
+            ForEach(WorkspacePage.global + area.pages, id: \.self) { destination in
                 Button { selectPage(destination) } label: {
                     Image(systemName: destination.symbol)
                         .font(.system(size: 15))

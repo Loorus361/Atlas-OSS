@@ -32,10 +32,16 @@ struct WorkspaceLayout<Content: View>: View {
                 .navigationTitle(page.title)
                 .navigationSubtitle(subtitle)
                 .toolbar {
-                    ToolbarItem(placement: .status) { StorageStatus() }
+                    ToolbarItem(placement: .status) {
+                        HStack(spacing: 14) {
+                            StorageStatus()
+                            MacSyncStatus()
+                        }
+                        .padding(.horizontal, 6)
+                    }
                 }
         }
-        .focusedSceneValue(\.workspaceCommands, WorkspaceCommands(pages: area.pages, select: selectPage))
+        .focusedSceneValue(\.workspaceCommands, WorkspaceCommands(pages: area.pages + WorkspacePage.global, select: selectPage))
     }
 }
 

@@ -1,6 +1,6 @@
 # Entwicklung
 
-Stand: 25. September 2026. Native SwiftUI-App ohne zusätzliche App-Bibliotheken. Xcode 27.0 / 27A266a, macOS 26+, Swift 6 mit strikter Nebenläufigkeitsprüfung. Das Swift-Paket baut dieselbe Fachlogik für Tests, keine zweite App.
+Stand: 26. September 2026. Native SwiftUI-Apps; einzige zusätzliche Bibliotheken sind GRDB und supabase-swift für die Notizen (Versionen fest in `project.yml`). Xcode 27.0 / 27A266a, macOS 26+, Swift 6 mit strikter Nebenläufigkeitsprüfung. Das Swift-Paket baut dieselbe Fachlogik für Tests, keine zweite App.
 
 ## Aufbau
 
@@ -15,6 +15,9 @@ Stand: 25. September 2026. Native SwiftUI-App ohne zusätzliche App-Bibliotheken
 | `State/` | Nutzeraktionen und Speichern; Medikamentenaktionen erweitern aktuell `FeedingWorkspace` |
 | `Infrastructure/` | Repository, JSON-Dateiadapter und Web-Import |
 | `Assets.xcassets/` | Verwendetes App-Icon; Master und Herkunft unter [design/](design/APP-ICON.md) |
+| `Features/Notes/` | Mac-Seiten „Notizen“ und „Zuletzt gelöscht“, Konfliktvergleich, Abgleichsanzeige |
+
+Gemeinsam mit dem iPhone: `AtlasNotes/` (`Logic/` Regeln ohne Abhängigkeiten, `Storage/` GRDB, `Sync/` Server und Abgleich, `State/` Modell für die Oberfläche). iPhone-Oberfläche der Notizen unter `AtlasPhone/Notes/UI/`.
 
 App-Rahmen und Seitenleiste besitzen keine Demo-Datensätze. Fütterung und Medikamente haben eigene Datensätze, teilen sich derzeit Ablaufsteuerung und Speicherdatei. Das ist keine fertige universelle Modul- oder Sync-Architektur. [Anschauliche Übersicht](architektur/index.html).
 
@@ -28,16 +31,31 @@ App-Rahmen und Seitenleiste besitzen keine Demo-Datensätze. Fütterung und Medi
 
 Voraussetzungen: Xcode, Swift und XcodeGen. `project.yml` erzeugt `Atlas.xcodeproj`, Scheme `Atlas`. Die Bundle-ID bleibt historisch `org.example.Atlas.Layouts`, weil Speicherort und Systemzuordnung daran hängen. Das Skript baut nach `/private/tmp/Atlas-build`, stellt `build/Atlas.app` bereit und schreibt `/private/tmp/Atlas-build.log`. Debug-Build mit `CODE_SIGNING_ALLOWED=NO`; keine Distributions-/Notarisierungszusage. Die vorhandene Codex-Run-Aktion verweist auf dieses Skript.
 
-## iPhone-Designprototyp
+## iPhone-App
 
 ```sh
 ./script/run_iphone_prototype.sh                      # bauen, im iPhone-17-Simulator installieren und starten
 ./script/run_iphone_prototype.sh -tab rosie -walk 1   # mit Startargumenten für Prüfansichten
 ```
 
-Ziel und Scheme `AtlasPhone` in `project.yml`, iOS 26.1+, Quellen in `AtlasPhone/`. Build nach `/private/tmp/AtlasPhone-build`, Protokoll `/private/tmp/AtlasPhone-build.log`. Anderer Simulator über `ATLAS_SIMULATOR`. Unter Xcode 27 gibt es kein eigenständiges Simulator-Fenster mehr; Anzeige über Xcode bzw. Device Hub. Startargumente stehen oben in der Quelldatei. Kein Zugriff auf Atlas-Daten.
+Ziel und Scheme `AtlasPhone` in `project.yml`, iOS 26.1+, Quellen in `AtlasPhone/`. Build nach `/private/tmp/AtlasPhone-build`, Protokoll `/private/tmp/AtlasPhone-build.log`. Anderer Simulator über `ATLAS_SIMULATOR`. Unter Xcode 27 gibt es kein eigenständiges Simulator-Fenster mehr; Anzeige über Xcode bzw. Device Hub. Startargumente stehen oben in der Quelldatei. Kein Zugriff auf die Rosie-Daten des Macs; nur Notizen werden gespeichert und abgeglichen.
 
 Auf Carlos' iPhone: in Xcode Scheme `AtlasPhone` und das Gerät wählen, Run. Signierung automatisch mit dem persönlichen Team aus `project.yml` (nicht nur in Xcode einstellen, sonst überschreibt XcodeGen es). Mit persönlichem Team läuft die App 7 Tage und muss danach erneut aus Xcode installiert werden. iPhone mit iOS 27 und aktivem Entwicklermodus am 25. September geprüft.
+
+## Notizen-Abgleich
+
+Serverzugang in `config/AtlasServer.local.xcconfig` (nicht in Git), gelesen von beiden Apps:
+
+```
+ATLAS_SERVER_HOST = atlas.example.invalid
+ATLAS_ANON_KEY = <Inhalt von /home/carlos/atlas-pilot/anon.key auf example-host>
+```
+
+Der anon-Schlüssel ist öffentlich-vorgesehen (Rolle `anon`), trotzdem nicht in Git. Ohne Datei bleiben Notizen lokal („Nur lokal“). Lokale Notizdatenbank: `Application Support/Notes/notes.sqlite`; mit `ATLAS_TEST_STORE` liegt sie neben der Prüfdatei, `ATLAS_NOTES_STORE` setzt einen eigenen Pfad. `ATLAS_NOTES_OFFLINE=1` täuscht fehlendes Netz vor (Offline- und Konflikttests; im Simulator als `SIMCTL_CHILD_ATLAS_NOTES_OFFLINE=1`). Serverstand lesend prüfen: `psql` auf example-host mit `~/atlas-pilot/pgpass`.
+
+```sh
+swift test --filter AtlasNotesLogicTests   # Abgleichs-, Konflikt- und Papierkorbregeln
+```
 
 ## Fachlogik prüfen
 

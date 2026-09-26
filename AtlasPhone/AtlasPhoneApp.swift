@@ -1,13 +1,22 @@
 import SwiftUI
 import MapKit
 
-// iPhone-Designprototyp: abgenommene Gestaltungsgrundlage, noch keine Architektur.
-// Alle Werte erfunden, keine Speicherung, keine Verbindung zu Atlas-Daten.
+// iPhone-App im Aufbau. Echt: Notizen im Tab „Notizen“ (lokal gespeichert, Abgleich über den eigenen Server, AtlasNotes/).
+// Alles andere ist noch der abgenommene Designprototyp mit erfundenen Werten, ohne Speicherung.
 // Startargumente für Prüfansichten: -tab today|history|rosie|personal|search, -walk 1, -sheet feed|walk, -checked 1, -walkstyle a|b
 
 @main
 struct AtlasPhoneApp: App {
-    var body: some Scene { WindowGroup { RootView() } }
+    @State private var notes = NotesModel.makeDefault()
+    @Environment(\.scenePhase) private var scenePhase
+
+    var body: some Scene {
+        WindowGroup { RootView().environment(notes) }
+            .onChange(of: scenePhase, initial: true) { _, phase in
+                // Nur echtes Verlassen pausiert; auf dem Mac ist „inactive“ schon ein anderes Fenster vorne.
+            if phase == .background { notes.sync.becameInactive() } else { notes.sync.becameActive() }
+            }
+    }
 }
 
 enum Tab: String { case today, history, rosie, personal, search }
@@ -38,12 +47,6 @@ private func launchArg(_ name: String) -> String? {
     init() {
         if launchArg("checked") == "1" { meds[1].givenAt = "18:40"; checkedHere.insert(meds[1].id) }
     }
-    var notes: [Note] = [
-        Note(kind: .link, title: "Hundeschule Tempelhof – Kursplan", detail: "hundeschule-beispiel.de", time: "Heute, 16:02"),
-        Note(kind: .text, title: "Tierarzt fragen: Kotwasser seit Futterwechsel?", detail: nil, time: "Heute, 11:20"),
-        Note(kind: .link, title: "Ikea Kallax Einsätze", detail: "ikea.com", time: "Gestern"),
-        Note(kind: .text, title: "Geschenkidee Mama: Kochkurs", detail: nil, time: "Montag"),
-    ]
 }
 
 struct Med: Identifiable { let id = UUID(); let slot, name, detail: String; var givenAt: String? }
@@ -53,10 +56,6 @@ enum WalkSheet: Identifiable {
     var id: String { switch self { case .running: "running"; case .past(let w): w.id.uuidString } }
 }
 struct Feeding: Identifiable { let id = UUID(); let meal, time, detail: String; let kcal: Int }
-struct Note: Identifiable {
-    enum Kind { case text, link }
-    let id = UUID(); let kind: Kind; let title: String; let detail: String?; let time: String
-}
 
 struct RootView: View {
     @State private var demo = Demo()
@@ -74,8 +73,8 @@ struct RootView: View {
             SwiftUI.Tab("Rosie", systemImage: "dog", value: Tab.rosie) {
                 NavigationStack { RosieView(feeding: $feeding) }
             }
-            SwiftUI.Tab("Privat", systemImage: "person", value: Tab.personal) {
-                NavigationStack { PersonalView() }
+            SwiftUI.Tab("Notizen", systemImage: "note.text", value: Tab.personal) {
+                NotesListView()
             }
             SwiftUI.Tab(value: Tab.search, role: .search) {
                 NavigationStack { SearchView() }
@@ -473,42 +472,9 @@ struct RosieView: View {
 
 // MARK: Privat
 
-struct PersonalView: View {
-    @Environment(Demo.self) private var demo
-    @State private var draft = ""
-    var body: some View {
-        List {
-            Section("Zuletzt") {
-                ForEach(demo.notes) { note in
-                    HStack(alignment: .top, spacing: 12) {
-                        Image(systemName: note.kind == .link ? "link" : "note.text")
-                            .foregroundStyle(.orange).frame(width: 22).padding(.top, 2)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(note.title).lineLimit(2)
-                            Text([note.detail, note.time].compactMap { $0 }.joined(separator: " · "))
-                                .font(.caption).foregroundStyle(.secondary)
-                        }
-                    }
-                }
-            }
-        }
-        .navigationTitle("Privat")
-        .safeAreaBar(edge: .bottom) {
-            HStack(spacing: 10) {
-                TextField("Notiz oder Link", text: $draft, axis: .vertical)
-                    .padding(.horizontal, 16).padding(.vertical, 11)
-                    .glassEffect(.regular.interactive(), in: .capsule)
-                Button { } label: { Image(systemName: "arrow.up").font(.body.weight(.semibold)).frame(width: 30, height: 30) }
-                    .buttonStyle(.glassProminent).buttonBorderShape(.circle)
-                    .disabled(draft.isEmpty)
-            }
-            .padding(.horizontal, 16).padding(.bottom, 8)
-        }
-    }
-}
-
 struct QuickNoteSheet: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(NotesModel.self) private var notes
     @State private var text = ""
     var body: some View {
         NavigationStack {
@@ -517,7 +483,14 @@ struct QuickNoteSheet: View {
                 .navigationTitle("Notiz").navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) { Button("Abbrechen", systemImage: "xmark") { dismiss() } }
-                    ToolbarItem(placement: .confirmationAction) { Button("Sichern", systemImage: "checkmark") { dismiss() } }
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Sichern", systemImage: "checkmark") {
+                            let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+                            if !trimmed.isEmpty { notes.create(trimmed) }
+                            dismiss()
+                        }
+                        .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    }
                 }
         }.presentationDetents([.medium])
     }
