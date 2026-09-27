@@ -8,6 +8,8 @@ final class RosieModel {
     private(set) var content = RosieContent()
     /// Kalendertag „heute“; wird beim Aktivieren der App neu bestimmt.
     private(set) var today = DayKey.string(.now)
+    /// Tageszeiten, deren Medikamente jetzt anstehen (Issue #10); wird mit dem Tag laufend nachgeführt.
+    private(set) var dueSlots = RosieModel.dueSlots(at: .now)
     /// Meldung für die Oberfläche (fehlgeschlagene Erfassung oder nicht lesbare Datenbank).
     var error: String?
     /// Während eines Besuchs von „Heute“ abgehakt: bleiben dort sichtbar und lassen sich zurücknehmen.
@@ -48,9 +50,12 @@ final class RosieModel {
         }
     }
 
-    /// Setzt „heute“ neu; `true`, wenn sich der Tag geändert hat.
+    /// Setzt „heute“ und die anstehenden Tageszeiten neu; `true`, wenn sich der Tag geändert hat.
     @discardableResult func refreshDay() -> Bool {
-        let now = DayKey.string(.now)
+        let instant = Date.now
+        let due = Self.dueSlots(at: instant)
+        if due != dueSlots { dueSlots = due }
+        let now = DayKey.string(instant)
         guard now != today else { return false }
         today = now
         checkedHere.removeAll()
@@ -86,6 +91,16 @@ final class RosieModel {
 
     func dose(for schedule: MedicationSchedule) -> MedicationAdministration? {
         todayDoses.first { $0.scheduleID == schedule.id }
+    }
+
+    /// Früheste Tageszeit mit noch nicht gegebenen Medikamenten, die erst später ansteht.
+    var upcomingSlot: MedicationSlot? {
+        todaySchedules.filter { dose(for: $0) == nil && !dueSlots.contains($0.slot) }
+            .map(\.slot).min { $0.dueMinute < $1.dueMinute }
+    }
+
+    nonisolated private static func dueSlots(at date: Date) -> Set<MedicationSlot> {
+        Set(MedicationSlot.allCases.filter { $0.isDue(at: date) })
     }
 
     /// Mengenvorschlag für die nächste offene Mahlzeit (wie am Mac); `nil` ohne Plan.

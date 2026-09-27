@@ -1,8 +1,12 @@
 import SwiftUI
 
+/// Übersicht: nur Einnahmezeiten, die jetzt anstehen und noch offen sind (Issues #10, #16). Frühere,
+/// vergessene bleiben stehen; Erledigtes steht im Verlauf.
 struct MedicationTodayCard: View {
     let workspace: FeedingWorkspace
     @State private var adding = false
+    /// Während dieses Besuchs der Übersicht bestätigt: bleiben zum Korrigieren oder Zurücknehmen stehen.
+    @State private var givenHere: Set<UUID> = []
     var body: some View {
         Surface(padding: 24) {
             VStack(alignment: .leading, spacing: 18) {
@@ -12,7 +16,7 @@ struct MedicationTodayCard: View {
                     Button("Gabe erfassen", systemImage: "plus") { adding = true }
                         .buttonStyle(AtlasButtonStyle()).disabled(!workspace.writable)
                 }
-                if workspace.schedules.isEmpty && workspace.document.administrations.filter({ $0.day == workspace.today && $0.scheduleID == nil && $0.voidedAt == nil }).isEmpty {
+                if workspace.schedules.isEmpty {
                     HStack(alignment: .top, spacing: 14) {
                         Image(systemName: "clock").font(.title2).foregroundStyle(Palette.purple)
                         VStack(alignment: .leading, spacing: 6) {
@@ -22,14 +26,25 @@ struct MedicationTodayCard: View {
                         }
                     }
                 } else {
-                    MedicationSlotList(workspace: workspace)
-                }
-                ForEach(workspace.document.administrations.filter { $0.day == workspace.today && $0.scheduleID == nil && $0.voidedAt == nil }.sorted { $0.givenAt < $1.givenAt }) { dose in
-                    MedicationGivenRow(workspace: workspace, dose: dose)
-                }
-                if let doses = workspace.archive?.doses(on: workspace.today).filter({ $0.givenAt != nil }), !doses.isEmpty {
-                    Text("Aus der Web-App für heute übernommen: " + doses.map { "\($0.name) um \(DayKey.time($0.givenAt!))" }.joined(separator: " · "))
-                        .font(.caption).foregroundStyle(Palette.muted)
+                    TimelineView(.everyMinute) { context in
+                        let pending = workspace.schedules.filter { workspace.administration(for: $0) == nil }
+                        let shown = workspace.schedules.filter { schedule in
+                            givenHere.contains(schedule.id)
+                                || (workspace.administration(for: schedule) == nil && schedule.slot.isDue(at: context.date))
+                        }
+                        let upcoming = MedicationSlot.nextUpcoming(among: pending.map(\.slot), at: context.date)
+                        VStack(alignment: .leading, spacing: 16) {
+                            if !shown.isEmpty {
+                                MedicationSlotList(workspace: workspace, schedules: shown) { givenHere.insert($0.id) }
+                            }
+                            if let upcoming {
+                                Label("Später: \(upcoming.rawValue) ab \(upcoming.dueTime) Uhr", systemImage: "clock")
+                                    .font(.callout).foregroundStyle(Palette.muted)
+                            } else if pending.isEmpty && shown.isEmpty {
+                                Text("Alle Gaben für heute erfasst.").font(.callout).foregroundStyle(Palette.muted)
+                            }
+                        }
+                    }
                 }
             }
         }.sheet(isPresented: $adding) { MedicationScheduleForm(workspace: workspace, singleDose: true) }
@@ -146,14 +161,18 @@ extension MedicationPage {
 
 private struct MedicationSlotList: View {
     let workspace: FeedingWorkspace
+    let schedules: [MedicationSchedule]
+    let onGive: (MedicationSchedule) -> Void
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             ForEach(MedicationSlot.allCases) { slot in
-                let schedules = workspace.schedules.filter { $0.slot == slot }
-                if !schedules.isEmpty {
+                let inSlot = schedules.filter { $0.slot == slot }
+                if !inSlot.isEmpty {
                     VStack(alignment: .leading, spacing: 10) {
                         Text(slot.rawValue).font(.caption.weight(.semibold)).foregroundStyle(Palette.purple)
-                        ForEach(schedules) { MedicationScheduleRow(workspace: workspace, schedule: $0) }
+                        ForEach(inSlot) { schedule in
+                            MedicationScheduleRow(workspace: workspace, schedule: schedule) { onGive(schedule) }
+                        }
                     }
                 }
             }
@@ -164,6 +183,7 @@ private struct MedicationSlotList: View {
 private struct MedicationScheduleRow: View {
     let workspace: FeedingWorkspace
     let schedule: MedicationSchedule
+    var onGive: () -> Void = {}
     @State private var undoing = false
     @State private var correcting: MedicationAdministration?
     var body: some View {
@@ -186,7 +206,7 @@ private struct MedicationScheduleRow: View {
                     .buttonStyle(AtlasButtonStyle(compact: true)).help("Gabe zurücknehmen")
                     .accessibilityLabel("\(schedule.name): Gabe zurücknehmen")
             } else {
-                Button("Gegeben", systemImage: "checkmark") { workspace.give(schedule) }
+                Button("Gegeben", systemImage: "checkmark") { workspace.give(schedule); onGive() }
                     .buttonStyle(AtlasButtonStyle(prominent: true)).disabled(!workspace.isToday)
                     .accessibilityLabel("\(schedule.name) \(schedule.slot.rawValue) gegeben")
             }

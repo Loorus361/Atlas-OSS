@@ -38,7 +38,8 @@ struct NextFeedingButton: View {
     }
 }
 
-/// Einnahmezeiten des Tages zum Abhaken. `onlyOpen`: nur Offene plus die in diesem Besuch abgehakten.
+/// Einnahmezeiten des Tages zum Abhaken. `onlyOpen`: nur offene, deren Tageszeit schon ansteht
+/// (frühere, vergessene bleiben stehen), plus die in diesem Besuch abgehakten.
 struct MedList: View {
     @Environment(RosieModel.self) private var rosie
     var onlyOpen = false
@@ -46,7 +47,7 @@ struct MedList: View {
     var body: some View {
         ForEach(rosie.todaySchedules) { schedule in
             let dose = rosie.dose(for: schedule)
-            if !onlyOpen || dose == nil || rosie.checkedHere.contains(schedule.id) {
+            if !onlyOpen || (dose == nil && rosie.dueSlots.contains(schedule.slot)) || rosie.checkedHere.contains(schedule.id) {
                 HStack(spacing: 12) {
                     Button { withAnimation { rosie.toggle(schedule) } } label: {
                         Image(systemName: dose == nil ? "circle" : "checkmark.circle.fill")
@@ -154,19 +155,13 @@ struct TodayView: View {
             Section("Jetzt") {
                 NextFeedingButton(feeding: $feeding)
                 MedList(onlyOpen: true)
-            }
-            WalkSection()
-            if !rosie.todayMeals.isEmpty || !doneDoses.isEmpty {
-                Section("Erledigt") {
-                    ForEach(rosie.todayMeals) { MealRow(meal: $0) }
-                    ForEach(doneDoses) { dose in
-                        CorrectableDose(dose: dose) {
-                            DoneRow(time: DayKey.time(dose.givenAt), title: dose.name,
-                                    detail: dose.slot?.rawValue ?? "Einzelgabe", symbol: "pills", tint: .purple)
-                        }
-                    }
+                if let slot = rosie.upcomingSlot {
+                    Label("Später: \(slot.rawValue) ab \(slot.dueTime) Uhr", systemImage: "clock")
+                        .font(.subheadline).foregroundStyle(.secondary)
                 }
             }
+            WalkSection()
+            // Erledigte Fütterungen und Gaben stehen nur im Verlauf (Issue #16).
         }
         .navigationTitle("Heute")
         .navigationSubtitle(DayKey.date(rosie.today).map {
@@ -178,11 +173,6 @@ struct TodayView: View {
                 .sharedBackgroundVisibility(.hidden)
             ToolbarItem(placement: .topBarTrailing) { QuickNoteButton() }
         }
-    }
-
-    /// Gaben, die nicht gerade oben als abgehakt stehen.
-    private var doneDoses: [MedicationAdministration] {
-        rosie.todayDoses.filter { dose in dose.scheduleID.map { !rosie.checkedHere.contains($0) } ?? true }
     }
 }
 

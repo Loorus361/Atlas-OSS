@@ -17,6 +17,23 @@ import Testing
         #expect(!CalendarMonth.allows(DayKey.date("2026-03-24")!, lower: nil, upper: upper))
     }
 
+    /// Grenzen aus Issue #10 in Berliner Ortszeit (Sommer- und Winterzeit).
+    @Test func medicationSlotsBecomeDueAtTheirTime() throws {
+        func at(_ iso: String) -> Date { DayKey.instant(iso)! }
+        #expect(MedicationSlot.morning.isDue(at: at("2026-09-27T22:00:00Z")))    // 00:00 Berlin
+        #expect(!MedicationSlot.noon.isDue(at: at("2026-09-27T08:29:00Z")))      // 10:29
+        #expect(MedicationSlot.noon.isDue(at: at("2026-09-27T08:30:00Z")))       // 10:30
+        #expect(!MedicationSlot.afternoon.isDue(at: at("2026-09-27T11:29:00Z"))) // 13:29
+        #expect(MedicationSlot.afternoon.isDue(at: at("2026-09-27T11:30:00Z")))  // 13:30
+        #expect(!MedicationSlot.evening.isDue(at: at("2026-12-01T16:29:00Z")))   // 17:29 Winterzeit
+        #expect(MedicationSlot.evening.isDue(at: at("2026-12-01T16:30:00Z")))    // 17:30 Winterzeit
+        #expect(MedicationSlot.night.dueMinute == MedicationSlot.evening.dueMinute)
+        #expect(MedicationSlot.afternoon.dueTime == "13:30")
+        let morning = at("2026-09-27T06:00:00Z")                                 // 08:00
+        #expect(MedicationSlot.nextUpcoming(among: [.evening, .afternoon, .morning], at: morning) == .afternoon)
+        #expect(MedicationSlot.nextUpcoming(among: [.morning], at: morning) == nil)
+    }
+
     @Test func deleteUnusedMedicationPreservesOthersAndRejectsHistory() throws {
         let repository = FileFeedingRepository(url: FileManager.default.temporaryDirectory.appendingPathComponent("atlas-delete-\(UUID())/feeding.json"))
         let instant = DayKey.instant("2026-09-23T08:00:00Z")!
