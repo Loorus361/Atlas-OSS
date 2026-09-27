@@ -29,7 +29,7 @@ final class GassiRuntimeLogicTests: XCTestCase {
         let store = GassiStore(try GassiDatabase(writer: DatabaseQueue()))
         let walk = try store.startWalk(at: Date(), recordRoute: true)
         let received = expectation(description: "Observation nach UPDATE")
-        received.expectedFulfillmentCount = 4
+        received.expectedFulfillmentCount = 5
         let task = Task {
             var count = 0
             for try await _ in store.observeChanges() {
@@ -37,13 +37,14 @@ final class GassiRuntimeLogicTests: XCTestCase {
                 count += 1
                 if count == 1 { _ = try store.pause(walk.id) }
                 if count == 2 { try store.beginRouteSegment(walkID: walk.id) }
-                if count == 3 {
+                if count == 3 { _ = try store.resume(walk.id) }
+                if count == 4 {
                     let now = Date()
                     _ = try store.appendRoutePoints(walkID: walk.id, samples: [
                         GassiRoutePoint(timestamp: now, latitude: 52, longitude: 13, horizontalAccuracy: 5)
                     ], receivedAt: now)
                 }
-                if count == 4 { return }
+                if count == 5 { return }
             }
         }
         await fulfillment(of: [received], timeout: 3)

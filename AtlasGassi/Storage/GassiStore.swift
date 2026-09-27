@@ -154,7 +154,7 @@ final class GassiStore: Sendable {
             tail.currentSegmentID = segment
             tail.points = try last.map { [try $0.point()] } ?? []
             let offset = tail.points.count
-            let count = try tail.append(samples, startedAt: walk.startedAt, receivedAt: receivedAt)
+            let count = try tail.append(samples, startedAt: walk.startedAt, receivedAt: receivedAt, pauses: walk.pauses)
             guard row.point_count + count <= GassiRoute.maximumPoints else { throw GassiRouteError.pointBudgetExceeded }
             guard count > 0 else { return 0 }
             for (index, point) in tail.points.dropFirst(offset).enumerated() {

@@ -23,5 +23,9 @@ struct GassiActivityAttributes: ActivityAttributes, Sendable {
         var distanceMeters: Double?
         var gps: GassiGPSState
         var actionToken: UUID
+        /// Uhr der aktiven Zeit: Start ohne abgeschlossene Pausen und Beginn der offenen Pause. Optional, damit ein
+        /// Anzeigestand aus einer älteren App-Fassung lesbar bleibt (dann Gesamtzeit ab `startedAt`).
+        var activeClockStart: Date? = nil
+        var pausedAt: Date? = nil
     }
 }

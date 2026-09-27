@@ -19,8 +19,10 @@ anderes steht.
 
 ## Fachregeln
 
-- Gesamtzeit läuft auch in manuellen Pausen; Pausenzeit und Zeit ohne Pausen entstehen aus Zeitstempeln. Tempo
-  (min/km) nutzt die Zeit ohne Pausen. Kein Hintergrundtimer.
+- Eine manuelle Pause unterbricht die Runde: Die angezeigte Zeit („Dauer“, Uhr in Leiste und Live Activity) ist die
+  Zeit ohne Pausen und steht während einer Pause (Issue #13). Pausenzeit und Zeit ohne Pausen entstehen aus
+  Zeitstempeln; die Pausenzeit steht separat. Tempo (min/km) nutzt ebenfalls die Zeit ohne Pausen. Kein
+  Hintergrundtimer (Systemtimer mit Pausenzeitpunkt).
 - Fehlende Bewertungen, Stationen und Ja/Nein-Werte bleiben leer, nie 0, „OK“ oder „Nein“. Vorbelegung nur für neue
   Runden: Stationen „OK“ (wie Rosie Gassi), „Futter vor Gassi“ und „mit Izzy“ „Nein“ (Carlos, 27.09.). Bewertungen
   mit Regler und Plus/Minus in halben Schritten. Historische Dezimalwerte werden nicht gerundet.
@@ -31,7 +33,11 @@ anderes steht.
 
 ## GPS
 
-- Aufzeichnung nur während einer gestarteten Runde, auch in Pausen; Ende stoppt. Geräteeinstellung „Route aufzeichnen“
+- Aufzeichnung nur während einer gestarteten Runde und nicht in Pausen: Pause speichert ausstehende Proben und stoppt
+  den Sensor, Fortsetzen startet ihn mit neuem Segment; Ende stoppt. Der Store verwirft zusätzlich jeden Punkt, dessen
+  Messzeit in einer Pause liegt, und beginnt nach einer Pause immer ein neues Segment. So entsteht über eine Pause
+  hinweg weder Strecke noch Kartenlinie, auch wenn man sich währenddessen bewegt. Alte Routen mit Punkten aus Pausen
+  bleiben unverändert. Geräteeinstellung „Route aufzeichnen“
   im Rosie-Tab (Standard an). Die Standortfreigabe fragt nur ein Start in der App ab; Start über Schalter/Live
   Activity fragt nie und startet ohne GPS, wenn keine Freigabe besteht.
 - Läuft im Hintergrund weiter (Hintergrundmodus Standort, Hintergrund-Standortsitzung). Nach Neustart der App während
@@ -119,7 +125,7 @@ ist. Die Route einer laufenden Runde erscheint erst nach ihrem Ende (so lädt da
 
 - Leiste über den Tabs: ausgeklappt mit Startzeit, Strecke und Stopp; beim Scrollen eingeklappt nur „Gassi“ bzw.
   „Pause“ und die Zeit.
-- Live Activity startet mit der Runde (Sperrbildschirm durchscheinend getönt, nicht tiefschwarz): Gesamtzeit (Systemtimer), Pausenzustand, Strecke, GPS-Status; Knöpfe
+- Live Activity startet mit der Runde (Sperrbildschirm durchscheinend getönt, nicht tiefschwarz): Zeit ohne Pausen (Systemtimer, steht in Pausen), Pausenzustand, Strecke, GPS-Status; Knöpfe
   Pause/Weiter und Beenden. Updates nur bei Aktionen sofort, bei reinen GPS-Änderungen höchstens alle 10 s. Fehler der
   Activity blockieren nie Runde, Speicherung oder GPS.
 - Schalter „Gassi“ (Sperrbildschirm unten, Kontrollzentrum): aus = Runde starten, an = beenden und speichern, ohne

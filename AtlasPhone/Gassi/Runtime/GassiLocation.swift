@@ -2,7 +2,8 @@ import Foundation
 import CoreLocation
 import UIKit
 
-/// Genau ein Sensorstrom. Pausen ändern die Aufzeichnung ausdrücklich nicht.
+/// Genau ein Sensorstrom. Während einer manuellen Pause ist der Sensor aus; nach dem Fortsetzen beginnt ein neues
+/// Routensegment, damit keine Strecke über die Pause hinweg entsteht.
 @MainActor
 final class GassiLocation: NSObject, @preconcurrency CLLocationManagerDelegate {
     private let store: GassiStore
@@ -32,6 +33,11 @@ final class GassiLocation: NSObject, @preconcurrency CLLocationManagerDelegate {
             stop(); publish(.off); return
         }
         if walkID != walk.id { stop(); walkID = walk.id }
+        if walk.isPaused {
+            // Proben von vor der Pause sichern; der Store verwirft alles ab Pausenbeginn.
+            do { try flush() } catch { onError?(error.localizedDescription) }
+            stopSensor(); publish(.off); return
+        }
         switch manager.authorizationStatus {
         case .notDetermined:
             stopSensor()

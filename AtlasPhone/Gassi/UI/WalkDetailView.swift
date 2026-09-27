@@ -54,7 +54,7 @@ struct WalkDetailView: View {
                         LabeledContent("Pausen", value: GassiText.duration(walk.pauseDuration(at: context.date)))
                     }
                 }
-                if walk.isRunning, walk.routeRequested, gassi.gps != .recording {
+                if walk.isRunning, !walk.isPaused, walk.routeRequested, gassi.gps != .recording {
                     LabeledContent("GPS", value: gassi.gps.title)
                 }
             }
@@ -104,7 +104,7 @@ struct WalkDetailView: View {
     }
 }
 
-/// Dauer (Gesamtzeit inklusive Pausen), Strecke und Tempo (ohne manuelle Pausen).
+/// Dauer und Tempo aus der Zeit ohne manuelle Pausen, dazu die Strecke.
 private struct WalkStats: View {
     @Environment(GassiModel.self) private var gassi
     let walk: GassiWalk
@@ -114,7 +114,7 @@ private struct WalkStats: View {
             let now = walk.endedAt ?? context.date
             let distance = gassi.summary(walk).distanceMeters
             HStack(spacing: 0) {
-                stat("Dauer", walk.isRunning ? GassiText.clock(walk.totalDuration(at: now)) : GassiText.duration(walk.totalDuration(at: now)))
+                stat("Dauer", walk.isRunning ? GassiText.clock(walk.activeDuration(at: now)) : GassiText.duration(walk.activeDuration(at: now)))
                 stat("Strecke", walk.routeRequested ? GassiText.distance(distance) : "–")
                 stat("Tempo", GassiText.pace(seconds: walk.activeDuration(at: now), meters: distance))
             }

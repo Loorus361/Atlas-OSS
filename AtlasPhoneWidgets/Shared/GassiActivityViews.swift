@@ -13,7 +13,7 @@ struct GassiLockScreenContent: View {
             HStack(alignment: .center, spacing: 12) {
                 GassiSymbol(paused: state.isPaused)
                 VStack(alignment: .leading, spacing: 0) {
-                    GassiActivityTimer(start: state.startedAt)
+                    GassiActivityTimer(state: state)
                         .font(.system(.title, design: .rounded, weight: .semibold))
                     GassiStatusLine(state: state)
                 }
@@ -38,10 +38,11 @@ struct GassiSymbol: View {
 }
 
 struct GassiActivityTimer: View {
-    let start: Date
+    let state: GassiActivityAttributes.ContentState
     var body: some View {
-        // System-Timer: Gesamtzeit läuft auch während manueller Pausen ohne App-Updates weiter.
-        Text(timerInterval: start...Date.distantFuture, countsDown: false)
+        // System-Timer der aktiven Zeit: läuft ohne App-Updates und steht während einer Pause.
+        Text(timerInterval: (state.activeClockStart ?? state.startedAt)...Date.distantFuture,
+             pauseTime: state.pausedAt, countsDown: false)
             .monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
     }
 }
