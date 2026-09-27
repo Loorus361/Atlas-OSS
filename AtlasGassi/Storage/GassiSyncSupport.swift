@@ -56,10 +56,12 @@ extension GassiStore {
                 if current.deleted_at != nil, server.deleted_at == nil,
                    var route = try StoredGassiRouteRow.fetchOne(db, key: current.id) {
                     // Die verworfene Rundenlöschung darf keine Routenlöschung nach sich ziehen.
-                    // Punkte und Segment bleiben für eine laufende Aufnahme erhalten.
+                    // Punkte und Segment bleiben für eine laufende Aufnahme erhalten. Ob die Route vor der Löschung
+                    // noch hochzuladen war, ist nicht mehr bekannt; sie geht deshalb erneut hoch (Server: Last-Write-
+                    // Wins, gleicher Inhalt). Nur ein leerer, nie hochgeladener Platzhalter bleibt lokal.
                     guard route.format <= GassiFormat.current else { throw GassiWalkError.newerFormat }
                     route.deleted_at = nil
-                    route.pending = false
+                    route.pending = route.server_version > 0 || route.point_count > 0
                     try route.update(db)
                 }
                 server.pending = false

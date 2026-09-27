@@ -30,25 +30,27 @@ struct GassiPage: View {
     }
 }
 
-/// Eine Runde: Karte neben den Angaben, in schmalen Fenstern darüber.
+/// Eine Runde: Karte neben den Angaben, in schmalen Fenstern darüber. Entscheidet die verfügbare Breite, nicht die
+/// Länge der Notiz.
 private struct GassiWalkCard: View {
     @Environment(GassiArchive.self) private var gassi
     let walk: GassiWalk
+    @State private var wide = true
 
     var body: some View {
         let geometry = gassi.geometry(walk)
+        let layout = wide ? AnyLayout(HStackLayout(alignment: .top, spacing: 22))
+                          : AnyLayout(VStackLayout(alignment: .leading, spacing: 18))
         Surface(padding: 18) {
-            ViewThatFits(in: .horizontal) {
-                HStack(alignment: .top, spacing: 22) {
-                    GassiRouteMap(walk: walk, segments: geometry.segments).frame(width: 320, height: 240)
-                    GassiWalkDetails(walk: walk, distance: geometry.distanceMeters).frame(minWidth: 300)
-                }
-                VStack(alignment: .leading, spacing: 18) {
-                    GassiRouteMap(walk: walk, segments: geometry.segments).frame(height: 220)
-                    GassiWalkDetails(walk: walk, distance: geometry.distanceMeters)
-                }
+            layout {
+                GassiRouteMap(walk: walk, segments: geometry.segments)
+                    .frame(width: wide ? 320 : nil, height: wide ? 240 : 220)
+                    .frame(maxWidth: wide ? nil : .infinity)
+                GassiWalkDetails(walk: walk, distance: geometry.distanceMeters)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
+        .onGeometryChange(for: Bool.self) { $0.size.width >= 680 } action: { wide = $0 }
     }
 }
 

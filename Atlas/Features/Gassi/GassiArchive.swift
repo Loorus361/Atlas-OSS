@@ -8,6 +8,8 @@ final class GassiArchive {
     let store: GassiStore?
     private(set) var walks: [GassiWalk] = []
     private(set) var error: String?
+    /// Steigt bei jeder Speicheränderung; Ansichten, die Strecke oder Karte lesen, hängen daran.
+    private(set) var revision = 0
     /// Strecke und Kartenlinie je Runde; bei jeder Speicheränderung verworfen.
     @ObservationIgnored private var geometryCache: [UUID: GassiGeometry] = [:]
     @ObservationIgnored private var observation: Task<Void, Never>?
@@ -39,6 +41,7 @@ final class GassiArchive {
         guard let store else { return }
         do {
             geometryCache = [:]
+            revision += 1
             walks = try store.walks()
             error = nil
         } catch {
@@ -52,6 +55,7 @@ final class GassiArchive {
     }
 
     func geometry(_ walk: GassiWalk) -> GassiGeometry {
+        _ = revision
         if let cached = geometryCache[walk.id] { return cached }
         guard walk.routeRequested, let store else { return .none }
         // Eine nicht lesbare Route zeigt keine Strecke statt einer erfundenen.

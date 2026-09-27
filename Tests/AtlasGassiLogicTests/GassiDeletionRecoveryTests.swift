@@ -27,8 +27,8 @@ final class GassiDeletionRecoveryTests: XCTestCase {
         XCTAssertTrue(try store.settle(sent, with: server))
         XCTAssertEqual(try store.runningWalk()?.id, walk.id)
         XCTAssertNil(try routeRow(store, walk.id).deleted_at)
-        XCTAssertFalse(try routeRow(store, walk.id).pending)
         XCTAssertEqual(try store.route(walk.id), originalRoute)
+        // Laufende Runde: Die Route geht erst nach dem Ende hoch.
         XCTAssertTrue(try store.pendingRoutes().isEmpty)
         try store.beginRouteSegment(walkID: walk.id)
         XCTAssertEqual(try store.appendRoutePoints(walkID: walk.id, samples: [point(21)], receivedAt: date(21)), 1)
@@ -38,7 +38,7 @@ final class GassiDeletionRecoveryTests: XCTestCase {
         XCTAssertEqual(upload.row.point_count, 2)
     }
 
-    func testRejectedFinishedWalkDeletionRemovesRouteDeletionFromUploadQueue() throws {
+    func testRejectedFinishedWalkDeletionUploadsRouteAgainWithoutDeletion() throws {
         let store = try store()
         let walk = try store.startWalk(at: date(0), recordRoute: true)
         _ = try store.appendRoutePoints(walkID: walk.id, samples: [point(1)], receivedAt: date(1))
@@ -51,8 +51,22 @@ final class GassiDeletionRecoveryTests: XCTestCase {
         XCTAssertTrue(try store.settle(XCTUnwrap(store.pendingWalks().first), with: server))
         XCTAssertEqual(try store.walk(walk.id)?.endedAt, date(5))
         XCTAssertNil(try routeRow(store, walk.id).deleted_at)
-        XCTAssertFalse(try routeRow(store, walk.id).pending)
         XCTAssertEqual(try store.route(walk.id), originalRoute)
+        // Die Route war noch nicht hochgeladen: Sie bleibt ausstehend, jetzt ohne Löschvermerk.
+        let pending = try store.pendingRoutes()
+        XCTAssertEqual(pending.count, 1)
+        XCTAssertNil(pending.first?.row.deleted_at)
+    }
+
+    func testRejectedDeletionOfWalkWithoutRouteUploadsNoEmptyRoute() throws {
+        let store = try store()
+        let walk = try store.startWalk(at: date(0))
+        try store.finish(walk.id, at: date(5))
+        var server = try XCTUnwrap(store.pendingWalks().first)
+        server.server_version = 2; server.edited_at = date(20).timeIntervalSince1970
+        try store.deleteWalk(walk.id, now: date(10))
+        XCTAssertTrue(try store.settle(XCTUnwrap(store.pendingWalks().first), with: server))
+        // Der beim Löschen angelegte leere Platzhalter geht nicht als Route auf den Server.
         XCTAssertTrue(try store.pendingRoutes().isEmpty)
     }
 
