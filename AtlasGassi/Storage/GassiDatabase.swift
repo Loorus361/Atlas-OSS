@@ -80,16 +80,18 @@ struct GassiDatabase: Sendable {
         return m
     }
 
-    /// Entfernt Punkte, die ihrem Vorgänger vollständig gleichen (Ort, Genauigkeit, Segment) und zeitlich höchstens
-    /// `GassiRoute.minimumPointInterval` folgen, nummeriert neu und markiert die Route zum Hochladen. Andere Punkte
-    /// bleiben unverändert. Gibt die Zahl entfernter Punkte zurück.
+    /// Entfernt Punkte, die ihrem Vorgänger vollständig gleichen (Zeit, Ort, Genauigkeit, Segment), nummeriert neu und
+    /// markiert die Route zum Hochladen. Nur verstandene Formate; jeder andere Punkt bleibt unverändert, auch wenn er
+    /// zeitlich sehr nah liegt. Gibt die Zahl entfernter Punkte zurück.
     @discardableResult
     static func removeDuplicateRoutePoints(in db: Database) throws -> Int {
         let affected = try String.fetchAll(db, sql: """
             SELECT DISTINCT a.walk_id FROM gassi_route_point a
             JOIN gassi_route_point b ON b.walk_id = a.walk_id AND b.idx = a.idx + 1
-            WHERE b.t - a.t < ? AND b.lat = a.lat AND b.lon = a.lon AND b.acc = a.acc AND b.segment = a.segment
-            """, arguments: [GassiRoute.minimumPointInterval])
+            JOIN gassi_route r ON r.id = a.walk_id AND r.format <= ?
+            JOIN gassi_walk w ON w.id = a.walk_id AND w.format <= ?
+            WHERE b.t = a.t AND b.lat = a.lat AND b.lon = a.lon AND b.acc = a.acc AND b.segment = a.segment
+            """, arguments: [GassiFormat.current, GassiFormat.current])
         var removed = 0
         for walkID in affected {
             let rows = try Row.fetchAll(db, sql: """
@@ -97,7 +99,7 @@ struct GassiDatabase: Sendable {
                 """, arguments: [walkID])
             var kept: [Row] = []
             for row in rows {
-                if let last = kept.last, (row["t"] as Double) - (last["t"] as Double) < GassiRoute.minimumPointInterval,
+                if let last = kept.last, (row["t"] as Double) == last["t"],
                    (row["lat"] as Double) == last["lat"], (row["lon"] as Double) == last["lon"],
                    (row["acc"] as Double) == last["acc"], (row["segment"] as String) == last["segment"] {
                     continue

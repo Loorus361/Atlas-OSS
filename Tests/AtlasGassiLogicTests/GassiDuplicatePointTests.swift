@@ -49,4 +49,23 @@ final class GassiDuplicatePointTests: XCTestCase {
         // Ein zweiter Lauf ändert nichts mehr.
         XCTAssertEqual(try queue.write { try GassiDatabase.removeDuplicateRoutePoints(in: $0) }, 0)
     }
+
+    func testRepairKeepsNearButDifferentPoints() throws {
+        let queue = try DatabaseQueue()
+        let store = GassiStore(try GassiDatabase(writer: queue))
+        let walk = try store.startWalk(at: date(0), recordRoute: true)
+        _ = try store.appendRoutePoints(walkID: walk.id, samples: [point(date(1))], receivedAt: date(1))
+        try store.finish(walk.id, at: date(3))
+        let id = gassiKey(walk.id)
+        try queue.write { db in
+            // Gleicher Ort, aber 0,5 ms später: kein Beweis für eine Doppelung, bleibt erhalten.
+            try db.execute(sql: """
+                INSERT INTO gassi_route_point (walk_id, idx, t, lat, lon, acc, segment)
+                SELECT walk_id, 1, t + 0.0005, lat, lon, acc, segment FROM gassi_route_point WHERE walk_id = ? AND idx = 0
+                """, arguments: [id])
+            try db.execute(sql: "UPDATE gassi_route SET point_count = 2")
+        }
+        XCTAssertEqual(try queue.write { try GassiDatabase.removeDuplicateRoutePoints(in: $0) }, 0)
+        XCTAssertEqual(try store.route(walk.id)?.points.count, 2)
+    }
 }

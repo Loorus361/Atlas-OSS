@@ -37,16 +37,20 @@ struct ObservationSections: View {
                     }
                 }
                 .onDisappear { saveTask?.cancel(); if notes != savedNotes { saveNotes(notes) } }
-                // Nur fremde Änderungen (anderes Gerät, Abgleich) übernehmen, nicht das Echo der eigenen Speicherung.
+                // Fremde Änderung (Abgleich): ohne offenen Entwurf übernehmen. Mit Entwurf bleibt der Entwurf stehen und
+                // wird gleich gespeichert (Last-Write-Wins wie im übrigen Abgleich); nichts Getipptes geht verloren.
                 .onChange(of: walk.notes) { _, stored in
-                    if stored != savedNotes { savedNotes = stored; notes = stored }
+                    guard stored != savedNotes else { return }
+                    let hasDraft = notes != savedNotes
+                    savedNotes = stored
+                    if !hasDraft { notes = stored }
                 }
         }
     }
 
+    /// Gilt erst nach erfolgreichem Schreiben als gespeichert; sonst versucht es das Schließen erneut.
     private func saveNotes(_ text: String) {
-        savedNotes = text
-        gassi.update(walk.id) { $0.notes = text }
+        if gassi.update(walk.id, { $0.notes = text }) { savedNotes = text }
     }
 
     private func binding<T: Equatable>(_ path: WritableKeyPath<GassiWalk, T>) -> Binding<T> {
