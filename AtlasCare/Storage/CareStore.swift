@@ -6,6 +6,7 @@ struct CareSnapshot: Sendable {
     var completions: [CareCompletion]
     var weights: [WeightEntry]
     var targets: [WeightTarget]
+    var taskErrors: [String] = []
 }
 
 struct CareStore: Sendable {
@@ -15,11 +16,22 @@ struct CareStore: Sendable {
     func snapshot() throws -> CareSnapshot { try writer.read(Self.snapshot) }
     static func snapshot(_ db: Database) throws -> CareSnapshot {
         let visible = "deleted_at IS NULL AND format = 1"
+        var tasks: [CareTask] = []
+        var taskErrors: [String] = []
+        // Auch Decodierfehler einzelner Zeilen dürfen die Beobachtung nicht beenden.
+        for raw in try Row.fetchAll(db, sql: "SELECT * FROM care_task WHERE deleted_at IS NULL ORDER BY id") {
+            do { tasks.append(try StoredCareTaskRow(row: raw).model()) }
+            catch {
+                let id: String = raw["id"]
+                taskErrors.append("Aufgabe \(id): \(error.localizedDescription)")
+            }
+        }
         return try CareSnapshot(
-            tasks: StoredCareTaskRow.filter(sql: visible).fetchAll(db).map { try $0.model() },
+            tasks: tasks,
             completions: StoredCareCompletionRow.filter(sql: visible).fetchAll(db).map { try $0.model() },
             weights: StoredWeightEntryRow.filter(sql: visible).fetchAll(db).map { try $0.model() },
-            targets: StoredWeightTargetRow.filter(sql: visible).fetchAll(db).map { try $0.model() })
+            targets: StoredWeightTargetRow.filter(sql: visible).fetchAll(db).map { try $0.model() },
+            taskErrors: taskErrors)
     }
     func observe() -> AsyncValueObservation<CareSnapshot> {
         ValueObservation.tracking(Self.snapshot).values(in: writer)
@@ -109,6 +121,7 @@ struct CareStore: Sendable {
             let tasks = try StoredCareTaskRow.filter(sql: "deleted_at IS NULL AND paused_at IS NULL AND records_weight = 1").fetchAll(db)
             for task in tasks {
                 try task.validate()
+                guard task.start_day <= weight.day else { continue }
                 if try StoredCareCompletionRow.filter(sql: "task_id = ? AND day = ? AND deleted_at IS NULL", arguments: [task.id, weight.day]).fetchCount(db) > 0 { continue }
                 let completion = CareCompletion(taskID: try careUUID(task.id), day: weight.day, doneAt: date, weightID: weight.id)
                 try Self.save(StoredCareCompletionRow(completion), in: db)
@@ -123,6 +136,12 @@ struct CareStore: Sendable {
             let weight = WeightEntry(id: id, day: CareDay.string(date), measuredAt: date, kg: kg, note: note)
             try Self.save(StoredWeightEntryRow(weight), in: db)
             for var completion in try Self.linked(id, in: db) {
+                let task = try Self.require(StoredCareTaskRow.self, careUUID(completion.task_id), in: db)
+                if weight.day < task.start_day {
+                    try Self.remove(completion, in: db)
+                    try Self.rememberStartWithdrawal(completion, weightID: id, in: db)
+                    continue
+                }
                 completion.day = weight.day; completion.done_at = date.timeIntervalSince1970
                 try Self.save(completion, in: db)
             }

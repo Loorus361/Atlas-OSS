@@ -15,7 +15,7 @@ Aufgaben). Tagesform ist vorerst nicht Teil des Umfangs (#7); Motivation/Lahmhei
   mit Ziellinie, Abstand zum Ziel.
 - **Verbindung:** Eine Pflegeaufgabe kann „Wiegen“ sein (`records_weight`). Ihr Abhaken öffnet die
   Gewichtseingabe; jeder gespeicherte Gewichtseintrag erledigt alle aktiven Wiegen-Aufgaben am selben Tag mit
-  (Erledigung verweist auf den Eintrag). Entfernen des Eintrags nimmt diese Erledigungen zurück. Keine doppelte
+  (Erledigung verweist auf den Eintrag), sofern der Gewichtstag nicht vor dem Starttag der Aufgabe liegt. Entfernen des Eintrags nimmt diese Erledigungen zurück. Keine doppelte
   Eingabe.
 - Einrichten (Aufgaben, Intervalle, Zielgewicht) am Mac; iPhone zum Abhaken, Wiegen und Nachsehen.
 - Nicht umgesetzt: Erinnerungen/Mitteilungen (Carlos, 27.09.: vorerst nicht), Tagesform.
@@ -31,6 +31,12 @@ Aufgaben). Tagesform ist vorerst nicht Teil des Umfangs (#7); Motivation/Lahmhei
   Starttag; ohne Erledigung der erste gewählte Wochentag ab dem Starttag. Verpasste Tage stapeln sich nicht: eine
   Erledigung deckt alle zurückliegenden Termine ab. Bald-Fenster bei Wochentagen 0.
 - Eine Regeländerung wirkt ab der letzten Erledigung; die Historie bleibt unverändert.
+- Fortsetzen einer pausierten Aufgabe setzt die Fälligkeit nicht neu. Sie ergibt sich weiterhin aus Starttag,
+  Regel und letzter Erledigung; ein bestehender Rückstand wird wieder als überfällig angezeigt.
+- Erledigungen durch Gewichtseinträge zählen für die Fälligkeit genauso wie manuelle Erledigungen, auch bei
+  Wochentagsregeln. Wird ein Gewicht vor den Starttag einer verknüpften Aufgabe verschoben, wird deren
+  Erledigung zurückgenommen statt mitverschoben. Andere Verknüpfungen werden normal verschoben. Späteres
+  Zurückverschieben des Gewichts stellt zurückgenommene Erledigungen nicht automatisch wieder her.
 - Zustand je aktiver Aufgabe gegenüber heute: überfällig (Fälligkeit vor heute, mit Anzahl Tagen), heute fällig,
   bald fällig (Intervall: innerhalb von min(7, ⌊Intervalltage / 4⌋) Tagen; Monat ≈ 30 Tage), später.
   Tägliche Aufgaben sind also nie „bald“. Pausierte Aufgaben haben keinen Zustand.

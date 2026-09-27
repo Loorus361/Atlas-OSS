@@ -26,7 +26,8 @@ extension CareStore {
         var confirmed = server
         confirmed.pending = false
         try confirmed.update(db)
-        if let weight = server as? StoredWeightEntryRow {
+        if let weight = server as? StoredWeightEntryRow, let sentWeight = sent as? StoredWeightEntryRow {
+            try reconcileStartWithdrawals(sent: sentWeight, server: weight, in: db)
             try reconcileLinks(weight, in: db)
         }
         return true
@@ -75,5 +76,37 @@ extension CareStore {
         }
         if let last = page.last?.change_seq { try setMeta("cursor." + table.rawValue, Data(String(last).utf8), in: db) }
         return applied
+    }
+}
+
+/// Eine verworfene Gewichtskorrektur darf keine zuvor gültige Erledigung zurücknehmen.
+private struct CareStartWithdrawal: Codable {
+    let before: StoredCareCompletionRow
+    let removed: StoredCareCompletionRow
+}
+
+extension CareStore {
+    static func rememberStartWithdrawal(_ before: StoredCareCompletionRow, weightID: UUID, in db: Database) throws {
+        let key = "weight-before-start." + careKey(weightID)
+        var saved = try meta(key, in: db).map { try JSONDecoder().decode([CareStartWithdrawal].self, from: $0) } ?? []
+        guard let removed = try StoredCareCompletionRow.fetchOne(db, key: before.id) else { return }
+        if !saved.contains(where: { $0.before.id == before.id }) {
+            saved.append(CareStartWithdrawal(before: before, removed: removed))
+        }
+        try setMeta(key, try JSONEncoder().encode(saved), in: db)
+    }
+
+    private static func reconcileStartWithdrawals(sent: StoredWeightEntryRow, server: StoredWeightEntryRow, in db: Database) throws {
+        let key = "weight-before-start." + sent.id
+        if server.deleted_at == nil, server.day != sent.day, let data = try meta(key, in: db) {
+            for saved in try JSONDecoder().decode([CareStartWithdrawal].self, from: data) {
+                guard let current = try StoredCareCompletionRow.fetchOne(db, key: saved.before.id), current == saved.removed,
+                      let task = try StoredCareTaskRow.fetchOne(db, key: current.task_id), task.deleted_at == nil,
+                      task.start_day <= server.day else { continue }
+                try task.validate()
+                try saved.before.update(db)
+            }
+        }
+        try db.execute(sql: "DELETE FROM local_meta WHERE key = ?", arguments: [key])
     }
 }

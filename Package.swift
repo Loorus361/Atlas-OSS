@@ -9,7 +9,7 @@ let package = Package(
     dependencies: [.package(url: "https://github.com/groue/GRDB.swift", exact: "7.11.1")],
     targets: [
         .target(name: "AtlasCareLogic", dependencies: [.product(name: "GRDB", package: "GRDB.swift")],
-                path: "AtlasCare", sources: ["Logic", "Storage", "Sync/CareServerTypes.swift"]),
+                path: "AtlasCare", sources: ["Logic", "Storage", "State", "Sync/CareServerTypes.swift"]),
         .testTarget(name: "AtlasCareLogicTests", dependencies: ["AtlasCareLogic"], path: "Tests/AtlasCareLogicTests"),
         .target(name: "AtlasGassiLogic", dependencies: [.product(name: "GRDB", package: "GRDB.swift")],
                 path: "AtlasGassi", sources: ["Logic", "Storage", "Sync/GassiServerTypes.swift"]),
