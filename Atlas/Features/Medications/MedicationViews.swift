@@ -48,6 +48,8 @@ struct MedicationTodayCard: View {
                 }
             }
         }.sheet(isPresented: $adding) { MedicationScheduleForm(workspace: workspace, singleDose: true) }
+        // Tageswechsel bei offener Übersicht: gestern Bestätigtes nicht in den neuen Tag mitnehmen.
+        .onChange(of: workspace.selectedDay) { givenHere.removeAll() }
     }
 }
 
