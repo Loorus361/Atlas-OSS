@@ -151,6 +151,7 @@
 		F6CF9958BFD66B902393D0AC /* RosieModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 15D4BF7CE4672E50C241E9C0 /* RosieModel.swift */; };
 		F7DBC5FE2400172B5100E96C /* MedicationWorkspace.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8AC9EFF21C91855EE2007688 /* MedicationWorkspace.swift */; };
 		F8B7D122FD1D11755B5093BF /* GassiActivityViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = BEC76D52F5661B9D2715EC32 /* GassiActivityViews.swift */; };
+		F9C8E76B2BF0AE07AB771222 /* MedicationTodayCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = B46E4466ADE4AB62BCEC6E66 /* MedicationTodayCard.swift */; };
 		FB13E18B1B1EBE5F51CBE3F8 /* GassiPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2EF20C5104C0E88C18B4DA7E /* GassiPage.swift */; };
 		FC720C242374F18B3E46453C /* DisplayFormat.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0032B3EAAF4E6656250A4C96 /* DisplayFormat.swift */; };
 		FF4D6776915317A28768B215 /* GassiDatabase.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10CE4C4270F5F5DF031C5B4 /* GassiDatabase.swift */; };
@@ -269,6 +270,7 @@
 		AA986E23356244005C7DA505 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		AB19808AF6D3C9B7A6BC95D6 /* MedicationGivenRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MedicationGivenRow.swift; sourceTree = "<group>"; };
 		AC3C0EAB08A4980778AE63D7 /* GassiRouteWire.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GassiRouteWire.swift; sourceTree = "<group>"; };
+		B46E4466ADE4AB62BCEC6E66 /* MedicationTodayCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MedicationTodayCard.swift; sourceTree = "<group>"; };
 		B8969D1901FDCE648451E247 /* RosieRows.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RosieRows.swift; sourceTree = "<group>"; };
 		B8C69A1E4B6B9F97F7A11938 /* FeedingPlanDraft.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeedingPlanDraft.swift; sourceTree = "<group>"; };
 		BA3276ED54D52754FCF823C7 /* MedicationUnit.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MedicationUnit.swift; sourceTree = "<group>"; };
@@ -722,6 +724,7 @@
 				C5BA87A3088823DE834283B6 /* MedicationDoseCorrection.swift */,
 				AB19808AF6D3C9B7A6BC95D6 /* MedicationGivenRow.swift */,
 				172D2C8CC26A2CA06E9B0F3A /* MedicationScheduleForm.swift */,
+				B46E4466ADE4AB62BCEC6E66 /* MedicationTodayCard.swift */,
 				0907EA5061118781BC4242A3 /* MedicationUnitPicker.swift */,
 				2A8098D340F357B49F7101A7 /* MedicationViews.swift */,
 			);
@@ -940,6 +943,7 @@
 				6B80CC3EDD0094C67B20EC27 /* MedicationGivenRow.swift in Sources */,
 				1AA678E1C372CEEAD494DC91 /* MedicationRecords.swift in Sources */,
 				1C991F1804BCC819DD8C6DA8 /* MedicationScheduleForm.swift in Sources */,
+				F9C8E76B2BF0AE07AB771222 /* MedicationTodayCard.swift in Sources */,
 				5944352AFCD8CA39A38EF10E /* MedicationUnit.swift in Sources */,
 				EFBE4500B4BFCFFDFA2DDD0D /* MedicationUnitPicker.swift in Sources */,
 				54892D5EF4EF379084B65185 /* MedicationViews.swift in Sources */,
