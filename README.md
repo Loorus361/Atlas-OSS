@@ -34,7 +34,7 @@ Derselbe Befehl ist im Codex-Run-Knopf hinterlegt. Die iPhone-App startet `./scr
 
 **Gassi:** Umstieg erfolgt; offen ist die Prüfung auf dem iPhone ([Übergabe](docs/UEBERGABE.md#gassi-umstieg)). Der **Notizen-Pilot** läuft auf Mac und iPhone ([Übergabe](docs/UEBERGABE.md#notizen-pilot-mac-und-iphone), [SYNC.md](docs/SYNC.md), [Serververtrag](server/notes-pilot/README.md)). Offen sind externes Backup und die Entscheidung, ob Notizen mit echten Inhalten genutzt werden. ChatGPT-Anbindung auf Carlos’ Entscheidung zurückgestellt, Custom-GPT-Weg verworfen; auch Plugin/MCP wird derzeit nicht umgesetzt. Fütterung/Medikamente: Umstieg abgeschlossen (alle Schritte im [Abgleichplan](docs/FUETTERUNG-ABGLEICH.md)); Einnahmezeiten legt Carlos am Mac an.
 
-Roadmap und Ideen (u. a. Siri-Zugriff, Things-Anbindung, externes Backup) werden als [GitHub-Issues](https://github.com/Loorus361/Atlas-OSS/issues) gepflegt und im [Projekt „Atlas“](https://github.com/Loorus361/Atlas-OSS) nach Status (Idee, Wartet auf Carlos, Bereit, In Arbeit, Erledigt), Bereich und Priorität geordnet. Das [Atlas-Board](https://example.invalid/private) in der Claude-App zeigt dieses Projekt live, lässt Issues mit Claude verfeinern und neue Ideen anlegen (nur mit den claude.ai-Connectors „github“ und „github-projekte“).
+Roadmap und Ideen (u. a. Siri-Zugriff, Things-Anbindung, externes Backup) werden als [GitHub-Issues](https://github.com/Loorus361/Atlas-OSS/issues) gepflegt und im [Projekt „Atlas“](https://github.com/Loorus361/Atlas-OSS) nach Status (Idee, Wartet auf Carlos, Bereit, In Arbeit, Erledigt), Bereich und Priorität geordnet. Das [Atlas-Board](https://example.invalid/private) in der Claude-App zeigt dieses Projekt live, lässt Issues mit Claude verfeinern und neue Ideen anlegen (nur mit den claude.ai-Connectors „github“ und „github-projekte“). Der [Git-Stand](https://example.invalid/private) zeigt Branches, Arbeitsordner, Sessions und Pull Requests als Verzweigung und schlägt Aufräumen vor; aktualisieren mit `/git-stand` ([GIT-STAND.md](docs/GIT-STAND.md)).
 
 ## Orientierung
 
@@ -48,6 +48,7 @@ Roadmap und Ideen (u. a. Siri-Zugriff, Things-Anbindung, externes Backup) werden
 | [docs/FUETTERUNG-ABGLEICH.md](docs/FUETTERUNG-ABGLEICH.md) | Plan: Fütterung und Medikamente auf Mac und iPhone abgleichen |
 | [docs/GASSI.md](docs/GASSI.md) | Gassi: Umfang, Fachregeln, GPS, Abgleich, Live Activity, Übernahme |
 | [docs/PFLEGE-UND-GEWICHT.md](docs/PFLEGE-UND-GEWICHT.md) | Pflegeaufgaben und Gewicht: Regeln, Speicher, Abgleich |
+| [docs/GIT-STAND.md](docs/GIT-STAND.md) | Git-Stand-Seite: Skript, `/git-stand`, Datenformat, Aufräum-Regeln |
 | [docs/VPS-STAND.md](docs/VPS-STAND.md) | Serverzugang, letzter geprüfter Stand, Vorbereitung |
 | [docs/architektur/index.html](docs/architektur/index.html) | Anschauliche Erklärung des aktuellen Aufbaus |
 | `Atlas/` | Mac-App: Code und verwendete Assets |
