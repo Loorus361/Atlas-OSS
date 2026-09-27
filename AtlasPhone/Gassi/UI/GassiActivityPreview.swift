@@ -9,7 +9,8 @@ struct GassiActivityPreview: View {
         ScrollView {
             VStack(spacing: 14) {
                 card(.init(startedAt: start, isPaused: false, distanceMeters: 1840, gps: .recording, actionToken: UUID()))
-                card(.init(startedAt: start, isPaused: true, distanceMeters: 1840, gps: .recording, actionToken: UUID()))
+                card(.init(startedAt: start, isPaused: true, distanceMeters: 1840, gps: .off, actionToken: UUID(),
+                           activeClockStart: start.addingTimeInterval(5 * 60), pausedAt: .now.addingTimeInterval(-90)))
                 card(.init(startedAt: start, isPaused: false, distanceMeters: nil, gps: .denied, actionToken: UUID()))
                 card(.init(startedAt: start, isPaused: false, distanceMeters: 320, gps: .recording, actionToken: UUID()))
                     .environment(\.colorScheme, .light)

@@ -19,7 +19,7 @@ struct GassiLiveActivityView: Widget {
                 }
                 DynamicIslandExpandedRegion(.center) {
                     VStack(spacing: 0) {
-                        GassiActivityTimer(start: context.state.startedAt)
+                        GassiActivityTimer(state: context.state)
                             .font(.system(.title2, design: .rounded, weight: .semibold))
                         GassiStatusLine(state: context.state)
                     }
@@ -35,7 +35,7 @@ struct GassiLiveActivityView: Widget {
             } compactLeading: {
                 Image(systemName: context.state.isPaused ? "pause.fill" : "figure.walk").foregroundStyle(.green)
             } compactTrailing: {
-                GassiActivityTimer(start: context.state.startedAt)
+                GassiActivityTimer(state: context.state)
                     .frame(maxWidth: 64).foregroundStyle(.green)
             } minimal: {
                 Image(systemName: context.state.isPaused ? "pause.fill" : "figure.walk").foregroundStyle(.green)

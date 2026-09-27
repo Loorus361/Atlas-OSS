@@ -69,7 +69,7 @@ struct GassiWalkRow: View {
             } else {
                 TimelineView(.everyMinute) { _ in
                     VStack(spacing: 3) {
-                        Text(GassiText.duration(walk.totalDuration(at: walk.endedAt ?? .now)))
+                        Text(GassiText.duration(walk.activeDuration(at: walk.endedAt ?? .now)))
                             .font(.caption.weight(.medium)).monospacedDigit().foregroundStyle(Palette.muted)
                         HStack(spacing: 0) {
                             Circle().fill(Palette.green).frame(width: 6, height: 6)
@@ -102,7 +102,7 @@ struct GassiDaySummary {
         let finished = walks.filter { !$0.isRunning }
         var parts = ["\(walks.count) \(walks.count == 1 ? "Runde" : "Runden")"]
         guard !finished.isEmpty else { return parts[0] }
-        parts.append(GassiText.duration(finished.reduce(0) { $0 + $1.totalDuration(at: .now) }))
+        parts.append(GassiText.duration(finished.reduce(0) { $0 + $1.activeDuration(at: .now) }))
         let distances = finished.map { gassi.geometry($0).distanceMeters }
         if distances.allSatisfy({ $0 != nil }) {
             parts.append(GassiText.distance(distances.reduce(0) { $0 + $1! }))

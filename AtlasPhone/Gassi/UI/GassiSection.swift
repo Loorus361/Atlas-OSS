@@ -43,7 +43,7 @@ struct WalkSection: View {
     }
 
     private func footer(_ walks: [GassiWalk], now: Date) -> String {
-        let total = walks.reduce(0) { $0 + $1.totalDuration(at: now) }
+        let total = walks.reduce(0) { $0 + $1.activeDuration(at: now) }
         var parts = ["Heute \(walks.count) \(walks.count == 1 ? "Runde" : "Runden")", GassiText.duration(total)]
         if let last = walks.compactMap(\.endedAt).max() { parts.append("letzte \(RosieText.since(last, now: now))") }
         return parts.joined(separator: " · ")
@@ -64,7 +64,7 @@ struct WalkRow: View {
                 // Sehr große Schrift: zweizeilig statt umgebrochener Uhrzeiten.
                 VStack(alignment: .leading, spacing: 2) {
                     Text("\(DayKey.time(walk.startedAt)) – \(walk.endedAt.map(DayKey.time) ?? "–")").monospacedDigit()
-                    Text("\(GassiText.duration(walk.totalDuration(at: end))) · \(GassiText.distance(distance))")
+                    Text("\(GassiText.duration(walk.activeDuration(at: end))) · \(GassiText.distance(distance))")
                         .foregroundStyle(.secondary).monospacedDigit()
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -74,14 +74,14 @@ struct WalkRow: View {
         }
         .contentShape(.rect)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("Runde von \(DayKey.time(walk.startedAt)) bis \(walk.endedAt.map(DayKey.time) ?? "offen"), \(GassiText.duration(walk.totalDuration(at: end))), \(GassiText.distance(distance))")
+        .accessibilityLabel("Runde von \(DayKey.time(walk.startedAt)) bis \(walk.endedAt.map(DayKey.time) ?? "offen"), \(GassiText.duration(walk.activeDuration(at: end))), \(GassiText.distance(distance))")
     }
 
     private func timeline(end: Date, distance: Double?) -> some View {
         HStack(spacing: 10) {
             Text(DayKey.time(walk.startedAt)).monospacedDigit()
             VStack(spacing: 3) {
-                Text(GassiText.duration(walk.totalDuration(at: end)))
+                Text(GassiText.duration(walk.activeDuration(at: end)))
                     .font(.caption.weight(.medium)).monospacedDigit().foregroundStyle(.secondary)
                 HStack(spacing: 0) {
                     Circle().fill(.green).frame(width: 6, height: 6)
@@ -114,7 +114,7 @@ struct RunningWalkBar: View {
                 Image(systemName: walk.isPaused ? "pause.fill" : "figure.walk").foregroundStyle(.green)
                 Text(walk.isPaused ? "Pause" : "Gassi").font(.subheadline.weight(.semibold))
                 Spacer(minLength: 4)
-                Text(timerInterval: walk.startedAt...Date.distantFuture, countsDown: false)
+                Text(timerInterval: walk.activeClockStart...Date.distantFuture, pauseTime: walk.openPauseStart, countsDown: false)
                     .font(.subheadline.weight(.semibold)).monospacedDigit()
             }
             .lineLimit(1)
@@ -130,7 +130,7 @@ struct RunningWalkBar: View {
                     Text(subtitle(walk)).font(.caption).foregroundStyle(.secondary).lineLimit(1)
                 }
                 Spacer()
-                Text(timerInterval: walk.startedAt...Date.distantFuture, countsDown: false)
+                Text(timerInterval: walk.activeClockStart...Date.distantFuture, pauseTime: walk.openPauseStart, countsDown: false)
                     .font(.body.weight(.semibold)).monospacedDigit()
                     .frame(maxWidth: 80, alignment: .trailing)
                 Button {
@@ -153,7 +153,7 @@ struct RunningWalkBar: View {
         var parts = ["seit \(DayKey.time(walk.startedAt))"]
         if walk.routeRequested {
             switch gassi.gps {
-            case .recording: parts.append(GassiText.distance(gassi.summary(walk).distanceMeters))
+            case _ where walk.isPaused, .recording: parts.append(GassiText.distance(gassi.summary(walk).distanceMeters))
             default: parts.append(gassi.gps.title)
             }
         }

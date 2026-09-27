@@ -57,6 +57,17 @@ public struct GassiWalk: Identifiable, Codable, Equatable, Sendable {
 
     public var isPaused: Bool { endedAt == nil && pauses.last?.endedAt == nil && !pauses.isEmpty }
 
+    /// Startzeit für einen Systemtimer der aktiven Dauer: abgeschlossene Pausen verschieben den Start.
+    public var activeClockStart: Date {
+        startedAt.addingTimeInterval(pauses.reduce(0) { total, pause in
+            guard let end = pause.endedAt else { return total }
+            return total + end.timeIntervalSince(pause.startedAt)
+        })
+    }
+
+    /// Während einer offenen Pause friert der aktive Systemtimer an diesem Zeitpunkt ein.
+    public var openPauseStart: Date? { isPaused ? pauses.last?.startedAt : nil }
+
     public func requiresEditConfirmation(at now: Date) -> Bool {
         guard let endedAt else { return false }
         return now.timeIntervalSince(endedAt) >= 5 * 60
