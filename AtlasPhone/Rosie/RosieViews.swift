@@ -149,12 +149,18 @@ struct DoneRow: View {
 struct TodayView: View {
     @Environment(RosieModel.self) private var rosie
     @Environment(CareModel.self) private var care
+    @Environment(GassiModel.self) private var gassi
     @Binding var feeding: Bool
     /// In diesem Besuch abgehakte Pflegeaufgaben bleiben sichtbar (wie Medikamente).
     @State private var careCheckedHere: Set<UUID> = []
 
     var body: some View {
         List {
+            Section {
+                WalkStartCard()
+                    .listRowBackground(gassi.running == nil ? Color.clear : nil)
+                    .listRowInsets(gassi.running == nil ? EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0) : nil)
+            }
             Section("Jetzt") {
                 NextFeedingButton(feeding: $feeding)
                 MedList(onlyOpen: true)
@@ -172,7 +178,7 @@ struct TodayView: View {
                         .font(.subheadline).foregroundStyle(.secondary)
                 }
             }
-            WalkSection()
+            WalkSection(showsStart: false)
             // Erledigte Fütterungen und Gaben stehen nur im Verlauf (Issue #16).
         }
         .navigationTitle("Heute")

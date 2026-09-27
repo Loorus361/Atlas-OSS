@@ -6,22 +6,125 @@ final class GassiPresentation {
     var walkID: UUID?
 }
 
+/// Prominenter Einstieg auf „Heute“, während einer Runde mit Status und direkten Aktionen.
+struct WalkStartCard: View {
+    @Environment(GassiModel.self) private var gassi
+    @Environment(GassiPresentation.self) private var presentation
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        VStack(spacing: 16) {
+            if let walk = gassi.running {
+                Button { presentation.walkID = walk.id } label: {
+                    status(walk)
+                }
+                .buttonStyle(.plain)
+
+                let layout = typeSize.isAccessibilitySize
+                    ? AnyLayout(VStackLayout(spacing: 10))
+                    : AnyLayout(HStackLayout(spacing: 10))
+                layout {
+                    Button {
+                        if walk.isPaused { gassi.resume() } else { gassi.pause() }
+                    } label: {
+                        Label {
+                            Text(walk.isPaused ? "Weiter" : "Pause").foregroundStyle(.green)
+                        } icon: {
+                            Image(systemName: walk.isPaused ? "play.fill" : "pause.fill").foregroundStyle(.green)
+                        }
+                        .frame(maxWidth: .infinity)
+                    }
+                    Button {
+                        let id = walk.id
+                        gassi.finish()
+                        if gassi.running == nil { presentation.walkID = id }
+                    } label: {
+                        Label {
+                            Text("Beenden").foregroundStyle(.green)
+                        } icon: {
+                            Image(systemName: "stop.fill").foregroundStyle(.green)
+                        }
+                        .frame(maxWidth: .infinity)
+                    }
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.large)
+                .tint(.green)
+            } else {
+                Button { gassi.start() } label: {
+                    Label {
+                        Text("Gassi starten").foregroundStyle(.white)
+                    } icon: {
+                        Image(systemName: "figure.walk").foregroundStyle(.white)
+                    }
+                    .font(.headline)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 8)
+                }
+                .controlSize(.large)
+                .buttonStyle(.borderedProminent)
+                .tint(.green)
+                .transition(.opacity)
+            }
+        }
+        .padding(.vertical, 4)
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: gassi.running?.id)
+    }
+
+    private func status(_ walk: GassiWalk) -> some View {
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+            : AnyLayout(HStackLayout(spacing: 12))
+        return layout {
+            VStack(alignment: .leading, spacing: 4) {
+                Label {
+                    Text(walk.isPaused ? "Pause" : "Gassi läuft")
+                } icon: {
+                    Image(systemName: walk.isPaused ? "pause.fill" : "figure.walk").foregroundStyle(.green)
+                }
+                .font(.headline)
+                Text(subtitle(walk)).font(.subheadline).foregroundStyle(.secondary)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            Text(timerInterval: walk.activeClockStart...Date.distantFuture, pauseTime: walk.openPauseStart, countsDown: false)
+                .font(.title2.weight(.semibold)).monospacedDigit()
+                .fixedSize(horizontal: true, vertical: false)
+        }
+        .foregroundStyle(.primary)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .contentShape(.rect)
+    }
+
+    private func subtitle(_ walk: GassiWalk) -> String {
+        var parts = ["seit \(DayKey.time(walk.startedAt))"]
+        if walk.routeRequested {
+            switch gassi.gps {
+            case _ where walk.isPaused, .recording: parts.append(GassiText.distance(gassi.summary(walk).distanceMeters))
+            default: parts.append(gassi.gps.title)
+            }
+        }
+        return parts.joined(separator: " · ")
+    }
+}
+
 /// Gassi-Abschnitt für „Heute“ und den Rosie-Tab: Start, heutige Runden, Tagessumme.
-/// Die laufende Runde steht in der Leiste über den Tabs, nicht in der Liste.
+/// Die laufende Runde steht separat, nicht zwischen den abgeschlossenen Runden.
 struct WalkSection: View {
     @Environment(GassiModel.self) private var gassi
     @Environment(RosieModel.self) private var rosie
     @Environment(GassiPresentation.self) private var presentation
     /// Im Rosie-Tab zusätzlich die Geräteeinstellung „Route aufzeichnen“.
     var showsSettings = false
+    var showsStart = true
 
     var body: some View {
         @Bindable var gassi = gassi
         let walks = gassi.walks(on: rosie.today).filter { !$0.isRunning }
-        // Während einer Runde steht sie in der Leiste über den Tabs; ohne weitere Runden keine leere Überschrift.
-        if gassi.running == nil || !walks.isEmpty || showsSettings {
+        // Ohne Startknopf, Einstellungen oder beendete Runden keine leere Überschrift.
+        if (showsStart && gassi.running == nil) || !walks.isEmpty || showsSettings {
         Section {
-            if gassi.running == nil {
+            if showsStart && gassi.running == nil {
                 Button { gassi.start() } label: {
                     Label("Gassi starten", systemImage: "play.fill").frame(maxWidth: .infinity).padding(.vertical, 2)
                 }

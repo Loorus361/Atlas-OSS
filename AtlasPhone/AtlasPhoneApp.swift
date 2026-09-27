@@ -99,7 +99,7 @@ struct RootView: View {
         }
         .tabBarMinimizeBehavior(.onScrollDown)
         .onReceive(midnightCheck) { _ in if CareDay.string(.now) != care.today { care.refreshDay() } }
-        .tabViewBottomAccessory(isEnabled: gassi.running != nil) { RunningWalkBar() }
+        .tabViewBottomAccessory(isEnabled: gassi.running != nil && tab != .today) { RunningWalkBar() }
         .sheet(isPresented: $feeding) { FeedingSheet() }
         .sheet(isPresented: $weighing) { WeighSheet() }
         .sheet(isPresented: Binding(get: { presentation.walkID != nil }, set: { if !$0 { presentation.walkID = nil } })) {
