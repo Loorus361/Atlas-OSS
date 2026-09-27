@@ -3,7 +3,8 @@ import CoreLocation
 import UIKit
 
 /// Genau ein Sensorstrom. Während einer manuellen Pause ist der Sensor aus; nach dem Fortsetzen beginnt ein neues
-/// Routensegment, damit keine Strecke über die Pause hinweg entsteht.
+/// Routensegment, damit keine Strecke über die Pause hinweg entsteht. Jeder Sensorstart beginnt mit einer Startphase
+/// (`GassiStartFix`): Die Route übernimmt erst einen ausreichend genauen Punkt, spätestens nach der Frist den genauesten.
 @MainActor
 final class GassiLocation: NSObject, @preconcurrency CLLocationManagerDelegate {
     private let store: GassiStore
@@ -11,6 +12,8 @@ final class GassiLocation: NSObject, @preconcurrency CLLocationManagerDelegate {
     private var walkID: UUID?
     private var stream: Task<Void, Never>?
     private var batchTimer: Task<Void, Never>?
+    private var startFix: GassiStartFix?
+    private var startFixTimer: Task<Void, Never>?
     private var backgroundSession: CLBackgroundActivitySession?
     private var serviceSession: CLServiceSession?
     private var samples: [GassiRoutePoint] = []
@@ -34,8 +37,9 @@ final class GassiLocation: NSObject, @preconcurrency CLLocationManagerDelegate {
         }
         if walkID != walk.id { stop(); walkID = walk.id }
         if walk.isPaused {
-            // Proben von vor der Pause sichern; der Store verwirft alles ab Pausenbeginn.
-            do { try flush() } catch { onError?(error.localizedDescription) }
+            // Proben von vor der Pause sichern (auch aus einer noch offenen Startphase); der Store verwirft alles ab
+            // Pausenbeginn.
+            do { try flush(settlingStart: true) } catch { onError?(error.localizedDescription) }
             stopSensor(); publish(.off); return
         }
         switch manager.authorizationStatus {
@@ -62,11 +66,18 @@ final class GassiLocation: NSObject, @preconcurrency CLLocationManagerDelegate {
             onError?(error.localizedDescription); publish(.interrupted); return
         }
         captureStartedAt = Date()
+        startFix = GassiStartFix(startedAt: captureStartedAt)
         // Erst nach bestätigter Berechtigung erzeugen: Intents dürfen nie einen Dialog anfordern.
         serviceSession = CLServiceSession(authorization: .whenInUse)
         backgroundSession = CLBackgroundActivitySession()
         publish(.waiting)
         let id = walk.id
+        startFixTimer = Task { @MainActor [weak self] in
+            do { try await Task.sleep(for: .seconds(GassiStartFix.timeout)) } catch { return }
+            guard !Task.isCancelled, let self, self.walkID == id else { return }
+            self.startFixTimer = nil
+            self.take(self.startFix?.settle() ?? [], id: id, startSettled: true)
+        }
         stream = Task { @MainActor [weak self] in
             do {
                 for try await update in CLLocationUpdate.liveUpdates(.fitness) {
@@ -99,8 +110,31 @@ final class GassiLocation: NSObject, @preconcurrency CLLocationManagerDelegate {
         }
         guard let location = update.location, location.timestamp >= captureStartedAt else { return }
         signalAvailable = true
-        samples.append(.init(timestamp: location.timestamp, latitude: location.coordinate.latitude,
-                             longitude: location.coordinate.longitude, horizontalAccuracy: location.horizontalAccuracy))
+        let point = GassiRoutePoint(timestamp: location.timestamp, latitude: location.coordinate.latitude,
+                                    longitude: location.coordinate.longitude, horizontalAccuracy: location.horizontalAccuracy)
+        guard var fix = startFix, !fix.isSettled else { take([point], id: id, startSettled: false); return }
+        let released = fix.receive(point, now: Date())
+        startFix = fix
+        if fix.isSettled {
+            startFixTimer?.cancel(); startFixTimer = nil
+            take(released, id: id, startSettled: true)
+        } else if state == .interrupted {
+            // Signal ist zurück, die Startphase läuft noch.
+            publish(.waiting)
+        }
+    }
+
+    /// Übergibt freigegebene Punkte an die Aufzeichnung. Der erste Startpunkt wird sofort gespeichert, damit Karte und
+    /// Status nicht auf den nächsten Drei-Sekunden-Batch warten.
+    private func take(_ points: [GassiRoutePoint], id: UUID, startSettled: Bool) {
+        guard !points.isEmpty else { return }
+        samples.append(contentsOf: points)
+        if startSettled {
+            batchTimer?.cancel(); batchTimer = nil
+            do { try flush() }
+            catch { onError?(error.localizedDescription); publish(.interrupted) }
+            return
+        }
         if batchTimer == nil {
             batchTimer = Task { @MainActor [weak self] in
                 do { try await Task.sleep(for: .seconds(3)) } catch { return }
@@ -113,7 +147,13 @@ final class GassiLocation: NSObject, @preconcurrency CLLocationManagerDelegate {
     }
 
     /// Vor Ende/Löschen aufrufen. Bei Schreibfehler bleiben die Proben für einen erneuten Versuch erhalten.
-    func flush() throws {
+    /// `settlingStart` beendet eine offene Startphase (Pause, Rundenende) und übernimmt deren besten Punkt; ohne den
+    /// Parameter (z. B. beim Wechsel in den Hintergrund) läuft die Startphase weiter.
+    func flush(settlingStart: Bool = false) throws {
+        if settlingStart, startFix?.isSettled == false {
+            startFixTimer?.cancel(); startFixTimer = nil
+            samples.append(contentsOf: startFix?.settle() ?? [])
+        }
         guard let id = walkID, !samples.isEmpty else { return }
         do {
             let count = try store.appendRoutePoints(walkID: id, samples: samples, receivedAt: Date())
@@ -125,8 +165,8 @@ final class GassiLocation: NSObject, @preconcurrency CLLocationManagerDelegate {
         } catch GassiRouteError.pointBudgetExceeded {
             // Der Store hat den gesamten Batch abgewiesen. Grenze ist endgültig;
             // keine endlose Wiederholung, und die gespeicherte Runde bleibt abschließbar.
-            samples.removeAll()
             stopSensor()
+            samples.removeAll()
             publish(.interrupted)
             throw GassiRouteError.pointBudgetExceeded
         }
@@ -143,6 +183,11 @@ final class GassiLocation: NSObject, @preconcurrency CLLocationManagerDelegate {
         signalAvailable = false
         stream?.cancel(); stream = nil
         batchTimer?.cancel(); batchTimer = nil
+        startFixTimer?.cancel(); startFixTimer = nil
+        // Endet der Sensor in der Startphase (Abbruch, Berechtigung), bleibt der beste Punkt wie jede noch nicht
+        // gespeicherte Probe für den nächsten `flush` erhalten; `stop()` verwirft ihn mit den übrigen.
+        samples.append(contentsOf: startFix?.settle() ?? [])
+        startFix = nil
         backgroundSession?.invalidate(); backgroundSession = nil
         serviceSession?.invalidate(); serviceSession = nil
     }

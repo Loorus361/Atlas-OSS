@@ -62,14 +62,7 @@ struct GassiStatusLine: View {
 struct GassiDistance: View {
     let meters: Double?
     var body: some View {
-        Group {
-            if let meters {
-                Text((meters / 1000).formatted(.number.locale(Locale(identifier: "de_DE")).precision(.fractionLength(1))) + " km")
-            } else {
-                Text("– km")
-            }
-        }
-        .monospacedDigit()
+        Text(GassiText.distance(meters)).monospacedDigit()
     }
 }
 

@@ -7,6 +7,9 @@ struct RosieContent: Sendable {
     var meals: [MealEntry] = []
     var schedules: [MedicationSchedule] = []
     var doses: [MedicationAdministration] = []
+    /// Nicht gelöschte Fütterungen in neuerer Formatversion sind vorhanden, aber hier nicht enthalten. Ableitungen
+    /// wie „letzte Fütterung“ gelten dann als unbekannt statt als „keine“.
+    var hasUnreadableMeals = false
     var isEmpty: Bool { plans.isEmpty && meals.isEmpty && schedules.isEmpty && doses.isEmpty }
 }
 
@@ -31,7 +34,9 @@ final class RosieStore: Sendable {
         RosieContent(plans: try visible(StoredPlanRow.self, db).map { try $0.plan() },
                      meals: try visible(StoredMealRow.self, db).map { try $0.entry() },
                      schedules: try visible(StoredScheduleRow.self, db).map { try $0.schedule() },
-                     doses: try visible(StoredDoseRow.self, db).map { try $0.dose() })
+                     doses: try visible(StoredDoseRow.self, db).map { try $0.dose() },
+                     hasUnreadableMeals: try StoredMealRow.filter(sql: "deleted_at IS NULL AND format > ?",
+                                                                  arguments: [RosieFormat.current]).fetchCount(db) > 0)
     }
 
     /// Enthält die Datenbank überhaupt etwas (auch Gelöschtes oder unbekannte Formate)?

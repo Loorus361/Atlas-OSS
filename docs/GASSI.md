@@ -10,12 +10,17 @@ anderes steht.
 
 - **Übernommen:** Runde mit Start, manuellen Pausen, Ende und Zeitkorrektur; GPS-Route mit Karte und geschätzter
   Strecke; Lahmheit und Motivation (1–7, halbe Schritte), Stationen Fahrstuhl/Flur/Hof (OK/Zögerlich/Schlecht),
-  Notiz; die zwei bisherigen Ja/Nein-Felder „Futter vor Gassi“ und „mit Izzy“ als feste Felder; Live Activity mit
-  Pause/Weiter und Beenden; Schalter „Gassi“.
+  Notiz; die bisherigen Ja/Nein-Felder „Futter vor Gassi“ (nur noch historisch, siehe unten) und „mit Izzy“ als feste
+  Felder; Live Activity mit Pause/Weiter und Beenden; Schalter „Gassi“.
 - **Nicht übernommen (vorerst):** Wetter beim Start, frei definierbare eigene Felder und Schnellvermerk, Auswertung,
   großes Heute-Widget, rundes Sperrbildschirm-Widget, Backup/CSV-Export der App (Server und Serverbackup ersetzen ihn),
   Bearbeitungsfreigabe fünf Minuten nach Rundenende (Atlas bearbeitet im eigenen Blatt; bewusste Handlung genügt).
   Historische Wetterdaten und eigene Felder bleiben unverändert in `extra` erhalten.
+- **Neu in Atlas (Issue #23):** Ja/Nein-Merkmal „mit anderem Hund“ unter „mit Izzy“. Ohne eigene Serverspalte als
+  Schlüssel `with_other_dog` (true/false) im JSON-Objekt `extra` der Runde (`GassiWalkFlag`); fehlt der Schlüssel, ist
+  der Wert unbekannt (ältere Runden); neue Runden starten mit „Nein“. Setzen/Zurücksetzen ändert nur diesen Schlüssel, alle übrigen
+  bleiben erhalten; ein fremder Werttyp darunter wird nicht überschrieben. Weitere Merkmale: neuer Fall in
+  `GassiWalkFlag` plus eine Zeile in Erfassung und Mac-Anzeige.
 
 ## Fachregeln
 
@@ -24,12 +29,21 @@ anderes steht.
   Zeitstempeln; die Pausenzeit steht separat. Tempo (min/km) nutzt ebenfalls die Zeit ohne Pausen. Kein
   Hintergrundtimer (Systemtimer mit Pausenzeitpunkt).
 - Fehlende Bewertungen, Stationen und Ja/Nein-Werte bleiben leer, nie 0, „OK“ oder „Nein“. Vorbelegung nur für neue
-  Runden: Stationen „OK“ (wie Rosie Gassi), „Futter vor Gassi“ und „mit Izzy“ „Nein“ (Carlos, 27.09.). Bewertungen
+  Runden: Stationen „OK“ (wie Rosie Gassi) und „mit Izzy“ und „mit anderem Hund“ „Nein“ (Carlos, 27.09.). Bewertungen
   mit Regler und Plus/Minus in halben Schritten. Historische Dezimalwerte werden nicht gerundet.
 - Höchstens eine laufende Runde: Ein zweiter Start (App, Schalter, doppelter Tipp) liefert die laufende Runde zurück.
 - Zeitkorrektur: Ende nie vor Start, laufende Runden bleiben offen, abgeschlossene werden nicht wieder geöffnet.
   Beim Verengen fallen GPS-Punkte außerhalb weg, beim Erweitern bleiben alle.
 - Tag einer Runde = Kalendertag des Starts (Europe/Berlin wie die übrige App).
+- Fütterung vor der Runde (Issue #15): kein Schalter mehr. iPhone-Blatt und Mac-Seite zeigen „Letzte Fütterung
+  07:30 · 45 min vor Start“, abgeleitet zur Anzeigezeit aus den gespeicherten Fütterungen (`GassiFeedingStatus`,
+  reiner Zeitpunktvergleich, Fütterung genau zum Start zählt). Nichts wird gespeichert, deshalb wirken Korrekturen und
+  Löschungen sofort. Letzte Fütterung älter als 24 Std. → „Keine in 24 Std. davor“; keine Fütterung bis zum Start
+  oder Rosie-Speicher nicht (vollständig) lesbar → „–“ (unbekannt, nicht „nein“). Medikamente zählen nicht. Das Feld `food_before`
+  bleibt in Speicher und Serververtrag unverändert: Neue Runden lassen es leer, gespeicherte Werte alter Runden stehen
+  weiter als „Futter vor Gassi (erfasst)“ (nur lesend). Runden, die mit der kurzzeitigen Vorbelegung (ab 27.09.)
+  angelegt wurden, zeigen dort „Nein“, auch ohne bewusste Angabe; unterscheiden lässt sich das nicht. Keine
+  Rückrechnung: alte Werte bleiben, wie sie sind (Carlos, 27.09.).
 
 ## GPS
 
@@ -40,11 +54,22 @@ anderes steht.
   bleiben unverändert. Geräteeinstellung „Route aufzeichnen“
   im Rosie-Tab (Standard an). Die Standortfreigabe fragt nur ein Start in der App ab; Start über Schalter/Live
   Activity fragt nie und startet ohne GPS, wenn keine Freigabe besteht.
+- Startphase (Issue #44): Die Rundenzeit läuft ab Tastendruck, die Route übernimmt aber erst eine Position mit
+  höchstens 20 m Genauigkeit. Ungenauere Positionen davor werden gepuffert; nach 15 s ohne solchen Fix beginnt die
+  Route mit dem genauesten gepufferten Punkt (davor Liegendes entfällt, Späteres bleibt). Ohne jeden Punkt verhält
+  sich alles wie ohne Startphase. Gilt für jeden Sensorstart (Start, Fortsetzen, Neustart der App während einer Runde);
+  Pause und Ende beenden eine offene Startphase mit ihrem besten Punkt, der Wechsel in den Hintergrund nicht. Anzeige
+  währenddessen „GPS wird bestimmt …“ (Leiste, Rundenblatt, Live Activity). Logik `GassiStartFix`, Laufzeit
+  `GassiLocation`. Core Location bleibt bei `.fitness` (kein eigener Genauigkeitsschalter je Strom). Ein fester
+  Startpunkt „zu Hause“ ist bewusst nicht umgesetzt (Kommentar im Issue).
 - Läuft im Hintergrund weiter (Hintergrundmodus Standort, Hintergrund-Standortsitzung). Nach Neustart der App während
   einer Runde setzt die Aufzeichnung mit neuem Segment fort.
 - Speicherfilter wie Rosie Gassi: Genauigkeit 0–100 m, höchstens 30 s alt, streng steigende Zeiten, > 60 s Lücke =
   neues Segment, > 12 m/s verworfen, höchstens 10.000 Punkte. Kartenlinie und Strecke aus derselben Ableitung
   (≤ 25 m Genauigkeit, ≤ 3 m/s, Glättung 10 m). Keine brauchbare Strecke bleibt leer („–“), keine erfundene 0.
+- Streckenformat überall (iPhone, Mac, Live Activity) aus `GassiText.distance`: unter 1.000 m ganze Meter
+  („740 m“), sonst Kilometer mit zwei Nachkommastellen („1,24 km“); die Grenze gilt nach dem Runden (999,6 m →
+  „1,00 km“). Tempo bleibt min/km. Die Widget-Extension kompiliert dafür `AtlasGassi/Display/GassiText.swift` mit.
 - Lokal werden Punkte einzeln angehängt (`gassi_route_point`), nicht die ganze Route neu geschrieben. Mindestabstand
   zweier Punkte 1 ms: Ein erneut gelieferter Messpunkt weicht nach dem Lesen nur um Rundungsreste ab und wurde sonst
   doppelt gespeichert (Server lehnte die Route ab, 27.09.). Migration `v2-doppelte-routenpunkte` entfernt einmalig
@@ -60,6 +85,8 @@ anderes steht.
 - Abgleich wie Fütterung: stabile UUIDs, lokal zuerst, „noch hochzuladen“, wiederholungssicherer Upsert,
   Last-Write-Wins, Löschvermerke, Cursor je Tabelle. Routen werden erst nach Ende ihrer Runde hochgeladen.
   Serververtrag: [GASSI-CONTRACT.md](../server/notes-pilot/GASSI-CONTRACT.md).
+- `extra` zählt beim Server zum Inhalt (`IS NOT DISTINCT FROM`): Ein geändertes Merkmal macht die Runde lokal
+  ausstehend, erzeugt eine neue Serverversion und unterliegt denselben Konfliktregeln (`stale`, Löschvermerk).
 - Neu gesetzte Runden- und Pausenzeiten werden im Store auf Mikrosekunden normalisiert; Start wird abgerundet,
   Folgezeiten bleiben geordnet. Unveränderte historische Serverzeiten bleiben erhalten. Pausen- und Punktzeiten
   werden als Sekunden seit 1970 übertragen.
@@ -107,8 +134,8 @@ ist. Die Route einer laufenden Runde erscheint erst nach ihrem Ende (so lädt da
 
 ## Prüfen
 
-- Paket-Tests: `swift test --disable-sandbox --filter AtlasGassiLogicTests` (Zeiten, GPS-Filter, Speicher, Abgleich,
-  Aktionsmarken, Vertrag mit dem Server).
+- Paket-Tests: `swift test --disable-sandbox --filter AtlasGassiLogicTests` (Zeiten, GPS-Filter und Startphase,
+  Speicher, Abgleich, Aktionsmarken, Vertrag mit dem Server).
 - Vertrag mit echten Serverdaten, ohne App-Anmeldung: `GASSI_CONTRACT_PULL=<Export>` (Serverzeilen übernehmen) bzw.
   `GASSI_CONTRACT_OUT=<Ordner>` (App-RPC-Körper erzeugen, dann `verify-gassi.py … --cleanup --bodies <Ordner>` auf
   example-host). Exporte echter Daten nur unter `/private/tmp` oder `local-data/`. Mit `GASSI_CONTRACT_STORE=<Pfad>` bleibt
@@ -119,7 +146,10 @@ ist. Die Route einer laufenden Runde erscheint erst nach ihrem Ende (so lädt da
   mit echten Daten – das System kann die App für GPS oder Aktionen ohne Prüfvariablen starten. Startargumente (DEBUG):
   `-gassi-intent start|pause|resume|finish|stale-finish` (Aktionsweg von Schalter/Live Activity),
   `-gassi-sheet 1|ende` (Rundenblatt), `-gassi-activity-preview` (Live-Activity-Ansichten; der Simulator zeigt die
-  echte Activity nicht in Bildschirmfotos). Simulierte Strecke: `xcrun simctl location <Gerät> start …`.
+  echte Activity nicht in Bildschirmfotos). Simulierte Strecke: `xcrun simctl location <Gerät> start …`; Startphase:
+  ohne simulierten Ort bleibt „GPS wird bestimmt …“ stehen; nach `xcrun simctl location <Gerät> set <lat>,<lon>`
+  (simulierte Orte sind in der Regel genau) verschwindet der Hinweis mit dem ersten Punkt. Den Zeitablauf mit
+  ungenauen Punkten zeigt der Simulator nicht, ihn deckt der Paket-Test ab.
 
 ## Live Activity und Schalter
 

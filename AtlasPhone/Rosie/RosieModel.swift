@@ -12,6 +12,8 @@ final class RosieModel {
     private(set) var dueSlots = RosieModel.dueSlots(at: .now)
     /// Meldung für die Oberfläche (fehlgeschlagene Erfassung oder nicht lesbare Datenbank).
     var error: String?
+    /// Lokaler Stand konnte nicht gelesen werden; `content` ist dann kein verlässlicher Stand.
+    private(set) var readFailed = false
     /// Während eines Besuchs von „Heute“ abgehakt: bleiben dort sichtbar und lassen sich zurücknehmen.
     var checkedHere: Set<UUID> = []
     /// Nach jeder lokalen Änderung (stößt den Abgleich an).
@@ -30,11 +32,12 @@ final class RosieModel {
             }
         }
         guard let store else { return }
-        content = (try? store.content()) ?? RosieContent()
+        do { content = try store.content() } catch { readFailed = true }
         observation = Task { [weak self] in
             do {
-                for try await content in store.observeContent() { self?.content = content }
+                for try await content in store.observeContent() { self?.content = content; self?.readFailed = false }
             } catch {
+                self?.readFailed = true
                 self?.error = "Rosie-Daten konnten nicht gelesen werden: \(error.localizedDescription)"
             }
         }
@@ -71,6 +74,12 @@ final class RosieModel {
     var todayMeals: [MealEntry] { meals(on: today) }
     var todayKcal: Double { todayMeals.reduce(0) { $0 + $1.record.kcal } }
     var lastMeal: MealEntry? { content.meals.max { $0.recordedAt < $1.recordedAt } }
+    /// Zeitpunkte aller gespeicherten (also gegebenen) Fütterungen für abgeleitete Anzeigen wie Gassi;
+    /// `nil`, wenn der Speicher nicht geöffnet oder gelesen werden konnte oder Fütterungen in neuerem Format
+    /// enthält (unbekannt, nicht „keine“).
+    var feedingTimes: [Date]? {
+        store == nil || readFailed || content.hasUnreadableMeals ? nil : content.meals.map(\.recordedAt)
+    }
     var duplicateMeals: Set<UUID> { DuplicateCheck.meals(content.meals) }
     var duplicateDoses: Set<UUID> { DuplicateCheck.doses(content.doses) }
 

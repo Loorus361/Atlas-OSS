@@ -221,7 +221,7 @@ struct DoseCorrectionSheet: View {
     }
 }
 
-/// Eine Futtersorte mit Grammfeld und ±5-g-Schritten.
+/// Eine Futtersorte mit Grammfeld; Tippen auf − / + ändert um 5 g, langes Drücken um 1 g.
 struct GramRow: View {
     let name, kind: String
     let locked: Bool
@@ -247,8 +247,7 @@ struct GramRow: View {
                 .font(.body.weight(.semibold)).monospacedDigit().frame(width: 58)
                 .accessibilityLabel("\(name) in Gramm")
             Text("g").foregroundStyle(.secondary)
-            Stepper("\(name) um 5 g ändern", onIncrement: { step(5) }, onDecrement: { step(-5) })
-                .labelsHidden()
+            CoarseFineStepper(label: "\(name) um 5 g ändern", step: step)
         }
     }
 }

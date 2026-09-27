@@ -20,8 +20,9 @@ struct ObservationSections: View {
             CheckpointRow(title: "Hof", value: binding(\.courtyard))
         }
         Section {
-            YesNoRow(title: "Futter vor Gassi", value: binding(\.foodBefore))
+            WalkFeedingRows(walk: walk)
             YesNoRow(title: "mit Izzy", value: binding(\.withIzzy))
+            YesNoRow(title: "mit anderem Hund", value: flagBinding(.withOtherDog))
         }
         Section("Notiz") {
             TextField("Notiz", text: $notes, axis: .vertical)
@@ -57,6 +58,14 @@ struct ObservationSections: View {
         Binding(get: { walk[keyPath: path] }, set: { value in
             guard value != walk[keyPath: path] else { return }
             gassi.update(walk.id) { $0[keyPath: path] = value }
+        })
+    }
+
+    /// Merkmal in `extra`: Tippen auf die Auswahl lässt es wieder offen (unbekannt).
+    private func flagBinding(_ flag: GassiWalkFlag) -> Binding<Bool?> {
+        Binding(get: { walk.flag(flag) }, set: { value in
+            guard value != walk.flag(flag) else { return }
+            gassi.update(walk.id) { try $0.setFlag(flag, to: value) }
         })
     }
 }
