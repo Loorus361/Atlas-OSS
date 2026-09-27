@@ -81,6 +81,7 @@
 		5BE772E18A47E9B4AFD9A7FE /* GassiObservation.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3AAB471C2CEA65F6062D628 /* GassiObservation.swift */; };
 		5D21E447451C7EDCBA58316F /* GassiArchive.swift in Sources */ = {isa = PBXBuildFile; fileRef = A689C49815FB026182F82F96 /* GassiArchive.swift */; };
 		603155ABBC0EBA3F361B6DB4 /* RosieServerTypes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11F5FA55E6BEE0E89A2E262E /* RosieServerTypes.swift */; };
+		6201F1F836C02237D7049404 /* GassiFeedingText.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3F45E9DE2F07C34BCBDE472 /* GassiFeedingText.swift */; };
 		622FBB38D30900842C2D3FF6 /* RosieSync.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73DBBAB199025AEA48EA3118 /* RosieSync.swift */; };
 		67CC29AD84CA01F2B7B7D0F7 /* FeedingSheets.swift in Sources */ = {isa = PBXBuildFile; fileRef = CFC9315188563C06EC9F309A /* FeedingSheets.swift */; };
 		6943A4F442850374762974C9 /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 3C1E5CEC733AA3B6B15EAE26 /* SwiftUI.framework */; };
@@ -91,6 +92,7 @@
 		6C2DB08D89A17670481C0760 /* CareSchedule.swift in Sources */ = {isa = PBXBuildFile; fileRef = 413A1E46E3F02AC3C2E90088 /* CareSchedule.swift */; };
 		70109EE00E3C78965725B404 /* MacNoteEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E4D91DCA9E7E2416BF4C183 /* MacNoteEditor.swift */; };
 		72D82993D926B768E5649AAD /* RosieEdits.swift in Sources */ = {isa = PBXBuildFile; fileRef = EFC65B2C14822A208E092940 /* RosieEdits.swift */; };
+		73FCC592BB0B815F609AFFB1 /* GassiFeedingStatus.swift in Sources */ = {isa = PBXBuildFile; fileRef = EDAEE75BAB2078C49C173F76 /* GassiFeedingStatus.swift */; };
 		78789E90EDD7997222E28BBC /* GassiActivityViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = BEC76D52F5661B9D2715EC32 /* GassiActivityViews.swift */; };
 		7889D704B6DE13BD2C3FC975 /* HistoryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2673B2D482332E1A8F96C517 /* HistoryView.swift */; };
 		796173A72C2FA5023D0C4E52 /* CareDatabase.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0BBDCFDDB074753FD3B926B8 /* CareDatabase.swift */; };
@@ -158,6 +160,7 @@
 		C593E9E187180B0439F46702 /* FeedingPlanViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7953E4123EF0AF77C2BD34B0 /* FeedingPlanViews.swift */; };
 		C598FFCD35AF91826CF5AA0B /* CareRows.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1F2361C56A9E7B6FEE5711F /* CareRows.swift */; };
 		C989CAEA95219235C6F4EB07 /* CareSync.swift in Sources */ = {isa = PBXBuildFile; fileRef = B9AB4B9C13654719A747FED2 /* CareSync.swift */; };
+		C9A58BD9EB18F95B6D821933 /* GassiFeedingText.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3F45E9DE2F07C34BCBDE472 /* GassiFeedingText.swift */; };
 		CA5C1EB441AB2453D6F44E23 /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F4A2E7BBE6F14A1BAA075AF9 /* WidgetKit.framework */; };
 		CBA9176CC972B85AFC2698E4 /* GassiStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F5F03787325802346AF62CF /* GassiStore.swift */; };
 		CC113B251F24FEA85A5A501A /* FeedingDay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 96A3BF647491486ED5239414 /* FeedingDay.swift */; };
@@ -194,12 +197,14 @@
 		F6CB548E6D35CD986459E964 /* GassiActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 60AB6182585A3047A1D13103 /* GassiActivityAttributes.swift */; };
 		F6CF9958BFD66B902393D0AC /* RosieModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 15D4BF7CE4672E50C241E9C0 /* RosieModel.swift */; };
 		F7DBC5FE2400172B5100E96C /* MedicationWorkspace.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8AC9EFF21C91855EE2007688 /* MedicationWorkspace.swift */; };
+		F8132C4482266AF3F583AB75 /* GassiFeedingStatus.swift in Sources */ = {isa = PBXBuildFile; fileRef = EDAEE75BAB2078C49C173F76 /* GassiFeedingStatus.swift */; };
 		F8B7D122FD1D11755B5093BF /* GassiActivityViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = BEC76D52F5661B9D2715EC32 /* GassiActivityViews.swift */; };
 		F92BD97DD62E0B38077369AD /* WeightText.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8C28B6DBFCAE05D5DAA99F28 /* WeightText.swift */; };
 		F9C8E76B2BF0AE07AB771222 /* MedicationTodayCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = B46E4466ADE4AB62BCEC6E66 /* MedicationTodayCard.swift */; };
 		FB13E18B1B1EBE5F51CBE3F8 /* GassiPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2EF20C5104C0E88C18B4DA7E /* GassiPage.swift */; };
 		FC720C242374F18B3E46453C /* DisplayFormat.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0032B3EAAF4E6656250A4C96 /* DisplayFormat.swift */; };
 		FF4D6776915317A28768B215 /* GassiDatabase.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10CE4C4270F5F5DF031C5B4 /* GassiDatabase.swift */; };
+		FF592DE908119B4BFAA74D2E /* WalkFeedingRows.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73DAF12DDACA1E7E9B1F1AC7 /* WalkFeedingRows.swift */; };
 		FF889FDA9D453FEEEA3A8C7D /* CalendarMonth.swift in Sources */ = {isa = PBXBuildFile; fileRef = 187FFD4B9621E539AEDDF912 /* CalendarMonth.swift */; };
 		FF961871AD934578857322DE /* NotesStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9E4E180EB054C72F0F68A412 /* NotesStore.swift */; };
 /* End PBXBuildFile section */
@@ -295,6 +300,7 @@
 		71915BBA94B86E780568DF35 /* CoarseFineStepper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoarseFineStepper.swift; sourceTree = "<group>"; };
 		71F963CE39F3913257C685D1 /* TrashView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrashView.swift; sourceTree = "<group>"; };
 		724FA814154E1EF7430317DC /* GassiWalk.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GassiWalk.swift; sourceTree = "<group>"; };
+		73DAF12DDACA1E7E9B1F1AC7 /* WalkFeedingRows.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WalkFeedingRows.swift; sourceTree = "<group>"; };
 		73DBBAB199025AEA48EA3118 /* RosieSync.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RosieSync.swift; sourceTree = "<group>"; };
 		756976DE2CB3A0A8FF465B8C /* AtlasRoot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AtlasRoot.swift; sourceTree = "<group>"; };
 		793979FABA9C419FA10556A3 /* RosiePage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RosiePage.swift; sourceTree = "<group>"; };
@@ -359,8 +365,10 @@
 		E7E13CD657029F8E06445118 /* AtlasPhone.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = AtlasPhone.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		E93B5E4461BFAD1D72748C89 /* AtlasPhoneWidgets.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = AtlasPhoneWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		EC0F458C994BE4D57569CD66 /* ConflictView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConflictView.swift; sourceTree = "<group>"; };
+		EDAEE75BAB2078C49C173F76 /* GassiFeedingStatus.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GassiFeedingStatus.swift; sourceTree = "<group>"; };
 		EFC65B2C14822A208E092940 /* RosieEdits.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RosieEdits.swift; sourceTree = "<group>"; };
 		F3AAB471C2CEA65F6062D628 /* GassiObservation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GassiObservation.swift; sourceTree = "<group>"; };
+		F3F45E9DE2F07C34BCBDE472 /* GassiFeedingText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GassiFeedingText.swift; sourceTree = "<group>"; };
 		F4A2E7BBE6F14A1BAA075AF9 /* WidgetKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WidgetKit.framework; path = System/Library/Frameworks/WidgetKit.framework; sourceTree = SDKROOT; };
 		F7051B0358562F186E54AA93 /* RosieWorkspaceContent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RosieWorkspaceContent.swift; sourceTree = "<group>"; };
 		F83391C523AE6082EC42E43B /* FeedingWorkspace.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeedingWorkspace.swift; sourceTree = "<group>"; };
@@ -504,6 +512,7 @@
 			isa = PBXGroup;
 			children = (
 				015D73203473121814B602E1 /* GassiActionGate.swift */,
+				EDAEE75BAB2078C49C173F76 /* GassiFeedingStatus.swift */,
 				56E90E28CB34AED725ED49C0 /* GassiRoute.swift */,
 				AC3C0EAB08A4980778AE63D7 /* GassiRouteWire.swift */,
 				9F6A43C8D5F51C3DAF1AE8D6 /* GassiStartFix.swift */,
@@ -795,6 +804,7 @@
 				28E7F5ECAE69BCB08E98A9FC /* GassiSection.swift */,
 				6F90257D4E338255BCC61037 /* ObservationSections.swift */,
 				7CE93B63DAF5117691D37962 /* WalkDetailView.swift */,
+				73DAF12DDACA1E7E9B1F1AC7 /* WalkFeedingRows.swift */,
 			);
 			path = UI;
 			sourceTree = "<group>";
@@ -896,6 +906,7 @@
 		E9B1BC73896F95482E65D02D /* Display */ = {
 			isa = PBXGroup;
 			children = (
+				F3F45E9DE2F07C34BCBDE472 /* GassiFeedingText.swift */,
 				230117C62A82375E44565157 /* GassiText.swift */,
 			);
 			path = Display;
@@ -1108,6 +1119,8 @@
 				5D21E447451C7EDCBA58316F /* GassiArchive.swift in Sources */,
 				FF4D6776915317A28768B215 /* GassiDatabase.swift in Sources */,
 				16633802B11031172A07389F /* GassiDaySection.swift in Sources */,
+				73FCC592BB0B815F609AFFB1 /* GassiFeedingStatus.swift in Sources */,
+				C9A58BD9EB18F95B6D821933 /* GassiFeedingText.swift in Sources */,
 				43B74F035313E3358C0B94A2 /* GassiObservation.swift in Sources */,
 				FB13E18B1B1EBE5F51CBE3F8 /* GassiPage.swift in Sources */,
 				C57F44CD57BD3E2FF70D8DD6 /* GassiRoute.swift in Sources */,
@@ -1201,6 +1214,8 @@
 				0F060C4E4B429B64338BCCF8 /* GassiActivityPreview.swift in Sources */,
 				F8B7D122FD1D11755B5093BF /* GassiActivityViews.swift in Sources */,
 				9A3BB8D50A82FA562CE06FAB /* GassiDatabase.swift in Sources */,
+				F8132C4482266AF3F583AB75 /* GassiFeedingStatus.swift in Sources */,
+				6201F1F836C02237D7049404 /* GassiFeedingText.swift in Sources */,
 				E4F52FB6078775F51617E1D9 /* GassiIntents.swift in Sources */,
 				9EBC1F8745BAD1877EB2E265 /* GassiLiveActivity.swift in Sources */,
 				6A9235C55642761FF4774CA8 /* GassiLocation.swift in Sources */,
@@ -1247,6 +1262,7 @@
 				1FDDF069649FCFD19559260D /* TimeEntry.swift in Sources */,
 				387CF47C66EAD474C24AF7EC /* TrashView.swift in Sources */,
 				CCB6676BA38EAAA314D9F297 /* WalkDetailView.swift in Sources */,
+				FF592DE908119B4BFAA74D2E /* WalkFeedingRows.swift in Sources */,
 				A7DBAD9A886E0B66BD6AA562 /* WeighingDifference.swift in Sources */,
 				54C56CEFC23F972EB9515F7A /* WeightChart.swift in Sources */,
 				F92BD97DD62E0B38077369AD /* WeightText.swift in Sources */,

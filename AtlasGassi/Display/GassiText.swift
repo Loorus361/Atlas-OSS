@@ -46,16 +46,4 @@ enum GassiText {
     static func yesNo(_ value: Bool?) -> String {
         switch value { case true?: "Ja"; case false?: "Nein"; case nil: "–" }
     }
-
-    /// Abgeleitete letzte Fütterung vor dem Start: „07:30 · 45 min vor Start“; unbekannt „–“, nie „keine“.
-    /// `calendar` bestimmt die Uhrzeit (Europe/Berlin wie die übrige App).
-    static func feeding(_ status: GassiFeedingStatus, calendar: Calendar) -> String {
-        switch status {
-        case .fed(let date, let interval):
-            let parts = calendar.dateComponents([.hour, .minute], from: date)
-            return String(format: "%02d:%02d", parts.hour ?? 0, parts.minute ?? 0) + " · \(duration(interval)) vor Start"
-        case .noneInWindow: return "Keine in 24 Std. davor"
-        case .unknown: return "–"
-        }
-    }
 }
