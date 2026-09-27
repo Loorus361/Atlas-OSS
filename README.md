@@ -1,6 +1,6 @@
 # Atlas
 
-Persönliche native Mac-App für unabhängige Lebens- und Arbeitsbereiche. Rosie ist der erste Bereich. Stand: 27. September 2026 (Gassi auf dem iPhone umgesetzt, Umstieg von Rosie Gassi steht an).
+Persönliche native Mac-App für unabhängige Lebens- und Arbeitsbereiche. Rosie ist der erste Bereich. Stand: 27. September 2026 (Gassi auf dem iPhone umgesetzt, alte Runden übernommen; Mac zeigt Gassi an).
 
 **Leitsatz:** Atlas bündelt Informationen, die sonst an vielen Orten verstreut liegen. Spezial-Apps, die zu aufwendig nachzubauen wären, werden angebunden statt nachgebaut; das Beste einzelner Apps darf übernommen werden. Gestaltungsvorbild für Notizen und ruhige Schreibflächen ist Bear.
 
@@ -12,7 +12,7 @@ Persönliche native Mac-App für unabhängige Lebens- und Arbeitsbereiche. Rosie
 - **Gestaltung:** Fokus, Kalender und direkte Uhrzeiteingabe sind abgenommen. Die alten Designstudien wurden entfernt.
 - **Notizen (Pilot):** bereichsübergreifende Notizen/Links auf Mac und iPhone, optional einem Bereich zugeordnet. Lokal zuerst (SQLite/GRDB), Abgleich mit dem eigenen Server `https://atlas.example.invalid` inklusive Offline-Erfassung, Konfliktauflösung, Echtzeit und Papierkorb (30 Tage). Nur Testinhalte.
 
-- **Gassi (iPhone):** Runden starten, pausieren, beenden, GPS-Route mit Karte und Strecke, Beobachtungen (Lahmheit, Motivation, Stationen, „Futter vor Gassi“, „mit Izzy“, Notiz), Zeitkorrektur, Live Activity mit Pause/Beenden und Start/Stopp-Schalter für Sperrbildschirm und Kontrollzentrum. Eigene Datenbank und Abgleich über den Server; übernommen aus der App Rosie Gassi ([GASSI.md](docs/GASSI.md)). Die 107 alten Runden sind geprüft übernahmebereit, aber noch nicht übernommen. Der Mac zeigt Gassi noch nicht.
+- **Gassi (iPhone):** Runden starten, pausieren, beenden, GPS-Route mit Karte und Strecke, Beobachtungen (Lahmheit, Motivation, Stationen, „Futter vor Gassi“, „mit Izzy“, Notiz), Zeitkorrektur, Live Activity mit Pause/Beenden und Start/Stopp-Schalter für Sperrbildschirm und Kontrollzentrum. Eigene Datenbank und Abgleich über den Server; übernommen aus der App Rosie Gassi ([GASSI.md](docs/GASSI.md)). Die 107 alten Runden sind am 27. September auf den Server übernommen. Der Mac zeigt Runden in Übersicht, Verlauf und auf der Gassi-Seite an, nur lesend.
 
 - **iPhone (`AtlasPhone`):** „Heute“, „Rosie“ und „Verlauf“ zeigen echte Fütterungen, Gaben und Notizen aus der lokalen Datenbank; Fütterung eintragen, korrigieren und entfernen, Einnahmezeiten abhaken und zurücknehmen, gegebene Medikamente in Uhrzeit und Menge korrigieren. Abgleich über denselben Server wie der Mac ([Plan](docs/FUETTERUNG-ABGLEICH.md), [Serververtrag](server/notes-pilot/ROSIE-CONTRACT.md)). Pläne und Einnahmezeiten richtet nur der Mac ein.
 
@@ -30,7 +30,7 @@ Derselbe Befehl ist im Codex-Run-Knopf hinterlegt. Die iPhone-App startet `./scr
 
 ## Nächster Schritt
 
-**Gassi-Umstieg:** Atlas auf das iPhone bringen, alte Runden übernehmen, auf dem Gerät prüfen – Schritte in der [Übergabe](docs/UEBERGABE.md#morgen-checkliste-gassi-umstieg). Der **Notizen-Pilot** läuft auf Mac und iPhone ([Übergabe](docs/UEBERGABE.md#notizen-pilot-mac-und-iphone), [SYNC.md](docs/SYNC.md), [Serververtrag](server/notes-pilot/README.md)). Offen sind externes Backup und die Entscheidung, ob Notizen mit echten Inhalten genutzt werden. ChatGPT-Anbindung auf Carlos’ Entscheidung zurückgestellt, Custom-GPT-Weg verworfen; auch Plugin/MCP wird derzeit nicht umgesetzt. Fütterung/Medikamente: Umstieg abgeschlossen (alle Schritte im [Abgleichplan](docs/FUETTERUNG-ABGLEICH.md)); Einnahmezeiten legt Carlos am Mac an.
+**Gassi:** Umstieg erfolgt; offen ist die Prüfung auf dem iPhone ([Übergabe](docs/UEBERGABE.md#gassi-umstieg)). Der **Notizen-Pilot** läuft auf Mac und iPhone ([Übergabe](docs/UEBERGABE.md#notizen-pilot-mac-und-iphone), [SYNC.md](docs/SYNC.md), [Serververtrag](server/notes-pilot/README.md)). Offen sind externes Backup und die Entscheidung, ob Notizen mit echten Inhalten genutzt werden. ChatGPT-Anbindung auf Carlos’ Entscheidung zurückgestellt, Custom-GPT-Weg verworfen; auch Plugin/MCP wird derzeit nicht umgesetzt. Fütterung/Medikamente: Umstieg abgeschlossen (alle Schritte im [Abgleichplan](docs/FUETTERUNG-ABGLEICH.md)); Einnahmezeiten legt Carlos am Mac an.
 
 Als späteres Roadmap-Ziel ist **Siri-Zugriff auf alle Atlas-Bereiche** für Lesen, Suchen und Zusammenfassen vorgemerkt, beispielsweise zu Arzt-/Tierarztterminen und deren Notizen. Umfang und Umsetzungshinweise stehen in der [Übergabe](docs/UEBERGABE.md#roadmap-siri-zugriff-auf-alle-atlas-bereiche); noch nicht implementiert. Ebenfalls als spätere Idee vorgemerkt: [Things-Anbindung](docs/UEBERGABE.md#roadmap-things-anbindung) (Aufgaben lesen und anlegen, kein Abgleich in beide Richtungen).
 
@@ -50,7 +50,7 @@ Als späteres Roadmap-Ziel ist **Siri-Zugriff auf alle Atlas-Bereiche** für Les
 | `Atlas/` | Mac-App: Code und verwendete Assets |
 | `AtlasPhone/` | iPhone-App: Heute, Verlauf, Rosie (mit Gassi) und Notizen echt; Suche noch Prototyp |
 | `AtlasRosie/` | Gemeinsamer Fütterungs-/Medikamentenkern für Mac und iPhone: Regeln, lokale Datenbank, Abgleich |
-| `AtlasGassi/` | Gassi-Kern: Runden, GPS-Filter, lokale Datenbank, Abgleich |
+| `AtlasGassi/` | Gassi-Kern: Runden, GPS-Filter, lokale Datenbank, Abgleich, Anzeigeformate (iPhone und Mac) |
 | `AtlasPhoneWidgets/` | Live Activity und Gassi-Schalter (Extension) |
 | `AtlasNotes/` | Gemeinsamer Notizkern für Mac und iPhone: Regeln, lokale Datenbank, Abgleich |
 | `Tests/AtlasLogicTests/` | Gezielte Fachlogik- und Speicherprüfungen |

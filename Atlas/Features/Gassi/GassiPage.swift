@@ -1,0 +1,108 @@
+import SwiftUI
+
+/// Gassi-Seite: alle Runden des gewählten Tags mit Karte, Kennzahlen und Beobachtungen. Nur lesend; erfasst und
+/// korrigiert wird auf dem iPhone.
+struct GassiPage: View {
+    @Environment(GassiArchive.self) private var gassi
+    let workspace: FeedingWorkspace
+
+    var body: some View {
+        let day = workspace.selectedDay
+        let walks = gassi.walks(on: day)
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(workspace.isToday ? "Runden heute" : "Runden").font(.title2.weight(.semibold))
+                Spacer()
+                if !walks.isEmpty {
+                    Text(GassiDaySummary(walks: walks, gassi: gassi).text).foregroundStyle(Palette.muted)
+                }
+            }
+            if walks.isEmpty {
+                Text(gassi.walks.isEmpty
+                     ? "Noch keine Runden auf diesem Mac. Sie erscheinen nach dem Abgleich mit dem Server."
+                     : "Keine Runde für diesen Tag erfasst.")
+                    .foregroundStyle(Palette.muted)
+            }
+            ForEach(walks) { walk in GassiWalkCard(walk: walk) }
+            if let error = gassi.error { Text(error).font(.callout).foregroundStyle(Palette.muted) }
+            Text("Runden werden auf dem iPhone erfasst und korrigiert.").font(.callout).foregroundStyle(Palette.muted)
+        }
+    }
+}
+
+/// Eine Runde: Karte neben den Angaben, in schmalen Fenstern darüber.
+private struct GassiWalkCard: View {
+    @Environment(GassiArchive.self) private var gassi
+    let walk: GassiWalk
+
+    var body: some View {
+        let geometry = gassi.geometry(walk)
+        Surface(padding: 18) {
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .top, spacing: 22) {
+                    GassiRouteMap(walk: walk, segments: geometry.segments).frame(width: 320, height: 240)
+                    GassiWalkDetails(walk: walk, distance: geometry.distanceMeters).frame(minWidth: 300)
+                }
+                VStack(alignment: .leading, spacing: 18) {
+                    GassiRouteMap(walk: walk, segments: geometry.segments).frame(height: 220)
+                    GassiWalkDetails(walk: walk, distance: geometry.distanceMeters)
+                }
+            }
+        }
+    }
+}
+
+/// Zeitraum, Kennzahlen und Beobachtungen. Nicht Erfasstes steht als „–“, nie als 0, „OK“ oder „Nein“.
+private struct GassiWalkDetails: View {
+    let walk: GassiWalk
+    let distance: Double?
+
+    var body: some View {
+        TimelineView(.everyMinute) { context in
+            let now = walk.endedAt ?? context.date
+            VStack(alignment: .leading, spacing: 16) {
+                Text(period).font(.title3.weight(.semibold)).monospacedDigit()
+                HStack(alignment: .top, spacing: 26) {
+                    stat("Dauer", GassiText.duration(walk.totalDuration(at: now)))
+                    stat("Strecke", walk.isRunning ? "–" : GassiText.distance(distance))
+                    stat("Tempo", walk.isRunning ? "–" : GassiText.pace(seconds: walk.activeDuration(at: now), meters: distance))
+                    if !walk.pauses.isEmpty { stat("Pausen", GassiText.duration(walk.pauseDuration(at: now))) }
+                }
+                Divider()
+                Grid(alignment: .leading, horizontalSpacing: 14, verticalSpacing: 7) {
+                    row("Lahmheit", GassiText.score(walk.lameness), "Fahrstuhl", walk.elevator?.displayName)
+                    row("Motivation", GassiText.score(walk.motivation), "Flur", walk.hallway?.displayName)
+                    row("Futter vor Gassi", GassiText.yesNo(walk.foodBefore), "Hof", walk.courtyard?.displayName)
+                    row("mit Izzy", GassiText.yesNo(walk.withIzzy), nil, nil)
+                }
+                if !walk.notes.isEmpty {
+                    Text(walk.notes).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+    }
+
+    private var period: String {
+        guard let end = walk.endedAt else { return "Seit \(DayKey.time(walk.startedAt)) · \(walk.isPaused ? "Pause" : "läuft")" }
+        return "\(DayKey.time(walk.startedAt)) – \(DayKey.time(end))"
+    }
+
+    private func stat(_ title: String, _ value: String) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(value).font(.title3.weight(.semibold)).monospacedDigit()
+            Text(title).font(.caption).foregroundStyle(Palette.muted)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private func row(_ title: String, _ value: String, _ secondTitle: String?, _ secondValue: String?) -> some View {
+        GridRow {
+            Text(title).foregroundStyle(Palette.muted)
+            Text(value).monospacedDigit()
+            if let secondTitle {
+                Text(secondTitle).foregroundStyle(Palette.muted).padding(.leading, 18)
+                Text(secondValue ?? "–")
+            }
+        }
+    }
+}

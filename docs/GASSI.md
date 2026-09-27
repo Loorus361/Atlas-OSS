@@ -2,7 +2,7 @@
 
 Stand 27. September 2026. Gassirunden mit Rosie auf dem iPhone: starten, pausieren, beenden, GPS-Route,
 Beobachtungen, Live Activity und Start/Stopp-Schalter auf Sperrbildschirm und Kontrollzentrum. Abgleich über den
-eigenen Server; der Mac gleicht Gassi noch nicht ab und zeigt es nicht an. Übernommen aus der eigenständigen App
+eigenen Server; der Mac empfängt die Runden und zeigt sie nur an (siehe „Mac“). Übernommen aus der eigenständigen App
 Rosie Gassi (`~/Projekte/RosieGassi`), deren Regeln hier weitergelten, soweit unten nichts
 anderes steht.
 
@@ -69,6 +69,16 @@ Geräte dieselbe Runde, kann eine verworfene Zeitkorrektur trotzdem ihre gekürz
 anderen Gerät gesetztes Rundenende kürzt die lokal weiter aufgezeichnete Route nicht. Vor einem Mac-Abgleich mit
 Bearbeitung lösen (Route an die Rundenfassung koppeln, beim Übernehmen fremder Zeiten lokal kürzen).
 
+## Mac
+
+Nur lesend: `GassiSync` läuft im gemeinsamen Abgleich und holt Runden und Routen; der Mac legt keine Runden an und
+ändert keine, deshalb betreffen ihn die Grenzen oben nicht. `Atlas/Features/Gassi/`: `GassiArchive` (Runden aus dem
+lokalen Speicher, folgt der Datenbankbeobachtung, Strecke/Kartenlinie je Runde zwischengespeichert), Übersichtskarte
+„Gassi“ mit den heutigen Runden, Abschnitt im Verlauf des gewählten Tags (Klick öffnet die Gassi-Seite), Gassi-Seite
+mit Tagesnavigation: je Runde Karte (ohne Scroll-Übernahme), Dauer, Strecke, Tempo, Pausen und Beobachtungen; in
+schmalen Fenstern Karte über den Angaben. Tagessumme nennt die Strecke nur, wenn sie für jede beendete Runde bekannt
+ist. Die Route einer laufenden Runde erscheint erst nach ihrem Ende (so lädt das iPhone hoch).
+
 ## Laufzeit auf dem iPhone
 
 - `AtlasPhone/Gassi/Runtime/`: `GassiModel` (Schnittstelle für die Oberfläche, Aktionsprüfung, Strecken-/Kartencache,
@@ -88,7 +98,10 @@ Bearbeitung lösen (Route an die Rundenfassung koppeln, beim Übernehmen fremder
   Aktionsmarken, Vertrag mit dem Server).
 - Vertrag mit echten Serverdaten, ohne App-Anmeldung: `GASSI_CONTRACT_PULL=<Export>` (Serverzeilen übernehmen) bzw.
   `GASSI_CONTRACT_OUT=<Ordner>` (App-RPC-Körper erzeugen, dann `verify-gassi.py … --cleanup --bodies <Ordner>` auf
-  example-host). Exporte echter Daten nur unter `/private/tmp` oder `local-data/`.
+  example-host). Exporte echter Daten nur unter `/private/tmp` oder `local-data/`. Mit `GASSI_CONTRACT_STORE=<Pfad>` bleibt
+  die gefüllte Datenbank erhalten, z. B. als `<ATLAS_TEST_STORE>.gassi.sqlite` einer Mac-Prüfkopie.
+- Mac (DEBUG, Prüfkopie offline): Startargumente `-atlas-page gassi|verlauf`, `-atlas-day JJJJ-MM-TT`,
+  `-atlas-size BREITExHÖHE`, `-atlas-dark` öffnen Seite, Tag, Fenstergröße und Darstellung ohne Klicken.
 - Simulator: eigener Prüfsimulator „Atlas Gassi Test“ (leer, nicht angemeldet), nicht der normale iPhone-17-Simulator
   mit echten Daten – das System kann die App für GPS oder Aktionen ohne Prüfvariablen starten. Startargumente (DEBUG):
   `-gassi-intent start|pause|resume|finish|stale-finish` (Aktionsweg von Schalter/Live Activity),

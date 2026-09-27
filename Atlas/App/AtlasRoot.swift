@@ -1,4 +1,5 @@
 import SwiftUI
+import AppKit
 import Combine
 
 struct AtlasRoot: View {
@@ -32,7 +33,12 @@ struct AtlasRoot: View {
             }
         }
             .environment(\.locale, Locale(identifier: "de_DE"))
-            .task { workspace.load() }
+            .task {
+                workspace.load()
+                #if DEBUG
+                await openCheckPage()
+                #endif
+            }
             .onReceive(midnightCheck) { _ in refreshDay() }
             .onChange(of: phase) { _, value in if value == .active { refreshDay() } }
             .alert("Daten prüfen", isPresented: Binding(get: { workspace.error != nil }, set: { if !$0 { workspace.clearError() } })) {
@@ -43,7 +49,7 @@ struct AtlasRoot: View {
         switch page {
         case .notes: "Alle Bereiche"
         case .trash: "Nach \(NoteTrash.retentionDays) Tagen endgültig entfernt"
-        case .rosie(.history), .rosie(.medications): "\(area.rawValue) · \(DayKey.display(workspace.selectedDay))"
+        case .rosie(.history), .rosie(.medications), .rosie(.walks): "\(area.rawValue) · \(DayKey.display(workspace.selectedDay))"
         default: "\(area.rawValue) · \(DayKey.display(workspace.today))"
         }
     }
@@ -57,6 +63,29 @@ struct AtlasRoot: View {
         area = destination
         navigate(.overview)
     }
+    #if DEBUG
+    /// Prüfhilfe für Bildschirmfotos ohne Klicken: `-atlas-page gassi|verlauf`, `-atlas-day JJJJ-MM-TT`,
+    /// `-atlas-size BREITExHÖHE` und `-atlas-dark`.
+    private func openCheckPage() async {
+        let arguments = ProcessInfo.processInfo.arguments
+        func value(_ flag: String) -> String? {
+            arguments.firstIndex(of: flag).flatMap { arguments.indices.contains($0 + 1) ? arguments[$0 + 1] : nil }
+        }
+        switch value("-atlas-page") {
+        case "gassi": navigate(.rosie(.walks))
+        case "verlauf": navigate(.rosie(.history))
+        default: break
+        }
+        if let day = value("-atlas-day"), DayKey.date(day) != nil { workspace.select(day) }
+        if arguments.contains("-atlas-dark") { NSApp.appearance = NSAppearance(named: .darkAqua) }
+        if let size = value("-atlas-size")?.split(separator: "x").compactMap({ Double($0) }), size.count == 2 {
+            // Erst nach der Fensterwiederherstellung, sonst setzt AppKit die gespeicherte Größe zurück.
+            try? await Task.sleep(for: .seconds(1))
+            NSApp.windows.first { $0.isVisible }?.setContentSize(NSSize(width: size[0], height: size[1]))
+        }
+    }
+    #endif
+
     private func refreshDay() {
         let today = workspace.today
         guard today != lastToday else { return }

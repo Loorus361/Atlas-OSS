@@ -5,6 +5,8 @@ struct AtlasApp: App {
     @State private var workspace = FeedingWorkspace()
     @State private var notes = NotesModel.makeDefault()
     @State private var rosieSync: RosieSync?
+    @State private var gassi = GassiArchive.makeDefault()
+    @State private var gassiSync: GassiSync?
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some Scene {
@@ -12,7 +14,8 @@ struct AtlasApp: App {
             AtlasRoot(workspace: workspace)
                 .frame(minWidth: 720, minHeight: 520)
                 .environment(notes)
-                .task { connectRosie() }
+                .environment(gassi)
+                .task { connectRosie(); connectGassi() }
         }
         .onChange(of: scenePhase, initial: true) { _, phase in
             // Nur echtes Verlassen pausiert; auf dem Mac ist „inactive“ schon ein anderes Fenster vorne.
@@ -40,5 +43,14 @@ struct AtlasApp: App {
         workspace.onCommit = { [notes] in notes.sync.localChange() }
         notes.sync.add(sync)
         rosieSync = sync
+    }
+
+    /// Gassi nur empfangen: Der Mac legt keine Runden an und ändert keine (docs/GASSI.md, „Mac“).
+    private func connectGassi() {
+        guard gassiSync == nil, let store = gassi.store else { return }
+        let sync = GassiSync(store: store)
+        notes.sync.add(sync)
+        gassiSync = sync
+        gassi.observe()
     }
 }

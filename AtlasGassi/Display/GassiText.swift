@@ -1,6 +1,6 @@
 import Foundation
 
-/// Anzeigeformate für Gassirunden (deutsch, ohne erfundene Nullwerte).
+/// Anzeigeformate für Gassirunden (deutsch, ohne erfundene Nullwerte); gemeinsam für iPhone und Mac.
 enum GassiText {
     private static let german = Locale(identifier: "de_DE")
 

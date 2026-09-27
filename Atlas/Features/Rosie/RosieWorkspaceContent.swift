@@ -11,6 +11,7 @@ struct RosieWorkspaceContent: View {
                 PageScroll {
                     ActiveFeedingSection(workspace: workspace, navigate: navigate)
                     MedicationTodayCard(workspace: workspace)
+                    GassiDaySection(day: workspace.today, isToday: true, style: .card) { navigate(.rosie(.walks)) }
                 }
             case .rosie(.feeding):
                 PageScroll {
@@ -22,11 +23,15 @@ struct RosieWorkspaceContent: View {
                 PageScroll {
                     FeedingDayHistory(workspace: workspace)
                     MedicationHistory(workspace: workspace)
+                    GassiDaySection(day: workspace.selectedDay, isToday: workspace.isToday) { navigate(.rosie(.walks)) }
                 }
                 .toolbar { FeedingDayNavigation(workspace: workspace) }
+            case .rosie(.walks):
+                PageScroll { GassiPage(workspace: workspace) }
+                    .toolbar { FeedingDayNavigation(workspace: workspace) }
             case .rosie(.medications):
                 PageScroll { MedicationPage(workspace: workspace) }
-            case .rosie(.walks), .rosie(.appointments), .rosie(.insurance), .notes, .trash:
+            case .rosie(.appointments), .rosie(.insurance), .notes, .trash:
                 ContentUnavailableView("Noch nicht eingerichtet", systemImage: page.symbol,
                     description: Text("Für diesen Bereich sind noch keine Funktionen eingerichtet."))
                     .frame(maxWidth: .infinity, maxHeight: .infinity)

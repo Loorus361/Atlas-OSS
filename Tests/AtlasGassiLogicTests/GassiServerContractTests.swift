@@ -199,7 +199,9 @@ final class GassiServerContractTests: XCTestCase {
             let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
             defer { try? FileManager.default.removeItem(at: directory) }
-            let store = GassiStore(try GassiDatabase.open(at: directory.appendingPathComponent("contract.sqlite")))
+            // GASSI_CONTRACT_STORE behält die gefüllte Datenbank, z. B. als Gassi-Speicher einer Mac-Prüfkopie.
+            let target = ProcessInfo.processInfo.environment["GASSI_CONTRACT_STORE"].map { URL(fileURLWithPath: $0) }
+            let store = GassiStore(try GassiDatabase.open(at: target ?? directory.appendingPathComponent("contract.sqlite")))
             let text = try String(contentsOfFile: path, encoding: .utf8)
             let lines = try text.split(whereSeparator: \.isNewline).map {
                 try gassiServerDecoder().decode(Line.self, from: Data($0.utf8))

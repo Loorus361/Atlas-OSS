@@ -23,7 +23,7 @@ targets:
   Atlas:
     type: application
     platform: macOS
-    sources: [Atlas, AtlasNotes, AtlasRosie]
+    sources: [Atlas, AtlasNotes, AtlasRosie, AtlasGassi]
     configFiles:
       Debug: config/AtlasServer.xcconfig
       Release: config/AtlasServer.xcconfig
