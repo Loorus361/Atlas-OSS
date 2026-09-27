@@ -65,7 +65,7 @@ private struct GassiWalkDetails: View {
             VStack(alignment: .leading, spacing: 16) {
                 Text(period).font(.title3.weight(.semibold)).monospacedDigit()
                 HStack(alignment: .top, spacing: 26) {
-                    stat("Dauer", GassiText.duration(walk.totalDuration(at: now)))
+                    stat("Dauer", GassiText.duration(walk.activeDuration(at: now)))
                     stat("Strecke", walk.isRunning ? "–" : GassiText.distance(distance))
                     stat("Tempo", walk.isRunning ? "–" : GassiText.pace(seconds: walk.activeDuration(at: now), meters: distance))
                     if !walk.pauses.isEmpty { stat("Pausen", GassiText.duration(walk.pauseDuration(at: now))) }

@@ -106,8 +106,16 @@ final class GassiModel {
             location?.sync(running, requestPermission: requestPermission)
         }
     }
-    func pause() { if let id = running?.id { _ = update(id) { try $0.pause(at: Date()) } } }
-    func resume() { if let id = running?.id { _ = update(id) { try $0.resume(at: Date()) } } }
+    func pause() { if let id = running?.id { _ = setPaused(id, true) } }
+    func resume() { if let id = running?.id { _ = setPaused(id, false) } }
+    /// Pause hält Zeit und GPS an: erst ausstehende Proben speichern, dann die Pause. Den Sensor stoppt bzw. startet
+    /// `location.sync` nach dem Neuladen; Fortsetzen beginnt dort ein neues Routensegment.
+    private func setPaused(_ id: UUID, _ paused: Bool) -> Bool {
+        commit {
+            if paused, id == running?.id { try location?.flush() }
+            _ = try requireStore().updateWalk(id) { paused ? try $0.pause(at: Date()) : try $0.resume(at: Date()) }
+        }
+    }
     func finish() {
         if let id = running?.id { _ = finish(id) }
     }
@@ -237,7 +245,8 @@ final class GassiModel {
     private func publish(immediate: Bool) {
         let state = running.map {
             GassiActivityAttributes.ContentState(startedAt: $0.startedAt, isPaused: $0.isPaused,
-                distanceMeters: summary($0).distanceMeters, gps: gps, actionToken: actionToken)
+                distanceMeters: summary($0).distanceMeters, gps: gps, actionToken: actionToken,
+                activeClockStart: $0.activeClockStart, pausedAt: $0.openPauseStart)
         }
         activity.synchronize(walk: running, state: state, immediate: immediate)
         guard tokenReady else { return }
@@ -267,8 +276,8 @@ final class GassiModel {
             let success: Bool
             switch request {
             case .start: success = start(requestPermission: false)
-            case .pause(let id, _): success = update(id) { try $0.pause(at: Date()) }
-            case .resume(let id, _): success = update(id) { try $0.resume(at: Date()) }
+            case .pause(let id, _): success = setPaused(id, true)
+            case .resume(let id, _): success = setPaused(id, false)
             case .finish(let id, _): success = finish(id)
             }
             guard success else { throw GassiIntentError.persistence(error ?? "Die Runde konnte nicht gespeichert werden.") }

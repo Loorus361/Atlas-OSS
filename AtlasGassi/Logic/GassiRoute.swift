@@ -60,27 +60,36 @@ public struct GassiRoute: Codable, Equatable, Sendable {
     public mutating func beginSegment() { currentSegmentID = UUID() }
 
     /// Messzeiten bleiben unverändert; eingehende Segment-IDs werden ignoriert.
+    /// Pausen sperren neue Messpunkte und trennen die Route beim Fortsetzen; gespeicherte Punkte bleiben erhalten.
     @discardableResult
-    public mutating func append(_ samples: [GassiRoutePoint], startedAt: Date, receivedAt: Date) throws -> Int {
+    public mutating func append(_ samples: [GassiRoutePoint], startedAt: Date, receivedAt: Date, pauses: [GassiPause] = []) throws -> Int {
         guard receivedAt.timeIntervalSince1970.isFinite else { return 0 }
         var candidate = self
-        let accepted = try candidate.appendValidated(samples, startedAt: startedAt, receivedAt: receivedAt)
+        let accepted = try candidate.appendValidated(samples, startedAt: startedAt, receivedAt: receivedAt, pauses: pauses)
         self = candidate
         return accepted
     }
 
-    private mutating func appendValidated(_ samples: [GassiRoutePoint], startedAt: Date, receivedAt: Date) throws -> Int {
+    private mutating func appendValidated(_ samples: [GassiRoutePoint], startedAt: Date, receivedAt: Date, pauses: [GassiPause]) throws -> Int {
         let originalCount = points.count
         for var point in samples {
             guard Self.valid(point), point.timestamp >= startedAt,
                   point.timestamp <= receivedAt,
-                  receivedAt.timeIntervalSince(point.timestamp) <= 30 else { continue }
+                  receivedAt.timeIntervalSince(point.timestamp) <= 30,
+                  !pauses.contains(where: { pause in
+                      pause.startedAt <= point.timestamp && (pause.endedAt.map { point.timestamp < $0 } ?? true)
+                  }) else { continue }
             if let last = points.last {
                 let elapsed = point.timestamp.timeIntervalSince(last.timestamp)
                 // Mindestabstand statt > 0: Ein erneut gelieferter Messpunkt weicht nach dem Speichern und Lesen
                 // nur um Rundungsreste ab und wäre sonst doppelt (Server verlangt streng steigende Zeiten).
                 guard elapsed >= Self.minimumPointInterval else { continue }
-                if elapsed > 60 { beginSegment() }
+                // Auch nach einer kurzen Pause nie Strecke oder Tempo über die Pause hinweg ableiten.
+                let crossedPause = pauses.contains { pause in
+                    guard let end = pause.endedAt else { return false }
+                    return last.timestamp < end && end <= point.timestamp
+                }
+                if elapsed > 60 || crossedPause { beginSegment() }
                 if last.segmentID == currentSegmentID && Self.distance(last, point) / elapsed > 12 { continue }
             }
             guard points.count < Self.maximumPoints else { throw GassiRouteError.pointBudgetExceeded }
