@@ -76,6 +76,7 @@ private struct GassiWalkDetails: View {
                     row("Motivation", GassiText.score(walk.motivation), "Flur", walk.hallway?.displayName)
                     row("Futter vor Gassi", GassiText.yesNo(walk.foodBefore), "Hof", walk.courtyard?.displayName)
                     row("mit Izzy", GassiText.yesNo(walk.withIzzy), nil, nil)
+                    row("mit anderem Hund", GassiText.yesNo(walk.flag(.withOtherDog)), nil, nil)
                 }
                 if !walk.notes.isEmpty {
                     Text(walk.notes).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)

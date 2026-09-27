@@ -16,6 +16,11 @@ anderes steht.
   großes Heute-Widget, rundes Sperrbildschirm-Widget, Backup/CSV-Export der App (Server und Serverbackup ersetzen ihn),
   Bearbeitungsfreigabe fünf Minuten nach Rundenende (Atlas bearbeitet im eigenen Blatt; bewusste Handlung genügt).
   Historische Wetterdaten und eigene Felder bleiben unverändert in `extra` erhalten.
+- **Neu in Atlas (Issue #23):** Ja/Nein-Merkmal „mit anderem Hund“ unter „mit Izzy“. Ohne eigene Serverspalte als
+  Schlüssel `with_other_dog` (true/false) im JSON-Objekt `extra` der Runde (`GassiWalkFlag`); fehlt der Schlüssel, ist
+  der Wert unbekannt (ältere Runden, keine Vorbelegung). Setzen/Zurücksetzen ändert nur diesen Schlüssel, alle übrigen
+  bleiben erhalten; ein fremder Werttyp darunter wird nicht überschrieben. Weitere Merkmale: neuer Fall in
+  `GassiWalkFlag` plus eine Zeile in Erfassung und Mac-Anzeige.
 
 ## Fachregeln
 
@@ -63,6 +68,8 @@ anderes steht.
 - Abgleich wie Fütterung: stabile UUIDs, lokal zuerst, „noch hochzuladen“, wiederholungssicherer Upsert,
   Last-Write-Wins, Löschvermerke, Cursor je Tabelle. Routen werden erst nach Ende ihrer Runde hochgeladen.
   Serververtrag: [GASSI-CONTRACT.md](../server/notes-pilot/GASSI-CONTRACT.md).
+- `extra` zählt beim Server zum Inhalt (`IS NOT DISTINCT FROM`): Ein geändertes Merkmal macht die Runde lokal
+  ausstehend, erzeugt eine neue Serverversion und unterliegt denselben Konfliktregeln (`stale`, Löschvermerk).
 - Neu gesetzte Runden- und Pausenzeiten werden im Store auf Mikrosekunden normalisiert; Start wird abgerundet,
   Folgezeiten bleiben geordnet. Unveränderte historische Serverzeiten bleiben erhalten. Pausen- und Punktzeiten
   werden als Sekunden seit 1970 übertragen.
