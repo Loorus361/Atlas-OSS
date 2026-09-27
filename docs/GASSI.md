@@ -62,7 +62,7 @@ anderes steht.
 Serverseitig (`005-gassi-schutz.sql`): Ein Löschvermerk bleibt auch gegen eine neuere Inhaltsänderung einer älteren
 Offline-Kopie bestehen, eine beendete Runde wird nicht wieder geöffnet, und eine Löschung setzt nur den Löschvermerk
 ohne Inhaltsänderung; das Gerät übernimmt die Serverfassung. Verwirft der Server eine lokale Löschung, nimmt die App
-Runde und Route gemeinsam zurück (Punkte bleiben). Eine fehlende oder gelöschte Route blockiert das Beenden nie.
+Runde und Route gemeinsam zurück (Punkte bleiben); die Route erhält ihren Abgleichsstand von vor der Löschung (`local_meta/route-before-deletion.<id>`), eine noch ausstehende geht also mit ihrem eigenen Bearbeitungszeitpunkt hoch. Eine fehlende oder gelöschte Route blockiert das Beenden nie.
 
 **Bekannte Grenzen (bewusst offen, weil heute nur das iPhone Runden aufzeichnet und bearbeitet):** Bearbeiten zwei
 Geräte dieselbe Runde, kann eine verworfene Zeitkorrektur trotzdem ihre gekürzte Route hochladen, und ein auf einem

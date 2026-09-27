@@ -56,12 +56,15 @@ extension GassiStore {
                 if current.deleted_at != nil, server.deleted_at == nil,
                    var route = try StoredGassiRouteRow.fetchOne(db, key: current.id) {
                     // Die verworfene Rundenlöschung darf keine Routenlöschung nach sich ziehen.
-                    // Punkte und Segment bleiben für eine laufende Aufnahme erhalten. Ob die Route vor der Löschung
-                    // noch hochzuladen war, ist nicht mehr bekannt; sie geht deshalb erneut hoch (Server: Last-Write-
-                    // Wins, gleicher Inhalt). Nur ein leerer, nie hochgeladener Platzhalter bleibt lokal.
+                    // Punkte und Segment bleiben für eine laufende Aufnahme erhalten. Abgleichsstand wie vor der
+                    // Löschung: Eine noch ausstehende Route geht mit ihrem eigenen Bearbeitungszeitpunkt hoch, eine
+                    // bestätigte nicht (sonst überschriebe der Löschzeitpunkt eine neuere Serverfassung). Ein beim
+                    // Löschen angelegter Platzhalter bleibt lokal.
                     guard route.format <= GassiFormat.current else { throw GassiWalkError.newerFormat }
+                    let before = try Self.takeRouteBeforeDeletion(route.id, in: db)
                     route.deleted_at = nil
-                    route.pending = route.server_version > 0 || route.point_count > 0
+                    route.pending = before?.pending ?? false
+                    if let before { route.edited_at = before.edited_at }
                     try route.update(db)
                 }
                 server.pending = false
@@ -177,5 +180,26 @@ extension GassiStore {
     private static func setCursor(_ cursor: Int64, table: GassiTable, in db: Database) throws {
         try db.execute(sql: "INSERT OR REPLACE INTO local_meta (key, value) VALUES (?, ?)",
                        arguments: ["cursor." + table.rawValue, Data(String(cursor).utf8)])
+    }
+}
+
+/// Abgleichsstand einer Route unmittelbar vor der Rundenlöschung (`local_meta`, Schlüssel `route-before-deletion.<id>`).
+struct GassiRouteBeforeDeletion: Codable {
+    let pending: Bool
+    let edited_at: Double
+}
+
+extension GassiStore {
+    static func saveRouteBeforeDeletion(_ route: StoredGassiRouteRow, in db: Database) throws {
+        let value = GassiRouteBeforeDeletion(pending: route.pending, edited_at: route.edited_at)
+        try db.execute(sql: "INSERT OR REPLACE INTO local_meta (key, value) VALUES (?, ?)",
+                       arguments: ["route-before-deletion." + route.id, try JSONEncoder().encode(value)])
+    }
+    static func takeRouteBeforeDeletion(_ id: String, in db: Database) throws -> GassiRouteBeforeDeletion? {
+        let key = "route-before-deletion." + id
+        guard let data = try Data.fetchOne(db, sql: "SELECT value FROM local_meta WHERE key = ?", arguments: [key])
+        else { return nil }
+        try db.execute(sql: "DELETE FROM local_meta WHERE key = ?", arguments: [key])
+        return try JSONDecoder().decode(GassiRouteBeforeDeletion.self, from: data)
     }
 }

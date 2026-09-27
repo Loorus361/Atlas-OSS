@@ -56,6 +56,26 @@ final class GassiDeletionRecoveryTests: XCTestCase {
         let pending = try store.pendingRoutes()
         XCTAssertEqual(pending.count, 1)
         XCTAssertNil(pending.first?.row.deleted_at)
+        XCTAssertLessThan(try XCTUnwrap(pending.first?.row.edited_at), date(10).timeIntervalSince1970)
+    }
+
+    func testRejectedDeletionKeepsConfirmedRouteUnchangedForServer() throws {
+        let store = try store()
+        let walk = try store.startWalk(at: date(0), recordRoute: true)
+        _ = try store.appendRoutePoints(walkID: walk.id, samples: [point(1)], receivedAt: date(1))
+        try store.finish(walk.id, at: date(5))
+        // Route bereits vom Server bestätigt.
+        try store.writer.write { db in
+            try db.execute(sql: "UPDATE gassi_route SET pending = 0, server_version = 1")
+        }
+        let confirmed = try routeRow(store, walk.id)
+        var server = try XCTUnwrap(store.pendingWalks().first)
+        server.server_version = 2; server.edited_at = date(20).timeIntervalSince1970
+        try store.deleteWalk(walk.id, now: date(10))
+        XCTAssertTrue(try store.settle(XCTUnwrap(store.pendingWalks().first), with: server))
+        // Kein erneuter Upload mit dem Löschzeitpunkt, der eine neuere Serverroute überschreiben könnte.
+        XCTAssertEqual(try routeRow(store, walk.id), confirmed)
+        XCTAssertTrue(try store.pendingRoutes().isEmpty)
     }
 
     func testRejectedDeletionOfWalkWithoutRouteUploadsNoEmptyRoute() throws {

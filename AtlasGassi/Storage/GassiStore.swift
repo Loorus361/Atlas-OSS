@@ -179,9 +179,13 @@ final class GassiStore: Sendable {
             let key = gassiKey(id)
             guard var walk = try StoredGassiWalkRow.fetchOne(db, key: key) else { return }
             guard walk.format <= GassiFormat.current else { throw GassiWalkError.newerFormat }
-            var route = try StoredGassiRouteRow.fetchOne(db, key: key)
-                ?? StoredGassiRouteRow(id: key, current_segment: gassiKey(UUID()))
+            let existing = try StoredGassiRouteRow.fetchOne(db, key: key)
+            var route = existing ?? StoredGassiRouteRow(id: key, current_segment: gassiKey(UUID()))
             guard route.format <= GassiFormat.current else { throw GassiWalkError.newerFormat }
+            // Abgleichsstand der Route vor der Löschung, falls der Server die Rundenlöschung verwirft.
+            if let existing, existing.deleted_at == nil {
+                try Self.saveRouteBeforeDeletion(existing, in: db)
+            }
             if walk.deleted_at == nil {
                 walk.deleted_at = now.timeIntervalSince1970; walk.edited_at = now.timeIntervalSince1970; walk.pending = true
                 try walk.update(db)
