@@ -6,7 +6,7 @@ enum GassiGPSState: String, Codable, Hashable, Sendable {
     var title: String {
         switch self {
         case .off: "GPS aus"
-        case .waiting: "GPS wartet"
+        case .waiting: "GPS wird bestimmt …"
         case .recording: "GPS zeichnet auf"
         case .denied: "Kein Standortzugriff"
         case .interrupted: "GPS unterbrochen"
