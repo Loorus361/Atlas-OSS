@@ -3,8 +3,8 @@ options:
   bundleIdPrefix: org.example
   developmentLanguage: de
   deploymentTarget:
-    macOS: "26.0"
-    iOS: "26.1"
+    macOS: "27.0"
+    iOS: "27.0"
 settings:
   base:
     SWIFT_VERSION: "6.0"

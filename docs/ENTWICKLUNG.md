@@ -1,6 +1,6 @@
 # Entwicklung
 
-Stand: 26. September 2026. Native SwiftUI-Apps; einzige zusätzliche Bibliotheken sind GRDB und supabase-swift für die Notizen (Versionen fest in `project.yml`). Xcode 27.0 / 27A266a, macOS 26+, Swift 6 mit strikter Nebenläufigkeitsprüfung. Das Swift-Paket baut dieselbe Fachlogik für Tests, keine zweite App.
+Stand: 27. September 2026. Native SwiftUI-Apps; einzige zusätzliche Bibliotheken sind GRDB und supabase-swift für die Notizen (Versionen fest in `project.yml`). Xcode 27.0 / 27A266a, Deployment Target macOS 27 und iOS 27 für alle Ziele (App, iPhone, Widget-Extension) und das Swift-Paket (`swift-tools-version: 6.4`); keine Weichen für ältere Systeme. Swift 6 mit strikter Nebenläufigkeitsprüfung. Das Swift-Paket baut dieselbe Fachlogik für Tests, keine zweite App.
 
 ## Aufbau
 
@@ -37,7 +37,7 @@ Voraussetzungen: Xcode, Swift und XcodeGen. `project.yml` erzeugt `Atlas.xcodepr
 ./script/run_iphone_prototype.sh -tab rosie -sheet feed   # mit Startargumenten für Prüfansichten
 ```
 
-Ziel und Scheme `AtlasPhone` in `project.yml`, iOS 26.1+, Quellen in `AtlasPhone/`. Build nach `/private/tmp/AtlasPhone-build`, Protokoll `/private/tmp/AtlasPhone-build.log`. Anderer Simulator über `ATLAS_SIMULATOR`. Unter Xcode 27 gibt es kein eigenständiges Simulator-Fenster mehr; Anzeige über Xcode bzw. Device Hub. Startargumente stehen oben in der Quelldatei. Notizen, Fütterung und Medikamente werden lokal gespeichert und über den Server abgeglichen (eigene Datenbanken im App-Container, `Application Support/Rosie/rosie.sqlite`).
+Ziel und Scheme `AtlasPhone` in `project.yml`, iOS 27, Quellen in `AtlasPhone/`. Build nach `/private/tmp/AtlasPhone-build`, Protokoll `/private/tmp/AtlasPhone-build.log`. Einziger Simulator ist iPhone 17 mit iOS 27 (einzige installierte Laufzeit); `ATLAS_SIMULATOR` bleibt nur als technische Möglichkeit. Unter Xcode 27 gibt es kein eigenständiges Simulator-Fenster mehr; Anzeige über Xcode bzw. Device Hub. Startargumente stehen oben in der Quelldatei. Notizen, Fütterung und Medikamente werden lokal gespeichert und über den Server abgeglichen (eigene Datenbanken im App-Container, `Application Support/Rosie/rosie.sqlite`).
 
 Auf Carlos' iPhone: `./script/install_iphone.sh` (Gerätebuild mit automatischer Signierung, datenerhaltendes Update über `devicectl`) oder in Xcode Scheme `AtlasPhone` und das Gerät wählen, Run. Die App enthält die Widget-Extension `AtlasPhoneWidgets` (Bundle `…iPhonePrototype.Widgets`) und die App Group `group.org.example.Atlas.gassi`. Signierung automatisch mit dem persönlichen Team aus `project.yml` (nicht nur in Xcode einstellen, sonst überschreibt XcodeGen es). Mit persönlichem Team läuft die App 7 Tage und muss danach erneut aus Xcode installiert werden. iPhone mit iOS 27 und aktivem Entwicklermodus am 25. September geprüft.
 
@@ -83,6 +83,6 @@ Ein noch nicht vorhandener Pfad startet leer. Für historische Abläufe eine Kop
 ## Quellen und Werkzeuge
 
 - Globale Skills: `swiftui-specialist` und `swiftui-whats-new-27` aus Xcode 27; `swiftui-expert-skill` aus [AvdLee/SwiftUI-Agent-Skill](https://github.com/AvdLee/SwiftUI-Agent-Skill). Kein Bestandteil der App, keine erneute Installation nötig.
-- macOS-Build-/UI-Skills bei Bedarf verwenden. iPhone-Standardsimulator: iPhone 17.
+- macOS-Build-/UI-Skills bei Bedarf verwenden. Einziger Simulator: iPhone 17 mit iOS 27.
 - [Apple SwiftUI](https://developer.apple.com/documentation/swiftui), [Human Interface Guidelines](https://developer.apple.com/design/human-interface-guidelines) und installierte SDKs sind die technischen Referenzen. Versionsabhängige Aussagen frisch prüfen.
 - Quellen der Futterübernahme stehen in [Daten und Fachlogik](DATEN-UND-FACHLOGIK.md), Server-/Sync-Quellen in [SYNC.md](SYNC.md). Frühere Linksammlungen und Sitzungsverläufe sind über Git auffindbar.

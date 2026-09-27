@@ -67,4 +67,4 @@ Als späteres Roadmap-Ziel ist **Siri-Zugriff auf alle Atlas-Bereiche** für Les
 | `local-data/` | Private Importquelle, Sicherungen und getrennte Prüfexporte; nicht in Git |
 | `build/` | Lokal gebaute App; nicht in Git |
 
-`project.yml` ist die Quelle des Xcode-Projekts. Projekt, Scheme und Code-Ordner heißen `Atlas`; Produkt: Atlas 0.1.0, Build 2, macOS 26+, Swift 6. Die Bundle-ID `org.example.Atlas.Layouts` und der Speicherpfad bleiben aus Kompatibilitätsgründen unverändert. Git: `main`, privates GitHub-Repository `Loorus361/Atlas-OSS`; es ersetzt kein externes Backup der Nutzerdaten.
+`project.yml` ist die Quelle des Xcode-Projekts. Projekt, Scheme und Code-Ordner heißen `Atlas`; Produkt: Atlas 0.1.0, Build 2, ausschließlich macOS 27 und iOS 27 (keine älteren Systeme), Swift 6. Die Bundle-ID `org.example.Atlas.Layouts` und der Speicherpfad bleiben aus Kompatibilitätsgründen unverändert. Git: `main`, privates GitHub-Repository `Loorus361/Atlas-OSS`; es ersetzt kein externes Backup der Nutzerdaten.
