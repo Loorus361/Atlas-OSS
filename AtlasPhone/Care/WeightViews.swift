@@ -96,36 +96,48 @@ private struct WeightRow: View {
 }
 
 /// Gewicht eintragen oder korrigieren. Ein neues Gewicht hakt eine fällige Wiegen-Aufgabe mit ab.
+/// Neue Einträge lassen sich auch „auf dem Arm“ wiegen: Rosies Gewicht ist die Differenz zweier Messungen.
 struct WeighSheet: View {
     @Environment(CareModel.self) private var care
     @Environment(\.dismiss) private var dismiss
     var entry: WeightEntry?
+    @AppStorage("care.weighMode") private var mode = WeighMode.direct
     @State private var text = ""
+    @State private var alone = ""
+    @State private var withRosie = ""
     @State private var at = Date.now
     @State private var note = ""
     @State private var error: String?
     @State private var confirmDelete = false
-    @FocusState private var focused: Bool
+    @FocusState private var focused: Field?
 
-    private var value: Decimal? { WeightText.parse(text).flatMap { (try? CareValidation.weight($0)) != nil ? $0 : nil } }
+    private enum Field { case direct, alone, withRosie }
+    /// Korrekturen gelten immer dem gespeicherten Ergebnis, nicht den Einzelmessungen.
+    private var onArm: Bool { entry == nil && mode == .arm }
+    private var direct: Decimal? { WeightText.parse(text).flatMap { (try? CareValidation.weight($0)) != nil ? $0 : nil } }
+    private var difference: WeighingDifference.Outcome? {
+        guard let alone = WeightText.parse(alone), let withRosie = WeightText.parse(withRosie) else { return nil }
+        return WeighingDifference.rosie(withRosie: withRosie, alone: alone)
+    }
+    private var value: Decimal? {
+        guard onArm else { return direct }
+        if case .weight(let kg) = difference { return kg }
+        return nil
+    }
 
     var body: some View {
         NavigationStack {
             Form {
-                Section {
-                    HStack(alignment: .firstTextBaseline) {
-                        TextField(care.latestWeight.map { WeightText.number($0.kg) } ?? "0,0", text: $text)
-                            .keyboardType(.decimalPad).focused($focused)
-                            .font(.system(size: 44, weight: .semibold, design: .rounded)).monospacedDigit()
-                        Text("kg").font(.title2).foregroundStyle(.secondary)
-                    }
-                } footer: {
-                    if !text.isEmpty && value == nil {
-                        Text("Mehr als 0 und höchstens 100 kg, bis zu zwei Nachkommastellen").foregroundStyle(.orange)
-                    } else if entry == nil, let latest = care.latestWeight {
-                        Text("Zuletzt \(WeightText.kg(latest.kg)) am \(CareText.day(latest.day))")
+                if entry == nil {
+                    Section {
+                        Picker("Wiegen", selection: $mode) {
+                            Text("Rosie allein").tag(WeighMode.direct)
+                            Text("Auf dem Arm").tag(WeighMode.arm)
+                        }
+                        .pickerStyle(.segmented).listRowBackground(Color.clear).listRowInsets(.init())
                     }
                 }
+                if onArm { armSection } else { directSection }
                 Section {
                     DatePicker("Zeitpunkt", selection: $at, in: ...Date.now)
                     TextField("Notiz", text: $note, axis: .vertical)
@@ -150,9 +162,66 @@ struct WeighSheet: View {
         .presentationDetents([.large])
         .onAppear {
             if let entry { text = WeightText.number(entry.kg); at = entry.measuredAt; note = entry.note ?? "" }
-            else { focused = true }
+            else { focused = onArm ? .alone : .direct }
         }
+        .onChange(of: mode) { focused = onArm ? .alone : .direct }
         .careAlert($error)
+    }
+
+    private var directSection: some View {
+        Section {
+            HStack(alignment: .firstTextBaseline) {
+                TextField(care.latestWeight.map { WeightText.number($0.kg) } ?? "0,0", text: $text)
+                    .keyboardType(.decimalPad).focused($focused, equals: .direct)
+                    .font(.system(size: 44, weight: .semibold, design: .rounded)).monospacedDigit()
+                Text("kg").font(.title2).foregroundStyle(.secondary)
+            }
+        } footer: {
+            if !text.isEmpty && direct == nil {
+                Text("Mehr als 0 und höchstens 100 kg, bis zu zwei Nachkommastellen").foregroundStyle(.orange)
+            } else if entry == nil, let latest = care.latestWeight {
+                Text("Zuletzt \(WeightText.kg(latest.kg)) am \(CareText.day(latest.day))")
+            }
+        }
+    }
+
+    private var armSection: some View {
+        Section {
+            measurement("Ich allein", text: $alone, field: .alone)
+            measurement("Ich mit Rosie", text: $withRosie, field: .withRosie)
+            HStack(alignment: .firstTextBaseline) {
+                Text("Rosie")
+                Spacer()
+                Text(value.map(WeightText.kg) ?? "– kg")
+                    .font(.system(size: 34, weight: .semibold, design: .rounded)).monospacedDigit()
+                    .foregroundStyle(value == nil ? .secondary : .primary)
+                    .contentTransition(.numericText()).animation(.snappy, value: value)
+            }
+        } footer: {
+            switch difference {
+            case .notHeavier: Text("Mit Rosie muss mehr angezeigt werden als allein").foregroundStyle(.orange)
+            case .outOfRange: Text("Differenz muss höchstens 100 kg sein, bis zu zwei Nachkommastellen").foregroundStyle(.orange)
+            default:
+                if let latest = care.latestWeight {
+                    Text("Gespeichert wird nur Rosies Gewicht. Zuletzt \(WeightText.kg(latest.kg)) am \(CareText.day(latest.day))")
+                } else {
+                    Text("Gespeichert wird nur Rosies Gewicht.")
+                }
+            }
+        }
+    }
+
+    private func measurement(_ title: String, text: Binding<String>, field: Field) -> some View {
+        HStack(alignment: .firstTextBaseline) {
+            Text(title)
+            Spacer()
+            TextField("0,0", text: text)
+                .keyboardType(.decimalPad).focused($focused, equals: field)
+                .multilineTextAlignment(.trailing).font(.title2.weight(.medium)).monospacedDigit()
+                .frame(maxWidth: 140)
+            Text("kg").foregroundStyle(.secondary)
+        }
+        .contentShape(.rect).onTapGesture { focused = field }
     }
 
     private var cleanNote: String? {
@@ -165,3 +234,6 @@ struct WeighSheet: View {
         do { try action(); dismiss() } catch { self.error = error.localizedDescription }
     }
 }
+
+/// Zuletzt gewählte Art des Wiegens; bleibt auf dem Gerät gespeichert.
+enum WeighMode: String { case direct, arm }

@@ -128,6 +128,7 @@
 		A35496CFFF0D4A23C0DEDC2C /* RosieRows.swift in Sources */ = {isa = PBXBuildFile; fileRef = B8969D1901FDCE648451E247 /* RosieRows.swift */; };
 		A5C02730D6D4C7F302FCC62E /* NotesPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9242463F452FCA15B2FE2274 /* NotesPage.swift */; };
 		A5E45D7C50C2AE4E5E8002B9 /* NotesServer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28CC76637E7343A88F3BE209 /* NotesServer.swift */; };
+		A7DBAD9A886E0B66BD6AA562 /* WeighingDifference.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB2EA776EAD3F24FC01008A8 /* WeighingDifference.swift */; };
 		AA1CA74997744C2696440D5F /* RosieDatabase.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9FF2C9B3373893D845D9B348 /* RosieDatabase.swift */; };
 		AA3E20448AB21E482D761722 /* NotesListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4CA9C396B8FF38FFBBD853A6 /* NotesListView.swift */; };
 		ABCCE745A286C92C602CE2E4 /* GassiRouteWire.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC3C0EAB08A4980778AE63D7 /* GassiRouteWire.swift */; };
@@ -169,6 +170,7 @@
 		D8EF86284366F99108810527 /* AtlasRoot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 756976DE2CB3A0A8FF465B8C /* AtlasRoot.swift */; };
 		D9CFC70D2735983BF2E990E5 /* WeightChart.swift in Sources */ = {isa = PBXBuildFile; fileRef = 52F5C634BD5F0DF5372A1962 /* WeightChart.swift */; };
 		D9EA518976D59CEE396A8339 /* TimeEntry.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6B159CFD36DB496C7A97B1F8 /* TimeEntry.swift */; };
+		DB2AC5E473D73F053A57B28A /* WeighingDifference.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB2EA776EAD3F24FC01008A8 /* WeighingDifference.swift */; };
 		DBB7ECF4563478EBA16E8623 /* AtlasPhoneWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = E93B5E4461BFAD1D72748C89 /* AtlasPhoneWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		E19865B2025D48F1447E1EB2 /* CarePage.swift in Sources */ = {isa = PBXBuildFile; fileRef = DF2A11773E615B227E6EE8DE /* CarePage.swift */; };
 		E21DE652FDF8B5D42D5A5C59 /* CareDerivation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B7B7919254E95548880BE9C /* CareDerivation.swift */; };
@@ -326,6 +328,7 @@
 		B8C69A1E4B6B9F97F7A11938 /* FeedingPlanDraft.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeedingPlanDraft.swift; sourceTree = "<group>"; };
 		B9AB4B9C13654719A747FED2 /* CareSync.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CareSync.swift; sourceTree = "<group>"; };
 		BA3276ED54D52754FCF823C7 /* MedicationUnit.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MedicationUnit.swift; sourceTree = "<group>"; };
+		BB2EA776EAD3F24FC01008A8 /* WeighingDifference.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeighingDifference.swift; sourceTree = "<group>"; };
 		BEC76D52F5661B9D2715EC32 /* GassiActivityViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GassiActivityViews.swift; sourceTree = "<group>"; };
 		C10CE4C4270F5F5DF031C5B4 /* GassiDatabase.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GassiDatabase.swift; sourceTree = "<group>"; };
 		C1584C49B8DF1898B49525E3 /* GassiLiveActivityView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GassiLiveActivityView.swift; sourceTree = "<group>"; };
@@ -428,6 +431,7 @@
 				9FCA61F3750DB865CD7B0F7F /* CareRecords.swift */,
 				413A1E46E3F02AC3C2E90088 /* CareSchedule.swift */,
 				1AB4D8C70EDEE3FEA47AB7DB /* CareText.swift */,
+				BB2EA776EAD3F24FC01008A8 /* WeighingDifference.swift */,
 			);
 			path = Logic;
 			sourceTree = "<group>";
@@ -1130,6 +1134,7 @@
 				D9EA518976D59CEE396A8339 /* TimeEntry.swift in Sources */,
 				314A738A9F30DA1783D7A10A /* TrashPage.swift in Sources */,
 				4B1452BE8C3EA42C0B2020ED /* WebFeedingArchive.swift in Sources */,
+				DB2AC5E473D73F053A57B28A /* WeighingDifference.swift in Sources */,
 				D9CFC70D2735983BF2E990E5 /* WeightChart.swift in Sources */,
 				D55F15DCDE87A7058CAEE7BB /* WeightPage.swift in Sources */,
 				2F9629E111CEE748CEB6F1F5 /* WeightText.swift in Sources */,
@@ -1217,6 +1222,7 @@
 				1FDDF069649FCFD19559260D /* TimeEntry.swift in Sources */,
 				387CF47C66EAD474C24AF7EC /* TrashView.swift in Sources */,
 				CCB6676BA38EAAA314D9F297 /* WalkDetailView.swift in Sources */,
+				A7DBAD9A886E0B66BD6AA562 /* WeighingDifference.swift in Sources */,
 				54C56CEFC23F972EB9515F7A /* WeightChart.swift in Sources */,
 				F92BD97DD62E0B38077369AD /* WeightText.swift in Sources */,
 				7B0B2C80D4792A159930A106 /* WeightViews.swift in Sources */,

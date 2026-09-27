@@ -13,6 +13,10 @@ Aufgaben). Tagesform ist vorerst nicht Teil des Umfangs (#7); Motivation/Lahmhei
 - **Gewicht:** Einträge mit Zeitpunkt, kg und optionaler Notiz; korrigieren und entfernen. Zielgewicht mit
   „gültig ab“; eine Änderung legt eine neue Fassung an und deutet ältere Einträge nicht um. Verlauf als Diagramm
   mit Ziellinie, Abstand zum Ziel.
+- **Wiegen auf dem Arm (iPhone, #24):** Umschaltung „Rosie allein“ / „Auf dem Arm“ im Wiegen-Blatt. Auf dem Arm
+  werden „Ich allein“ und „Ich mit Rosie“ eingetragen; nur die Differenz wird als gewöhnlicher Gewichtseintrag
+  gespeichert (muss positiv sein und die Gewichtsregeln erfüllen), Carlos' eigenes Gewicht nicht. Korrigieren nur
+  direkt. Die zuletzt gewählte Art merkt sich das Gerät. Der Mac bleibt bei direkter Eingabe.
 - **Verbindung:** Eine Pflegeaufgabe kann „Wiegen“ sein (`records_weight`). Ihr Abhaken öffnet die
   Gewichtseingabe; jeder gespeicherte Gewichtseintrag erledigt alle aktiven Wiegen-Aufgaben am selben Tag mit
   (Erledigung verweist auf den Eintrag), sofern der Gewichtstag nicht vor dem Starttag der Aufgabe liegt. Entfernen des Eintrags nimmt diese Erledigungen zurück. Keine doppelte
