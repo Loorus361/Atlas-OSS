@@ -6,6 +6,26 @@ final class GassiPresentation {
     var walkID: UUID?
 }
 
+/// Startknopf ganz oben auf „Heute“, solange keine Runde läuft.
+struct WalkStartButton: View {
+    @Environment(GassiModel.self) private var gassi
+
+    var body: some View {
+        Button { gassi.start() } label: {
+            Label {
+                Text("Gassi starten").foregroundStyle(.white)
+            } icon: {
+                Image(systemName: "figure.walk").foregroundStyle(.white)
+            }
+            .font(.body.weight(.semibold))
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 2)
+        }
+        .buttonStyle(.borderedProminent)
+        .tint(.green)
+    }
+}
+
 /// Gassi-Abschnitt für „Heute“ und den Rosie-Tab: Start, heutige Runden, Tagessumme.
 /// Die laufende Runde steht in der Leiste über den Tabs, nicht in der Liste.
 struct WalkSection: View {
@@ -14,14 +34,15 @@ struct WalkSection: View {
     @Environment(GassiPresentation.self) private var presentation
     /// Im Rosie-Tab zusätzlich die Geräteeinstellung „Route aufzeichnen“.
     var showsSettings = false
+    var showsStart = true
 
     var body: some View {
         @Bindable var gassi = gassi
         let walks = gassi.walks(on: rosie.today).filter { !$0.isRunning }
-        // Während einer Runde steht sie in der Leiste über den Tabs; ohne weitere Runden keine leere Überschrift.
-        if gassi.running == nil || !walks.isEmpty || showsSettings {
+        // Ohne Startknopf, Einstellungen oder beendete Runden keine leere Überschrift.
+        if (showsStart && gassi.running == nil) || !walks.isEmpty || showsSettings {
         Section {
-            if gassi.running == nil {
+            if showsStart && gassi.running == nil {
                 Button { gassi.start() } label: {
                     Label("Gassi starten", systemImage: "play.fill").frame(maxWidth: .infinity).padding(.vertical, 2)
                 }
