@@ -7,6 +7,7 @@ struct AtlasRoot: View {
     @State private var area = WorkspaceArea.rosie
     @State private var page = WorkspacePage.overview
     @Environment(\.scenePhase) private var phase
+    @Environment(CareModel.self) private var care
     private let midnightCheck = Timer.publish(every: 60, on: .main, in: .common).autoconnect()
     @State private var lastToday = DayKey.string(Date())
     var body: some View {
@@ -64,7 +65,7 @@ struct AtlasRoot: View {
         navigate(.overview)
     }
     #if DEBUG
-    /// Prüfhilfe für Bildschirmfotos ohne Klicken: `-atlas-page gassi|verlauf`, `-atlas-day JJJJ-MM-TT`,
+    /// Prüfhilfe für Bildschirmfotos ohne Klicken: `-atlas-page gassi|verlauf|pflege|gewicht`, `-atlas-day JJJJ-MM-TT`,
     /// `-atlas-size BREITExHÖHE` und `-atlas-dark`.
     private func openCheckPage() async {
         let arguments = ProcessInfo.processInfo.arguments
@@ -74,6 +75,8 @@ struct AtlasRoot: View {
         switch value("-atlas-page") {
         case "gassi": navigate(.rosie(.walks))
         case "verlauf": navigate(.rosie(.history))
+        case "pflege": navigate(.rosie(.care))
+        case "gewicht": navigate(.rosie(.weight))
         default: break
         }
         if let day = value("-atlas-day"), DayKey.date(day) != nil { workspace.select(day) }
@@ -87,6 +90,7 @@ struct AtlasRoot: View {
     #endif
 
     private func refreshDay() {
+        if CareDay.string(.now) != care.today { care.refreshDay() }
         let today = workspace.today
         guard today != lastToday else { return }
         if workspace.selectedDay == lastToday { workspace.select(today) }

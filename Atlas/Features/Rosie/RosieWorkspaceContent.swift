@@ -12,6 +12,7 @@ struct RosieWorkspaceContent: View {
                     ActiveFeedingSection(workspace: workspace, navigate: navigate)
                     MedicationTodayCard(workspace: workspace)
                     GassiDaySection(day: workspace.today, isToday: true, style: .card) { navigate(.rosie(.walks)) }
+                    CareTodayCard { navigate(.rosie(.care)) }
                 }
             case .rosie(.feeding):
                 PageScroll {
@@ -29,6 +30,10 @@ struct RosieWorkspaceContent: View {
             case .rosie(.walks):
                 PageScroll { GassiPage(workspace: workspace) }
                     .toolbar { FeedingDayNavigation(workspace: workspace) }
+            case .rosie(.care):
+                PageScroll { CarePage() }
+            case .rosie(.weight):
+                PageScroll { WeightPage() }
             case .rosie(.medications):
                 PageScroll { MedicationPage(workspace: workspace) }
             case .rosie(.appointments), .rosie(.insurance), .notes, .trash:

@@ -1,9 +1,10 @@
 import SwiftUI
+import Combine
 
 // iPhone-App. Echt: Notizen (AtlasNotes/), Fütterung und Medikamente (AtlasRosie/, Oberfläche in Rosie/), Gassi
-// (AtlasGassi/, Oberfläche und Laufzeit in Gassi/) und der Verlauf daraus, alles lokal gespeichert und über den
+// (AtlasGassi/, Oberfläche und Laufzeit in Gassi/), Pflege und Gewicht (AtlasCare/, Oberfläche in Care/) und der Verlauf daraus, alles lokal gespeichert und über den
 // eigenen Server abgeglichen. Suche, Tierarzt und Versicherung
-// sind noch Gestaltungsprototyp. Startargumente für Prüfansichten: -tab today|history|rosie|personal|search, -sheet feed,
+// sind noch Gestaltungsprototyp. Startargumente für Prüfansichten: -tab today|history|rosie|personal|search, -sheet feed|weigh,
 // -gassi-sheet 1, -gassi-intent start|pause|resume|finish|stale-finish (nur DEBUG)
 
 @main
@@ -11,6 +12,7 @@ struct AtlasPhoneApp: App {
     @State private var notes: NotesModel
     @State private var rosie: RosieModel
     @State private var gassi: GassiModel
+    @State private var care: CareModel
     @State private var presentation = GassiPresentation()
     @Environment(\.scenePhase) private var scenePhase
 
@@ -18,25 +20,30 @@ struct AtlasPhoneApp: App {
         let notes = NotesModel.makeDefault()
         let rosie = RosieModel.makeDefault()
         let gassi = GassiModel.makeDefault()
+        let care = CareModel.makeDefault()
         // Fütterung und Medikamente laufen im selben Abgleich wie die Notizen (docs/FUETTERUNG-ABGLEICH.md).
         if let store = rosie.store { notes.sync.add(RosieSync(store: store)) }
         // Gassi ebenso; die Oberfläche folgt Serveränderungen über die Datenbankbeobachtung in GassiModel.
         if let store = gassi.store { notes.sync.add(GassiSync(store: store)) }
+        // Pflege und Gewicht ebenso; die Oberfläche folgt der Datenbankbeobachtung in CareModel.
+        if let store = care.store { notes.sync.add(CareSync(store: store)) }
         rosie.onCommit = { [notes] in notes.sync.localChange() }
+        care.onCommit = { [notes] in notes.sync.localChange() }
         gassi.onCommit = { [notes] in notes.sync.localChange() }
         _notes = State(initialValue: notes)
         _rosie = State(initialValue: rosie)
         _gassi = State(initialValue: gassi)
+        _care = State(initialValue: care)
     }
 
     var body: some Scene {
         WindowGroup {
             #if DEBUG
             if ProcessInfo.processInfo.arguments.contains("-gassi-activity-preview") { GassiActivityPreview() } else {
-                RootView().environment(notes).environment(rosie).environment(gassi).environment(presentation)
+                RootView().environment(notes).environment(rosie).environment(gassi).environment(care).environment(presentation)
             }
             #else
-            RootView().environment(notes).environment(rosie).environment(gassi).environment(presentation)
+            RootView().environment(notes).environment(rosie).environment(gassi).environment(care).environment(presentation)
             #endif
         }
         .onChange(of: scenePhase, initial: true) { _, phase in
@@ -44,7 +51,7 @@ struct AtlasPhoneApp: App {
             if phase == .background {
                 notes.sync.becameInactive(); gassi.sceneEnteredBackground()
             } else {
-                notes.sync.becameActive(); rosie.refreshDay(); gassi.sceneBecameActive()
+                notes.sync.becameActive(); rosie.refreshDay(); care.refreshDay(); gassi.sceneBecameActive()
             }
         }
     }
@@ -60,10 +67,14 @@ private func launchArg(_ name: String) -> String? {
 
 struct RootView: View {
     @Environment(RosieModel.self) private var rosie
+    @Environment(CareModel.self) private var care
+    /// Tageswechsel bei durchgehend geöffneter App (Fälligkeiten, „heute erledigt“).
+    private let midnightCheck = Timer.publish(every: 60, on: .main, in: .common).autoconnect()
     @Environment(GassiModel.self) private var gassi
     @Environment(GassiPresentation.self) private var presentation
     @State private var tab = Tab(rawValue: launchArg("tab") ?? "") ?? .today
     @State private var feeding = launchArg("sheet") == "feed"
+    @State private var weighing = launchArg("sheet") == "weigh"
 
     var body: some View {
         @Bindable var rosie = rosie
@@ -87,8 +98,10 @@ struct RootView: View {
             }
         }
         .tabBarMinimizeBehavior(.onScrollDown)
+        .onReceive(midnightCheck) { _ in if CareDay.string(.now) != care.today { care.refreshDay() } }
         .tabViewBottomAccessory(isEnabled: gassi.running != nil) { RunningWalkBar() }
         .sheet(isPresented: $feeding) { FeedingSheet() }
+        .sheet(isPresented: $weighing) { WeighSheet() }
         .sheet(isPresented: Binding(get: { presentation.walkID != nil }, set: { if !$0 { presentation.walkID = nil } })) {
             if let id = presentation.walkID { WalkDetailView(walkID: id) }
         }

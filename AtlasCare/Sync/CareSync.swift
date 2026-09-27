@@ -1,0 +1,134 @@
+import Foundation
+import GRDB
+import Supabase
+
+/// Abgleich von Pflege und Gewicht mit den vier Servertabellen (server/notes-pilot/CARE-CONTRACT.md).
+/// Läuft im selben Abgleich wie die Notizen mit (gleiche Anmeldung, gleiche Anstöße, ein Statuspunkt).
+/// Reihenfolge: ausstehende Änderungen hochladen, dann je Tabelle alles seit dem eigenen Cursor lesen.
+@MainActor
+final class CareSync: SyncParticipant {
+    let store: CareStore
+    /// Wird aufgerufen, wenn sich lokal etwas durch den Server geändert hat (Ansichten neu laden).
+    var onServerChange: (() -> Void)?
+    /// Eine Aufgaben- bzw. Zielgewichtsänderung (auch eine Löschung) traf auf einen neueren Serverstand und wurde
+    /// nicht übernommen; lokal gilt jetzt die Serverfassung.
+    var onRejectedChange: ((CareTable) -> Void)?
+
+    init(store: CareStore) { self.store = store }
+
+    let realtimeTables = CareTable.allCases.map(\.rawValue)
+
+    func pendingCount() -> Int {
+        (try? store.writer.read { db in
+            try CareTable.allCases.reduce(0) { total, table in
+                try total + Int.fetchOne(db, sql: "SELECT COUNT(*) FROM \(table.local) WHERE pending = 1")!
+            }
+        }) ?? 0
+    }
+
+    /// Seit dem letzten Neuladen lokal übernommene Serveränderungen. Auch wenn ein späterer Teil des
+    /// Durchlaufs scheitert, lädt die Oberfläche neu; sonst lägen übernommene Änderungen schon hinter dem Cursor
+    /// und ein veralteter Stand im Speicher könnte sie zurückschreiben.
+    private var serverChanges = false
+    /// Vom Server wegen ungültiger Werte abgewiesene Zeile; die übrigen werden trotzdem abgeglichen.
+    private var rejected: Error?
+
+    func sync(using client: SupabaseClient) async throws {
+        rejected = nil
+        defer {
+            if serverChanges { serverChanges = false; onServerChange?() }
+        }
+        for table in CareTable.allCases { try await push(table, client) }
+        // Erst Erledigungen zurücknehmen, dann zugehörige Aufgaben löschen.
+        try await push(ServerCareTask.self, .tasks, client, deletedTasks: true) { try CareTaskParams(row: $0) }
+        for table in CareTable.allCases { try await pull(table, client) }
+        if let rejected { throw rejected }
+    }
+
+    // MARK: Hochladen
+
+    private func push(_ table: CareTable, _ client: SupabaseClient) async throws {
+        switch table {
+        case .tasks: try await push(ServerCareTask.self, table, client) { try CareTaskParams(row: $0) }
+        case .weights: try await push(ServerWeightEntry.self, table, client) { try WeightEntryParams(row: $0) }
+        case .targets: try await push(ServerWeightTarget.self, table, client) { try WeightTargetParams(row: $0) }
+        case .completions: try await push(ServerCareCompletion.self, table, client) { try CareCompletionParams(row: $0) }
+        }
+    }
+
+    private func push<S: CareServerRecord, P: Encodable & Sendable>(_ type: S.Type, _ table: CareTable, _ client: SupabaseClient,
+                                                                deletedTasks: Bool = false, params: (S.Row) throws -> P) async throws {
+        let queue = try await store.writer.read { db in
+            let suffix = table == .tasks ? (deletedTasks ? " AND deleted_at IS NOT NULL" : " AND deleted_at IS NULL") : ""
+            return try S.Row.filter(sql: "pending = 1 AND format = 1" + suffix).fetchAll(db)
+        }
+        for queued in queue {
+            let sent = queued
+            let response: CarePushResponse<S>
+            do {
+                response = try await client.rpc(table.rpc, params: try params(sent)).execute().value
+            } catch let error as PostgrestError where error.code == "22023" {
+                rejected = error  // bleibt ausstehend; nachfolgende Zeilen trotzdem hochladen
+                let reason = error.message
+                try await store.writer.write { db in
+                    let record = CareRejectedUpload(row: sent, reason: reason)
+                    try CareStore.setMeta("rejected-upload.\(table.rawValue).\(sent.id)", try JSONEncoder().encode(record), in: db)
+                }
+                continue
+            }
+            let record = try response.record?.row()
+            let status = response.status, rpc = table.rpc
+            let replaced = try await store.writer.write { [sent] db -> Bool in
+                try db.execute(sql: "DELETE FROM local_meta WHERE key = ?", arguments: ["rejected-upload.\(table.rawValue).\(sent.id)"])
+                switch status {
+                case "ok", "stale", "conflict":
+                    // ok: bestätigt. stale/conflict: Die Serverfassung ist maßgeblich (neuer bzw. andere Grundlage).
+                    if let record { return try CareStore.settle(sent, with: record, in: db) }
+                    guard status == "conflict" else { throw CareError.invalid("Serverantwort ohne Datensatz") }
+                    if var current = try S.Row.fetchOne(db, key: sent.id) {
+                        current.server_version = 0; try current.update(db)
+                    }
+                    return false
+                default:
+                    throw CareError.invalid("\(rpc): \(status)")
+                }
+            }
+            if status != "ok" { serverChanges = true }
+            if status == "conflict", replaced { onRejectedChange?(table) }
+        }
+    }
+
+    // MARK: Lesen
+
+    private func pull(_ table: CareTable, _ client: SupabaseClient) async throws {
+        switch table {
+        case .tasks: try await pull(ServerCareTask.self, table, client)
+        case .weights: try await pull(ServerWeightEntry.self, table, client)
+        case .targets: try await pull(ServerWeightTarget.self, table, client)
+        case .completions: try await pull(ServerCareCompletion.self, table, client)
+        }
+    }
+
+    private func pull<S: CareServerRecord>(_ type: S.Type, _ table: CareTable, _ client: SupabaseClient) async throws {
+        while true {
+            let cursor = try await store.writer.read { try Self.cursor(table, $0) }
+            let page: [S] = try await client.from(table.rawValue).select()
+                .gt("change_seq", value: String(cursor)).order("change_seq", ascending: true)
+                .limit(CareTable.pageSize).execute().value
+            let applied = try await store.writer.write { db in
+                try CareStore.applyPage(page, table: table, in: db)
+            }
+            if applied { serverChanges = true }
+            if page.count < CareTable.pageSize { return }
+        }
+    }
+
+    nonisolated private static func cursor(_ table: CareTable, _ db: Database) throws -> Int64 {
+        try CareStore.meta("cursor.\(table.rawValue)", in: db).flatMap { Int64(String(decoding: $0, as: UTF8.self)) } ?? 0
+    }
+}
+
+private struct CareRejectedUpload<R: CareRow>: Encodable {
+    let row: R
+    let reason: String
+}

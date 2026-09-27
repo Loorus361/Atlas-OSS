@@ -14,6 +14,8 @@ Persönliche native Mac-App für unabhängige Lebens- und Arbeitsbereiche. Rosie
 
 - **Gassi (iPhone):** Runden starten, pausieren, beenden, GPS-Route mit Karte und Strecke, Beobachtungen (Lahmheit, Motivation, Stationen, „Futter vor Gassi“, „mit Izzy“, Notiz), Zeitkorrektur, Live Activity mit Pause/Beenden und Start/Stopp-Schalter für Sperrbildschirm und Kontrollzentrum. Eigene Datenbank und Abgleich über den Server; übernommen aus der App Rosie Gassi ([GASSI.md](docs/GASSI.md)). Die 107 alten Runden sind am 27. September auf den Server übernommen. Der Mac zeigt Runden in Übersicht, Verlauf und auf der Gassi-Seite an, nur lesend.
 
+- **Pflege und Gewicht (Issues #3, #7):** wiederkehrende Pflegeaufgaben (Intervall oder feste Wochentage, Starttag, pausieren) mit Erledigungen, Notiz und Nachtrag; Gewicht mit Zielgewicht nach Gültigkeitsdatum und Verlaufskurve. Eine Aufgabe „Wiegen“ öffnet die Gewichtseingabe, jedes Gewicht hakt sie ab. Einrichten am Mac, Abhaken und Wiegen auf beiden Geräten; eigene Datenbank und Abgleich über den Server ([PFLEGE-UND-GEWICHT.md](docs/PFLEGE-UND-GEWICHT.md)).
+
 - **iPhone (`AtlasPhone`):** „Heute“, „Rosie“ und „Verlauf“ zeigen echte Fütterungen, Gaben und Notizen aus der lokalen Datenbank; Fütterung eintragen, korrigieren und entfernen, Einnahmezeiten abhaken und zurücknehmen, gegebene Medikamente in Uhrzeit und Menge korrigieren. Abgleich über denselben Server wie der Mac ([Plan](docs/FUETTERUNG-ABGLEICH.md), [Serververtrag](server/notes-pilot/ROSIE-CONTRACT.md)). Pläne und Einnahmezeiten richtet nur der Mac ein.
 
 Tierarzt und Versicherung sind noch nicht eingerichtet; Suche/Tierarzt/Versicherung sind auf dem iPhone noch Gestaltungsprototyp. Arbeit und Privat haben außer Notizen keine Fachfunktionen. KI-Zugriff ist zurückgestellt. Die Web-App wird seit dem Umstieg nur noch gelesen; kein Live-Abgleich.
@@ -45,16 +47,19 @@ Als späteres Roadmap-Ziel ist **Siri-Zugriff auf alle Atlas-Bereiche** für Les
 | [docs/SYNC.md](docs/SYNC.md) | Getroffene Sync-Entscheidungen und Pilotkriterien |
 | [docs/FUETTERUNG-ABGLEICH.md](docs/FUETTERUNG-ABGLEICH.md) | Plan: Fütterung und Medikamente auf Mac und iPhone abgleichen |
 | [docs/GASSI.md](docs/GASSI.md) | Gassi: Umfang, Fachregeln, GPS, Abgleich, Live Activity, Übernahme |
+| [docs/PFLEGE-UND-GEWICHT.md](docs/PFLEGE-UND-GEWICHT.md) | Pflegeaufgaben und Gewicht: Regeln, Speicher, Abgleich |
 | [docs/VPS-STAND.md](docs/VPS-STAND.md) | Serverzugang, letzter geprüfter Stand, Vorbereitung |
 | [docs/architektur/index.html](docs/architektur/index.html) | Anschauliche Erklärung des aktuellen Aufbaus |
 | `Atlas/` | Mac-App: Code und verwendete Assets |
 | `AtlasPhone/` | iPhone-App: Heute, Verlauf, Rosie (mit Gassi) und Notizen echt; Suche noch Prototyp |
 | `AtlasRosie/` | Gemeinsamer Fütterungs-/Medikamentenkern für Mac und iPhone: Regeln, lokale Datenbank, Abgleich |
 | `AtlasGassi/` | Gassi-Kern: Runden, GPS-Filter, lokale Datenbank, Abgleich, Anzeigeformate (iPhone und Mac) |
+| `AtlasCare/` | Pflege- und Gewichtskern: Fälligkeit, lokale Datenbank, Abgleich, Anzeigeformate (iPhone und Mac) |
 | `AtlasPhoneWidgets/` | Live Activity und Gassi-Schalter (Extension) |
 | `AtlasNotes/` | Gemeinsamer Notizkern für Mac und iPhone: Regeln, lokale Datenbank, Abgleich |
 | `Tests/AtlasLogicTests/` | Gezielte Fachlogik- und Speicherprüfungen |
 | `Tests/AtlasGassiLogicTests/` | Gassi: Zeiten, GPS, Speicher, Abgleich, Serververtrag |
+| `Tests/AtlasCareLogicTests/` | Pflege: Fälligkeit, Gewichtsverknüpfung, Speicher, Abgleich |
 | `Tests/AtlasNotesLogicTests/` | Abgleichs-, Konflikt- und Papierkorbregeln der Notizen |
 | `server/notes-pilot/` | Server-Einrichtung und Schnittstellenvertrag (ohne Schlüssel) |
 | `config/` | Serverzugang der Apps; echte Werte nur in `*.local.xcconfig`, nicht in Git |
