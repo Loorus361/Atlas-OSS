@@ -105,9 +105,23 @@ struct WalkRow: View {
 struct RunningWalkBar: View {
     @Environment(GassiModel.self) private var gassi
     @Environment(GassiPresentation.self) private var presentation
+    @Environment(\.tabViewBottomAccessoryPlacement) private var placement
 
     var body: some View {
-        if let walk = gassi.running {
+        if let walk = gassi.running, placement == .inline {
+            // Beim Scrollen eingeklappt neben den Tabs: nur „Gassi“ bzw. „Pause“ und die Zeit.
+            HStack(spacing: 8) {
+                Image(systemName: walk.isPaused ? "pause.fill" : "figure.walk").foregroundStyle(.green)
+                Text(walk.isPaused ? "Pause" : "Gassi").font(.subheadline.weight(.semibold))
+                Spacer(minLength: 4)
+                Text(timerInterval: walk.startedAt...Date.distantFuture, countsDown: false)
+                    .font(.subheadline.weight(.semibold)).monospacedDigit()
+            }
+            .lineLimit(1)
+            .contentShape(.rect)
+            .onTapGesture { presentation.walkID = walk.id }
+            .padding(.horizontal, 14)
+        } else if let walk = gassi.running {
             HStack(spacing: 12) {
                 Image(systemName: walk.isPaused ? "pause.fill" : "figure.walk").foregroundStyle(.green)
                     .contentTransition(.symbolEffect(.replace))

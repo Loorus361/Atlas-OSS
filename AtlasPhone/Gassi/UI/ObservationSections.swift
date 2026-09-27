@@ -63,14 +63,27 @@ private struct ScoreRow: View {
             }
             if let current = value {
                 HStack(spacing: 8) {
-                    Text("1").font(.caption).foregroundStyle(.secondary)
+                    step(current, by: -0.5, symbol: "minus", label: "\(title) verringern")
                     Slider(value: Binding(get: { current }, set: { value = ($0 * 2).rounded() / 2 }), in: 1...7, step: 0.5)
                         .accessibilityLabel(title)
                         .accessibilityValue(GassiText.score(current))
-                    Text("7").font(.caption).foregroundStyle(.secondary)
+                    step(current, by: 0.5, symbol: "plus", label: "\(title) erhöhen")
                 }
             }
         }
+    }
+}
+
+extension ScoreRow {
+    /// Halber Schritt; ein historischer Zwischenwert rastet dabei auf die nächste halbe Stufe ein.
+    fileprivate func step(_ current: Double, by delta: Double, symbol: String, label: String) -> some View {
+        let next = min(7, max(1, ((current + delta) * 2).rounded() / 2))
+        return Button { value = next } label: {
+            Image(systemName: symbol).font(.body.weight(.semibold)).frame(width: 32, height: 32).contentShape(.rect)
+        }
+        .buttonStyle(.bordered).buttonBorderShape(.circle).controlSize(.small)
+        .disabled(next == current)
+        .accessibilityLabel(label)
     }
 }
 

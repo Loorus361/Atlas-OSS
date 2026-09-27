@@ -21,8 +21,9 @@ anderes steht.
 
 - Gesamtzeit läuft auch in manuellen Pausen; Pausenzeit und Zeit ohne Pausen entstehen aus Zeitstempeln. Tempo
   (min/km) nutzt die Zeit ohne Pausen. Kein Hintergrundtimer.
-- Fehlende Bewertungen, Stationen und Ja/Nein-Werte bleiben leer, nie 0, „OK“ oder „Nein“. Vorbelegung „OK“ nur für
-  die Stationen neuer Runden (wie Rosie Gassi). Historische Dezimalwerte werden nicht gerundet.
+- Fehlende Bewertungen, Stationen und Ja/Nein-Werte bleiben leer, nie 0, „OK“ oder „Nein“. Vorbelegung nur für neue
+  Runden: Stationen „OK“ (wie Rosie Gassi), „Futter vor Gassi“ und „mit Izzy“ „Nein“ (Carlos, 27.09.). Bewertungen
+  mit Regler und Plus/Minus in halben Schritten. Historische Dezimalwerte werden nicht gerundet.
 - Höchstens eine laufende Runde: Ein zweiter Start (App, Schalter, doppelter Tipp) liefert die laufende Runde zurück.
 - Zeitkorrektur: Ende nie vor Start, laufende Runden bleiben offen, abgeschlossene werden nicht wieder geöffnet.
   Beim Verengen fallen GPS-Punkte außerhalb weg, beim Erweitern bleiben alle.
@@ -110,7 +111,9 @@ ist. Die Route einer laufenden Runde erscheint erst nach ihrem Ende (so lädt da
 
 ## Live Activity und Schalter
 
-- Live Activity startet mit der Runde: Gesamtzeit (Systemtimer), Pausenzustand, Strecke, GPS-Status; Knöpfe
+- Leiste über den Tabs: ausgeklappt mit Startzeit, Strecke und Stopp; beim Scrollen eingeklappt nur „Gassi“ bzw.
+  „Pause“ und die Zeit.
+- Live Activity startet mit der Runde (Sperrbildschirm durchscheinend getönt, nicht tiefschwarz): Gesamtzeit (Systemtimer), Pausenzustand, Strecke, GPS-Status; Knöpfe
   Pause/Weiter und Beenden. Updates nur bei Aktionen sofort, bei reinen GPS-Änderungen höchstens alle 10 s. Fehler der
   Activity blockieren nie Runde, Speicherung oder GPS.
 - Schalter „Gassi“ (Sperrbildschirm unten, Kontrollzentrum): aus = Runde starten, an = beenden und speichern, ohne

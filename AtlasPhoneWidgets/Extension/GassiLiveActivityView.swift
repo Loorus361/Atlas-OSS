@@ -10,6 +10,8 @@ struct GassiLiveActivityView: Widget {
         ActivityConfiguration(for: GassiActivityAttributes.self) { context in
             GassiLockScreenContent(walkID: context.attributes.walkID, state: context.state)
                 .activitySystemActionForegroundColor(.green)
+                // Durchscheinend wie Mitteilungen statt tiefschwarzer Fläche.
+                .activityBackgroundTint(.black.opacity(0.25))
         } dynamicIsland: { context in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {

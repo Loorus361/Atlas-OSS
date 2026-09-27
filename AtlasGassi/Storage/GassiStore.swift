@@ -55,6 +55,9 @@ final class GassiStore: Sendable {
         try writer.write { db in
             if let running = try Self.runningWalk(db) { return running }
             var walk = GassiWalk(startedAt: date, timeZoneID: timeZoneID, recordRoute: recordRoute)
+            // Vorbelegung nur für neue Runden (Carlos, 27.09.); historische bleiben, wie sie sind.
+            walk.foodBefore = false
+            walk.withIzzy = false
             try walk.normalizeLocalTimes()
             var row = try StoredGassiWalkRow(walk)
             row.edited_at = date.timeIntervalSince1970
