@@ -7,10 +7,13 @@ import Charts
 struct WeightChart: View {
     @Environment(CareModel.self) private var care
     var compact = false
+    /// Zeitraum in Monaten bis heute; nil = alles.
+    var months: Int? = 3
 
     var body: some View {
-        let points = care.weights.reversed()
-        let first = points.first?.measuredAt ?? .now
+        let since = months.flatMap { CareDay.calendar.date(byAdding: .month, value: -$0, to: .now) } ?? .distantPast
+        let points = care.weights.reversed().filter { $0.measuredAt >= since }
+        let first = months == nil ? (points.first?.measuredAt ?? .now) : since
         let last = max(points.last?.measuredAt ?? .now, .now)
         Chart {
             ForEach(targetSegments(from: first, to: last), id: \.start) { segment in
@@ -43,5 +46,18 @@ struct WeightChart: View {
             let start = max(pair.1, first)
             return start < end ? Segment(start: start, end: end, kg: pair.0.kg) : nil
         }
+    }
+}
+
+/// Zeitraumwahl für die große Kurve.
+struct WeightRangePicker: View {
+    @Binding var months: Int?
+    var body: some View {
+        Picker("Zeitraum", selection: $months) {
+            Text("3 Monate").tag(Int?.some(3))
+            Text("1 Jahr").tag(Int?.some(12))
+            Text("Alles").tag(Int?.none)
+        }
+        .pickerStyle(.segmented).labelsHidden()
     }
 }

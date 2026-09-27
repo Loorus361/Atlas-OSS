@@ -48,12 +48,14 @@ struct WeightView: View {
     @Environment(CareModel.self) private var care
     @State private var weighing = false
     @State private var editing: WeightEntry?
+    @State private var months: Int? = 3
 
     var body: some View {
         List {
             if care.weights.count > 1 {
                 Section {
-                    WeightChart().frame(height: 200).padding(.vertical, 8)
+                    WeightRangePicker(months: $months)
+                    WeightChart(months: months).frame(height: 200).padding(.vertical, 8)
                 } footer: {
                     if let target = care.currentTarget {
                         Text("Gestrichelt: Zielgewicht, aktuell \(WeightText.kg(target.kg)) seit \(CareText.day(target.validFrom))")

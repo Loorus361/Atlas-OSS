@@ -3,7 +3,7 @@ import SwiftUI
 // iPhone-App. Echt: Notizen (AtlasNotes/), Fütterung und Medikamente (AtlasRosie/, Oberfläche in Rosie/), Gassi
 // (AtlasGassi/, Oberfläche und Laufzeit in Gassi/), Pflege und Gewicht (AtlasCare/, Oberfläche in Care/) und der Verlauf daraus, alles lokal gespeichert und über den
 // eigenen Server abgeglichen. Suche, Tierarzt und Versicherung
-// sind noch Gestaltungsprototyp. Startargumente für Prüfansichten: -tab today|history|rosie|personal|search, -sheet feed,
+// sind noch Gestaltungsprototyp. Startargumente für Prüfansichten: -tab today|history|rosie|personal|search, -sheet feed|weigh,
 // -gassi-sheet 1, -gassi-intent start|pause|resume|finish|stale-finish (nur DEBUG)
 
 @main
@@ -70,6 +70,7 @@ struct RootView: View {
     @Environment(GassiPresentation.self) private var presentation
     @State private var tab = Tab(rawValue: launchArg("tab") ?? "") ?? .today
     @State private var feeding = launchArg("sheet") == "feed"
+    @State private var weighing = launchArg("sheet") == "weigh"
 
     var body: some View {
         @Bindable var rosie = rosie
@@ -95,6 +96,7 @@ struct RootView: View {
         .tabBarMinimizeBehavior(.onScrollDown)
         .tabViewBottomAccessory(isEnabled: gassi.running != nil) { RunningWalkBar() }
         .sheet(isPresented: $feeding) { FeedingSheet() }
+        .sheet(isPresented: $weighing) { WeighSheet() }
         .sheet(isPresented: Binding(get: { presentation.walkID != nil }, set: { if !$0 { presentation.walkID = nil } })) {
             if let id = presentation.walkID { WalkDetailView(walkID: id) }
         }

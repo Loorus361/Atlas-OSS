@@ -6,6 +6,7 @@ struct WeightPage: View {
     @Environment(CareModel.self) private var care
     @State private var adding = false
     @State private var settingTarget = false
+    @State private var months: Int? = 3
 
     var body: some View {
         Surface(padding: 24) {
@@ -29,7 +30,10 @@ struct WeightPage: View {
                             }
                         }
                     }
-                    if care.weights.count > 1 { WeightChart().frame(height: 240) }
+                    if care.weights.count > 1 {
+                        WeightRangePicker(months: $months).frame(maxWidth: 300)
+                        WeightChart(months: months).frame(height: 240)
+                    }
                 } else {
                     Text("Noch kein Gewicht eingetragen.").foregroundStyle(Palette.muted)
                 }

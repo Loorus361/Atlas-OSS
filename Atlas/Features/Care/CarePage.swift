@@ -172,26 +172,18 @@ private struct CareHistoryRow: View {
     @State private var error: String?
     var body: some View {
         let task = care.tasks.first { $0.id == completion.taskID }?.task
-        Menu {
-            if completion.weightID == nil, task != nil { Button("Korrigieren …") { editing = true } }
-            if completion.weightID == nil { Button("Zurücknehmen …", role: .destructive) { undoing = true } }
-        } label: {
-            HStack(alignment: .firstTextBaseline, spacing: 16) {
-                Text(care.title(of: completion.taskID)).frame(minWidth: 160, alignment: .leading)
-                VStack(alignment: .leading, spacing: 2) {
-                    if let id = completion.weightID, let weight = care.weights.first(where: { $0.id == id }) {
-                        Text(WeightText.kg(weight.kg)).foregroundStyle(Palette.muted)
-                    }
-                    if let note = completion.note, !note.isEmpty { Text(note).foregroundStyle(Palette.muted) }
-                }
-                Spacer()
-                Text("\(CareText.day(completion.day)), \(DayKey.time(completion.doneAt)) Uhr")
-                    .monospacedDigit().foregroundStyle(Palette.muted)
+        Group {
+            // Per Gewicht erledigt: Korrektur am Gewicht, hier nur Anzeige.
+            if completion.weightID != nil {
+                label
+            } else {
+                Menu {
+                    if task != nil { Button("Korrigieren …") { editing = true } }
+                    Button("Zurücknehmen …", role: .destructive) { undoing = true }
+                } label: { label }
+                .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden)
             }
-            .font(.callout).contentShape(.rect)
         }
-        .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden)
-        .disabled(completion.weightID != nil)
         .sheet(isPresented: $editing) { if let task { CareCompletionForm(task: task, completion: completion) } }
         .confirmationDialog("Erledigung zurücknehmen?", isPresented: $undoing, titleVisibility: .visible) {
             Button("Zurücknehmen", role: .destructive) {
@@ -199,6 +191,22 @@ private struct CareHistoryRow: View {
             }
         }
         .careAlert($error)
+    }
+
+    private var label: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 16) {
+            Text(care.title(of: completion.taskID)).frame(minWidth: 160, alignment: .leading)
+            VStack(alignment: .leading, spacing: 2) {
+                if let id = completion.weightID, let weight = care.weights.first(where: { $0.id == id }) {
+                    Text(WeightText.kg(weight.kg)).foregroundStyle(Palette.muted)
+                }
+                if let note = completion.note, !note.isEmpty { Text(note).foregroundStyle(Palette.muted) }
+            }
+            Spacer()
+            Text("\(CareText.day(completion.day)), \(DayKey.time(completion.doneAt)) Uhr")
+                .monospacedDigit().foregroundStyle(Palette.muted)
+        }
+        .font(.callout).contentShape(.rect)
     }
 }
 
