@@ -34,6 +34,8 @@ public struct GassiEstimatedGeometry: Equatable, Sendable {
 
 public struct GassiRoute: Codable, Equatable, Sendable {
     public static let maximumPoints = 10_000
+    /// Kleinster Abstand zweier gespeicherter Punkte in Sekunden (GPS liefert höchstens etwa einmal je Sekunde).
+    public static let minimumPointInterval = 0.001
     public static let estimateMaxSpeedMetersPerSecond = 3.0
     public static let estimateMaxAccuracyMeters = 25.0
     public static let simplifyToleranceMeters = 10.0
@@ -75,7 +77,9 @@ public struct GassiRoute: Codable, Equatable, Sendable {
                   receivedAt.timeIntervalSince(point.timestamp) <= 30 else { continue }
             if let last = points.last {
                 let elapsed = point.timestamp.timeIntervalSince(last.timestamp)
-                guard elapsed > 0 else { continue }
+                // Mindestabstand statt > 0: Ein erneut gelieferter Messpunkt weicht nach dem Speichern und Lesen
+                // nur um Rundungsreste ab und wäre sonst doppelt (Server verlangt streng steigende Zeiten).
+                guard elapsed >= Self.minimumPointInterval else { continue }
                 if elapsed > 60 { beginSegment() }
                 if last.segmentID == currentSegmentID && Self.distance(last, point) / elapsed > 12 { continue }
             }

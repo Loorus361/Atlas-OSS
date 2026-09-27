@@ -75,6 +75,45 @@ struct GassiDatabase: Sendable {
                 t.column("value", .blob).notNull()
             }
         }
+        // 27.09.2026: Derselbe Messpunkt konnte doppelt gespeichert werden; der Server lehnt die Route dann ab.
+        m.registerMigration("v2-doppelte-routenpunkte") { db in try removeDuplicateRoutePoints(in: db) }
         return m
+    }
+
+    /// Entfernt Punkte, die ihrem Vorgänger vollständig gleichen (Ort, Genauigkeit, Segment) und zeitlich höchstens
+    /// `GassiRoute.minimumPointInterval` folgen, nummeriert neu und markiert die Route zum Hochladen. Andere Punkte
+    /// bleiben unverändert. Gibt die Zahl entfernter Punkte zurück.
+    @discardableResult
+    static func removeDuplicateRoutePoints(in db: Database) throws -> Int {
+        let affected = try String.fetchAll(db, sql: """
+            SELECT DISTINCT a.walk_id FROM gassi_route_point a
+            JOIN gassi_route_point b ON b.walk_id = a.walk_id AND b.idx = a.idx + 1
+            WHERE b.t - a.t < ? AND b.lat = a.lat AND b.lon = a.lon AND b.acc = a.acc AND b.segment = a.segment
+            """, arguments: [GassiRoute.minimumPointInterval])
+        var removed = 0
+        for walkID in affected {
+            let rows = try Row.fetchAll(db, sql: """
+                SELECT t, lat, lon, acc, segment FROM gassi_route_point WHERE walk_id = ? ORDER BY idx
+                """, arguments: [walkID])
+            var kept: [Row] = []
+            for row in rows {
+                if let last = kept.last, (row["t"] as Double) - (last["t"] as Double) < GassiRoute.minimumPointInterval,
+                   (row["lat"] as Double) == last["lat"], (row["lon"] as Double) == last["lon"],
+                   (row["acc"] as Double) == last["acc"], (row["segment"] as String) == last["segment"] {
+                    continue
+                }
+                kept.append(row)
+            }
+            removed += rows.count - kept.count
+            try db.execute(sql: "DELETE FROM gassi_route_point WHERE walk_id = ?", arguments: [walkID])
+            for (index, row) in kept.enumerated() {
+                try db.execute(sql: """
+                    INSERT INTO gassi_route_point (walk_id, idx, t, lat, lon, acc, segment) VALUES (?, ?, ?, ?, ?, ?, ?)
+                    """, arguments: [walkID, index, row["t"], row["lat"], row["lon"], row["acc"], row["segment"]])
+            }
+            try db.execute(sql: "UPDATE gassi_route SET point_count = ?, pending = 1 WHERE id = ?",
+                           arguments: [kept.count, walkID])
+        }
+        return removed
     }
 }

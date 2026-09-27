@@ -39,7 +39,12 @@ anderes steht.
 - Speicherfilter wie Rosie Gassi: Genauigkeit 0–100 m, höchstens 30 s alt, streng steigende Zeiten, > 60 s Lücke =
   neues Segment, > 12 m/s verworfen, höchstens 10.000 Punkte. Kartenlinie und Strecke aus derselben Ableitung
   (≤ 25 m Genauigkeit, ≤ 3 m/s, Glättung 10 m). Keine brauchbare Strecke bleibt leer („–“), keine erfundene 0.
-- Lokal werden Punkte einzeln angehängt (`gassi_route_point`), nicht die ganze Route neu geschrieben.
+- Lokal werden Punkte einzeln angehängt (`gassi_route_point`), nicht die ganze Route neu geschrieben. Mindestabstand
+  zweier Punkte 1 ms: Ein erneut gelieferter Messpunkt weicht nach dem Lesen nur um Rundungsreste ab und wurde sonst
+  doppelt gespeichert (Server lehnte die Route ab, 27.09.). Migration `v2-doppelte-routenpunkte` entfernt solche
+  vollständig gleichen Punkte einmalig und stellt die Route zum Hochladen an.
+- Anzeige: Strecke und Karte werden nur neu berechnet, wenn sich der Stempel der Route ändert (Punktzahl,
+  Bearbeitungszeit, Löschvermerk); die Notiz speichert nach 0,7 s Tipppause statt bei jedem Buchstaben.
 
 ## Speicher und Abgleich
 

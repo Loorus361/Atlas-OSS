@@ -23,6 +23,7 @@ final class GassiModel {
     @ObservationIgnored private var location: GassiLocation?
     @ObservationIgnored private let activity = GassiLiveActivity()
     @ObservationIgnored private var observation: Task<Void, Never>?
+    @ObservationIgnored private var routeStamps: [UUID: GassiRouteStamp] = [:]
     @ObservationIgnored private var cachedGeometry: [UUID: (GassiWalkSummary, [[CLLocationCoordinate2D]])] = [:]
     // Methods read this observable stamp so route-only changes invalidate their callers.
     private var routeRevision = 0
@@ -69,7 +70,8 @@ final class GassiModel {
         location.onError = { [weak self] in self?.error = $0 }
         location.onCommit = { [weak self] in
             guard let self else { return }
-            self.invalidateGeometry()
+            // Nur geänderte Routen neu berechnen (hier: die laufende), nicht alle angezeigten.
+            try? self.refreshRouteStamps()
             self.publish(immediate: false)
             self.onCommit?()
         }
@@ -77,6 +79,7 @@ final class GassiModel {
         do {
             walks = try store.walks()
             running = walks.first(where: \.isRunning)
+            routeStamps = try store.routeStamps()
             let previous = try GassiRuntimeFiles.load(ActionSession.self, name: "actions")
             if let previous, previous.running == running { actionToken = previous.token }
             persistToken()
@@ -171,7 +174,7 @@ final class GassiModel {
         let changed = running != next
         walks = current
         running = next
-        invalidateGeometry()
+        try refreshRouteStamps()
         isRefreshing = true
         location?.sync(next)
         isRefreshing = false
@@ -191,8 +194,14 @@ final class GassiModel {
         }
     }
 
-    private func invalidateGeometry() {
-        cachedGeometry.removeAll()
+    /// Verwirft Strecke und Karte nur für Routen, deren Stempel sich geändert hat. Reine Rundenänderungen (z. B. die
+    /// Notiz) lösen keine Neuberechnung aus.
+    private func refreshRouteStamps() throws {
+        let stamps = try requireStore().routeStamps()
+        let changed = Set(stamps.keys).union(routeStamps.keys).filter { stamps[$0] != routeStamps[$0] }
+        routeStamps = stamps
+        guard !changed.isEmpty else { return }
+        for id in changed { cachedGeometry[id] = nil }
         routeRevision &+= 1
     }
     func summary(_ walk: GassiWalk) -> GassiWalkSummary { geometry(walk.id).0 }

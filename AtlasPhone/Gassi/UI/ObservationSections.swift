@@ -5,6 +5,9 @@ struct ObservationSections: View {
     @Environment(GassiModel.self) private var gassi
     let walk: GassiWalk
     @State private var notes = ""
+    /// Zuletzt gespeicherter bzw. übernommener Notiztext; unterscheidet eigene Speicherungen von fremden Änderungen.
+    @State private var savedNotes = ""
+    @State private var saveTask: Task<Void, Never>?
 
     var body: some View {
         Section("Beobachtungen") {
@@ -23,12 +26,27 @@ struct ObservationSections: View {
         Section("Notiz") {
             TextField("Notiz", text: $notes, axis: .vertical)
                 .lineLimit(2...8)
-                .onAppear { notes = walk.notes }
+                .onAppear { notes = walk.notes; savedNotes = walk.notes }
+                // Erst nach einer kurzen Tipppause speichern, nicht bei jedem Buchstaben (sonst stockt die Tastatur).
                 .onChange(of: notes) { _, text in
-                    if text != walk.notes { gassi.update(walk.id) { $0.notes = text } }
+                    saveTask?.cancel()
+                    guard text != savedNotes else { return }
+                    saveTask = Task {
+                        try? await Task.sleep(for: .milliseconds(700))
+                        if !Task.isCancelled { saveNotes(text) }
+                    }
                 }
-                .onChange(of: walk.notes) { _, stored in if stored != notes { notes = stored } }
+                .onDisappear { saveTask?.cancel(); if notes != savedNotes { saveNotes(notes) } }
+                // Nur fremde Änderungen (anderes Gerät, Abgleich) übernehmen, nicht das Echo der eigenen Speicherung.
+                .onChange(of: walk.notes) { _, stored in
+                    if stored != savedNotes { savedNotes = stored; notes = stored }
+                }
         }
+    }
+
+    private func saveNotes(_ text: String) {
+        savedNotes = text
+        gassi.update(walk.id) { $0.notes = text }
     }
 
     private func binding<T: Equatable>(_ path: WritableKeyPath<GassiWalk, T>) -> Binding<T> {
