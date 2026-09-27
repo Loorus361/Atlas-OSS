@@ -156,10 +156,12 @@ struct TodayView: View {
 
     var body: some View {
         List {
-            Section {
-                WalkStartCard()
-                    .listRowBackground(gassi.running == nil ? Color.clear : nil)
-                    .listRowInsets(gassi.running == nil ? EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0) : nil)
+            if gassi.running == nil {
+                Section {
+                    WalkStartButton()
+                        .listRowBackground(Color.clear)
+                        .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0))
+                }
             }
             Section("Jetzt") {
                 NextFeedingButton(feeding: $feeding)
