@@ -78,6 +78,34 @@ final class GassiDeletionRecoveryTests: XCTestCase {
         XCTAssertTrue(try store.pendingRoutes().isEmpty)
     }
 
+    func testRejectedDeletionFromOlderVersionWithoutSavedStateUploadsRouteAgain() throws {
+        let store = try store()
+        let walk = try store.startWalk(at: date(0), recordRoute: true)
+        _ = try store.appendRoutePoints(walkID: walk.id, samples: [point(1)], receivedAt: date(1))
+        try store.finish(walk.id, at: date(5))
+        var server = try XCTUnwrap(store.pendingWalks().first)
+        server.server_version = 2; server.edited_at = date(20).timeIntervalSince1970
+        try store.deleteWalk(walk.id, now: date(10))
+        // Löschung aus einer App-Version ohne gesicherten Routenstand.
+        try store.writer.write { try $0.execute(sql: "DELETE FROM local_meta") }
+        XCTAssertTrue(try store.settle(XCTUnwrap(store.pendingWalks().first), with: server))
+        XCTAssertEqual(try store.pendingRoutes().count, 1)
+    }
+
+    func testConfirmedDeletionRemovesSavedRouteState() throws {
+        let store = try store()
+        let walk = try store.startWalk(at: date(0), recordRoute: true)
+        try store.finish(walk.id, at: date(5))
+        try store.deleteWalk(walk.id, now: date(10))
+        var server = try XCTUnwrap(store.pendingWalks().first)
+        server.server_version = 2
+        XCTAssertTrue(try store.settle(XCTUnwrap(store.pendingWalks().first), with: server))
+        let saved = try store.writer.read {
+            try Int.fetchOne($0, sql: "SELECT COUNT(*) FROM local_meta WHERE key LIKE 'route-before-deletion.%'")
+        }
+        XCTAssertEqual(saved, 0)
+    }
+
     func testRejectedDeletionOfWalkWithoutRouteUploadsNoEmptyRoute() throws {
         let store = try store()
         let walk = try store.startWalk(at: date(0))

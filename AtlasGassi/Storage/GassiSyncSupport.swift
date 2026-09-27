@@ -59,14 +59,17 @@ extension GassiStore {
                     // Punkte und Segment bleiben für eine laufende Aufnahme erhalten. Abgleichsstand wie vor der
                     // Löschung: Eine noch ausstehende Route geht mit ihrem eigenen Bearbeitungszeitpunkt hoch, eine
                     // bestätigte nicht (sonst überschriebe der Löschzeitpunkt eine neuere Serverfassung). Ein beim
-                    // Löschen angelegter Platzhalter bleibt lokal.
+                    // Löschen angelegter Platzhalter bleibt lokal. Ohne gesicherten Stand (Löschung aus einer älteren
+                    // App-Version) geht eine Route mit Inhalt oder Serverstand vorsichtshalber erneut hoch.
                     guard route.format <= GassiFormat.current else { throw GassiWalkError.newerFormat }
                     let before = try Self.takeRouteBeforeDeletion(route.id, in: db)
                     route.deleted_at = nil
-                    route.pending = before?.pending ?? false
+                    route.pending = before?.pending ?? (route.server_version > 0 || route.point_count > 0)
                     if let before { route.edited_at = before.edited_at }
                     try route.update(db)
                 }
+                // Bestätigte Löschung: Der gesicherte Routenstand wird nicht mehr gebraucht.
+                if server.deleted_at != nil { _ = try Self.takeRouteBeforeDeletion(server.id, in: db) }
                 server.pending = false
                 try server.update(db)
             } else { current.pending = false; try current.update(db) }
