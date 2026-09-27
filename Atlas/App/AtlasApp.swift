@@ -7,6 +7,8 @@ struct AtlasApp: App {
     @State private var rosieSync: RosieSync?
     @State private var gassi = GassiArchive.makeDefault()
     @State private var gassiSync: GassiSync?
+    @State private var care = CareModel.makeDefault()
+    @State private var careSync: CareSync?
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some Scene {
@@ -15,7 +17,8 @@ struct AtlasApp: App {
                 .frame(minWidth: 720, minHeight: 520)
                 .environment(notes)
                 .environment(gassi)
-                .task { connectRosie(); connectGassi() }
+                .environment(care)
+                .task { connectRosie(); connectGassi(); connectCare() }
         }
         .onChange(of: scenePhase, initial: true) { _, phase in
             // Nur echtes Verlassen pausiert; auf dem Mac ist „inactive“ schon ein anderes Fenster vorne.
@@ -43,6 +46,20 @@ struct AtlasApp: App {
         workspace.onCommit = { [notes] in notes.sync.localChange() }
         notes.sync.add(sync)
         rosieSync = sync
+    }
+
+    /// Pflege und Gewicht: Mac und iPhone schreiben gleichberechtigt (docs/PFLEGE-UND-GEWICHT.md).
+    private func connectCare() {
+        guard careSync == nil, let store = care.store else { return }
+        let sync = CareSync(store: store)
+        sync.onRejectedChange = { [workspace] table in
+            workspace.showNotice(table == .tasks
+                ? "Die Änderung der Pflegeaufgabe wurde nicht übernommen: Sie wurde inzwischen auf einem anderen Gerät geändert. Angezeigt wird dieser neuere Stand."
+                : "Die Änderung des Zielgewichts wurde nicht übernommen: Es wurde inzwischen auf einem anderen Gerät geändert. Angezeigt wird dieser neuere Stand.")
+        }
+        care.onCommit = { [notes] in notes.sync.localChange() }
+        notes.sync.add(sync)
+        careSync = sync
     }
 
     /// Gassi nur empfangen: Der Mac legt keine Runden an und ändert keine (docs/GASSI.md, „Mac“).

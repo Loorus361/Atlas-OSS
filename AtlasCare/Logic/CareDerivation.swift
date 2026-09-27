@@ -16,14 +16,22 @@ struct CareTaskState: Identifiable, Equatable, Sendable {
 
 enum CareDerivation {
     static func soonWindow(_ task: CareTask) -> Int {
-        min(7, task.intervalCount * (task.intervalUnit == .month ? 30 : task.intervalUnit == .week ? 7 : 1) / 4)
+        guard case .interval(let count, let unit) = task.schedule else { return 0 }
+        return min(7, count * (unit == .month ? 30 : unit == .week ? 7 : 1) / 4)
     }
     /// Übergabe enthält ausschließlich nicht zurückgenommene Erledigungen.
     static func state(_ task: CareTask, completions: [CareCompletion], today: String) throws -> CareTaskState {
         try CareValidation.task(task)
         if task.pausedAt != nil { return CareTaskState(task: task, dueDay: nil, status: .paused) }
         let last = completions.filter { $0.taskID == task.id }.map(\.day).max()
-        let due = try last.map { try CareDay.adding(task.intervalCount, unit: task.intervalUnit, to: $0) } ?? task.firstDue
+        let due: String
+        switch task.schedule {
+        case .interval(let count, let unit):
+            due = max(task.startDay, try last.map { try CareDay.adding(count, unit: unit, to: $0) } ?? task.startDay)
+        case .weekdays(let weekdays):
+            let earliest = max(task.startDay, try last.map { try CareDay.adding(1, unit: .day, to: $0) } ?? task.startDay)
+            due = try CareDay.next(weekdays: weekdays, onOrAfter: earliest)
+        }
         let days = try CareDay.distance(from: today, to: due)
         let status: CareTaskStatus = days < 0 ? .overdue(days: -days) : days == 0 ? .today :
             days <= soonWindow(task) ? .soon(days: days) : .later(days: days)

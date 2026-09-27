@@ -6,7 +6,7 @@ final class CareTests: XCTestCase {
     func store() throws -> CareStore { try CareStore(CareDatabase(writer: DatabaseQueue())) }
     func date(_ day: String) throws -> Date { try CareDay.date(day).addingTimeInterval(12 * 3600) }
     func task(_ unit: CareIntervalUnit = .day, _ count: Int = 1, weigh: Bool = false) -> CareTask {
-        CareTask(title: "Pflege", intervalCount: count, intervalUnit: unit, firstDue: "2026-01-31", recordsWeight: weigh)
+        CareTask(title: "Pflege", schedule: .interval(count: count, unit: unit), startDay: "2026-01-31", recordsWeight: weigh)
     }
     func testCalendarAndSoonWindow() throws {
         XCTAssertEqual(try CareDay.adding(1, unit: .month, to: "2026-01-31"), "2026-02-28")
@@ -27,8 +27,8 @@ final class CareTests: XCTestCase {
         let first = try store.complete(task.id, at: date("2026-01-20"))
         let second = try store.complete(task.id, at: date("2026-01-20").addingTimeInterval(100))
         var snapshot = try store.snapshot()
-        XCTAssertEqual(try CareDerivation.state(task, completions: snapshot.completions, today: "2026-01-28").status, .overdue(days: 1))
-        task.intervalCount = 2; try store.saveTask(task)
+        XCTAssertEqual(try CareDerivation.state(task, completions: snapshot.completions, today: "2026-02-01").status, .overdue(days: 1))
+        task.schedule = .interval(count: 2, unit: .week); try store.saveTask(task)
         XCTAssertEqual(try CareDerivation.state(task, completions: snapshot.completions, today: "2026-02-03").status, .today)
         XCTAssertThrowsError(try store.deleteTask(task.id))
         try store.undoCompletion(second); snapshot = try store.snapshot()
@@ -96,7 +96,7 @@ extension CareTests {
         XCTAssertThrowsError(try store.complete(weigh.id))
         var invalid = normal; invalid.title = "  \n"
         XCTAssertThrowsError(try store.saveTask(invalid))
-        invalid.title = "Pflege"; invalid.intervalCount = 366
+        invalid.title = "Pflege"; invalid.schedule = .interval(count: 366, unit: .day)
         XCTAssertThrowsError(try store.saveTask(invalid))
     }
 }

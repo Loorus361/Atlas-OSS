@@ -42,9 +42,11 @@ struct StoredCareTaskRow: CareRow {
     var deleted_at: Double?
     var pending = true
     var title: String
-    var interval_count: Int
-    var interval_unit: String
-    var first_due: String
+    var schedule_kind: String
+    var interval_count: Int?
+    var interval_unit: String?
+    var weekdays: String
+    var start_day: String
     var paused_at: Double?
     var records_weight: Bool
     var note: String?
@@ -52,9 +54,10 @@ struct StoredCareTaskRow: CareRow {
     init(_ m: CareTask) {
         id = careKey(m.id)
         title = m.title
-        interval_count = m.intervalCount
-        interval_unit = m.intervalUnit.rawValue
-        first_due = m.firstDue
+        let fields = CareScheduleFields(m.schedule)
+        schedule_kind = fields.kind; interval_count = fields.count; interval_unit = fields.unit
+        weekdays = "[" + fields.weekdays.map(String.init).joined(separator: ",") + "]"
+        start_day = m.startDay
         paused_at = m.pausedAt?.timeIntervalSince1970
         records_weight = m.recordsWeight
         note = m.note
@@ -62,8 +65,9 @@ struct StoredCareTaskRow: CareRow {
     func model() throws -> CareTask {
         try validateMetadata()
         let uuid = try careUUID(id)
-        guard let unit = CareIntervalUnit(rawValue: interval_unit) else { throw CareError.invalid("Unbekanntes Intervall.") }
-        let value = CareTask(id: uuid, title: title, intervalCount: interval_count, intervalUnit: unit, firstDue: first_due, pausedAt: paused_at.map(Date.init(timeIntervalSince1970:)), recordsWeight: records_weight, note: note)
+        let days = try JSONDecoder().decode([Int].self, from: Data(weekdays.utf8))
+        let schedule = try CareScheduleFields.schedule(kind: schedule_kind, count: interval_count, unit: interval_unit, weekdays: days)
+        let value = CareTask(id: uuid, title: title, schedule: schedule, startDay: start_day, pausedAt: paused_at.map(Date.init(timeIntervalSince1970:)), recordsWeight: records_weight, note: note)
         try CareValidation.task(value)
         try CareValidation.note(value.note)
         return value

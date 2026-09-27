@@ -17,16 +17,18 @@ func careTimestamp(_ seconds: Double) -> String {
 struct ServerCareTask: CareServerRecord {
     let id: String, format: Int, version: Int, edited_at: Date, deleted_at: Date?, change_seq: Int64
     let title: String
-    let interval_count: Int
-    let interval_unit: String
-    let first_due: String
+    let schedule_kind: String
+    let interval_count: Int?
+    let interval_unit: String?
+    let weekdays: [Int]
+    let start_day: String
     let paused_at: Date?
     let records_weight: Bool
     let note: String?
     func row() throws -> StoredCareTaskRow {
-        guard let unit = CareIntervalUnit(rawValue: interval_unit) else { throw CareError.invalid("Unbekanntes Intervall.") }
-        let model = CareTask(id: try careUUID(id), title: title, intervalCount: interval_count, intervalUnit: unit,
-                             firstDue: first_due, pausedAt: paused_at, recordsWeight: records_weight, note: note)
+        let schedule = try CareScheduleFields.schedule(kind: schedule_kind, count: interval_count, unit: interval_unit, weekdays: weekdays)
+        let model = CareTask(id: try careUUID(id), title: title, schedule: schedule,
+                             startDay: start_day, pausedAt: paused_at, recordsWeight: records_weight, note: note)
         var row = StoredCareTaskRow(model)
         row.format = format; row.server_version = version; row.pending = false
         row.edited_at = edited_at.timeIntervalSince1970; row.deleted_at = deleted_at?.timeIntervalSince1970
@@ -40,7 +42,7 @@ struct CareTaskParams: Encodable, Sendable {
     init(row: StoredCareTaskRow) throws { try row.validate(); self.row = row }
     enum CodingKeys: String, CodingKey {
         case p_id, p_format, p_edited_at, p_deleted, p_base_version
-        case p_title, p_interval_count, p_interval_unit, p_first_due, p_paused_at, p_records_weight, p_note
+        case p_title, p_schedule_kind, p_weekdays, p_interval_count, p_interval_unit, p_start_day, p_paused_at, p_records_weight, p_note
     }
     func encode(to encoder: Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
@@ -50,9 +52,11 @@ struct CareTaskParams: Encodable, Sendable {
         try c.encode(row.deleted_at != nil, forKey: .p_deleted)
         try c.encode(row.server_version, forKey: .p_base_version)
         try c.encode(row.title, forKey: .p_title)
+        try c.encode(row.schedule_kind, forKey: .p_schedule_kind)
+        try c.encode(JSONDecoder().decode([Int].self, from: Data(row.weekdays.utf8)), forKey: .p_weekdays)
         try c.encode(row.interval_count, forKey: .p_interval_count)
         try c.encode(row.interval_unit, forKey: .p_interval_unit)
-        try c.encode(row.first_due, forKey: .p_first_due)
+        try c.encode(row.start_day, forKey: .p_start_day)
         try c.encode(row.paused_at.map(careTimestamp), forKey: .p_paused_at)
         try c.encode(row.records_weight, forKey: .p_records_weight)
         try c.encode(row.note, forKey: .p_note)

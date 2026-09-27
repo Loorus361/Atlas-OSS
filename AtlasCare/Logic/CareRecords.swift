@@ -5,9 +5,8 @@ enum CareIntervalUnit: String, Codable, CaseIterable, Sendable { case day, week,
 struct CareTask: Identifiable, Codable, Equatable, Sendable {
     var id = UUID()
     var title: String
-    var intervalCount: Int
-    var intervalUnit: CareIntervalUnit
-    var firstDue: String
+    var schedule: CareSchedule
+    var startDay: String
     var pausedAt: Date?
     var recordsWeight = false
     var note: String?
@@ -45,11 +44,12 @@ enum CareError: LocalizedError {
 enum CareValidation {
     static func task(_ task: CareTask) throws {
         guard !task.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
-              (1...365).contains(task.intervalCount), task.title.utf8.count <= 1000 else {
-            throw CareError.invalid("Titel und Intervall (1–365) prüfen.")
+              task.title.utf8.count <= 1000 else {
+            throw CareError.invalid("Titel prüfen.")
         }
+        try task.schedule.validate()
         try note(task.note)
-        _ = try CareDay.date(task.firstDue)
+        _ = try CareDay.date(task.startDay)
         if let date = task.pausedAt { try timestamp(date) }
     }
     static func weight(_ kg: Decimal) throws {

@@ -148,13 +148,19 @@ struct DoneRow: View {
 
 struct TodayView: View {
     @Environment(RosieModel.self) private var rosie
+    @Environment(CareModel.self) private var care
     @Binding var feeding: Bool
+    /// In diesem Besuch abgehakte Pflegeaufgaben bleiben sichtbar (wie Medikamente).
+    @State private var careCheckedHere: Set<UUID> = []
 
     var body: some View {
         List {
             Section("Jetzt") {
                 NextFeedingButton(feeding: $feeding)
                 MedList(onlyOpen: true)
+                ForEach(care.tasks.filter { $0.status.rank < 2 && (care.doneToday($0.id) == nil || careCheckedHere.contains($0.id)) }) {
+                    CareCheckRow(state: $0) { careCheckedHere.insert($0) }
+                }
                 if let slot = rosie.upcomingSlot {
                     Label("Später: \(slot.rawValue) ab \(slot.dueTime) Uhr", systemImage: "clock")
                         .font(.subheadline).foregroundStyle(.secondary)
@@ -167,7 +173,7 @@ struct TodayView: View {
         .navigationSubtitle(DayKey.date(rosie.today).map {
             $0.formatted(.dateTime.weekday(.wide).day().month(.wide).locale(Locale(identifier: "de_DE")))
         } ?? "")
-        .onDisappear { rosie.checkedHere.removeAll() }
+        .onDisappear { rosie.checkedHere.removeAll(); careCheckedHere.removeAll() }
         .toolbar {
             ToolbarItem(placement: .topBarLeading) { SyncStatusButton() }
                 .sharedBackgroundVisibility(.hidden)
@@ -214,6 +220,8 @@ struct RosieView: View {
             } header: {
                 Label("Medikamente", systemImage: "pills")
             }
+            CareSection()
+            WeightSection()
             Section {
                 NavigationLink { Text("Tierarzt") } label: { Label("Tierarzt", systemImage: "cross.case") }
                 NavigationLink { Text("Versicherung") } label: { Label("Versicherung", systemImage: "doc.text") }

@@ -25,6 +25,14 @@ enum CareDay {
         else { throw CareError.invalid("Fälligkeit kann nicht berechnet werden.") }
         return string(result)
     }
+    static func next(weekdays: Set<CareWeekday>, onOrAfter day: String) throws -> String {
+        guard !weekdays.isEmpty else { throw CareError.invalid("Mindestens einen Wochentag wählen.") }
+        let start = try date(day)
+        // Calendar zählt Sonntag als 1; fachlich gilt ISO Montag = 1.
+        let iso = (calendar.component(.weekday, from: start) + 5) % 7 + 1
+        let offset = weekdays.map { ($0.rawValue - iso + 7) % 7 }.min()!
+        return try adding(offset, unit: .day, to: day)
+    }
     static func distance(from: String, to: String) throws -> Int {
         try calendar.dateComponents([.day], from: date(from), to: date(to)).day!
     }
