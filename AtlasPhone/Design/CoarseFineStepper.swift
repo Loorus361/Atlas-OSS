@@ -33,46 +33,55 @@ struct CoarseFineStepper: View {
     }
 
     private func segment(_ symbol: String, tap: Double, hold: Double) -> some View {
-        Button { step(tap) } label: {
-            Image(systemName: symbol)
-                .font(.body.weight(.medium))
-                .frame(width: 47, height: 32)
+        HoldableSegment(symbol: symbol, tap: { step(tap) }, hold: { step(hold) })
+            .frame(width: 47, height: 32)
+    }
+}
+
+/// Tippen löst `tap` aus, langes Drücken (0,5 s) stattdessen einmalig `hold`.
+/// UIKit statt SwiftUI-Gesten: Button und Langdruck konkurrierten in der Form-Liste und verschluckten
+/// Tipps oder blieben hängen. Hier bricht der erkannte Langdruck die Berührung des Buttons ab
+/// (`cancelsTouchesInView`), das Loslassen danach löst also keinen Tipp mehr aus.
+private struct HoldableSegment: UIViewRepresentable {
+    let symbol: String
+    let tap: () -> Void
+    let hold: () -> Void
+
+    func makeCoordinator() -> Coordinator { Coordinator() }
+
+    func makeUIView(context: Context) -> UIButton {
+        var config = UIButton.Configuration.plain()
+        config.image = UIImage(systemName: symbol, withConfiguration: UIImage.SymbolConfiguration(textStyle: .body)
+            .applying(UIImage.SymbolConfiguration(weight: .medium)))
+        config.baseForegroundColor = .label
+        config.background.cornerRadius = 0
+        let button = UIButton(configuration: config)
+        button.configurationUpdateHandler = { button in
+            button.configuration?.background.backgroundColor = button.isHighlighted ? .systemFill : .clear
         }
-        .buttonStyle(HoldableSegmentStyle(hold: { step(hold) }))
+        let coordinator = context.coordinator
+        button.addAction(UIAction { _ in coordinator.tap() }, for: .primaryActionTriggered)
+        let press = UILongPressGestureRecognizer(target: coordinator, action: #selector(Coordinator.longPress(_:)))
+        press.minimumPressDuration = 0.5
+        button.addGestureRecognizer(press)
+        coordinator.feedback = UIImpactFeedbackGenerator(style: .light, view: button)
+        return button
     }
-}
 
-/// Tippen löst die Button-Aktion aus, langes Drücken stattdessen `hold`.
-/// Beide Gesten sind exklusiv: Erst wenn der lange Druck scheitert (vorzeitig losgelassen),
-/// kann der Tipp zählen; ist er erkannt, zählt das Loslassen nicht mehr.
-private struct HoldableSegmentStyle: PrimitiveButtonStyle {
-    let hold: () -> Void
-
-    func makeBody(configuration: Configuration) -> some View {
-        HoldableSegment(configuration: configuration, hold: hold)
+    func updateUIView(_ button: UIButton, context: Context) {
+        context.coordinator.tap = tap
+        context.coordinator.hold = hold
     }
-}
 
-private struct HoldableSegment: View {
-    let configuration: PrimitiveButtonStyleConfiguration
-    let hold: () -> Void
-    @GestureState private var pressing = false
-    @State private var holds = 0
+    @MainActor final class Coordinator: NSObject {
+        var tap: () -> Void = {}
+        var hold: () -> Void = {}
+        var feedback: UIImpactFeedbackGenerator?
 
-    var body: some View {
-        configuration.label
-            .foregroundStyle(.primary)
-            .background(Color(uiColor: .systemFill).opacity(pressing ? 1 : 0))
-            .contentShape(.rect)
-            .gesture(
-                LongPressGesture()
-                    .updating($pressing) { current, state, _ in state = current }
-                    .onEnded { _ in
-                        holds += 1
-                        hold()
-                    }
-                    .exclusively(before: TapGesture().onEnded { configuration.trigger() })
-            )
-            .sensoryFeedback(.impact(weight: .light), trigger: holds)
+        @objc func longPress(_ recognizer: UILongPressGestureRecognizer) {
+            guard recognizer.state == .began else { return }
+            feedback?.impactOccurred()
+            hold()
+        }
     }
 }
