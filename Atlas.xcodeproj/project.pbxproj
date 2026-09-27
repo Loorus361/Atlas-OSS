@@ -143,6 +143,7 @@
 		B1838E0473F2D945230A4DAE /* GassiServerTypes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 091D79F2CBB50A7706FF344E /* GassiServerTypes.swift */; };
 		B43A43305D2EFD980274B5FF /* GassiRows.swift in Sources */ = {isa = PBXBuildFile; fileRef = 508F27EFC7C8606A2D721B44 /* GassiRows.swift */; };
 		B583A07F3EC8E998522D7B64 /* MedicationDoseCorrection.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5BA87A3088823DE834283B6 /* MedicationDoseCorrection.swift */; };
+		B6732BA81C8D99B76926DD63 /* GassiText.swift in Sources */ = {isa = PBXBuildFile; fileRef = 230117C62A82375E44565157 /* GassiText.swift */; };
 		B73DCF26B5B13FF6D1B08AD4 /* CareServerTypes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 896BAEA57135B55F58D29722 /* CareServerTypes.swift */; };
 		B92996D320ADF6C76F361A65 /* GassiRouteWire.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC3C0EAB08A4980778AE63D7 /* GassiRouteWire.swift */; };
 		C3017828F36A18193F258EBE /* CareStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 56EDC1583E950547D99D104C /* CareStore.swift */; };
@@ -1239,6 +1240,7 @@
 				138A669E5E0E6CC5E9E6E53A /* GassiControlWidget.swift in Sources */,
 				37A0D9C1F79149513D64FCBF /* GassiIntents.swift in Sources */,
 				16BBBC0D7EAE086F9BC22A31 /* GassiLiveActivityView.swift in Sources */,
+				B6732BA81C8D99B76926DD63 /* GassiText.swift in Sources */,
 				B0635870B90B162E56F638D4 /* GassiWidgetSnapshot.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

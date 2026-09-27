@@ -15,7 +15,7 @@ let package = Package(
                           path: "script/care-import"),
         .testTarget(name: "AtlasCareLogicTests", dependencies: ["AtlasCareLogic"], path: "Tests/AtlasCareLogicTests"),
         .target(name: "AtlasGassiLogic", dependencies: [.product(name: "GRDB", package: "GRDB.swift")],
-                path: "AtlasGassi", sources: ["Logic", "Storage", "Sync/GassiServerTypes.swift"]),
+                path: "AtlasGassi", sources: ["Logic", "Storage", "Sync/GassiServerTypes.swift", "Display"]),
         .testTarget(name: "AtlasGassiLogicTests", dependencies: ["AtlasGassiLogic"],
                     path: "Tests/AtlasGassiLogicTests"),
         // Gemeinsamer Rosie-Kern (AtlasRosie/Logic) plus Mac-Speicher und -Abläufe.

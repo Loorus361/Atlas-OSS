@@ -92,7 +92,7 @@ struct GassiWalkRow: View {
     }
 }
 
-/// „2 Runden · 1 Std. 10 min · 4,2 km“. Die Strecke erscheint nur, wenn sie für jede beendete Runde bekannt ist.
+/// „2 Runden · 1 Std. 10 min · 4,20 km“. Die Strecke erscheint nur, wenn sie für jede beendete Runde bekannt ist.
 @MainActor
 struct GassiDaySummary {
     let walks: [GassiWalk]

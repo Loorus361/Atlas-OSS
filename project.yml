@@ -92,7 +92,8 @@ targets:
     # Liest nur den Anzeigestand aus der App Group; kein Datenbank-, GPS- oder Netzzugriff. Aktionen laufen im App-Prozess.
     type: app-extension
     platform: iOS
-    sources: [AtlasPhoneWidgets]
+    # GassiText: dieselbe Streckenformatierung wie in den Apps.
+    sources: [AtlasPhoneWidgets, AtlasGassi/Display/GassiText.swift]
     info:
       path: AtlasPhoneWidgets/Info.plist
       properties:

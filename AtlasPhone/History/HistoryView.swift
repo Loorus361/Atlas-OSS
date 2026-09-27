@@ -136,7 +136,7 @@ struct HistoryView: View {
 }
 
 extension HistoryView {
-    /// „34 min · 2,1 km“; laufende Runde nur die Strecke bis jetzt.
+    /// „34 min · 740 m“; laufende Runde nur die Strecke bis jetzt.
     fileprivate func walkDetail(_ walk: GassiWalk) -> String {
         var parts: [String] = []
         if let end = walk.endedAt { parts.append(GassiText.duration(walk.totalDuration(at: end))) }
