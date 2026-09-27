@@ -20,7 +20,7 @@ struct ObservationSections: View {
             CheckpointRow(title: "Hof", value: binding(\.courtyard))
         }
         Section {
-            YesNoRow(title: "Futter vor Gassi", value: binding(\.foodBefore))
+            WalkFeedingRows(walk: walk)
             YesNoRow(title: "mit Izzy", value: binding(\.withIzzy))
         }
         Section("Notiz") {

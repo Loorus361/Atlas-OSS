@@ -39,6 +39,13 @@ final class SQLiteFeedingRepository: FeedingRepository {
         return document
     }
 
+    /// Zeitpunkte aller gespeicherten (also gegebenen) Fütterungen, auch an Tagen ohne lesbaren Plan; `nil`, wenn
+    /// Fütterungen in neuerem Format vorliegen (unbekannt, nicht „keine“). Für abgeleitete Anzeigen wie Gassi.
+    func feedingTimes() throws -> [Date]? {
+        let content = try opened.get().content()
+        return content.hasUnreadableMeals ? nil : content.meals.map(\.recordedAt)
+    }
+
     /// Liest den gespeicherten Stand, ohne den Vergleichsstand zu verändern.
     private func read() throws -> FeedingDocument? {
         let store = try opened.get()
