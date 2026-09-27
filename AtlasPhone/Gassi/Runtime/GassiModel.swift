@@ -112,7 +112,7 @@ final class GassiModel {
     /// `location.sync` nach dem Neuladen; Fortsetzen beginnt dort ein neues Routensegment.
     private func setPaused(_ id: UUID, _ paused: Bool) -> Bool {
         commit {
-            if paused, id == running?.id { try location?.flush() }
+            if paused, id == running?.id { try location?.flush(settlingStart: true) }
             _ = try requireStore().updateWalk(id) { paused ? try $0.pause(at: Date()) : try $0.resume(at: Date()) }
         }
     }
@@ -121,7 +121,7 @@ final class GassiModel {
     }
     private func finish(_ id: UUID) -> Bool {
         commit {
-            try location?.flush()
+            try location?.flush(settlingStart: true)
             _ = try requireStore().finish(id)
             location?.stop()
             gps = .off

@@ -40,6 +40,14 @@ anderes steht.
   bleiben unverändert. Geräteeinstellung „Route aufzeichnen“
   im Rosie-Tab (Standard an). Die Standortfreigabe fragt nur ein Start in der App ab; Start über Schalter/Live
   Activity fragt nie und startet ohne GPS, wenn keine Freigabe besteht.
+- Startphase (Issue #44): Die Rundenzeit läuft ab Tastendruck, die Route übernimmt aber erst eine Position mit
+  höchstens 20 m Genauigkeit. Ungenauere Positionen davor werden gepuffert; nach 15 s ohne solchen Fix beginnt die
+  Route mit dem genauesten gepufferten Punkt (davor Liegendes entfällt, Späteres bleibt). Ohne jeden Punkt verhält
+  sich alles wie ohne Startphase. Gilt für jeden Sensorstart (Start, Fortsetzen, Neustart der App während einer Runde);
+  Pause und Ende beenden eine offene Startphase mit ihrem besten Punkt, der Wechsel in den Hintergrund nicht. Anzeige
+  währenddessen „GPS wird bestimmt …“ (Leiste, Rundenblatt, Live Activity). Logik `GassiStartFix`, Laufzeit
+  `GassiLocation`. Core Location bleibt bei `.fitness` (kein eigener Genauigkeitsschalter je Strom). Ein fester
+  Startpunkt „zu Hause“ ist bewusst nicht umgesetzt (Kommentar im Issue).
 - Läuft im Hintergrund weiter (Hintergrundmodus Standort, Hintergrund-Standortsitzung). Nach Neustart der App während
   einer Runde setzt die Aufzeichnung mit neuem Segment fort.
 - Speicherfilter wie Rosie Gassi: Genauigkeit 0–100 m, höchstens 30 s alt, streng steigende Zeiten, > 60 s Lücke =
@@ -107,8 +115,8 @@ ist. Die Route einer laufenden Runde erscheint erst nach ihrem Ende (so lädt da
 
 ## Prüfen
 
-- Paket-Tests: `swift test --disable-sandbox --filter AtlasGassiLogicTests` (Zeiten, GPS-Filter, Speicher, Abgleich,
-  Aktionsmarken, Vertrag mit dem Server).
+- Paket-Tests: `swift test --disable-sandbox --filter AtlasGassiLogicTests` (Zeiten, GPS-Filter und Startphase,
+  Speicher, Abgleich, Aktionsmarken, Vertrag mit dem Server).
 - Vertrag mit echten Serverdaten, ohne App-Anmeldung: `GASSI_CONTRACT_PULL=<Export>` (Serverzeilen übernehmen) bzw.
   `GASSI_CONTRACT_OUT=<Ordner>` (App-RPC-Körper erzeugen, dann `verify-gassi.py … --cleanup --bodies <Ordner>` auf
   example-host). Exporte echter Daten nur unter `/private/tmp` oder `local-data/`. Mit `GASSI_CONTRACT_STORE=<Pfad>` bleibt
@@ -119,7 +127,10 @@ ist. Die Route einer laufenden Runde erscheint erst nach ihrem Ende (so lädt da
   mit echten Daten – das System kann die App für GPS oder Aktionen ohne Prüfvariablen starten. Startargumente (DEBUG):
   `-gassi-intent start|pause|resume|finish|stale-finish` (Aktionsweg von Schalter/Live Activity),
   `-gassi-sheet 1|ende` (Rundenblatt), `-gassi-activity-preview` (Live-Activity-Ansichten; der Simulator zeigt die
-  echte Activity nicht in Bildschirmfotos). Simulierte Strecke: `xcrun simctl location <Gerät> start …`.
+  echte Activity nicht in Bildschirmfotos). Simulierte Strecke: `xcrun simctl location <Gerät> start …`; Startphase:
+  ohne simulierten Ort bleibt „GPS wird bestimmt …“ stehen; nach `xcrun simctl location <Gerät> set <lat>,<lon>`
+  (simulierte Orte sind in der Regel genau) verschwindet der Hinweis mit dem ersten Punkt. Den Zeitablauf mit
+  ungenauen Punkten zeigt der Simulator nicht, ihn deckt der Paket-Test ab.
 
 ## Live Activity und Schalter
 
