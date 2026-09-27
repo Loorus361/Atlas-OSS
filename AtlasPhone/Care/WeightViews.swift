@@ -29,7 +29,8 @@ private struct WeightSummary: View {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(WeightText.kg(latest.kg)).font(.title2.weight(.semibold)).monospacedDigit()
                     Text(CareText.day(latest.day)).font(.caption).foregroundStyle(.secondary)
-                    if let target = care.currentTarget {
+                    // Abstand zum Ziel, das am Messtag galt.
+                    if let target = CareDerivation.target(on: latest.day, targets: care.targets) {
                         Text("\(WeightText.toTarget(latest.kg - target.kg)) · \(WeightText.kg(target.kg))")
                             .font(.caption).foregroundStyle(.secondary)
                     }

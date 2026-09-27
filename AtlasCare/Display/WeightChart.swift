@@ -42,7 +42,7 @@ struct WeightChart: View {
             (try? CareDay.date(target.validFrom)).map { (target, $0) }
         }
         return ordered.enumerated().compactMap { index, pair in
-            let end = index + 1 < ordered.count ? ordered[index + 1].1 : last
+            let end = min(index + 1 < ordered.count ? ordered[index + 1].1 : last, last)
             let start = max(pair.1, first)
             return start < end ? Segment(start: start, end: end, kg: pair.0.kg) : nil
         }

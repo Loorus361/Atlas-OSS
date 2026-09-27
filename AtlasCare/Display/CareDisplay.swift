@@ -6,8 +6,9 @@ extension CareText {
     /// „Fr. 25. Sept.“, im Vorjahr mit Jahr.
     static func day(_ key: String) -> String {
         guard let date = try? CareDay.date(key) else { return key }
-        let style = Date.FormatStyle.dateTime.weekday(.abbreviated).day().month(.abbreviated)
+        var style = Date.FormatStyle.dateTime.weekday(.abbreviated).day().month(.abbreviated)
             .locale(Locale(identifier: "de_DE"))
+        style.timeZone = CareDay.calendar.timeZone  // Tage gelten in Berlin, auch bei anderer Gerätezeitzone
         return date.formatted(key.prefix(4) == CareDay.string(.now).prefix(4) ? style : style.year())
     }
 }

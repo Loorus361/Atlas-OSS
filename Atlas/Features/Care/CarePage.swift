@@ -40,7 +40,8 @@ struct CarePage: View {
                     Button("Aufgabe anlegen", systemImage: "plus") { creating = true }
                         .buttonStyle(AtlasButtonStyle()).disabled(care.store == nil)
                 }
-                if care.tasks.isEmpty {
+                if let error = care.loadError { CareLoadError(text: error) }
+                if care.tasks.isEmpty && care.loadError == nil {
                     Text("Noch keine Pflegeaufgaben. Zum Beispiel Zähne putzen, Krallen schneiden oder Wiegen.")
                         .foregroundStyle(Palette.muted)
                 }
@@ -239,6 +240,15 @@ struct CareCompletionForm: View {
             else { _ = try care.complete(task.id, at: min(at, .now), note: text.isEmpty ? nil : text) }
             dismiss()
         } catch { validation = error.localizedDescription }
+    }
+}
+
+/// Speicher nicht lesbar oder einzelne Einträge übersprungen: sichtbar statt scheinbar leer.
+struct CareLoadError: View {
+    let text: String
+    var body: some View {
+        Label("Pflegedaten nicht vollständig lesbar: \(text)", systemImage: "exclamationmark.triangle.fill")
+            .font(.callout).foregroundStyle(Palette.orange).fixedSize(horizontal: false, vertical: true)
     }
 }
 

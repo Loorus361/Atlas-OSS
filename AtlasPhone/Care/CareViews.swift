@@ -101,7 +101,10 @@ struct CareSection: View {
     var body: some View {
         Section {
             let active = care.tasks.filter { $0.status != .paused }
-            if active.isEmpty {
+            if let error = care.loadError {
+                Label("Pflegedaten nicht vollständig lesbar: \(error)", systemImage: "exclamationmark.triangle.fill")
+                    .font(.caption).foregroundStyle(.orange)
+            } else if active.isEmpty {
                 Text("Pflegeaufgaben am Mac einrichten").foregroundStyle(.secondary)
             }
             ForEach(active) { CareCheckRow(state: $0, showsStatus: true) }

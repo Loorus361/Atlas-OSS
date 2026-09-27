@@ -158,7 +158,8 @@ struct TodayView: View {
             Section("Jetzt") {
                 NextFeedingButton(feeding: $feeding)
                 MedList(onlyOpen: true)
-                ForEach(care.tasks.filter { $0.status.rank < 2 && (care.doneToday($0.id) == nil || careCheckedHere.contains($0.id)) }) {
+                // Fällig und offen, oder in diesem Besuch abgehakt (dann liegt die Fälligkeit schon in der Zukunft).
+                ForEach(care.tasks.filter { ($0.status.rank < 2 && care.doneToday($0.id) == nil) || careCheckedHere.contains($0.id) }) {
                     CareCheckRow(state: $0) { careCheckedHere.insert($0) }
                 }
                 if let slot = rosie.upcomingSlot {

@@ -14,6 +14,7 @@ struct WeightPage: View {
                 HStack {
                     Label("Gewicht", systemImage: "scalemass").font(.title2.weight(.semibold))
                     Spacer()
+                    if let error = care.loadError { CareLoadError(text: error) }
                     Button("Gewicht eintragen", systemImage: "plus") { adding = true }
                         .buttonStyle(AtlasButtonStyle()).disabled(care.store == nil)
                 }
@@ -23,10 +24,11 @@ struct WeightPage: View {
                             Text(WeightText.kg(latest.kg)).font(.largeTitle.weight(.semibold)).monospacedDigit()
                             Text("Zuletzt am \(CareText.day(latest.day))").foregroundStyle(Palette.muted)
                         }
-                        if let target = care.currentTarget {
+                        // Abstand zum Ziel, das am Messtag galt.
+                        if let target = CareDerivation.target(on: latest.day, targets: care.targets) {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(WeightText.toTarget(latest.kg - target.kg)).font(.title3)
-                                Text("Ziel \(WeightText.kg(target.kg)) seit \(CareText.day(target.validFrom))").foregroundStyle(Palette.muted)
+                                Text("Ziel \(WeightText.kg(target.kg)) ab \(CareText.day(target.validFrom))").foregroundStyle(Palette.muted)
                             }
                         }
                     }
@@ -34,7 +36,7 @@ struct WeightPage: View {
                         WeightRangePicker(months: $months).frame(maxWidth: 300)
                         WeightChart(months: months).frame(height: 240)
                     }
-                } else {
+                } else if care.loadError == nil {
                     Text("Noch kein Gewicht eingetragen.").foregroundStyle(Palette.muted)
                 }
             }

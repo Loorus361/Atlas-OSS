@@ -97,6 +97,11 @@ struct CareTaskForm: View {
     }
 
     private func save() {
+        // Inzwischen anderswo geändert (anderes Gerät, Abgleich): nicht still mit dem alten Stand überschreiben.
+        if let editing, let current = care.tasks.first(where: { $0.id == editing.id })?.task, current != editing {
+            validation = "Die Aufgabe wurde inzwischen geändert. Bitte schließen und erneut öffnen."
+            return
+        }
         let cleanNote = note.trimmingCharacters(in: .whitespacesAndNewlines)
         var task = editing ?? CareTask(title: "", schedule: schedule, startDay: CareDay.string(start))
         task.title = title.trimmingCharacters(in: .whitespacesAndNewlines)

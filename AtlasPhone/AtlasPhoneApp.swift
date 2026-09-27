@@ -1,4 +1,5 @@
 import SwiftUI
+import Combine
 
 // iPhone-App. Echt: Notizen (AtlasNotes/), Fütterung und Medikamente (AtlasRosie/, Oberfläche in Rosie/), Gassi
 // (AtlasGassi/, Oberfläche und Laufzeit in Gassi/), Pflege und Gewicht (AtlasCare/, Oberfläche in Care/) und der Verlauf daraus, alles lokal gespeichert und über den
@@ -66,6 +67,9 @@ private func launchArg(_ name: String) -> String? {
 
 struct RootView: View {
     @Environment(RosieModel.self) private var rosie
+    @Environment(CareModel.self) private var care
+    /// Tageswechsel bei durchgehend geöffneter App (Fälligkeiten, „heute erledigt“).
+    private let midnightCheck = Timer.publish(every: 60, on: .main, in: .common).autoconnect()
     @Environment(GassiModel.self) private var gassi
     @Environment(GassiPresentation.self) private var presentation
     @State private var tab = Tab(rawValue: launchArg("tab") ?? "") ?? .today
@@ -94,6 +98,7 @@ struct RootView: View {
             }
         }
         .tabBarMinimizeBehavior(.onScrollDown)
+        .onReceive(midnightCheck) { _ in if CareDay.string(.now) != care.today { care.refreshDay() } }
         .tabViewBottomAccessory(isEnabled: gassi.running != nil) { RunningWalkBar() }
         .sheet(isPresented: $feeding) { FeedingSheet() }
         .sheet(isPresented: $weighing) { WeighSheet() }

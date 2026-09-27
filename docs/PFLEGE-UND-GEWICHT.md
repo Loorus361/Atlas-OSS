@@ -1,6 +1,6 @@
 # Pflege und Gewicht
 
-Stand 27. September 2026, in Umsetzung (Issues #3 und #7). Wiederkehrende Pflegeaufgaben für Rosie sowie Gewicht
+Stand 27. September 2026 (Issues #3 und #7), auf Mac und iPhone umgesetzt; Servertabellen eingespielt. Wiederkehrende Pflegeaufgaben für Rosie sowie Gewicht
 und Zielgewicht. Beides liegt in Atlas, weil es Teil von Rosies Verlauf ist (Things bleibt Ort für allgemeine
 Aufgaben). Tagesform ist vorerst nicht Teil des Umfangs (#7); Motivation/Lahmheit bleiben beim Gassi.
 
@@ -56,4 +56,4 @@ Aufgaben). Tagesform ist vorerst nicht Teil des Umfangs (#7); Motivation/Lahmhei
 - Konfliktregeln: Aufgaben und Zielgewichte versionsgeprüft (wie Pläne: bei Konflikt gilt die Serverfassung, die
   App meldet es); Erledigungen und Gewichtseinträge Last-Write-Wins (wie Gaben).
 - Server: Migration `server/notes-pilot/006-pflege.sql`, Vertrag
-  [CARE-CONTRACT.md](../server/notes-pilot/CARE-CONTRACT.md). Einspielen nur nach Carlos' Freigabe und Sicherung.
+  [CARE-CONTRACT.md](../server/notes-pilot/CARE-CONTRACT.md). Am 27.09. nach Sicherung eingespielt ([VPS-STAND.md](VPS-STAND.md#pflege-und-gewicht)).
