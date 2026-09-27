@@ -20,6 +20,8 @@ struct CareTaskForm: View {
     @State private var recordsWeight = false
     @State private var note = ""
     @State private var validation: String?
+    /// Stand beim Öffnen; Grundlage für die Konfliktprüfung beim Sichern.
+    @State private var original: CareTask?
 
     private static let weekdayNames = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"]
 
@@ -82,7 +84,8 @@ struct CareTaskForm: View {
     }
 
     private func load() {
-        guard let editing else { return }
+        guard let editing, original == nil else { return }
+        original = editing
         title = editing.title
         recordsWeight = editing.recordsWeight
         note = editing.note ?? ""
@@ -98,12 +101,12 @@ struct CareTaskForm: View {
 
     private func save() {
         // Inzwischen anderswo geändert (anderes Gerät, Abgleich): nicht still mit dem alten Stand überschreiben.
-        if let editing, let current = care.tasks.first(where: { $0.id == editing.id })?.task, current != editing {
+        if let original, let current = care.tasks.first(where: { $0.id == original.id })?.task, current != original {
             validation = "Die Aufgabe wurde inzwischen geändert. Bitte schließen und erneut öffnen."
             return
         }
         let cleanNote = note.trimmingCharacters(in: .whitespacesAndNewlines)
-        var task = editing ?? CareTask(title: "", schedule: schedule, startDay: CareDay.string(start))
+        var task = original ?? CareTask(title: "", schedule: schedule, startDay: CareDay.string(start))
         task.title = title.trimmingCharacters(in: .whitespacesAndNewlines)
         task.schedule = schedule
         task.startDay = CareDay.string(start)

@@ -64,7 +64,7 @@ struct CareTodayCard: View {
     var body: some View {
         let shown = care.tasks.filter { $0.status.rank <= 2 || care.doneToday($0.id) != nil }
             .filter { $0.status != .paused }
-        if !shown.isEmpty {
+        if !shown.isEmpty || care.loadError != nil {
             Surface(padding: 24) {
                 VStack(alignment: .leading, spacing: 14) {
                     HStack {
@@ -72,6 +72,7 @@ struct CareTodayCard: View {
                         Spacer()
                         Button("Alle Aufgaben", action: open).buttonStyle(.link)
                     }
+                    if let error = care.loadError { CareLoadError(text: error) }
                     ForEach(shown) { CareTaskRow(state: $0, compact: true) }
                 }
             }
@@ -94,7 +95,7 @@ struct CareTaskRow: View {
         let done = care.doneToday(state.id)
         let paused = state.status == .paused
         HStack(spacing: 14) {
-            Button { toggle(done) } label: {
+            Button { toggle() } label: {
                 Image(systemName: done == nil ? "circle" : "checkmark.circle.fill")
                     .font(.title3).foregroundStyle(done == nil ? Palette.muted : Color.teal)
                     .frame(width: 36)
@@ -142,8 +143,10 @@ struct CareTaskRow: View {
         if state.status == .paused { parts.append("pausiert") }
         return parts.joined(separator: " · ")
     }
-    private func toggle(_ done: CareCompletion?) {
-        if let done { run { try care.undoCompletion(done.id) } }
+    /// Tag vorher auffrischen und die heutige Erledigung neu bestimmen (Fenster über Mitternacht offen).
+    private func toggle() {
+        if CareDay.string(.now) != care.today { care.refreshDay() }
+        if let done = care.doneToday(state.id) { run { try care.undoCompletion(done.id) } }
         else if state.task.recordsWeight { weighing = true }
         else { run { _ = try care.complete(state.id) } }
     }

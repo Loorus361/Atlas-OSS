@@ -159,8 +159,13 @@ struct TodayView: View {
                 NextFeedingButton(feeding: $feeding)
                 MedList(onlyOpen: true)
                 // Fällig und offen, oder in diesem Besuch abgehakt (dann liegt die Fälligkeit schon in der Zukunft).
-                ForEach(care.tasks.filter { ($0.status.rank < 2 && care.doneToday($0.id) == nil) || careCheckedHere.contains($0.id) }) {
+                // Nur eine heute tatsächlich erledigte Aufgabe bleibt nach dem Abhaken stehen (nicht über Mitternacht).
+                ForEach(care.tasks.filter { care.doneToday($0.id) == nil ? $0.status.rank < 2 : careCheckedHere.contains($0.id) }) {
                     CareCheckRow(state: $0) { careCheckedHere.insert($0) }
+                }
+                if let error = care.loadError {
+                    Label("Pflegedaten nicht vollständig lesbar: \(error)", systemImage: "exclamationmark.triangle.fill")
+                        .font(.caption).foregroundStyle(.orange)
                 }
                 if let slot = rosie.upcomingSlot {
                     Label("Später: \(slot.rawValue) ab \(slot.dueTime) Uhr", systemImage: "clock")

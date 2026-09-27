@@ -33,7 +33,7 @@ struct CareCheckRow: View {
     var body: some View {
         let done = care.doneToday(state.id)
         HStack(spacing: 12) {
-            Button { toggle(done) } label: {
+            Button { toggle() } label: {
                 Image(systemName: done == nil ? "circle" : "checkmark.circle.fill")
                     .font(.title2).foregroundStyle(done == nil ? Color.secondary : Color.teal)
                     .contentTransition(.symbolEffect(.replace))
@@ -60,8 +60,10 @@ struct CareCheckRow: View {
         .careAlert($error)
     }
 
-    private func toggle(_ done: CareCompletion?) {
-        if let done {
+    /// Tag vorher auffrischen und die heutige Erledigung neu bestimmen (App über Mitternacht offen).
+    private func toggle() {
+        if CareDay.string(.now) != care.today { care.refreshDay() }
+        if let done = care.doneToday(state.id) {
             withAnimation { run { try care.undoCompletion(done.id) } }
         } else if state.task.recordsWeight {
             weighing = true
