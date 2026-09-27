@@ -58,6 +58,7 @@ final class GassiStore: Sendable {
             // Vorbelegung nur für neue Runden (Carlos, 27.09.); historische bleiben, wie sie sind.
             // „Futter vor Gassi“ bleibt leer: Die Fütterung wird aus den Futtergaben abgeleitet (Issue #15).
             walk.withIzzy = false
+            try walk.setFlag(.withOtherDog, to: false)
             try walk.normalizeLocalTimes()
             var row = try StoredGassiWalkRow(walk)
             row.edited_at = date.timeIntervalSince1970

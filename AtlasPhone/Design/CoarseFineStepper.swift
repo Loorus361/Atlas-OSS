@@ -1,9 +1,8 @@
 import SwiftUI
 
 /// Minus/Plus-Paar im Aussehen des System-Steppers: Tippen ändert um `coarse`,
-/// langes Drücken einmalig um `fine` (mit kurzem haptischem Signal).
-/// Anders als `Stepper` zählt Halten nicht fortlaufend weiter, und das Loslassen
-/// nach einem langen Druck löst keinen zusätzlichen groben Schritt aus.
+/// Halten zählt in `fine`-Schritten langsam weiter (mit haptischem Signal je Schritt).
+/// Das Loslassen nach einem langen Druck löst keinen zusätzlichen groben Schritt aus.
 struct CoarseFineStepper: View {
     let label: String
     var coarse: Double = 5
@@ -38,7 +37,8 @@ struct CoarseFineStepper: View {
     }
 }
 
-/// Tippen löst `tap` aus, langes Drücken (0,5 s) stattdessen einmalig `hold`.
+/// Tippen löst `tap` aus. Langes Drücken (0,5 s) löst `hold` aus und wiederholt es alle 0,3 s, solange der
+/// Finger liegt; Loslassen, Wegziehen oder Abbruch stoppt das Zählen.
 /// UIKit statt SwiftUI-Gesten: Button und Langdruck konkurrierten in der Form-Liste und verschluckten
 /// Tipps oder blieben hängen. Hier bricht der erkannte Langdruck die Berührung des Buttons ab
 /// (`cancelsTouchesInView`), das Loslassen danach löst also keinen Tipp mehr aus.
@@ -63,8 +63,9 @@ private struct HoldableSegment: UIViewRepresentable {
         button.addAction(UIAction { _ in coordinator.tap() }, for: .primaryActionTriggered)
         let press = UILongPressGestureRecognizer(target: coordinator, action: #selector(Coordinator.longPress(_:)))
         press.minimumPressDuration = 0.5
+        press.allowableMovement = 24
         button.addGestureRecognizer(press)
-        coordinator.feedback = UIImpactFeedbackGenerator(style: .light, view: button)
+        coordinator.feedback = UISelectionFeedbackGenerator(view: button)
         return button
     }
 
@@ -73,14 +74,37 @@ private struct HoldableSegment: UIViewRepresentable {
         context.coordinator.hold = hold
     }
 
+    static func dismantleUIView(_ button: UIButton, coordinator: Coordinator) { coordinator.stop() }
+
     @MainActor final class Coordinator: NSObject {
         var tap: () -> Void = {}
         var hold: () -> Void = {}
-        var feedback: UIImpactFeedbackGenerator?
+        var feedback: UISelectionFeedbackGenerator?
+        private var repeating: Task<Void, Never>?
 
         @objc func longPress(_ recognizer: UILongPressGestureRecognizer) {
-            guard recognizer.state == .began else { return }
-            feedback?.impactOccurred()
+            switch recognizer.state {
+            case .began:
+                step()
+                repeating = Task { [weak self] in
+                    while true {
+                        try? await Task.sleep(for: .milliseconds(300))
+                        guard !Task.isCancelled else { return }
+                        self?.step()
+                    }
+                }
+            case .ended, .cancelled, .failed: stop()
+            default: break
+            }
+        }
+
+        func stop() {
+            repeating?.cancel()
+            repeating = nil
+        }
+
+        private func step() {
+            feedback?.selectionChanged()
             hold()
         }
     }

@@ -18,7 +18,7 @@ anderes steht.
   Historische Wetterdaten und eigene Felder bleiben unverändert in `extra` erhalten.
 - **Neu in Atlas (Issue #23):** Ja/Nein-Merkmal „mit anderem Hund“ unter „mit Izzy“. Ohne eigene Serverspalte als
   Schlüssel `with_other_dog` (true/false) im JSON-Objekt `extra` der Runde (`GassiWalkFlag`); fehlt der Schlüssel, ist
-  der Wert unbekannt (ältere Runden, keine Vorbelegung). Setzen/Zurücksetzen ändert nur diesen Schlüssel, alle übrigen
+  der Wert unbekannt (ältere Runden); neue Runden starten mit „Nein“. Setzen/Zurücksetzen ändert nur diesen Schlüssel, alle übrigen
   bleiben erhalten; ein fremder Werttyp darunter wird nicht überschrieben. Weitere Merkmale: neuer Fall in
   `GassiWalkFlag` plus eine Zeile in Erfassung und Mac-Anzeige.
 
@@ -29,7 +29,7 @@ anderes steht.
   Zeitstempeln; die Pausenzeit steht separat. Tempo (min/km) nutzt ebenfalls die Zeit ohne Pausen. Kein
   Hintergrundtimer (Systemtimer mit Pausenzeitpunkt).
 - Fehlende Bewertungen, Stationen und Ja/Nein-Werte bleiben leer, nie 0, „OK“ oder „Nein“. Vorbelegung nur für neue
-  Runden: Stationen „OK“ (wie Rosie Gassi) und „mit Izzy“ „Nein“ (Carlos, 27.09.). Bewertungen
+  Runden: Stationen „OK“ (wie Rosie Gassi) und „mit Izzy“ und „mit anderem Hund“ „Nein“ (Carlos, 27.09.). Bewertungen
   mit Regler und Plus/Minus in halben Schritten. Historische Dezimalwerte werden nicht gerundet.
 - Höchstens eine laufende Runde: Ein zweiter Start (App, Schalter, doppelter Tipp) liefert die laufende Runde zurück.
 - Zeitkorrektur: Ende nie vor Start, laufende Runden bleiben offen, abgeschlossene werden nicht wieder geöffnet.
@@ -42,7 +42,8 @@ anderes steht.
   oder Rosie-Speicher nicht (vollständig) lesbar → „–“ (unbekannt, nicht „nein“). Medikamente zählen nicht. Das Feld `food_before`
   bleibt in Speicher und Serververtrag unverändert: Neue Runden lassen es leer, gespeicherte Werte alter Runden stehen
   weiter als „Futter vor Gassi (erfasst)“ (nur lesend). Runden, die mit der kurzzeitigen Vorbelegung (ab 27.09.)
-  angelegt wurden, zeigen dort „Nein“, auch ohne bewusste Angabe; unterscheiden lässt sich das nicht.
+  angelegt wurden, zeigen dort „Nein“, auch ohne bewusste Angabe; unterscheiden lässt sich das nicht. Keine
+  Rückrechnung: alte Werte bleiben, wie sie sind (Carlos, 27.09.).
 
 ## GPS
 
