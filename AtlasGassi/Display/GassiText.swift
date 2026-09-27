@@ -20,10 +20,13 @@ enum GassiText {
         return h > 0 ? String(format: "%d:%02d:%02d", h, m, s) : String(format: "%d:%02d", m, s)
     }
 
-    /// „2,1 km“; ohne brauchbare Strecke „–“.
+    /// Unter 1.000 m ganze Meter („740 m“), sonst Kilometer mit zwei Nachkommastellen („1,24 km“);
+    /// ohne brauchbare Strecke (fehlend, ungültig, negativ) „–“. Die Grenze gilt nach dem Runden: 999,6 m ergibt „1,00 km“, nicht „1000 m“.
     static func distance(_ meters: Double?) -> String {
-        guard let meters else { return "–" }
-        return (meters / 1000).formatted(.number.locale(german).precision(.fractionLength(1))) + " km"
+        guard let meters, meters.isFinite, meters >= 0 else { return "–" }
+        let wholeMeters = meters.rounded()
+        if wholeMeters < 1000 { return "\(Int(wholeMeters)) m" }
+        return (meters / 1000).formatted(.number.locale(german).precision(.fractionLength(2))) + " km"
     }
 
     /// Minuten je Kilometer aus der Zeit ohne manuelle Pausen: „15:40 /km“.
