@@ -10,6 +10,9 @@ let package = Package(
     targets: [
         .target(name: "AtlasCareLogic", dependencies: [.product(name: "GRDB", package: "GRDB.swift")],
                 path: "AtlasCare", sources: ["Logic", "Storage", "State", "Sync/CareServerTypes.swift"]),
+        // Einmalige Übernahme von Gewicht und Zielgewicht (Issue #7); kein App-Bestandteil.
+        .executableTarget(name: "CareImport", dependencies: ["AtlasCareLogic", .product(name: "GRDB", package: "GRDB.swift")],
+                          path: "script/care-import"),
         .testTarget(name: "AtlasCareLogicTests", dependencies: ["AtlasCareLogic"], path: "Tests/AtlasCareLogicTests"),
         .target(name: "AtlasGassiLogic", dependencies: [.product(name: "GRDB", package: "GRDB.swift")],
                 path: "AtlasGassi", sources: ["Logic", "Storage", "Sync/GassiServerTypes.swift"]),
