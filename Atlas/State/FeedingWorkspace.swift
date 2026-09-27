@@ -46,12 +46,22 @@ final class FeedingWorkspace {
     }
     var duplicateDoses: Set<UUID> { DuplicateCheck.doses(document.administrations) }
 
+    /// Zeitpunkte aller gespeicherten (also gegebenen) Fütterungen für abgeleitete Anzeigen wie Gassi. Folgt jedem
+    /// Lesen und Speichern; `nil`, solange der Speicher nicht gelesen ist oder zuletzt nicht lesbar war (unbekannt,
+    /// nicht „keine“). Aus der Datenbank gelesen, weil `document.days` Tage ohne lesbaren Plan auslässt.
+    private(set) var feedingTimes: [Date]?
+    private func refreshFeedingTimes() {
+        if let sqlite = repository as? SQLiteFeedingRepository { feedingTimes = try? sqlite.feedingTimes() }
+        else { feedingTimes = document.days.values.flatMap { $0.completed.compactMap(\.recordedAt) } }
+    }
+
     func load() {
         guard !loaded else { return }
         do {
             document = try repository.load() ?? FeedingDocument()
             archive = try document.sourceArchive.map(WebFeedingArchive.init(data:))
             writable = true
+            refreshFeedingTimes()
         } catch { self.error = "Daten konnten nicht geöffnet werden: \(error.localizedDescription)" }
         loaded = true
         select(today)
@@ -63,8 +73,12 @@ final class FeedingWorkspace {
         do {
             document = try repository.load() ?? FeedingDocument()
             archive = try document.sourceArchive.map(WebFeedingArchive.init(data:))
+            refreshFeedingTimes()
             select(selectedDay)
-        } catch { self.error = "Daten konnten nicht neu gelesen werden: \(error.localizedDescription)" }
+        } catch {
+            feedingTimes = nil
+            self.error = "Daten konnten nicht neu gelesen werden: \(error.localizedDescription)"
+        }
     }
     func clearError() { error = nil }
     func showNotice(_ message: String) { notice = message }
@@ -194,6 +208,7 @@ final class FeedingWorkspace {
             }
             try repository.save(restored)
             document = restored; archive = try restored.sourceArchive.map(WebFeedingArchive.init(data:)); writable = true
+            refreshFeedingTimes()
             select(today); notice = "Sicherung wiederhergestellt."
         }
     }
@@ -202,6 +217,7 @@ final class FeedingWorkspace {
         var next = value; next.schemaVersion = 2; next.revision = document.revision + 1
         try repository.save(next)
         document = next
+        refreshFeedingTimes()
         onCommit?()
     }
     func perform(requireWritable: Bool = true, _ operation: () throws -> Void) -> Bool {

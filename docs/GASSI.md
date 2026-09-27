@@ -10,8 +10,8 @@ anderes steht.
 
 - **Übernommen:** Runde mit Start, manuellen Pausen, Ende und Zeitkorrektur; GPS-Route mit Karte und geschätzter
   Strecke; Lahmheit und Motivation (1–7, halbe Schritte), Stationen Fahrstuhl/Flur/Hof (OK/Zögerlich/Schlecht),
-  Notiz; die zwei bisherigen Ja/Nein-Felder „Futter vor Gassi“ und „mit Izzy“ als feste Felder; Live Activity mit
-  Pause/Weiter und Beenden; Schalter „Gassi“.
+  Notiz; die bisherigen Ja/Nein-Felder „Futter vor Gassi“ (nur noch historisch, siehe unten) und „mit Izzy“ als feste
+  Felder; Live Activity mit Pause/Weiter und Beenden; Schalter „Gassi“.
 - **Nicht übernommen (vorerst):** Wetter beim Start, frei definierbare eigene Felder und Schnellvermerk, Auswertung,
   großes Heute-Widget, rundes Sperrbildschirm-Widget, Backup/CSV-Export der App (Server und Serverbackup ersetzen ihn),
   Bearbeitungsfreigabe fünf Minuten nach Rundenende (Atlas bearbeitet im eigenen Blatt; bewusste Handlung genügt).
@@ -29,12 +29,20 @@ anderes steht.
   Zeitstempeln; die Pausenzeit steht separat. Tempo (min/km) nutzt ebenfalls die Zeit ohne Pausen. Kein
   Hintergrundtimer (Systemtimer mit Pausenzeitpunkt).
 - Fehlende Bewertungen, Stationen und Ja/Nein-Werte bleiben leer, nie 0, „OK“ oder „Nein“. Vorbelegung nur für neue
-  Runden: Stationen „OK“ (wie Rosie Gassi), „Futter vor Gassi“ und „mit Izzy“ „Nein“ (Carlos, 27.09.). Bewertungen
+  Runden: Stationen „OK“ (wie Rosie Gassi) und „mit Izzy“ „Nein“ (Carlos, 27.09.). Bewertungen
   mit Regler und Plus/Minus in halben Schritten. Historische Dezimalwerte werden nicht gerundet.
 - Höchstens eine laufende Runde: Ein zweiter Start (App, Schalter, doppelter Tipp) liefert die laufende Runde zurück.
 - Zeitkorrektur: Ende nie vor Start, laufende Runden bleiben offen, abgeschlossene werden nicht wieder geöffnet.
   Beim Verengen fallen GPS-Punkte außerhalb weg, beim Erweitern bleiben alle.
 - Tag einer Runde = Kalendertag des Starts (Europe/Berlin wie die übrige App).
+- Fütterung vor der Runde (Issue #15): kein Schalter mehr. iPhone-Blatt und Mac-Seite zeigen „Letzte Fütterung
+  07:30 · 45 min vor Start“, abgeleitet zur Anzeigezeit aus den gespeicherten Fütterungen (`GassiFeedingStatus`,
+  reiner Zeitpunktvergleich, Fütterung genau zum Start zählt). Nichts wird gespeichert, deshalb wirken Korrekturen und
+  Löschungen sofort. Letzte Fütterung älter als 24 Std. → „Keine in 24 Std. davor“; keine Fütterung bis zum Start
+  oder Rosie-Speicher nicht (vollständig) lesbar → „–“ (unbekannt, nicht „nein“). Medikamente zählen nicht. Das Feld `food_before`
+  bleibt in Speicher und Serververtrag unverändert: Neue Runden lassen es leer, gespeicherte Werte alter Runden stehen
+  weiter als „Futter vor Gassi (erfasst)“ (nur lesend). Runden, die mit der kurzzeitigen Vorbelegung (ab 27.09.)
+  angelegt wurden, zeigen dort „Nein“, auch ohne bewusste Angabe; unterscheiden lässt sich das nicht.
 
 ## GPS
 

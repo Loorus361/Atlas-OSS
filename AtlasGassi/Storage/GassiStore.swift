@@ -56,7 +56,7 @@ final class GassiStore: Sendable {
             if let running = try Self.runningWalk(db) { return running }
             var walk = GassiWalk(startedAt: date, timeZoneID: timeZoneID, recordRoute: recordRoute)
             // Vorbelegung nur für neue Runden (Carlos, 27.09.); historische bleiben, wie sie sind.
-            walk.foodBefore = false
+            // „Futter vor Gassi“ bleibt leer: Die Fütterung wird aus den Futtergaben abgeleitet (Issue #15).
             walk.withIzzy = false
             try walk.normalizeLocalTimes()
             var row = try StoredGassiWalkRow(walk)

@@ -23,7 +23,8 @@ struct GassiPage: View {
                      : "Keine Runde für diesen Tag erfasst.")
                     .foregroundStyle(Palette.muted)
             }
-            ForEach(walks) { walk in GassiWalkCard(walk: walk) }
+            let feedings = workspace.feedingTimes
+            ForEach(walks) { walk in GassiWalkCard(walk: walk, feedings: feedings) }
             if let error = gassi.error { Text(error).font(.callout).foregroundStyle(Palette.muted) }
             Text("Runden werden auf dem iPhone erfasst und korrigiert.").font(.callout).foregroundStyle(Palette.muted)
         }
@@ -35,6 +36,7 @@ struct GassiPage: View {
 private struct GassiWalkCard: View {
     @Environment(GassiArchive.self) private var gassi
     let walk: GassiWalk
+    let feedings: [Date]?
     @State private var wide = true
 
     var body: some View {
@@ -46,7 +48,7 @@ private struct GassiWalkCard: View {
                 GassiRouteMap(walk: walk, segments: geometry.segments)
                     .frame(width: wide ? 320 : nil, height: wide ? 240 : 220)
                     .frame(maxWidth: wide ? nil : .infinity)
-                GassiWalkDetails(walk: walk, distance: geometry.distanceMeters)
+                GassiWalkDetails(walk: walk, distance: geometry.distanceMeters, feedings: feedings)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
@@ -58,6 +60,8 @@ private struct GassiWalkCard: View {
 private struct GassiWalkDetails: View {
     let walk: GassiWalk
     let distance: Double?
+    /// Gegebene Fütterungen (`nil` = unbekannt); die letzte vor dem Start wird zur Anzeigezeit abgeleitet (Issue #15).
+    let feedings: [Date]?
 
     var body: some View {
         TimelineView(.everyMinute) { context in
@@ -74,7 +78,8 @@ private struct GassiWalkDetails: View {
                 Grid(alignment: .leading, horizontalSpacing: 14, verticalSpacing: 7) {
                     row("Lahmheit", GassiText.score(walk.lameness), "Fahrstuhl", walk.elevator?.displayName)
                     row("Motivation", GassiText.score(walk.motivation), "Flur", walk.hallway?.displayName)
-                    row("Futter vor Gassi", GassiText.yesNo(walk.foodBefore), "Hof", walk.courtyard?.displayName)
+                    row("Letzte Fütterung", GassiText.feeding(GassiFeedingStatus.derive(start: walk.startedAt, feedings: feedings), calendar: DayKey.calendar), "Hof", walk.courtyard?.displayName)
+                    if let recorded = walk.foodBefore { row("Futter vor Gassi (erfasst)", GassiText.yesNo(recorded), nil, nil) }
                     row("mit Izzy", GassiText.yesNo(walk.withIzzy), nil, nil)
                     row("mit anderem Hund", GassiText.yesNo(walk.flag(.withOtherDog)), nil, nil)
                 }
