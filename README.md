@@ -34,7 +34,7 @@ Derselbe Befehl ist im Codex-Run-Knopf hinterlegt. Die iPhone-App startet `./scr
 
 **Gassi:** Umstieg erfolgt; offen ist die Prüfung auf dem iPhone ([Übergabe](docs/UEBERGABE.md#gassi-umstieg)). Der **Notizen-Pilot** läuft auf Mac und iPhone ([Übergabe](docs/UEBERGABE.md#notizen-pilot-mac-und-iphone), [SYNC.md](docs/SYNC.md), [Serververtrag](server/notes-pilot/README.md)). Offen sind externes Backup und die Entscheidung, ob Notizen mit echten Inhalten genutzt werden. ChatGPT-Anbindung auf Carlos’ Entscheidung zurückgestellt, Custom-GPT-Weg verworfen; auch Plugin/MCP wird derzeit nicht umgesetzt. Fütterung/Medikamente: Umstieg abgeschlossen (alle Schritte im [Abgleichplan](docs/FUETTERUNG-ABGLEICH.md)); Einnahmezeiten legt Carlos am Mac an.
 
-Als späteres Roadmap-Ziel ist **Siri-Zugriff auf alle Atlas-Bereiche** für Lesen, Suchen und Zusammenfassen vorgemerkt, beispielsweise zu Arzt-/Tierarztterminen und deren Notizen. Umfang und Umsetzungshinweise stehen in der [Übergabe](docs/UEBERGABE.md#roadmap-siri-zugriff-auf-alle-atlas-bereiche); noch nicht implementiert. Ebenfalls als spätere Idee vorgemerkt: [Things-Anbindung](docs/UEBERGABE.md#roadmap-things-anbindung) (Aufgaben lesen und anlegen, kein Abgleich in beide Richtungen).
+Roadmap und Ideen (u. a. Siri-Zugriff, Things-Anbindung, externes Backup) werden als [GitHub-Issues](https://github.com/Loorus361/Atlas-OSS/issues) gepflegt.
 
 ## Orientierung
 
