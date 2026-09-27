@@ -6,6 +6,10 @@ ATLAS_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 DEVICE="${ATLAS_DEVICE:?ATLAS_DEVICE muss gesetzt sein}"   # iPhone
 BUILD="/private/tmp/AtlasPhone-device-build"
 cd "$ATLAS_ROOT"
+# Ohne Serverzugang liefe die App auf iPhone nur lokal („Server nicht eingerichtet“). Die Datei liegt nicht in Git;
+# in einem Worktree aus dem Hauptordner kopieren.
+[ -f config/AtlasServer.local.xcconfig ] || {
+  echo "config/AtlasServer.local.xcconfig fehlt (z. B. aus dem Hauptordner kopieren). Abbruch, nichts installiert."; exit 1; }
 xcodegen generate
 xcodebuild -project Atlas.xcodeproj -scheme AtlasPhone -configuration Debug -destination 'generic/platform=iOS' \
   -derivedDataPath "$BUILD" -allowProvisioningUpdates build > /private/tmp/AtlasPhone-device-build.log 2>&1 \
