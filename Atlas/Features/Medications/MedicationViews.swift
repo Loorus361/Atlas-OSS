@@ -1,58 +1,5 @@
 import SwiftUI
 
-/// Übersicht: nur Einnahmezeiten, die jetzt anstehen und noch offen sind (Issues #10, #16). Frühere,
-/// vergessene bleiben stehen; Erledigtes steht im Verlauf.
-struct MedicationTodayCard: View {
-    let workspace: FeedingWorkspace
-    @State private var adding = false
-    /// Während dieses Besuchs der Übersicht bestätigt: bleiben zum Korrigieren oder Zurücknehmen stehen.
-    @State private var givenHere: Set<UUID> = []
-    var body: some View {
-        Surface(padding: 24) {
-            VStack(alignment: .leading, spacing: 18) {
-                HStack {
-                    Label("Medikamente", systemImage: "pills").font(.title2.weight(.semibold))
-                    Spacer()
-                    Button("Gabe erfassen", systemImage: "plus") { adding = true }
-                        .buttonStyle(AtlasButtonStyle()).disabled(!workspace.writable)
-                }
-                if workspace.schedules.isEmpty {
-                    HStack(alignment: .top, spacing: 14) {
-                        Image(systemName: "clock").font(.title2).foregroundStyle(Palette.purple)
-                        VStack(alignment: .leading, spacing: 6) {
-                            Text("Noch keine Einnahmezeiten eingerichtet").font(.headline)
-                            Text("Eine einzelne Gabe direkt erfassen oder regelmäßige Einnahmezeiten festlegen.")
-                                .font(.callout).foregroundStyle(Palette.muted)
-                        }
-                    }
-                } else {
-                    TimelineView(.everyMinute) { context in
-                        let pending = workspace.schedules.filter { workspace.administration(for: $0) == nil }
-                        let shown = workspace.schedules.filter { schedule in
-                            givenHere.contains(schedule.id)
-                                || (workspace.administration(for: schedule) == nil && schedule.slot.isDue(at: context.date))
-                        }
-                        let upcoming = MedicationSlot.nextUpcoming(among: pending.map(\.slot), at: context.date)
-                        VStack(alignment: .leading, spacing: 16) {
-                            if !shown.isEmpty {
-                                MedicationSlotList(workspace: workspace, schedules: shown) { givenHere.insert($0.id) }
-                            }
-                            if let upcoming {
-                                Label("Später: \(upcoming.rawValue) ab \(upcoming.dueTime) Uhr", systemImage: "clock")
-                                    .font(.callout).foregroundStyle(Palette.muted)
-                            } else if pending.isEmpty && shown.isEmpty {
-                                Text("Alle Gaben für heute erfasst.").font(.callout).foregroundStyle(Palette.muted)
-                            }
-                        }
-                    }
-                }
-            }
-        }.sheet(isPresented: $adding) { MedicationScheduleForm(workspace: workspace, singleDose: true) }
-        // Tageswechsel bei offener Übersicht: gestern Bestätigtes nicht in den neuen Tag mitnehmen.
-        .onChange(of: workspace.selectedDay) { givenHere.removeAll() }
-    }
-}
-
 struct MedicationPage: View {
     @State private var stopping: MedicationSchedule?
     @State private var deleting: MedicationSchedule?
@@ -161,31 +108,9 @@ extension MedicationPage {
     }
 }
 
-private struct MedicationSlotList: View {
-    let workspace: FeedingWorkspace
-    let schedules: [MedicationSchedule]
-    let onGive: (MedicationSchedule) -> Void
-    var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            ForEach(MedicationSlot.allCases) { slot in
-                let inSlot = schedules.filter { $0.slot == slot }
-                if !inSlot.isEmpty {
-                    VStack(alignment: .leading, spacing: 10) {
-                        Text(slot.rawValue).font(.caption.weight(.semibold)).foregroundStyle(Palette.purple)
-                        ForEach(inSlot) { schedule in
-                            MedicationScheduleRow(workspace: workspace, schedule: schedule) { onGive(schedule) }
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-private struct MedicationScheduleRow: View {
+struct MedicationScheduleRow: View {
     let workspace: FeedingWorkspace
     let schedule: MedicationSchedule
-    var onGive: () -> Void = {}
     @State private var undoing = false
     @State private var correcting: MedicationAdministration?
     var body: some View {
@@ -208,7 +133,7 @@ private struct MedicationScheduleRow: View {
                     .buttonStyle(AtlasButtonStyle(compact: true)).help("Gabe zurücknehmen")
                     .accessibilityLabel("\(schedule.name): Gabe zurücknehmen")
             } else {
-                Button("Gegeben", systemImage: "checkmark") { workspace.give(schedule); onGive() }
+                Button("Gegeben", systemImage: "checkmark") { workspace.give(schedule) }
                     .buttonStyle(AtlasButtonStyle(prominent: true)).disabled(!workspace.isToday)
                     .accessibilityLabel("\(schedule.name) \(schedule.slot.rawValue) gegeben")
             }
