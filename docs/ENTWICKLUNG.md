@@ -16,7 +16,7 @@ Stand: 26. September 2026. Native SwiftUI-Apps; einzige zusätzliche Bibliotheke
 | `Assets.xcassets/` | Verwendetes App-Icon; Master und Herkunft unter [design/](design/APP-ICON.md) |
 | `Features/Notes/` | Mac-Seiten „Notizen“ und „Zuletzt gelöscht“, Konfliktvergleich, Abgleichsanzeige |
 
-Gemeinsam mit dem iPhone: `AtlasNotes/` (`Logic/` Regeln ohne Abhängigkeiten, `Storage/` GRDB, `Sync/` Server und Abgleich, `State/` Modell für die Oberfläche). iPhone-Oberfläche der Notizen unter `AtlasPhone/Notes/UI/`. `AtlasRosie/Logic/`: Fachmodelle, Gramm-/Energieberechnung, Planentwurf, Datum und Uhrzeit, Tagesberechnung aus Einzeleinträgen und Doppeleintragserkennung; `AtlasRosie/Storage/`: lokale Rosie-Datenbank (GRDB) mit Abgleichsvermerken. `RosieEdits.swift` enthält die Einzelerfassungen des iPhones. Von beiden Apps kompiliert ([Plan](FUETTERUNG-ABGLEICH.md)); iPhone-Oberfläche unter `AtlasPhone/Rosie/` (Modell `RosieModel`, Heute/Rosie, Fütterungsblätter) und `AtlasPhone/History/` (Verlauf).
+Gemeinsam mit dem iPhone: `AtlasNotes/` (`Logic/` Regeln ohne Abhängigkeiten, `Storage/` GRDB, `Sync/` Server und Abgleich, `State/` Modell für die Oberfläche). iPhone-Oberfläche der Notizen unter `AtlasPhone/Notes/UI/`. `AtlasRosie/Logic/`: Fachmodelle, Gramm-/Energieberechnung, Planentwurf, Datum und Uhrzeit, Tagesberechnung aus Einzeleinträgen und Doppeleintragserkennung; `AtlasRosie/Storage/`: lokale Rosie-Datenbank (GRDB) mit Abgleichsvermerken. `RosieEdits.swift` enthält die Einzelerfassungen des iPhones. `AtlasGassi/`: Gassi-Kern mit `Logic/`, `Storage/`, `Sync/` und `Display/` (Anzeigeformate); iPhone-Oberfläche und Laufzeit (GPS, Live Activity) unter `AtlasPhone/Gassi/`, nur lesende Mac-Anzeige unter `Atlas/Features/Gassi/`, Extension `AtlasPhoneWidgets/` ([GASSI.md](GASSI.md)). Von beiden Apps kompiliert ([Plan](FUETTERUNG-ABGLEICH.md)); iPhone-Oberfläche unter `AtlasPhone/Rosie/` (Modell `RosieModel`, Heute/Rosie, Fütterungsblätter) und `AtlasPhone/History/` (Verlauf).
 
 App-Rahmen und Seitenleiste besitzen keine Demo-Datensätze. Fütterung und Medikamente haben eigene Datensätze, teilen sich derzeit Ablaufsteuerung und Speicherdatei. Das ist keine fertige universelle Modul- oder Sync-Architektur. [Anschauliche Übersicht](architektur/index.html).
 
@@ -39,7 +39,7 @@ Voraussetzungen: Xcode, Swift und XcodeGen. `project.yml` erzeugt `Atlas.xcodepr
 
 Ziel und Scheme `AtlasPhone` in `project.yml`, iOS 26.1+, Quellen in `AtlasPhone/`. Build nach `/private/tmp/AtlasPhone-build`, Protokoll `/private/tmp/AtlasPhone-build.log`. Anderer Simulator über `ATLAS_SIMULATOR`. Unter Xcode 27 gibt es kein eigenständiges Simulator-Fenster mehr; Anzeige über Xcode bzw. Device Hub. Startargumente stehen oben in der Quelldatei. Notizen, Fütterung und Medikamente werden lokal gespeichert und über den Server abgeglichen (eigene Datenbanken im App-Container, `Application Support/Rosie/rosie.sqlite`).
 
-Auf Carlos' iPhone: in Xcode Scheme `AtlasPhone` und das Gerät wählen, Run. Signierung automatisch mit dem persönlichen Team aus `project.yml` (nicht nur in Xcode einstellen, sonst überschreibt XcodeGen es). Mit persönlichem Team läuft die App 7 Tage und muss danach erneut aus Xcode installiert werden. iPhone mit iOS 27 und aktivem Entwicklermodus am 25. September geprüft.
+Auf Carlos' iPhone: `./script/install_iphone.sh` (Gerätebuild mit automatischer Signierung, datenerhaltendes Update über `devicectl`) oder in Xcode Scheme `AtlasPhone` und das Gerät wählen, Run. Die App enthält die Widget-Extension `AtlasPhoneWidgets` (Bundle `…iPhonePrototype.Widgets`) und die App Group `group.org.example.Atlas.gassi`. Signierung automatisch mit dem persönlichen Team aus `project.yml` (nicht nur in Xcode einstellen, sonst überschreibt XcodeGen es). Mit persönlichem Team läuft die App 7 Tage und muss danach erneut aus Xcode installiert werden. iPhone mit iOS 27 und aktivem Entwicklermodus am 25. September geprüft.
 
 ## Notizen-Abgleich
 
@@ -65,6 +65,8 @@ swift test --disable-sandbox --scratch-path /private/tmp/AtlasLogic-tests
 ```
 
 Ohne `ATLAS_IMPORT_FIXTURE` wird der echte Importfall ausgelassen. Übrige Tests nutzen isolierte temporäre Daten. Geprüft werden insbesondere Vorschläge/manuelle Fixierungen, abgeschlossene Snapshots, Planänderungen, Fehler beim Schreiben, Import/Wiederherstellung, Schemawechsel, Medikamentenkorrekturen sowie Kalender-/Uhrzeitgrenzen. Die zwei Tests ausschließlich für entfernte Termin-/Versicherungsstudien entfallen.
+
+Gassi: `swift test --disable-sandbox --filter AtlasGassiLogicTests` (Vertragstest mit echten Serverzeilen und Simulator-Prüfweg in [GASSI.md](GASSI.md#prüfen)); Übernahmeskript: `python3 -m unittest` in `script/gassi-import/`.
 
 ## Oberfläche prüfen
 

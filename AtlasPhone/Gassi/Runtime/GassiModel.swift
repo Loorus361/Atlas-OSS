@@ -1,0 +1,306 @@
+import Foundation
+import Observation
+import CoreLocation
+import WidgetKit
+
+struct GassiWalkSummary: Equatable, Sendable {
+    var distanceMeters: Double?
+    var pointCount: Int
+}
+
+@MainActor @Observable
+final class GassiModel {
+    @ObservationIgnored let store: GassiStore?
+    private(set) var walks: [GassiWalk] = []
+    private(set) var running: GassiWalk?
+    private(set) var gps: GassiGPSState = .off
+    var recordRoute: Bool {
+        didSet { preferences.set(recordRoute, forKey: "gassi.recordRoute") }
+    }
+    var error: String?
+    @ObservationIgnored var onCommit: (() -> Void)?
+    @ObservationIgnored private let preferences: UserDefaults
+    @ObservationIgnored private var location: GassiLocation?
+    @ObservationIgnored private let activity = GassiLiveActivity()
+    @ObservationIgnored private var observation: Task<Void, Never>?
+    @ObservationIgnored private var routeStamps: [UUID: GassiRouteStamp] = [:]
+    @ObservationIgnored private var cachedGeometry: [UUID: (GassiWalkSummary, [[CLLocationCoordinate2D]])] = [:]
+    // Methods read this observable stamp so route-only changes invalidate their callers.
+    private var routeRevision = 0
+    @ObservationIgnored private var actionToken = UUID()
+    @ObservationIgnored private var tokenReady = false
+    @ObservationIgnored private var isRefreshing = false
+    @ObservationIgnored private static var shared: GassiModel?
+    private struct ActionSession: Codable {
+        var token: UUID
+        var running: GassiWalk?
+    }
+
+    static func makeDefault() -> GassiModel {
+        if let shared { return shared }
+        let model: GassiModel
+        switch GassiStore.shared {
+        case .success(let store): model = GassiModel(store: store)
+        case .failure(let error):
+            model = GassiModel(store: nil)
+            model.error = error.localizedDescription
+        }
+        shared = model
+        GassiWidgetIntentHandler.perform = { request in
+            try await model.perform(request)
+        }
+        model.runDebugIntent()
+        return model
+    }
+
+    init(store: GassiStore?) {
+        self.store = store
+        // Ein Prüf-Store verändert auch keine Gerätepräferenz des normalen Stores.
+        let isolated = ProcessInfo.processInfo.environment["ATLAS_GASSI_STORE"]
+        preferences = isolated.flatMap { UserDefaults(suiteName: "AtlasGassi.Test." + Data($0.utf8).base64EncodedString()) } ?? .standard
+        recordRoute = preferences.object(forKey: "gassi.recordRoute") as? Bool ?? true
+        guard let store else { return }
+        let location = GassiLocation(store: store)
+        self.location = location
+        location.onState = { [weak self] state in
+            guard let self else { return }
+            self.gps = state
+            if !self.isRefreshing { self.publish(immediate: false) }
+        }
+        location.onError = { [weak self] in self?.error = $0 }
+        location.onCommit = { [weak self] in
+            guard let self else { return }
+            // Nur geänderte Routen neu berechnen (hier: die laufende), nicht alle angezeigten.
+            try? self.refreshRouteStamps()
+            self.publish(immediate: false)
+            self.onCommit?()
+        }
+        activity.onError = { [weak self] in self?.error = $0 }
+        do {
+            walks = try store.walks()
+            running = walks.first(where: \.isRunning)
+            routeStamps = try store.routeStamps()
+            let previous = try GassiRuntimeFiles.load(ActionSession.self, name: "actions")
+            if let previous, previous.running == running { actionToken = previous.token }
+            persistToken()
+        } catch { self.error = error.localizedDescription }
+        location.sync(running)
+        publish(immediate: true)
+        observation = Task { @MainActor [weak self, store] in
+            do {
+                for try await _ in store.observeChanges() {
+                    guard !Task.isCancelled, let self else { return }
+                    // Read current data, never apply an older queued observation after a local action.
+                    try self.refresh()
+                }
+            } catch { self?.error = error.localizedDescription }
+        }
+    }
+
+    func start() { _ = start(requestPermission: true) }
+    private func start(requestPermission: Bool) -> Bool {
+        commit {
+            let store = try requireStore()
+            _ = try store.startWalk(at: Date(), recordRoute: recordRoute)
+        } afterRefresh: {
+            location?.sync(running, requestPermission: requestPermission)
+        }
+    }
+    func pause() { if let id = running?.id { _ = update(id) { try $0.pause(at: Date()) } } }
+    func resume() { if let id = running?.id { _ = update(id) { try $0.resume(at: Date()) } } }
+    func finish() {
+        if let id = running?.id { _ = finish(id) }
+    }
+    private func finish(_ id: UUID) -> Bool {
+        commit {
+            try location?.flush()
+            _ = try requireStore().finish(id)
+            location?.stop()
+            gps = .off
+        }
+    }
+
+    @discardableResult
+    func update(_ id: UUID, _ mutate: (inout GassiWalk) throws -> Void) -> Bool {
+        commit {
+            let saved = try requireStore().updateWalk(id, mutate)
+            if id == running?.id, !saved.isRunning || !saved.routeRequested {
+                location?.stop()
+                gps = .off
+            }
+        }
+    }
+    @discardableResult
+    func correctTimes(_ id: UUID, start: Date, end: Date?) -> Bool {
+        commit {
+            if id == running?.id { try location?.flush() }
+            _ = try requireStore().correctTimes(id, start: start, end: end)
+        }
+    }
+    @discardableResult
+    func delete(_ id: UUID) -> Bool {
+        commit {
+            try requireStore().deleteWalk(id)
+            if id == running?.id { location?.stop(); gps = .off }
+        }
+    }
+
+    private func requireStore() throws -> GassiStore {
+        guard let store else { throw GassiIntentError.unavailable }
+        return store
+    }
+
+    private func commit(_ write: () throws -> Void, afterRefresh: () -> Void = {}) -> Bool {
+        do {
+            error = nil
+            try write()
+            // Auch ein anschließender Lesefehler darf den Abgleich der bestätigten Änderung nicht verhindern.
+            defer { onCommit?() }
+            try refresh(publishChange: false)
+            actionToken = UUID()
+            persistToken()
+            afterRefresh()
+            publish(immediate: true)
+            return true
+        } catch {
+            self.error = error.localizedDescription
+            return false
+        }
+    }
+
+    private func refresh(publishChange: Bool = true) throws {
+        let current = try requireStore().walks()
+        let next = current.first(where: \.isRunning)
+        let changed = running != next
+        walks = current
+        running = next
+        try refreshRouteStamps()
+        isRefreshing = true
+        location?.sync(next)
+        isRefreshing = false
+        if publishChange {
+            if changed { actionToken = UUID(); persistToken() }
+            publish(immediate: changed)
+        }
+    }
+
+    private func persistToken() {
+        do {
+            try GassiRuntimeFiles.save(ActionSession(token: actionToken, running: running), name: "actions")
+            tokenReady = true
+        } catch {
+            tokenReady = false
+            self.error = error.localizedDescription
+        }
+    }
+
+    /// Verwirft Strecke und Karte nur für Routen, deren Stempel sich geändert hat. Reine Rundenänderungen (z. B. die
+    /// Notiz) lösen keine Neuberechnung aus.
+    private func refreshRouteStamps() throws {
+        let stamps = try requireStore().routeStamps()
+        let changed = Set(stamps.keys).union(routeStamps.keys).filter { stamps[$0] != routeStamps[$0] }
+        routeStamps = stamps
+        guard !changed.isEmpty else { return }
+        for id in changed { cachedGeometry[id] = nil }
+        routeRevision &+= 1
+    }
+    func summary(_ walk: GassiWalk) -> GassiWalkSummary { geometry(walk.id).0 }
+    func displaySegments(_ id: UUID) -> [[CLLocationCoordinate2D]] { geometry(id).1 }
+    private func geometry(_ id: UUID) -> (GassiWalkSummary, [[CLLocationCoordinate2D]]) {
+        _ = routeRevision
+        if let cached = cachedGeometry[id] { return cached }
+        do {
+            let route = try requireStore().route(id)
+            let derived = route?.estimatedGeometry
+            let value = (GassiWalkSummary(distanceMeters: derived?.distanceMeters, pointCount: route?.points.count ?? 0),
+                         derived?.segments.map { $0.map { CLLocationCoordinate2D(latitude: $0.latitude, longitude: $0.longitude) } } ?? [])
+            cachedGeometry[id] = value
+            return value
+        } catch {
+            // Avoid observable mutation during SwiftUI body evaluation.
+            let message = error.localizedDescription
+            Task { @MainActor [weak self] in self?.error = message }
+            return (GassiWalkSummary(distanceMeters: nil, pointCount: 0), [])
+        }
+    }
+    func walks(on day: String) -> [GassiWalk] {
+        walks.filter { DayKey.string($0.startedAt) == day }.sorted { $0.startedAt < $1.startedAt }
+    }
+    func sceneBecameActive() {
+        do { try refresh() } catch { self.error = error.localizedDescription }
+    }
+    func sceneEnteredBackground() {
+        do { try location?.flush() } catch { self.error = error.localizedDescription }
+        publish(immediate: true)
+    }
+
+    private func publish(immediate: Bool) {
+        let state = running.map {
+            GassiActivityAttributes.ContentState(startedAt: $0.startedAt, isPaused: $0.isPaused,
+                distanceMeters: summary($0).distanceMeters, gps: gps, actionToken: actionToken)
+        }
+        activity.synchronize(walk: running, state: state, immediate: immediate)
+        guard tokenReady else { return }
+        do {
+            try GassiWidgetSnapshotStore.write(.init(walkID: running?.id, startedAt: running?.startedAt,
+                isPaused: running?.isPaused ?? false, actionToken: actionToken, updatedAt: Date()))
+            ControlCenter.shared.reloadControls(ofKind: GassiWidgetSnapshotStore.controlKind)
+            WidgetCenter.shared.reloadAllTimelines()
+        } catch { self.error = error.localizedDescription }
+    }
+
+    private func perform(_ request: GassiIntentRequest) async throws {
+        do {
+            // Includes changes committed by sync before its observation callback arrives.
+            try refresh()
+            let token: UUID
+            let target: UUID?
+            switch request {
+            case .start(let value): token = value; target = nil
+            case .pause(let id, let value), .resume(let id, let value), .finish(let id, let value):
+                token = value; target = id
+            }
+            guard tokenReady, GassiActionGate.accepts(token: token, currentToken: actionToken,
+                                                      walkID: target, runningID: running?.id) else {
+                throw GassiIntentError.stale
+            }
+            let success: Bool
+            switch request {
+            case .start: success = start(requestPermission: false)
+            case .pause(let id, _): success = update(id) { try $0.pause(at: Date()) }
+            case .resume(let id, _): success = update(id) { try $0.resume(at: Date()) }
+            case .finish(let id, _): success = finish(id)
+            }
+            guard success else { throw GassiIntentError.persistence(error ?? "Die Runde konnte nicht gespeichert werden.") }
+            await activity.drain()
+        } catch {
+            // Ein veralteter Tipp ist kein App-Fehler; iOS meldet ihn beim Tipp selbst.
+            if case GassiIntentError.stale = error {} else { self.error = error.localizedDescription }
+            throw error
+        }
+    }
+
+    private func runDebugIntent() {
+        #if DEBUG
+        let args = ProcessInfo.processInfo.arguments
+        guard let index = args.firstIndex(of: "-gassi-intent"), args.indices.contains(index + 1) else { return }
+        let name = args[index + 1]
+        Task { @MainActor in
+            let request: GassiIntentRequest
+            switch name {
+            case "start": request = .start(token: actionToken)
+            case "pause", "resume", "finish", "stale-finish":
+                guard let id = running?.id else { error = "Keine laufende Runde für den Prüfbefehl."; return }
+                switch name {
+                case "pause": request = .pause(walkID: id, token: actionToken)
+                case "resume": request = .resume(walkID: id, token: actionToken)
+                default: request = .finish(walkID: id, token: name == "stale-finish" ? UUID() : actionToken)
+                }
+            default: error = "Unbekannter Gassi-Prüfbefehl."; return
+            }
+            do { try await GassiWidgetIntentHandler.send(request) }
+            catch { self.error = error.localizedDescription }
+        }
+        #endif
+    }
+}

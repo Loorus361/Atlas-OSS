@@ -23,7 +23,7 @@ targets:
   Atlas:
     type: application
     platform: macOS
-    sources: [Atlas, AtlasNotes, AtlasRosie]
+    sources: [Atlas, AtlasNotes, AtlasRosie, AtlasGassi]
     configFiles:
       Debug: config/AtlasServer.xcconfig
       Release: config/AtlasServer.xcconfig
@@ -52,10 +52,11 @@ targets:
     scheme:
       gatherCoverageData: false
   AtlasPhone:
-    # iPhone-App: Notizen (AtlasNotes/) sowie Fütterung und Medikamente (AtlasRosie/) echt, lokal + Abgleich; Suche noch Designprototyp.
+    # iPhone-App: Notizen (AtlasNotes/), Fütterung und Medikamente (AtlasRosie/) sowie Gassi (AtlasGassi/) echt,
+    # lokal + Abgleich; Suche noch Designprototyp. Gassi-Steuerung auf dem Sperrbildschirm über AtlasPhoneWidgets.
     type: application
     platform: iOS
-    sources: [AtlasPhone, AtlasNotes, AtlasRosie]
+    sources: [AtlasPhone, AtlasNotes, AtlasRosie, AtlasGassi, AtlasPhoneWidgets/Shared]
     configFiles:
       Debug: config/AtlasServer.xcconfig
       Release: config/AtlasServer.xcconfig
@@ -64,12 +65,17 @@ targets:
       properties:
         AtlasServerHost: $(ATLAS_SERVER_HOST)
         AtlasAnonKey: $(ATLAS_ANON_KEY)
+        NSSupportsLiveActivities: true
+        UIBackgroundModes: [location]
+        NSLocationWhenInUseUsageDescription: Atlas zeichnet während einer gestarteten Gassirunde die Route auf. Die Punkte bleiben auf deinen Geräten und deinem eigenen Server.
     dependencies:
       - package: GRDB
       - package: Supabase
+      - target: AtlasPhoneWidgets
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: org.example.Atlas.iPhonePrototype
+        CODE_SIGN_ENTITLEMENTS: AtlasPhone/AtlasPhone.entitlements
         PRODUCT_NAME: Atlas
         INFOPLIST_KEY_CFBundleDisplayName: Atlas
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
@@ -81,3 +87,30 @@ targets:
         CODE_SIGN_STYLE: Automatic
     scheme:
       gatherCoverageData: false
+  AtlasPhoneWidgets:
+    # Live Activity der laufenden Gassirunde und Start/Stopp-Schalter (Sperrbildschirm, Kontrollzentrum).
+    # Liest nur den Anzeigestand aus der App Group; kein Datenbank-, GPS- oder Netzzugriff. Aktionen laufen im App-Prozess.
+    type: app-extension
+    platform: iOS
+    sources: [AtlasPhoneWidgets]
+    info:
+      path: AtlasPhoneWidgets/Info.plist
+      properties:
+        CFBundleDisplayName: Atlas Gassi
+        # Muss zur iPhone-App passen (AtlasPhone/Info.plist).
+        CFBundleShortVersionString: "1.0"
+        CFBundleVersion: "1"
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    dependencies:
+      - sdk: WidgetKit.framework
+      - sdk: SwiftUI.framework
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.example.Atlas.iPhonePrototype.Widgets
+        CODE_SIGN_ENTITLEMENTS: AtlasPhone/AtlasPhone.entitlements
+        TARGETED_DEVICE_FAMILY: "1"
+        SKIP_INSTALL: YES
+        APPLICATION_EXTENSION_API_ONLY: YES
+
+        CODE_SIGN_STYLE: Automatic

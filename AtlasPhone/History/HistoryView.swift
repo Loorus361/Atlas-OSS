@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// Ein Ereignis im Verlauf aller Bereiche: Fütterung, Medikamentengabe oder neu angelegte Notiz.
+/// Ein Ereignis im Verlauf aller Bereiche: Fütterung, Medikamentengabe, Gassirunde oder neu angelegte Notiz.
 struct HistoryEntry: Identifiable {
-    enum Kind { case meal(MealEntry), dose(MedicationAdministration), note(LocalNote) }
+    enum Kind { case meal(MealEntry), dose(MedicationAdministration), walk(GassiWalk), note(LocalNote) }
     let kind: Kind
     let at: Date
     /// Bereich für den Filter; Notizen ohne Zuordnung erscheinen nur unter „Alle Bereiche“.
@@ -12,15 +12,18 @@ struct HistoryEntry: Identifiable {
         switch kind {
         case .meal(let m): "meal-\(m.id)"
         case .dose(let d): "dose-\(d.id)"
+        case .walk(let w): "walk-\(w.id)"
         case .note(let n): "note-\(n.id)"
         }
     }
 
-    /// Fütterungen und gültige Gaben (zurückgenommene nicht) plus Notizen nach Anlagezeitpunkt, neueste zuerst.
-    static func build(rosie: RosieContent, notes: [LocalNote]) -> [(day: String, entries: [HistoryEntry])] {
+    /// Fütterungen, gültige Gaben (zurückgenommene nicht) und Gassirunden (nach Start) plus Notizen nach
+    /// Anlagezeitpunkt, neueste zuerst.
+    static func build(rosie: RosieContent, walks: [GassiWalk], notes: [LocalNote]) -> [(day: String, entries: [HistoryEntry])] {
         var all = rosie.meals.map { HistoryEntry(kind: .meal($0), at: $0.recordedAt, area: NoteArea.rosie.rawValue) }
         all += rosie.doses.filter { $0.voidedAt == nil }
             .map { HistoryEntry(kind: .dose($0), at: $0.givenAt, area: NoteArea.rosie.rawValue) }
+        all += walks.map { HistoryEntry(kind: .walk($0), at: $0.startedAt, area: NoteArea.rosie.rawValue) }
         all += notes.filter { !$0.isDeleted && !$0.title.isEmpty }
             .map { HistoryEntry(kind: .note($0), at: $0.createdAt, area: $0.area) }
         return Dictionary(grouping: all) { DayKey.string($0.at) }
@@ -32,6 +35,8 @@ struct HistoryEntry: Identifiable {
 struct HistoryView: View {
     @Environment(RosieModel.self) private var rosie
     @Environment(NotesModel.self) private var notes
+    @Environment(GassiModel.self) private var gassi
+    @Environment(GassiPresentation.self) private var presentation
     /// Gewählter Bereich; leer = alle. Bleibt auf diesem Gerät gemerkt.
     @AppStorage("history.areaFilter") private var filterRaw = ""
     @State private var pickingDay = false
@@ -95,7 +100,7 @@ struct HistoryView: View {
     }
 
     private var shownDays: [(day: String, entries: [HistoryEntry])] {
-        let all = HistoryEntry.build(rosie: rosie.content, notes: notes.notes)
+        let all = HistoryEntry.build(rosie: rosie.content, walks: gassi.walks, notes: notes.notes)
         guard !filterRaw.isEmpty else { return all }
         return all.compactMap { group in
             let entries = group.entries.filter { $0.area == filterRaw }
@@ -114,6 +119,12 @@ struct HistoryView: View {
                      [RosieText.dose(amount: dose.amount, unit: dose.unit), dose.slot?.rawValue ?? "Einzelgabe"].joined(separator: " · "),
                      "pills", .purple)
             }
+        case .walk(let walk):
+            Button { presentation.walkID = walk.id } label: {
+                line(DayKey.time(walk.startedAt), walk.isRunning ? "Gassi läuft" : "Gassi", walkDetail(walk), "figure.walk", .green)
+                    .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
         case .note(let note):
             NavigationLink(value: note.id) {
                 let isLink = NoteText.link(in: note.body) != nil
@@ -121,6 +132,16 @@ struct HistoryView: View {
                      isLink ? "Link gespeichert" : "Notiz", note.title, isLink ? "link" : "note.text", .orange)
             }
         }
+    }
+}
+
+extension HistoryView {
+    /// „34 min · 2,1 km“; laufende Runde nur die Strecke bis jetzt.
+    fileprivate func walkDetail(_ walk: GassiWalk) -> String {
+        var parts: [String] = []
+        if let end = walk.endedAt { parts.append(GassiText.duration(walk.totalDuration(at: end))) }
+        if walk.routeRequested { parts.append(GassiText.distance(gassi.summary(walk).distanceMeters)) }
+        return parts.isEmpty ? "läuft" : parts.joined(separator: " · ")
     }
 }
 

@@ -1,0 +1,141 @@
+# Gassi
+
+Stand 27. September 2026. Gassirunden mit Rosie auf dem iPhone: starten, pausieren, beenden, GPS-Route,
+Beobachtungen, Live Activity und Start/Stopp-Schalter auf Sperrbildschirm und Kontrollzentrum. Abgleich über den
+eigenen Server; der Mac empfängt die Runden und zeigt sie nur an (siehe „Mac“). Übernommen aus der eigenständigen App
+Rosie Gassi (`~/Projekte/RosieGassi`), deren Regeln hier weitergelten, soweit unten nichts
+anderes steht.
+
+## Umfang
+
+- **Übernommen:** Runde mit Start, manuellen Pausen, Ende und Zeitkorrektur; GPS-Route mit Karte und geschätzter
+  Strecke; Lahmheit und Motivation (1–7, halbe Schritte), Stationen Fahrstuhl/Flur/Hof (OK/Zögerlich/Schlecht),
+  Notiz; die zwei bisherigen Ja/Nein-Felder „Futter vor Gassi“ und „mit Izzy“ als feste Felder; Live Activity mit
+  Pause/Weiter und Beenden; Schalter „Gassi“.
+- **Nicht übernommen (vorerst):** Wetter beim Start, frei definierbare eigene Felder und Schnellvermerk, Auswertung,
+  großes Heute-Widget, rundes Sperrbildschirm-Widget, Backup/CSV-Export der App (Server und Serverbackup ersetzen ihn),
+  Bearbeitungsfreigabe fünf Minuten nach Rundenende (Atlas bearbeitet im eigenen Blatt; bewusste Handlung genügt).
+  Historische Wetterdaten und eigene Felder bleiben unverändert in `extra` erhalten.
+
+## Fachregeln
+
+- Gesamtzeit läuft auch in manuellen Pausen; Pausenzeit und Zeit ohne Pausen entstehen aus Zeitstempeln. Tempo
+  (min/km) nutzt die Zeit ohne Pausen. Kein Hintergrundtimer.
+- Fehlende Bewertungen, Stationen und Ja/Nein-Werte bleiben leer, nie 0, „OK“ oder „Nein“. Vorbelegung nur für neue
+  Runden: Stationen „OK“ (wie Rosie Gassi), „Futter vor Gassi“ und „mit Izzy“ „Nein“ (Carlos, 27.09.). Bewertungen
+  mit Regler und Plus/Minus in halben Schritten. Historische Dezimalwerte werden nicht gerundet.
+- Höchstens eine laufende Runde: Ein zweiter Start (App, Schalter, doppelter Tipp) liefert die laufende Runde zurück.
+- Zeitkorrektur: Ende nie vor Start, laufende Runden bleiben offen, abgeschlossene werden nicht wieder geöffnet.
+  Beim Verengen fallen GPS-Punkte außerhalb weg, beim Erweitern bleiben alle.
+- Tag einer Runde = Kalendertag des Starts (Europe/Berlin wie die übrige App).
+
+## GPS
+
+- Aufzeichnung nur während einer gestarteten Runde, auch in Pausen; Ende stoppt. Geräteeinstellung „Route aufzeichnen“
+  im Rosie-Tab (Standard an). Die Standortfreigabe fragt nur ein Start in der App ab; Start über Schalter/Live
+  Activity fragt nie und startet ohne GPS, wenn keine Freigabe besteht.
+- Läuft im Hintergrund weiter (Hintergrundmodus Standort, Hintergrund-Standortsitzung). Nach Neustart der App während
+  einer Runde setzt die Aufzeichnung mit neuem Segment fort.
+- Speicherfilter wie Rosie Gassi: Genauigkeit 0–100 m, höchstens 30 s alt, streng steigende Zeiten, > 60 s Lücke =
+  neues Segment, > 12 m/s verworfen, höchstens 10.000 Punkte. Kartenlinie und Strecke aus derselben Ableitung
+  (≤ 25 m Genauigkeit, ≤ 3 m/s, Glättung 10 m). Keine brauchbare Strecke bleibt leer („–“), keine erfundene 0.
+- Lokal werden Punkte einzeln angehängt (`gassi_route_point`), nicht die ganze Route neu geschrieben. Mindestabstand
+  zweier Punkte 1 ms: Ein erneut gelieferter Messpunkt weicht nach dem Lesen nur um Rundungsreste ab und wurde sonst
+  doppelt gespeichert (Server lehnte die Route ab, 27.09.). Migration `v2-doppelte-routenpunkte` entfernt einmalig
+  nur Punkte, die ihrem Vorgänger in Zeit, Ort, Genauigkeit und Segment exakt gleichen (verstandene Formate), und
+  stellt die Route zum Hochladen an.
+- Anzeige: Strecke und Karte werden nur neu berechnet, wenn sich der Stempel der Route ändert (Punktzahl,
+  Bearbeitungszeit, Löschvermerk); die Notiz speichert nach 0,7 s Tipppause statt bei jedem Buchstaben.
+
+## Speicher und Abgleich
+
+- Eigene Datenbank `Application Support/Gassi/gassi.sqlite` (GRDB, versionierte Migrationen), getrennt von Rosie und
+  Notizen. Prüfpfad `ATLAS_GASSI_STORE`, mit `ATLAS_TEST_STORE` daneben.
+- Abgleich wie Fütterung: stabile UUIDs, lokal zuerst, „noch hochzuladen“, wiederholungssicherer Upsert,
+  Last-Write-Wins, Löschvermerke, Cursor je Tabelle. Routen werden erst nach Ende ihrer Runde hochgeladen.
+  Serververtrag: [GASSI-CONTRACT.md](../server/notes-pilot/GASSI-CONTRACT.md).
+- Neu gesetzte Runden- und Pausenzeiten werden im Store auf Mikrosekunden normalisiert; Start wird abgerundet,
+  Folgezeiten bleiben geordnet. Unveränderte historische Serverzeiten bleiben erhalten. Pausen- und Punktzeiten
+  werden als Sekunden seit 1970 übertragen.
+- `GassiSync` lädt erst Runden, dann abgeschlossene Routen hoch und liest anschließend beide Tabellen in Seiten
+  von 500 Zeilen mit jeweils atomarem Cursor. Realtime auf `gassi_walks` stößt beide Tabellen an. `stale` übernimmt
+  die Serverfassung, sofern während des Uploads lokal nichts geändert wurde; Fehler 22023 lassen die Zeile
+  ausstehend und werden erst nach dem übrigen Abgleich gemeldet.
+- Serverrouten werden strukturell geprüft, unabhängig von lokalen Rundenzeiten und Aufnahmefiltern. Nicht lesbare
+  Serverrunden im bekannten Format werden übersprungen und samt Originalzeile und Fehler unter
+  `local_meta/rejected.gassi_walks.<id>` aufbewahrt; eine spätere gültige Fassung entfernt den Vermerk.
+  Beim Beenden/Korrigieren werden Routenpunkte außerhalb der Runde entfernt, ohne Aufnahmefilter erneut anzuwenden.
+
+Serverseitig (`005-gassi-schutz.sql`): Ein Löschvermerk bleibt auch gegen eine neuere Inhaltsänderung einer älteren
+Offline-Kopie bestehen, eine beendete Runde wird nicht wieder geöffnet, und eine Löschung setzt nur den Löschvermerk
+ohne Inhaltsänderung; das Gerät übernimmt die Serverfassung. Verwirft der Server eine lokale Löschung, nimmt die App
+Runde und Route gemeinsam zurück (Punkte bleiben); die Route erhält ihren Abgleichsstand von vor der Löschung (`local_meta/route-before-deletion.<id>`), eine noch ausstehende geht also mit ihrem eigenen Bearbeitungszeitpunkt hoch. Eine fehlende oder gelöschte Route blockiert das Beenden nie.
+
+**Bekannte Grenzen (bewusst offen, weil heute nur das iPhone Runden aufzeichnet und bearbeitet):** Bearbeiten zwei
+Geräte dieselbe Runde, kann eine verworfene Zeitkorrektur trotzdem ihre gekürzte Route hochladen, und ein auf einem
+anderen Gerät gesetztes Rundenende kürzt die lokal weiter aufgezeichnete Route nicht. Vor einem Mac-Abgleich mit
+Bearbeitung lösen (Route an die Rundenfassung koppeln, beim Übernehmen fremder Zeiten lokal kürzen).
+
+## Mac
+
+Nur lesend: `GassiSync` läuft im gemeinsamen Abgleich und holt Runden und Routen; der Mac legt keine Runden an und
+ändert keine, deshalb betreffen ihn die Grenzen oben nicht. `Atlas/Features/Gassi/`: `GassiArchive` (Runden aus dem
+lokalen Speicher, folgt der Datenbankbeobachtung, Strecke/Kartenlinie je Runde zwischengespeichert), Übersichtskarte
+„Gassi“ mit den heutigen Runden, Abschnitt im Verlauf des gewählten Tags (Klick öffnet die Gassi-Seite), Gassi-Seite
+mit Tagesnavigation: je Runde Karte (ohne Scroll-Übernahme), Dauer, Strecke, Tempo, Pausen und Beobachtungen; in
+schmalen Fenstern Karte über den Angaben. Tagessumme nennt die Strecke nur, wenn sie für jede beendete Runde bekannt
+ist. Die Route einer laufenden Runde erscheint erst nach ihrem Ende (so lädt das iPhone hoch).
+
+## Laufzeit auf dem iPhone
+
+- `AtlasPhone/Gassi/Runtime/`: `GassiModel` (Schnittstelle für die Oberfläche, Aktionsprüfung, Strecken-/Kartencache,
+  Anzeigestand), `GassiLocation` (ein CoreLocation-Strom, Drei-Sekunden-Batches, Hintergrund-/Service-Sitzung),
+  `GassiLiveActivity` (private Sitzungsbindung, serialisierte ActivityKit-Aufrufe), `GassiRuntimeFiles` (private
+  Nebendateien neben der Datenbank in `<Datenbank>.runtime/`). `GassiModel.makeDefault()` registriert den
+  Aktionshandler und setzt eine laufende Runde fort; die App registriert zusätzlich `GassiSync` im gemeinsamen Abgleich.
+- `AtlasPhoneWidgets/Shared/` (App und Extension): Attribute, Anzeigestand, Aktionen und die Ansichten der Live
+  Activity. `AtlasPhoneWidgets/Extension/`: WidgetBundle, Live Activity, Schalter.
+- Eine neue Aktionsmarke folgt jeder Bedienaktion und jeder beobachteten Änderung der laufenden Runde, nicht einzelnen
+  GPS-Proben. Die Marke ist an die ganze laufende Runde gebunden; ohne sichere Bindung scheitert eine Aktion
+  ausdrücklich. Eine weggewischte Activity wird für dieselbe Runde nicht neu angefordert, verwaiste werden beendet.
+
+## Prüfen
+
+- Paket-Tests: `swift test --disable-sandbox --filter AtlasGassiLogicTests` (Zeiten, GPS-Filter, Speicher, Abgleich,
+  Aktionsmarken, Vertrag mit dem Server).
+- Vertrag mit echten Serverdaten, ohne App-Anmeldung: `GASSI_CONTRACT_PULL=<Export>` (Serverzeilen übernehmen) bzw.
+  `GASSI_CONTRACT_OUT=<Ordner>` (App-RPC-Körper erzeugen, dann `verify-gassi.py … --cleanup --bodies <Ordner>` auf
+  example-host). Exporte echter Daten nur unter `/private/tmp` oder `local-data/`. Mit `GASSI_CONTRACT_STORE=<Pfad>` bleibt
+  die gefüllte Datenbank erhalten, z. B. als `<ATLAS_TEST_STORE>.gassi.sqlite` einer Mac-Prüfkopie.
+- Mac (DEBUG, Prüfkopie offline): Startargumente `-atlas-page gassi|verlauf`, `-atlas-day JJJJ-MM-TT`,
+  `-atlas-size BREITExHÖHE`, `-atlas-dark` öffnen Seite, Tag, Fenstergröße und Darstellung ohne Klicken.
+- Simulator: eigener Prüfsimulator „Atlas Gassi Test“ (leer, nicht angemeldet), nicht der normale iPhone-17-Simulator
+  mit echten Daten – das System kann die App für GPS oder Aktionen ohne Prüfvariablen starten. Startargumente (DEBUG):
+  `-gassi-intent start|pause|resume|finish|stale-finish` (Aktionsweg von Schalter/Live Activity),
+  `-gassi-sheet 1|ende` (Rundenblatt), `-gassi-activity-preview` (Live-Activity-Ansichten; der Simulator zeigt die
+  echte Activity nicht in Bildschirmfotos). Simulierte Strecke: `xcrun simctl location <Gerät> start …`.
+
+## Live Activity und Schalter
+
+- Leiste über den Tabs: ausgeklappt mit Startzeit, Strecke und Stopp; beim Scrollen eingeklappt nur „Gassi“ bzw.
+  „Pause“ und die Zeit.
+- Live Activity startet mit der Runde (Sperrbildschirm durchscheinend getönt, nicht tiefschwarz): Gesamtzeit (Systemtimer), Pausenzustand, Strecke, GPS-Status; Knöpfe
+  Pause/Weiter und Beenden. Updates nur bei Aktionen sofort, bei reinen GPS-Änderungen höchstens alle 10 s. Fehler der
+  Activity blockieren nie Runde, Speicherung oder GPS.
+- Schalter „Gassi“ (Sperrbildschirm unten, Kontrollzentrum): aus = Runde starten, an = beenden und speichern, ohne
+  Abschlussdialog. iOS verlangt dafür Entsperren.
+- Beide laufen im App-Prozess über denselben Pfad. Aktionsmarken binden jeden Tipp an den angezeigten Stand;
+  veraltete Tipps verändern keine andere Runde. Die Extension liest nur einen kleinen Anzeigestand aus der App Group
+  `group.org.example.Atlas.gassi`, nie die Datenbank.
+
+## Übernahme aus Rosie Gassi
+
+Einmalig mit `script/gassi-import/uebernahme.sh <Backup>` (Probelauf in frischer Serverkopie mit unabhängigem
+Vergleich; `--echt` sichert danach und übernimmt; Ablauf und Rückweg im README dort). Quelle: Vollbackup
+`local-data/imports/Rosie-Gassi-Backup-2026-09-26-233627.json` (Schema 3, SHA-256 `bfb5711e…a7a8`): 107 Runden
+(23.08.–26.09.2026), 62 mit Route (25.136 Punkte), 57 mit Wetter; „Futter vor Gassi“ 12 ja / 27 nein, „mit Izzy“
+2 ja / 32 nein, sonst leer. IDs, Zeiten, Pausen, Bewertungen, Stationen, Notizen und Punkte bleiben erhalten;
+Wetter, alle eigenen Felder, Routen-Metadaten und Quellangaben liegen unverändert in `extra`. Stationen alter Runden
+ohne Angabe bleiben leer. Punkt- und Pausenzeiten werden auf Mikrosekunden gerundet (Genauigkeit der App-Zahlen);
+Start/Ende hat der Server ohnehin in Mikrosekunden. Probelauf in frischer Serverkopie: alle Vergleichskategorien bestanden, ein zweiter Lauf
+bricht ab; derselbe Export wird von der App-Logik fehlerfrei übernommen (107/62/25.136, keine Ablehnung). Das Originalbackup bleibt dauerhaft aufbewahrt (enthält auch den Feldkatalog).
