@@ -39,6 +39,7 @@ final class FeedingDay {
     private(set) var locked: Set<String> = []
     private(set) var suggestions: [String: Double] = [:]
     private(set) var mealBudget = 0.0
+    @ObservationIgnored var onDraftChange: (() -> Void)?
     var nextMeal: PlannedMeal? { open.first }
     var consumed: Double { completed.reduce(0) { $0 + $1.kcal } }
     var draftKcal: Double {
@@ -64,11 +65,13 @@ final class FeedingDay {
         drafts[foodID] = text
         locked.insert(foodID)
         rebalance()
+        onDraftChange?()
     }
 
     func unlock(foodID: String) {
         locked.remove(foodID)
         rebalance()
+        onDraftChange?()
     }
 
     func adjust(foodID: String, by delta: Double) {
@@ -76,7 +79,12 @@ final class FeedingDay {
         edit(foodID: foodID, text: FeedingMath.text(min(2000, max(0, current + delta))))
     }
 
-    func resetSuggestions() { proposeNext() }
+    func resetSuggestions() { proposeNext(); onDraftChange?() }
+
+    /// Ohne erneuten Mengenausgleich: auch unfertige Eingaben exakt wiederherstellen.
+    func restoreDraft(amounts: [String: String], locked: Set<String>) {
+        self.drafts = amounts; self.locked = locked
+    }
 
     @discardableResult func feed(mealID: UUID, time: String) -> MealRecord? {
         guard canFeed, let meal = nextMeal, meal.id == mealID else { return nil }

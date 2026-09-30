@@ -15,15 +15,24 @@ extension RosieStore {
     /// erfasst (z. B. inzwischen vom Mac übernommen, während das Blatt offen war), wird nichts geschrieben.
     /// Offline auf zwei Geräten entstandene Doppeleinträge bleiben möglich und werden markiert.
     @discardableResult
-    func recordMeal(day: String, number: Int?, at time: Date, portions: [FoodPortion], now: Date = .now) throws -> MealEntry {
+    func recordMeal(day: String, number: Int?, at time: Date, portions: [FoodPortion], now: Date = .now, expectedDraft: FeedingDraft? = nil) throws -> MealEntry {
         try Self.checkMeal(day: day, at: time, portions: portions, now: now)
         let entry = MealEntry(id: UUID(), day: day, number: number, recordedAt: time, portions: portions)
         try writer.write { db in
+            if let expectedDraft {
+                let content = try Self.content(db)
+                guard !content.hasUnreadableMeals,
+                      let snapshot = FeedingDayDerivation.snapshot(on: day, plans: content.plans, meals: content.meals),
+                      expectedDraft.matches(day: day, snapshot: snapshot, additional: true) else {
+                    throw FeedingFailure.invalid("Der Fütterungsstand hat sich geändert. Bitte die Fütterung neu öffnen.")
+                }
+            }
             if let number, try StoredMealRow.filter(sql: "deleted_at IS NULL AND day = ? AND meal_number = ?",
                                                     arguments: [day, number]).fetchCount(db) > 0 {
                 throw FeedingFailure.invalid("Mahlzeit \(number) ist inzwischen schon erfasst.")
             }
             try Self.upsert(try StoredMealRow(entry), now: now, in: db)
+            try Self.setMeta(Self.feedingDraftKey, nil, in: db)
         }
         return entry
     }
