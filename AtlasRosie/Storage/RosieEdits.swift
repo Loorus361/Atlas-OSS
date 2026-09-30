@@ -19,10 +19,7 @@ extension RosieStore {
         try Self.checkMeal(day: day, at: time, portions: portions, now: now)
         let entry = MealEntry(id: UUID(), day: day, number: number, recordedAt: time, portions: portions)
         try writer.write { db in
-            if let number, try StoredMealRow.filter(sql: "deleted_at IS NULL AND day = ? AND meal_number = ?",
-                                                    arguments: [day, number]).fetchCount(db) > 0 {
-                throw FeedingFailure.invalid("Mahlzeit \(number) ist inzwischen schon erfasst.")
-            }
+            try Self.checkReservation(day: day, number: number, in: db)
             try Self.upsert(try StoredMealRow(entry), now: now, in: db)
         }
         return entry
