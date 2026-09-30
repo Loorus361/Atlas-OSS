@@ -9,7 +9,7 @@ struct NotesPage: View {
     private var visible: [LocalNote] {
         let q = query.trimmingCharacters(in: .whitespaces)
         guard !q.isEmpty else { return model.notes }
-        return model.notes.filter { $0.body.localizedCaseInsensitiveContains(q) }
+        return model.notes.filter { $0.matches(q) }
     }
 
     var body: some View {
@@ -46,7 +46,7 @@ struct NotesPage: View {
             }
             .background(Color(nsColor: .textBackgroundColor))
         }
-        .searchable(text: $query, placement: .toolbar, prompt: "Notizen durchsuchen")
+        .searchable(text: $query, placement: .toolbar, prompt: "Text oder #Tag suchen")
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button("Neue Notiz", systemImage: "square.and.pencil", action: newNote)
@@ -86,6 +86,7 @@ struct MacNoteRow: View {
                     Image(systemName: "arrow.up.circle").foregroundStyle(.tertiary).help("Noch nicht abgeglichen")
                 }
             }
+            if !note.tags.isEmpty { Text(NoteTags.display(note.tags)).font(.caption).foregroundStyle(.secondary).lineLimit(1) }
             Text(detail).font(.callout).foregroundStyle(Palette.muted).lineLimit(1)
         }
         .padding(.vertical, 3)

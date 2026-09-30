@@ -22,7 +22,12 @@ struct NoteEditorView: View {
             .scrollContentBackground(.hidden)
             .scrollDismissesKeyboard(.interactively)
             .contentMargins(.horizontal, 16, for: .scrollContent)
-            .safeAreaInset(edge: .top) { if note?.conflict != nil { conflictBar } }
+            .safeAreaInset(edge: .top) {
+                VStack(spacing: 8) {
+                    if note?.conflict != nil { conflictBar }
+                    if note != nil { NoteTagsEditor(id: id).padding(.horizontal, 16).padding(.bottom, 8) }
+                }
+            }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar(.hidden, for: .tabBar)
             .toolbar {
@@ -45,7 +50,7 @@ struct NoteEditorView: View {
                     Menu {
                         if let note {
                             AreaMenu(note: note)
-                            ShareLink(item: note.body)
+                            ShareLink(item: note.sharedText)
                         }
                         Button("Löschen", systemImage: "trash", role: .destructive) {
                             model.delete(id)
