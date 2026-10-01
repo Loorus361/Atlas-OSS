@@ -22,7 +22,8 @@ struct NextFeedingButton: View {
                             Text(proposal.foods.map { "\(proposal.drafts[$0.id] ?? "0") g \($0.name)" }.joined(separator: " · "))
                                 .font(.caption).foregroundStyle(.secondary).lineLimit(2)
                         } else {
-                            Text("Alle \(snapshot.plan.mealCount) Mahlzeiten erfasst").font(.caption).foregroundStyle(.secondary)
+                            Text("\(RosieText.number(rosie.todayKcal.rounded())) von \(RosieText.kcal(snapshot.plan.targetKcal)) gefüttert")
+                                .font(.caption).foregroundStyle(.secondary).monospacedDigit()
                         }
                     }
                     Spacer()
@@ -164,7 +165,9 @@ struct TodayView: View {
                 }
             }
             Section("Jetzt") {
-                NextFeedingButton(feeding: $feeding)
+                if rosie.showsTodayFeeding {
+                    NextFeedingButton(feeding: $feeding)
+                }
                 MedList(onlyOpen: true)
                 // Fällig und offen, oder in diesem Besuch abgehakt (dann liegt die Fälligkeit schon in der Zukunft).
                 // Nur eine heute tatsächlich erledigte Aufgabe bleibt nach dem Abhaken stehen (nicht über Mitternacht).

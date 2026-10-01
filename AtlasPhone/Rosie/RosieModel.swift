@@ -67,6 +67,15 @@ final class RosieModel {
 
     // MARK: Heute
 
+    /// In „Heute“ lohnt sich nach den geplanten Mahlzeiten ein Hinweis erst oberhalb dieser Restquote.
+    private static let additionalFeedingThreshold = 0.10
+
+    var showsTodayFeeding: Bool {
+        guard let snapshot = todaySnapshot else { return true } // Hinweis auf fehlenden Plan erhalten.
+        return !snapshot.open.isEmpty
+            || snapshot.plan.targetKcal - todayKcal > snapshot.plan.targetKcal * Self.additionalFeedingThreshold
+    }
+
     var todayPlan: FeedingPlan? { FeedingDayDerivation.plan(on: today, from: content.plans) }
     var todaySnapshot: FeedingSnapshot? {
         FeedingDayDerivation.snapshot(on: today, plans: content.plans, meals: content.meals)
