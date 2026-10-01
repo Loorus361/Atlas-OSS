@@ -22,7 +22,7 @@ struct FeedingSheet: View {
             .navigationTitle("Fütterung eintragen")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Abbrechen", systemImage: "xmark") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { Button("Schließen", systemImage: "xmark") { dismiss() } }
             }
         }
         .safeAreaInset(edge: .bottom) {
@@ -41,7 +41,7 @@ struct FeedingSheet: View {
         .onAppear {
             guard day == nil else { return }
             rosie.refreshDay()
-            day = rosie.nextFeeding(); dayKey = rosie.today; time = .now
+            day = rosie.preparedFeeding(); dayKey = rosie.today; time = .now
         }
     }
 
@@ -71,6 +71,10 @@ struct FeedingSheet: View {
                 }
             }
             .monospacedDigit()
+            Section {
+                Button("Mengen zurücksetzen") { day.resetSuggestions() }
+                    .disabled(day.locked.isEmpty)
+            }
         }
     }
 }

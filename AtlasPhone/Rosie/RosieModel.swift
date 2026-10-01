@@ -130,6 +130,30 @@ final class RosieModel {
                           completed: snapshot.completed, open: open)
     }
 
+    /// Öffnen liest frisch aus SQLite; Anzeige-Observation kann noch auf dem vorherigen Stand sein.
+    func preparedFeeding() -> FeedingDay? {
+        do {
+            content = try openStore().content()
+            guard let day = nextFeeding() else { return nil }
+            if let draft = try openStore().feedingDraft(), !draft.restore(into: day, day: today) {
+                try openStore().saveFeedingDraft(nil)
+            }
+            let key = today
+            day.onDraftChange = { [weak self, weak day] in
+                guard let self, let day else { return }
+                _ = self.performDraft {
+                    try self.openStore().saveFeedingDraft(day.locked.isEmpty ? nil : FeedingDraft(day: key, feeding: day))
+                }
+            }
+            return day
+        } catch { self.error = error.localizedDescription; return nil }
+    }
+
+    private func performDraft(_ action: () throws -> Void) -> Bool {
+        do { try action(); return true }
+        catch { self.error = "Vorbereitete Mengen konnten nicht gespeichert werden: \(error.localizedDescription)"; return false }
+    }
+
     // MARK: Erfassen
 
     /// `dayKey`: Tag, für den das Blatt seinen Vorschlag berechnet hat. Hat der Tag inzwischen gewechselt,
@@ -142,7 +166,7 @@ final class RosieModel {
             }
             guard let meal = day.nextMeal, day.canFeed else { throw FeedingFailure.invalid("Mengen prüfen.") }
             let portions = day.foods.map { FoodPortion(food: $0, grams: FeedingMath.grams(day.drafts[$0.id] ?? "") ?? 0) }
-            try openStore().recordMeal(day: DayKey.string(time), number: Self.mealNumber(meal.name), at: time, portions: portions)
+            try openStore().recordMeal(day: DayKey.string(time), number: Self.mealNumber(meal.name), at: time, portions: portions, expectedDraft: FeedingDraft(day: dayKey, feeding: day))
         }
     }
 
