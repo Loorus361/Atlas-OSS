@@ -19,7 +19,7 @@ import Testing
     }
     func feeding(_ store: RosieStore) throws -> FeedingDay {
         let content = try store.content()
-        let snapshot = try #require(FeedingDayDerivation.snapshot(on: key, plans: content.plans, meals: content.meals))
+        let snapshot = try #require(FeedingDayDerivation.snapshot(on: key, plans: content.plans, meals: content.mealsWithReservations))
         return FeedingDay(targetKcal: snapshot.plan.targetKcal, foods: snapshot.plan.foods, completed: snapshot.completed,
                           open: snapshot.open.isEmpty ? [PlannedMeal(name: "Zusätzliche Fütterung")] : snapshot.open)
     }
@@ -67,6 +67,23 @@ import Testing
         #expect(!draft.restore(into: try feeding(store), day: key))
         #expect(throws: (any Error).self) { try record(day, in: store) }
         #expect(try store.content().meals.isEmpty)
+    }
+    /// Vormerkungen (Issue #37) gehören zum Vorschlagsstand: ein danach vorbereiteter Entwurf bleibt eintragbar,
+    /// und Vormerken verbraucht einen vorhandenen Entwurf.
+    @Test func reservationIsPartOfDraftStateAndSchedulingConsumesDraft() throws {
+        let url = location(), store = try seeded(url)
+        let first = try feeding(store); prepare(first)
+        try store.saveFeedingDraft(FeedingDraft(day: key, feeding: first))
+        let portions = first.foods.map { FoodPortion(food: $0, grams: FeedingMath.grams(first.drafts[$0.id] ?? "") ?? 0) }
+        try store.scheduleMeal(day: key, number: 1, at: instant.addingTimeInterval(3600), portions: portions, now: instant)
+        #expect(try store.feedingDraft() == nil)
+        let second = try feeding(store); prepare(second)
+        #expect(second.nextMeal?.name == "Mahlzeit 2")
+        try store.saveFeedingDraft(FeedingDraft(day: key, feeding: second))
+        try record(second, in: store)
+        #expect(try store.feedingDraft() == nil)
+        #expect(try store.content().meals.map(\.number) == [2])
+        #expect(try store.content().scheduledFeedings.count == 1)
     }
     @Test func failedRecordingRetainsDraftAndDoesNotPartiallyCommit() throws {
         let url = location(), store = try seeded(url), day = try feeding(store); prepare(day)
