@@ -52,6 +52,9 @@ struct NotesDatabase: Sendable {
         m.registerMigration("v2-note-area") { db in
             try db.alter(table: "note") { t in t.add(column: "area", .text) }
         }
+        m.registerMigration("v3-note-tags") { db in
+            try db.alter(table: "note") { t in t.add(column: "tags", .text).notNull().defaults(to: "[]") }
+        }
         return m
     }
 }
@@ -63,6 +66,7 @@ struct NoteRow: Codable, FetchableRecord, PersistableRecord {
     var body: String
     var url: String?
     var area: String?
+    var tags: [String]
     var created_at: Date
     var updated_at: Date
     var deleted_at: Date?
@@ -72,16 +76,16 @@ struct NoteRow: Codable, FetchableRecord, PersistableRecord {
     var updated_by: String?
 
     init(_ n: LocalNote) {
-        id = n.id.uuidString.lowercased(); body = n.body; url = n.url; area = n.area
+        id = n.id.uuidString.lowercased(); body = n.body; url = n.url; area = n.area; tags = n.tags
         created_at = n.createdAt; updated_at = n.updatedAt; deleted_at = n.deletedAt
         server_version = n.serverVersion; pending = n.pending; updated_by = n.updatedBy
         conflict = n.conflict.flatMap { try? Self.conflictCoder.encode($0) }
     }
 
-    var note: LocalNote {
-        LocalNote(id: UUID(uuidString: id) ?? UUID(), body: body, url: url, area: area, createdAt: created_at,
+    func note() throws -> LocalNote {
+        LocalNote(id: UUID(uuidString: id) ?? UUID(), body: body, url: url, area: area, tags: tags, createdAt: created_at,
                   updatedAt: updated_at, deletedAt: deleted_at, serverVersion: server_version, pending: pending,
-                  conflict: conflict.flatMap { try? Self.conflictDecoder.decode(ServerNote.self, from: $0) },
+                  conflict: try conflict.map { try Self.conflictDecoder.decode(ServerNote.self, from: $0) },
                   updatedBy: updated_by)
     }
 

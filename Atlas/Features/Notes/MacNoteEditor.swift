@@ -16,6 +16,9 @@ struct MacNoteEditor: View {
     var body: some View {
         VStack(spacing: 0) {
             if let conflict = note?.conflict { conflictBar(conflict) }
+            if note != nil {
+                NoteTagsEditor(id: id).padding(.horizontal, 28).padding(.top, 12)
+            }
             TextEditor(text: $text)
                 .font(.system(size: 15))
                 .lineSpacing(3)
@@ -80,6 +83,7 @@ struct MacConflictSheet: View {
     let note: LocalNote
     @State private var merging = false
     @State private var mergedText = ""
+    @State private var resolutionError: String?
 
     private var other: ServerNote? { note.conflict }
 
@@ -91,14 +95,15 @@ struct MacConflictSheet: View {
                 TextEditor(text: $mergedText).font(.system(size: 14)).padding(.horizontal, 16)
             } else {
                 HStack(alignment: .top, spacing: 16) {
-                    column("Dieser Mac · \(NoteDateFormat.short(note.updatedAt))", note.isDeleted ? nil : note.body,
+                    column("Dieser Mac · \(NoteDateFormat.short(note.updatedAt))", note.isDeleted ? nil : note.body, tags: note.tags,
                            action: "Diese behalten") { finish(.keepMine) }
                     column("\(NoteDateFormat.source(other?.updatedBy) ?? "Anderes Gerät") · \(other.map { NoteDateFormat.short($0.updatedAt) } ?? "")",
-                           other?.deletedAt != nil ? nil : other?.body,
+                           other?.deletedAt != nil ? nil : other?.body, tags: other?.tags ?? [],
                            action: other?.deletedAt != nil ? "Löschung übernehmen" : "Diese übernehmen") { finish(.takeTheirs) }
                 }
                 .padding(.horizontal, 20)
             }
+            if let resolutionError { Text(resolutionError).foregroundStyle(.red).padding(.horizontal, 20) }
             Divider().padding(.top, 16)
             HStack {
                 if !merging, !note.isDeleted, other?.deletedAt == nil {
@@ -119,9 +124,10 @@ struct MacConflictSheet: View {
         .frame(width: 720, height: 480)
     }
 
-    private func column(_ title: String, _ body: String?, action: String, perform: @escaping () -> Void) -> some View {
+    private func column(_ title: String, _ body: String?, tags: [String], action: String, perform: @escaping () -> Void) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             Text(title).font(.headline)
+            Text(tags.isEmpty ? "Keine Tags" : NoteTags.display(tags)).font(.caption).foregroundStyle(.secondary)
             ScrollView {
                 Group {
                     if let body { Text(body).textSelection(.enabled) } else { Label("Gelöscht", systemImage: "trash").foregroundStyle(Palette.muted) }
@@ -135,7 +141,10 @@ struct MacConflictSheet: View {
     }
 
     private func finish(_ resolution: NoteMerge.Resolution) {
-        model.resolve(note.id, resolution)
-        dismiss()
+        if model.resolve(note.id, resolution) {
+            dismiss()
+        } else {
+            resolutionError = model.loadError ?? "Konflikt konnte nicht aufgelöst werden."
+        }
     }
 }

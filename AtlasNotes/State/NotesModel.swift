@@ -73,6 +73,18 @@ final class NotesModel {
         sync.localChange()
     }
 
+    @discardableResult
+    func setTags(_ id: UUID, _ tags: [String]) -> Bool {
+        do {
+            try store.setTags(id, tags)
+            sync.localChange()
+            return true
+        } catch {
+            loadError = error.localizedDescription
+            return false
+        }
+    }
+
     func delete(_ id: UUID) {
         try? store.delete(id)
         sync.localChange()
@@ -88,9 +100,16 @@ final class NotesModel {
         sync.localChange()
     }
 
-    func resolve(_ id: UUID, _ resolution: NoteMerge.Resolution) {
-        try? store.resolve(id, resolution)
-        sync.localChange()
+    @discardableResult
+    func resolve(_ id: UUID, _ resolution: NoteMerge.Resolution) -> Bool {
+        do {
+            try store.resolve(id, resolution)
+            sync.localChange()
+            return true
+        } catch {
+            loadError = error.localizedDescription
+            return false
+        }
     }
 }
 

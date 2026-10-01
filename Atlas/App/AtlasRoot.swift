@@ -73,6 +73,7 @@ struct AtlasRoot: View {
             arguments.firstIndex(of: flag).flatMap { arguments.indices.contains($0 + 1) ? arguments[$0 + 1] : nil }
         }
         switch value("-atlas-page") {
+        case "notizen": navigate(.notes)
         case "gassi": navigate(.rosie(.walks))
         case "verlauf": navigate(.rosie(.history))
         case "pflege": navigate(.rosie(.care))

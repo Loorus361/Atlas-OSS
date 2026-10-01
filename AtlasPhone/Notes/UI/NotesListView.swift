@@ -4,6 +4,7 @@ import SwiftUI
 struct NotesListView: View {
     @Environment(NotesModel.self) private var model
     @State private var draft = ""
+    @State private var query = ""
     /// Gewählter Bereich; leer = alle Notizen. Bleibt auf diesem Gerät gemerkt.
     @AppStorage("notes.areaFilter") private var filterRaw = ""
     @State private var path: [UUID] = []
@@ -18,7 +19,7 @@ struct NotesListView: View {
                 } else {
                     Section {
                         if shown.isEmpty {
-                            Text("Keine Notizen in \(filter?.title ?? "")").foregroundStyle(.secondary)
+                            Text("Keine passenden Notizen").foregroundStyle(.secondary)
                         }
                         ForEach(shown) { note in
                             NavigationLink(value: note.id) { NoteRowView(note: note) }
@@ -46,6 +47,7 @@ struct NotesListView: View {
             .refreshable { await model.sync.syncNow() }
             .scrollDismissesKeyboard(.immediately)
             .navigationTitle("Notizen")
+            .searchable(text: $query, prompt: "Text oder #Tag suchen")
             .navigationDestination(for: UUID.self) { NoteEditorView(id: $0, newArea: filter) }
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) { SyncStatusButton() }
@@ -62,8 +64,7 @@ struct NotesListView: View {
 
     /// Neueste zuerst (Reihenfolge aus dem Speicher), auf Wunsch nur ein Bereich.
     private var shown: [LocalNote] {
-        guard let filter else { return model.notes }
-        return model.notes.filter { $0.knownArea == filter }
+        return model.notes.filter { (filter == nil || $0.knownArea == filter) && $0.matches(query) }
     }
 
     private var quickEntry: some View {
@@ -99,6 +100,7 @@ struct NoteRowView: View {
                 .foregroundStyle(.orange).frame(width: 22).padding(.top, 2)
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).lineLimit(2)
+                if !note.tags.isEmpty { Text(NoteTags.display(note.tags)).font(.caption).foregroundStyle(.secondary).lineLimit(1) }
                 Text(detail).font(.caption).foregroundStyle(.secondary).lineLimit(1)
             }
             Spacer(minLength: 0)

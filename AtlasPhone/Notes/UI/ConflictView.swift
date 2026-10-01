@@ -7,6 +7,7 @@ struct ConflictView: View {
     let note: LocalNote
     @State private var merging = false
     @State private var mergedText = ""
+    @State private var resolutionError: String?
 
     private var other: ServerNote? { note.conflict }
     private var otherSource: String { NoteDateFormat.source(other?.updatedBy) ?? "Anderes Gerät" }
@@ -20,6 +21,9 @@ struct ConflictView: View {
                 } else {
                     comparison
                 }
+            }
+            .safeAreaInset(edge: .bottom) {
+                if let resolutionError { Text(resolutionError).font(.callout).foregroundStyle(.red).padding() }
             }
             .navigationTitle(merging ? "Zusammenführen" : "Zwei Fassungen")
             .navigationBarTitleDisplayMode(.inline)
@@ -37,13 +41,13 @@ struct ConflictView: View {
     private var comparison: some View {
         List {
             Section {
-                version(note.isDeleted ? nil : note.body)
+                version(note.isDeleted ? nil : note.body, tags: note.tags)
                 Button("Diese behalten") { finish(.keepMine) }
             } header: {
                 Text("iPhone · \(NoteDateFormat.short(note.updatedAt))")
             }
             Section {
-                version(other?.deletedAt != nil ? nil : other?.body)
+                version(other?.deletedAt != nil ? nil : other?.body, tags: other?.tags ?? [])
                 Button(other?.deletedAt != nil ? "Löschung übernehmen" : "Diese übernehmen") { finish(.takeTheirs) }
             } header: {
                 Text("\(otherSource) · \(other.map { NoteDateFormat.short($0.updatedAt) } ?? "")")
@@ -60,7 +64,8 @@ struct ConflictView: View {
         }
     }
 
-    @ViewBuilder private func version(_ body: String?) -> some View {
+    @ViewBuilder private func version(_ body: String?, tags: [String]) -> some View {
+        Text(tags.isEmpty ? "Keine Tags" : NoteTags.display(tags)).font(.caption).foregroundStyle(.secondary)
         if let body {
             Text(body.isEmpty ? " " : body).textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading)
         } else {
@@ -69,7 +74,10 @@ struct ConflictView: View {
     }
 
     private func finish(_ resolution: NoteMerge.Resolution) {
-        model.resolve(note.id, resolution)
-        dismiss()
+        if model.resolve(note.id, resolution) {
+            dismiss()
+        } else {
+            resolutionError = model.loadError ?? "Konflikt konnte nicht aufgelöst werden."
+        }
     }
 }
