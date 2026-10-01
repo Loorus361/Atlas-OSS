@@ -1,0 +1,49 @@
+import Foundation
+
+/// Nur lokal vorbereitete Mengen. Gehört zu einem Tag und dessen unverändertem Fütterungsstand,
+/// niemals zu einer bereits gegebenen Mahlzeit. Zufällige IDs offener Vorschläge sind keine Identität.
+struct FeedingDraft: Codable, Equatable {
+    let day: String
+    let targetKcal: Double
+    let foods: [FoodComponent]
+    let completed: [MealRecord]
+    let openNames: [String]
+    let amounts: [String: String]
+    let locked: Set<String>
+
+    @MainActor init(day: String, feeding: FeedingDay) {
+        self.day = day
+        targetKcal = feeding.targetKcal; foods = feeding.foods
+        completed = Self.canonicalCompleted(feeding.completed); openNames = feeding.open.map(\.name)
+        amounts = feeding.drafts; locked = feeding.locked
+    }
+
+    func matches(day: String, snapshot: FeedingSnapshot, additional: Bool = false) -> Bool {
+        let names = snapshot.open.isEmpty && additional ? ["Zusätzliche Fütterung"] : snapshot.open.map(\.name)
+        return self.day == day && targetKcal == snapshot.plan.targetKcal && foods == snapshot.plan.foods
+            && completed == Self.canonicalCompleted(snapshot.completed) && openNames == names && !names.isEmpty
+            && Set(amounts.keys) == Set(foods.map(\.id)) && locked.isSubset(of: Set(amounts.keys))
+    }
+
+    /// Der Plananteil einer Futtersorte gehört nicht zur gegebenen Portion und wird von SQLite
+    /// nicht gespeichert. Reihenfolge bei gleichen Zeitpunkten ist ebenfalls keine Inhaltsänderung.
+    static func canonicalCompleted(_ records: [MealRecord]) -> [MealRecord] {
+        records.map { record in
+            MealRecord(id: record.id, name: record.name, time: record.time,
+                       portions: record.portions.map { portion in
+                           let food = portion.food
+                           return FoodPortion(food: FoodComponent(id: food.id, name: food.name, kind: food.kind,
+                                                                  kcalPer100g: food.kcalPer100g, calorieShare: 0),
+                                              grams: portion.grams)
+                       }, recordedAt: record.recordedAt)
+        }.sorted { $0.id.uuidString < $1.id.uuidString }
+    }
+
+    @MainActor func restore(into feeding: FeedingDay, day: String) -> Bool {
+        guard self.day == day, targetKcal == feeding.targetKcal, foods == feeding.foods,
+              completed == Self.canonicalCompleted(feeding.completed), openNames == feeding.open.map(\.name), !openNames.isEmpty,
+              Set(amounts.keys) == Set(foods.map(\.id)), locked.isSubset(of: Set(amounts.keys)) else { return false }
+        feeding.restoreDraft(amounts: amounts, locked: locked)
+        return true
+    }
+}

@@ -55,13 +55,45 @@ Einmalig mit `swift run RosieWebImport <export> <ziel.sqlite> --summary <datei>`
 ## Fütterung
 
 - Vorschläge nutzen Tagesziel, Energieanteile, tatsächliche abgeschlossene Mengen und verbleibende Mahlzeiten. Automatische Vorschläge werden in 5-g-Schritten gerundet; manuelle Eingaben bleiben exakt fixiert. Nur offene, nicht fixierte Mengen werden ausgeglichen.
+- iPhone-Fütterungsentwurf (Issue #51): Manuelle Mengen und Fixierungen werden sofort in `local_meta.feeding_draft_v1` der Rosie-Datenbank gespeichert, ohne Upload und ohne als Fütterung zu zählen. Schließen und Neustart behalten sie. Beim Öffnen wird die Uhrzeit neu gesetzt. „Mengen zurücksetzen“ entfernt den Entwurf und stellt die Vorschläge wieder her; erfolgreiches Eintragen speichert die Fütterung und entfernt den Entwurf in derselben Transaktion. Fehlgeschlagenes Eintragen erhält ihn.
+- Entwürfe gelten nur für denselben Berliner Tag, dieselben Futtersorten, dasselbe Tagesziel und denselben Stand abgeschlossener/offener Mahlzeiten (einschließlich zusätzlicher Fütterungen). Nicht mehr passende Entwürfe werden beim Öffnen verworfen. Ein zwischenzeitlich geänderter Stand wird auch beim Eintragen innerhalb der Schreibtransaktion geprüft; keine automatische Fütterung. Keine Entwurfsfunktion auf dem Mac und kein Entwurfsabgleich zwischen Geräten.
 - Abgeschlossene Mahlzeiten bewahren Mengen, damalige Energiegehalte und IDs. Eine Planänderung ab heute verändert nur offene Mahlzeiten. Explizite Mengenkorrekturen gleichen andere Mengen nicht automatisch aus.
 - Energieversionen gelten nach Datum. Fehlende oder uneindeutige Werte werden nicht geraten. Alte Gramm-Pläne bleiben lesbar, sind aber nicht vollständig nachgerechnet oder bearbeitbar.
 - Der Planeditor verteilt Anteile proportional auf 100 % mit Hundertstelprozent-Rundung. Entfernen einer Sorte erhält die übrigen Identitäten. Diese Funktion wurde für Atlas ergänzt.
 - Derselbe Mahlzeitabschluss darf nicht zweimal gespeichert werden. Zusätzliche Fütterungen sind nach den geplanten möglich. Neue Einträge aktuell nur heute; Korrekturen bearbeiten einen bestehenden geeigneten Eintrag am selben Tag.
+- iPhone „Heute“ zeigt nach allen geplanten Mahlzeiten die zusätzliche Fütterung samt „X von Y kcal gefüttert“ nur bei mehr als 10 % offenem Tagesziel (Issue #50). Der zentrale Schwellenwert liegt in `RosieModel.additionalFeedingThreshold`; gerechnet wird mit ungerundeten Kalorien. Offene geplante Mahlzeiten und der Zugang im Rosie-Tab bleiben unabhängig davon erreichbar.
 - Tageszuordnung aktuell `Europe/Berlin`. Uhrzeiteingabe prüft Wertebereiche und Sommerzeitlücken; unverändert eingegebene doppelte Herbst-Uhrzeiten behalten ihren ursprünglichen Zeitpunkt.
 
 Referenz: `lib/feeding-energy.ts`, `lib/feeding-types.ts`, `db/schema.ts`, `db/feeding.ts`, `lib/feeding-time.ts` und `app/FeedingApp.tsx` im Web-Projekt. Vergleichsfall aus Version 19: 270 kcal Restbudget bei 350/110 kcal je 100 g und 118/152 kcal Defizit ergeben 35 g trocken / 135 g nass; fixierte 37,5 g trocken ergeben 125 g nass und 268,75 kcal. Diese Ergebnisse stehen in den Swift-Tests. Speicherung behält volle Genauigkeit; Anzeigeformatierung ist davon getrennt.
+
+### Einmalige Automatengabe auf dem iPhone (Issue #37)
+
+Im Fütterungsblatt wählt Carlos „Jetzt“ oder „Automatisch um …“ mit einer Uhrzeit am heutigen Berliner Kalendertag.
+Die Mengen lassen sich wie bisher ändern. Keine Wochentagsregeln, keine Verbindung zum Automaten.
+
+- Vormerkungen (`ScheduledFeeding`) liegen ausschließlich in der lokalen Rosie-Datenbank des jeweiligen iPhones,
+  Tabelle `scheduled_feeding` (Migration v2). Sie erscheinen in Heute und Rosie unter „Vorgemerkt“ und lassen sich
+  vor Fälligkeit ändern oder entfernen. Sie sind noch keine gegebenen Fütterungen: kein Eintrag im Verlauf,
+  keine verbrauchten Kalorien und keine Änderung von „Letzte Fütterung“ oder Gassi-Ableitungen.
+- Für den nächsten Mengenvorschlag werden ihre Mahlzeitnummer und Kalorien bereits reserviert. Planänderungen
+  verändern vorgemerkte Mengen und damalige Energiedichten nicht. Ein veraltetes Erfassungsblatt darf eine
+  reservierte Mahlzeit nicht erneut erfassen.
+- Beim Start/Aktivieren und während der Nutzung alle 30 Sekunden trägt das iPhone fällige Vormerkungen nach.
+  Maßgeblich bleiben vorgemerkter Tag und Uhrzeit, auch nach Mitternacht oder mehreren Tagen ohne App-Nutzung.
+  Erst diese normale Fütterung wird über den vorhandenen Abgleich übertragen. Keine garantierte Ausführung bei
+  geschlossener App; automatisches Nachtragen beim nächsten Öffnen ist von Carlos ausdrücklich akzeptiert.
+- Das Anlegen der Fütterung mit derselben ID und das Entfernen der Vormerkung geschehen in einer Transaktion.
+  Wiederholungen erzeugen keinen zweiten Eintrag; vorhandene IDs einschließlich Löschvermerken werden nicht
+  überschrieben oder wiederbelebt. Schreibfehler lassen die Vormerkung erhalten. Ist dieselbe Mahlzeitnummer
+  inzwischen lokal bekannt erfasst, bleibt die Vormerkung zur Prüfung sichtbar. Gleichzeitige Offline-Erfassungen
+  auf verschiedenen Geräten können wie bisher erst beim Abgleich als möglicher Doppeleintrag erkannt werden.
+- Eine ausgefallene Automatengabe erkennt Atlas nicht. Vorher Vormerkung entfernen, nachher normale Fütterung im
+  Verlauf korrigieren/entfernen. Vormerkungen werden nicht zum Mac/Server synchronisiert und sind nicht Bestandteil
+  des bisherigen JSON-Sicherungsexports; eine vollständige Sicherung der iPhone-Rosie-Datenbank enthält sie.
+
+Zuständigkeiten: `AtlasRosie/Logic/ScheduledFeeding.swift` (Snapshot und Regeln),
+`AtlasRosie/Storage/ScheduledFeedingStore.swift` (reservieren/nachtragen), `AtlasPhone/Rosie/RosieModel.swift`
+(Aktivierung und Vorschläge), `ScheduledFeedingViews.swift` (Anzeige und Bearbeitung).
 
 ## Medikamente
 

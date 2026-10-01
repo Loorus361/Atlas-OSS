@@ -6,7 +6,7 @@ struct NextFeedingButton: View {
     @Binding var feeding: Bool
 
     var body: some View {
-        if let snapshot = rosie.todaySnapshot {
+        if let snapshot = rosie.reservationSnapshot {
             Button { feeding = true } label: {
                 HStack(spacing: 14) {
                     Image(systemName: "fork.knife").font(.title3).foregroundStyle(.tint)
@@ -22,7 +22,8 @@ struct NextFeedingButton: View {
                             Text(proposal.foods.map { "\(proposal.drafts[$0.id] ?? "0") g \($0.name)" }.joined(separator: " · "))
                                 .font(.caption).foregroundStyle(.secondary).lineLimit(2)
                         } else {
-                            Text("Alle \(snapshot.plan.mealCount) Mahlzeiten erfasst").font(.caption).foregroundStyle(.secondary)
+                            Text(rosie.todayFeedingStatus(snapshot))
+                                .font(.caption).foregroundStyle(.secondary).monospacedDigit()
                         }
                     }
                     Spacer()
@@ -164,7 +165,9 @@ struct TodayView: View {
                 }
             }
             Section("Jetzt") {
-                NextFeedingButton(feeding: $feeding)
+                if rosie.showsTodayFeeding {
+                    NextFeedingButton(feeding: $feeding)
+                }
                 MedList(onlyOpen: true)
                 // Fällig und offen, oder in diesem Besuch abgehakt (dann liegt die Fälligkeit schon in der Zukunft).
                 // Nur eine heute tatsächlich erledigte Aufgabe bleibt nach dem Abhaken stehen (nicht über Mitternacht).
@@ -180,6 +183,7 @@ struct TodayView: View {
                         .font(.subheadline).foregroundStyle(.secondary)
                 }
             }
+            ScheduledFeedingSection()
             WalkSection(showsStart: false)
             // Erledigte Fütterungen und Gaben stehen nur im Verlauf (Issue #16).
         }
@@ -215,7 +219,7 @@ struct RosieView: View {
             } header: {
                 Label("Fütterung", systemImage: "fork.knife")
             } footer: {
-                if let snapshot = rosie.todaySnapshot {
+                if let snapshot = rosie.reservationSnapshot {
                     Text("\(RosieText.number(rosie.todayKcal.rounded())) / \(RosieText.kcal(snapshot.plan.targetKcal)) · \(snapshot.open.count) von \(snapshot.plan.mealCount) offen")
                         .monospacedDigit()
                 }
@@ -234,6 +238,7 @@ struct RosieView: View {
             } header: {
                 Label("Medikamente", systemImage: "pills")
             }
+            ScheduledFeedingSection()
             CareSection()
             WeightSection()
             Section {

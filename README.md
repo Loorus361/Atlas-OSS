@@ -6,17 +6,17 @@ Persönliche native Mac-App für unabhängige Lebens- und Arbeitsbereiche. Rosie
 
 ## Aktueller Stand
 
-- **Fütterung:** Vorschläge mit manuellen Fixierungen, Bestätigung, Tagesverlauf, Mengen-/Zeitkorrektur und ab heute bearbeitbare Kalorienpläne.
+- **Fütterung:** Vorschläge mit manuellen Fixierungen, Bestätigung, Tagesverlauf, Mengen-/Zeitkorrektur und ab heute bearbeitbare Kalorienpläne. Auf dem iPhone einmalige Automatengaben für eine Uhrzeit heute vormerken; fällige Gaben werden beim nächsten Öffnen automatisch nachgetragen ([Fachregeln](docs/DATEN-UND-FACHLOGIK.md#einmalige-automatengabe-auf-dem-iphone-issue-37)).
 - **Medikamente:** unabhängige Einnahmezeiten, Einzelgaben, Korrektur und Rücknahme. Historische Rücknahmevermerke bleiben gespeichert, erscheinen aber nicht im normalen Verlauf.
 - **Daten:** Fütterung und Medikamente liegen in einer eigenen Datenbank (`Application Support/Rosie/rosie.sqlite`) und werden über den eigenen Server abgeglichen. Seit dem Umstieg am 26. September ist Atlas der Ort für echte Einträge; die Web-App-Historie (14.08.–26.09.) ist übernommen, die Web-App dient nur noch zum Nachlesen. Die frühere Datei `feeding-v1.json` bleibt unangetastet. Sicherungsexport und geschützte Wiederherstellung bleiben.
 - **Gestaltung:** Fokus, Kalender und direkte Uhrzeiteingabe sind abgenommen. Die alten Designstudien wurden entfernt.
-- **Notizen (Pilot):** bereichsübergreifende Notizen/Links auf Mac und iPhone, optional einem Bereich zugeordnet. Lokal zuerst (SQLite/GRDB), Abgleich mit dem eigenen Server `https://atlas.example.invalid` inklusive Offline-Erfassung, Konfliktauflösung, Echtzeit und Papierkorb (30 Tage). Nur Testinhalte.
+- **Notizen (Pilot):** bereichsübergreifende Notizen/Links auf Mac und iPhone, optional einem Bereich zugeordnet. Mehrere freie Tags auf Mac/iPhone, Suche nach Text oder `#Tag`; Servermigration `007-note-tags.sql` seit 1. Oktober 2026 eingespielt. Lokal zuerst (SQLite/GRDB), Abgleich mit dem eigenen Server `https://atlas.example.invalid` inklusive Offline-Erfassung, Konfliktauflösung, Echtzeit und Papierkorb (30 Tage). Nur Testinhalte.
 
 - **Gassi (iPhone):** Runden starten, pausieren, beenden, GPS-Route mit Karte und Strecke, Beobachtungen (Lahmheit, Motivation, Stationen, „Futter vor Gassi“, „mit Izzy“, Notiz), Zeitkorrektur, Live Activity mit Pause/Beenden und Start/Stopp-Schalter für Sperrbildschirm und Kontrollzentrum. Eigene Datenbank und Abgleich über den Server; übernommen aus der App Rosie Gassi ([GASSI.md](docs/GASSI.md)). Die 107 alten Runden sind am 27. September auf den Server übernommen. Der Mac zeigt Runden in Übersicht, Verlauf und auf der Gassi-Seite an, nur lesend.
 
 - **Pflege und Gewicht (Issues #3, #7):** wiederkehrende Pflegeaufgaben (Intervall oder feste Wochentage, Starttag, pausieren) mit Erledigungen, Notiz und Nachtrag; Gewicht mit Zielgewicht nach Gültigkeitsdatum und Verlaufskurve. Eine Aufgabe „Wiegen“ öffnet die Gewichtseingabe, jedes Gewicht hakt sie ab. Einrichten am Mac, Abhaken und Wiegen auf beiden Geräten; eigene Datenbank und Abgleich über den Server ([PFLEGE-UND-GEWICHT.md](docs/PFLEGE-UND-GEWICHT.md)).
 
-- **iPhone (`AtlasPhone`):** „Heute“, „Rosie“ und „Verlauf“ zeigen echte Fütterungen, Gaben und Notizen aus der lokalen Datenbank; Fütterung eintragen, korrigieren und entfernen, Einnahmezeiten abhaken und zurücknehmen, gegebene Medikamente in Uhrzeit und Menge korrigieren. Abgleich über denselben Server wie der Mac ([Plan](docs/FUETTERUNG-ABGLEICH.md), [Serververtrag](server/notes-pilot/ROSIE-CONTRACT.md)). Pläne und Einnahmezeiten richtet nur der Mac ein.
+- **iPhone (`AtlasPhone`):** „Heute“, „Rosie“ und „Verlauf“ zeigen echte Fütterungen, Gaben und Notizen aus der lokalen Datenbank; Fütterung eintragen (vorbereitete Mengen bleiben lokal als Entwurf erhalten), korrigieren und entfernen, Einnahmezeiten abhaken und zurücknehmen, gegebene Medikamente in Uhrzeit und Menge korrigieren. Abgleich über denselben Server wie der Mac ([Plan](docs/FUETTERUNG-ABGLEICH.md), [Serververtrag](server/notes-pilot/ROSIE-CONTRACT.md)). Pläne und Einnahmezeiten richtet nur der Mac ein.
 
 Tierarzt und Versicherung sind noch nicht eingerichtet; Suche/Tierarzt/Versicherung sind auf dem iPhone noch Gestaltungsprototyp. Arbeit und Privat haben außer Notizen keine Fachfunktionen. KI-Zugriff ist zurückgestellt. Die Web-App wird seit dem Umstieg nur noch gelesen; kein Live-Abgleich.
 
@@ -57,7 +57,7 @@ Roadmap und Ideen (u. a. Siri-Zugriff, Things-Anbindung, externes Backup) werden
 | `AtlasGassi/` | Gassi-Kern: Runden, GPS-Filter, lokale Datenbank, Abgleich, Anzeigeformate (iPhone und Mac) |
 | `AtlasCare/` | Pflege- und Gewichtskern: Fälligkeit, lokale Datenbank, Abgleich, Anzeigeformate (iPhone und Mac) |
 | `AtlasPhoneWidgets/` | Live Activity und Gassi-Schalter (Extension) |
-| `AtlasNotes/` | Gemeinsamer Notizkern für Mac und iPhone: Regeln, lokale Datenbank, Abgleich |
+| `AtlasNotes/` | Gemeinsamer Notizkern für Mac und iPhone: Regeln, lokale Datenbank, Abgleich; `UI/` enthält die gemeinsame Tags-Eingabe |
 | `Tests/AtlasLogicTests/` | Gezielte Fachlogik- und Speicherprüfungen |
 | `Tests/AtlasGassiLogicTests/` | Gassi: Zeiten, GPS, Speicher, Abgleich, Serververtrag |
 | `Tests/AtlasCareLogicTests/` | Pflege: Fälligkeit, Gewichtsverknüpfung, Speicher, Abgleich |

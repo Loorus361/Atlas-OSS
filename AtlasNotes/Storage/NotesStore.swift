@@ -17,7 +17,7 @@ final class NotesStore: Sendable {
     func observeTrash() -> AsyncValueObservation<[LocalNote]> {
         ValueObservation.tracking { db in
             try NoteRow.filter(sql: "deleted_at IS NOT NULL AND conflict IS NULL")
-                .order(sql: "deleted_at DESC").fetchAll(db).map(\.note)
+                .order(sql: "deleted_at DESC").fetchAll(db).map { try $0.note() }
                 .filter { NoteTrash.contains($0, now: .now) }
         }
         .values(in: writer)
@@ -30,7 +30,7 @@ final class NotesStore: Sendable {
 
     private static func fetchVisible(_ db: Database) throws -> [LocalNote] {
         try NoteRow.filter(sql: "deleted_at IS NULL OR conflict IS NOT NULL")
-            .order(sql: "updated_at DESC").fetchAll(db).map(\.note)
+            .order(sql: "updated_at DESC").fetchAll(db).map { try $0.note() }
     }
 
     func note(_ id: UUID) throws -> LocalNote? {
@@ -40,7 +40,7 @@ final class NotesStore: Sendable {
     /// Hochzuladende Notizen (Regeln in `NoteMerge.isUploadable`).
     func uploadQueue() throws -> [LocalNote] {
         try writer.read { db in
-            try NoteRow.filter(sql: "pending = 1").order(sql: "updated_at").fetchAll(db).map(\.note)
+            try NoteRow.filter(sql: "pending = 1").order(sql: "updated_at").fetchAll(db).map { try $0.note() }
                 .filter(NoteMerge.isUploadable)
         }
     }
@@ -48,7 +48,7 @@ final class NotesStore: Sendable {
     /// Ausstehend zählt nur, was tatsächlich hochgeladen wird; Konflikte separat.
     func counts() throws -> (pending: Int, conflicts: Int) {
         try writer.read { db in
-            let pending = try NoteRow.filter(sql: "pending = 1").fetchAll(db).map(\.note)
+            let pending = try NoteRow.filter(sql: "pending = 1").fetchAll(db).map { try $0.note() }
             return (pending.filter(NoteMerge.isUploadable).count, pending.filter { $0.conflict != nil }.count)
         }
     }
@@ -98,6 +98,19 @@ final class NotesStore: Sendable {
         try writer.write { db in
             guard var note = try Self.fetch(id, db), note.area != area?.rawValue else { return }
             note.area = area?.rawValue
+            note.updatedAt = now
+            note.pending = true
+            try NoteRow(note).update(db)
+        }
+    }
+
+    /// Tags ändern den Inhalt und nehmen an derselben Versionsprüfung wie der Text teil.
+    func setTags(_ id: UUID, _ tags: [String], now: Date = .now) throws {
+        let tags = NoteTags.normalized(tags)
+        try NoteTags.validate(tags)
+        try writer.write { db in
+            guard var note = try Self.fetch(id, db), note.tags != tags else { return }
+            note.tags = tags
             note.updatedAt = now
             note.pending = true
             try NoteRow(note).update(db)
@@ -156,11 +169,14 @@ final class NotesStore: Sendable {
     func resolve(_ id: UUID, _ resolution: NoteMerge.Resolution, now: Date = .now) throws {
         try writer.write { db in
             guard let current = try Self.fetch(id, db) else { return }
-            for note in NoteMerge.resolve(current, resolution, now: now) { try NoteRow(note).save(db) }
+            let resolved = NoteMerge.resolve(current, resolution, now: now)
+            // Vor jedem Schreiben prüfen: ein zu großer Zusammenschluss bleibt ein ungelöster Konflikt.
+            for note in resolved { try NoteTags.validate(note.tags) }
+            for note in resolved { try NoteRow(note).save(db) }
         }
     }
 
     private static func fetch(_ id: UUID, _ db: Database) throws -> LocalNote? {
-        try NoteRow.fetchOne(db, key: id.uuidString.lowercased())?.note
+        try NoteRow.fetchOne(db, key: id.uuidString.lowercased())?.note()
     }
 }

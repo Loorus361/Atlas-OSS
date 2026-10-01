@@ -28,7 +28,7 @@ let package = Package(
         .executableTarget(name: "RosieWebImport", dependencies: ["AtlasLogic", .product(name: "GRDB", package: "GRDB.swift")],
                           path: "script/rosie-web-import"),
         // Abgleichsregeln der iPhone-Notizen; dieselben Dateien kompiliert Xcode in beide Apps.
-        .target(name: "AtlasNotesLogic", path: "AtlasNotes/Logic"),
+        .target(name: "AtlasNotesLogic", dependencies: [.product(name: "GRDB", package: "GRDB.swift")], path: "AtlasNotes", sources: ["Logic", "Storage"]),
         .testTarget(name: "AtlasNotesLogicTests", dependencies: ["AtlasNotesLogic"], path: "Tests/AtlasNotesLogicTests")
     ]
 )
