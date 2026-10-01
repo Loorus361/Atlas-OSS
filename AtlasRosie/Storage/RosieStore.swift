@@ -7,10 +7,11 @@ struct RosieContent: Sendable {
     var meals: [MealEntry] = []
     var schedules: [MedicationSchedule] = []
     var doses: [MedicationAdministration] = []
+    var scheduledFeedings: [ScheduledFeeding] = []
     /// Nicht gelöschte Fütterungen in neuerer Formatversion sind vorhanden, aber hier nicht enthalten. Ableitungen
     /// wie „letzte Fütterung“ gelten dann als unbekannt statt als „keine“.
     var hasUnreadableMeals = false
-    var isEmpty: Bool { plans.isEmpty && meals.isEmpty && schedules.isEmpty && doses.isEmpty }
+    var isEmpty: Bool { plans.isEmpty && meals.isEmpty && schedules.isEmpty && doses.isEmpty && scheduledFeedings.isEmpty }
 }
 
 /// Speicherzugriff für Fütterung und Medikamente. Jede lokale Änderung markiert den Datensatz als
@@ -35,6 +36,7 @@ final class RosieStore: Sendable {
                      meals: try visible(StoredMealRow.self, db).map { try $0.entry() },
                      schedules: try visible(StoredScheduleRow.self, db).map { try $0.schedule() },
                      doses: try visible(StoredDoseRow.self, db).map { try $0.dose() },
+                     scheduledFeedings: try scheduledFeedings(db),
                      hasUnreadableMeals: try StoredMealRow.filter(sql: "deleted_at IS NULL AND format > ?",
                                                                   arguments: [RosieFormat.current]).fetchCount(db) > 0)
     }
@@ -44,7 +46,8 @@ final class RosieStore: Sendable {
         try writer.read { db in
             try StoredPlanRow.fetchCount(db) + StoredMealRow.fetchCount(db) +
                 StoredScheduleRow.fetchCount(db) + StoredDoseRow.fetchCount(db) +
-                Int.fetchOne(db, sql: "SELECT COUNT(*) FROM local_meta")! > 0
+                Int.fetchOne(db, sql: "SELECT COUNT(*) FROM local_meta")! +
+                Int.fetchOne(db, sql: "SELECT COUNT(*) FROM scheduled_feeding")! > 0
         }
     }
 

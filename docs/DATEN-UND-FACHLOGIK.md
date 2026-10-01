@@ -66,6 +66,35 @@ Einmalig mit `swift run RosieWebImport <export> <ziel.sqlite> --summary <datei>`
 
 Referenz: `lib/feeding-energy.ts`, `lib/feeding-types.ts`, `db/schema.ts`, `db/feeding.ts`, `lib/feeding-time.ts` und `app/FeedingApp.tsx` im Web-Projekt. Vergleichsfall aus Version 19: 270 kcal Restbudget bei 350/110 kcal je 100 g und 118/152 kcal Defizit ergeben 35 g trocken / 135 g nass; fixierte 37,5 g trocken ergeben 125 g nass und 268,75 kcal. Diese Ergebnisse stehen in den Swift-Tests. Speicherung behält volle Genauigkeit; Anzeigeformatierung ist davon getrennt.
 
+### Einmalige Automatengabe auf dem iPhone (Issue #37)
+
+Im Fütterungsblatt wählt Carlos „Jetzt“ oder „Automatisch um …“ mit einer Uhrzeit am heutigen Berliner Kalendertag.
+Die Mengen lassen sich wie bisher ändern. Keine Wochentagsregeln, keine Verbindung zum Automaten.
+
+- Vormerkungen (`ScheduledFeeding`) liegen ausschließlich in der lokalen Rosie-Datenbank des jeweiligen iPhones,
+  Tabelle `scheduled_feeding` (Migration v2). Sie erscheinen in Heute und Rosie unter „Vorgemerkt“ und lassen sich
+  vor Fälligkeit ändern oder entfernen. Sie sind noch keine gegebenen Fütterungen: kein Eintrag im Verlauf,
+  keine verbrauchten Kalorien und keine Änderung von „Letzte Fütterung“ oder Gassi-Ableitungen.
+- Für den nächsten Mengenvorschlag werden ihre Mahlzeitnummer und Kalorien bereits reserviert. Planänderungen
+  verändern vorgemerkte Mengen und damalige Energiedichten nicht. Ein veraltetes Erfassungsblatt darf eine
+  reservierte Mahlzeit nicht erneut erfassen.
+- Beim Start/Aktivieren und während der Nutzung alle 30 Sekunden trägt das iPhone fällige Vormerkungen nach.
+  Maßgeblich bleiben vorgemerkter Tag und Uhrzeit, auch nach Mitternacht oder mehreren Tagen ohne App-Nutzung.
+  Erst diese normale Fütterung wird über den vorhandenen Abgleich übertragen. Keine garantierte Ausführung bei
+  geschlossener App; automatisches Nachtragen beim nächsten Öffnen ist von Carlos ausdrücklich akzeptiert.
+- Das Anlegen der Fütterung mit derselben ID und das Entfernen der Vormerkung geschehen in einer Transaktion.
+  Wiederholungen erzeugen keinen zweiten Eintrag; vorhandene IDs einschließlich Löschvermerken werden nicht
+  überschrieben oder wiederbelebt. Schreibfehler lassen die Vormerkung erhalten. Ist dieselbe Mahlzeitnummer
+  inzwischen lokal bekannt erfasst, bleibt die Vormerkung zur Prüfung sichtbar. Gleichzeitige Offline-Erfassungen
+  auf verschiedenen Geräten können wie bisher erst beim Abgleich als möglicher Doppeleintrag erkannt werden.
+- Eine ausgefallene Automatengabe erkennt Atlas nicht. Vorher Vormerkung entfernen, nachher normale Fütterung im
+  Verlauf korrigieren/entfernen. Vormerkungen werden nicht zum Mac/Server synchronisiert und sind nicht Bestandteil
+  des bisherigen JSON-Sicherungsexports; eine vollständige Sicherung der iPhone-Rosie-Datenbank enthält sie.
+
+Zuständigkeiten: `AtlasRosie/Logic/ScheduledFeeding.swift` (Snapshot und Regeln),
+`AtlasRosie/Storage/ScheduledFeedingStore.swift` (reservieren/nachtragen), `AtlasPhone/Rosie/RosieModel.swift`
+(Aktivierung und Vorschläge), `ScheduledFeedingViews.swift` (Anzeige und Bearbeitung).
+
 ## Medikamente
 
 - Einheiten aus fester Auswahl (`AtlasRosie/Logic/MedicationUnit.swift`): Tablette, Kapsel, Teelöffel, Esslöffel, Messlöffel (Packungslöffel), Tropfen, ml, g, Stück, Beutel; bei Löffeln Füllung ohne Angabe/gestrichen/gehäuft. Gespeichert als Text in der Einzahl (z. B. „gestrichener Messlöffel“), Plural nur in der Anzeige. Die Einheit gehört zum Medikament; Korrekturen ändern nur Uhrzeit und Menge. Ältere Freitexte bleiben lesbar. Am 26. September auf Carlos' Freigabe bereinigt: Magenschonpulver „Löffel“/„Löfflchen“ → „Messlöffel“ (5 Gaben), Phosphatbinder „gestrichene Löffel“ → „gestrichener Messlöffel“ (13 Gaben); Sicherung davor in `local-data/backups/2026-09-26-vor-einheiten-bereinigung/`.

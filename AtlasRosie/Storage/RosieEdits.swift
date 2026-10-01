@@ -22,15 +22,12 @@ extension RosieStore {
             if let expectedDraft {
                 let content = try Self.content(db)
                 guard !content.hasUnreadableMeals,
-                      let snapshot = FeedingDayDerivation.snapshot(on: day, plans: content.plans, meals: content.meals),
+                      let snapshot = FeedingDayDerivation.snapshot(on: day, plans: content.plans, meals: content.mealsWithReservations),
                       expectedDraft.matches(day: day, snapshot: snapshot, additional: true) else {
                     throw FeedingFailure.invalid("Der Fütterungsstand hat sich geändert. Bitte die Fütterung neu öffnen.")
                 }
             }
-            if let number, try StoredMealRow.filter(sql: "deleted_at IS NULL AND day = ? AND meal_number = ?",
-                                                    arguments: [day, number]).fetchCount(db) > 0 {
-                throw FeedingFailure.invalid("Mahlzeit \(number) ist inzwischen schon erfasst.")
-            }
+            try Self.checkReservation(day: day, number: number, in: db)
             try Self.upsert(try StoredMealRow(entry), now: now, in: db)
             try Self.setMeta(Self.feedingDraftKey, nil, in: db)
         }

@@ -8,6 +8,8 @@ struct FeedingSheet: View {
     @State private var day: FeedingDay?
     @State private var dayKey = ""
     @State private var time = Date.now
+    @State private var scheduled = false
+    @State private var error: String?
 
     var body: some View {
         NavigationStack {
@@ -28,16 +30,25 @@ struct FeedingSheet: View {
         .safeAreaInset(edge: .bottom) {
             if let day {
                 Button {
-                    if rosie.feed(day, planned: dayKey, at: min(time, .now)) { dismiss() }
+                    let saved = scheduled ? rosie.schedule(day, planned: dayKey, at: time)
+                        : rosie.feed(day, planned: dayKey, at: min(time, .now))
+                    if saved { dismiss() } else { error = rosie.error; rosie.error = nil }
                 } label: {
-                    Text("Eintragen").font(.headline).frame(maxWidth: .infinity).padding(.vertical, 8)
+                    Text(scheduled ? "Vormerken" : "Eintragen").font(.headline).frame(maxWidth: .infinity).padding(.vertical, 8)
                 }
                 .buttonStyle(.glassProminent)
-                .disabled(!day.canFeed)
+                .disabled(!day.canFeed || (scheduled && time <= .now))
                 .padding(.horizontal, 20).padding(.bottom, 8)
             }
         }
         .presentationDetents([.large])
+        .onChange(of: scheduled) { _, later in
+            if later, let start = DayKey.date(dayKey).map({ DayKey.calendar.startOfDay(for: $0) }),
+               let end = DayKey.calendar.date(byAdding: DateComponents(day: 1, minute: -1), to: start) {
+                time = min(Date.now.addingTimeInterval(3600), end)
+            } else { time = .now }
+        }
+        .feedingErrorAlert($error)
         .onAppear {
             guard day == nil else { return }
             rosie.refreshDay()
@@ -49,8 +60,16 @@ struct FeedingSheet: View {
         Form {
             Section {
                 LabeledContent("Mahlzeit", value: meal.name)
-                DatePicker("Uhrzeit", selection: $time, in: DayKey.calendar.startOfDay(for: .now)...Date.now,
-                           displayedComponents: .hourAndMinute)
+                Picker("Eintragen", selection: $scheduled) {
+                    Text("Jetzt").tag(false)
+                    Text("Automatisch um …").tag(true)
+                }
+                .pickerStyle(.segmented)
+                FeedingTimePicker(time: $time, scheduled: scheduled, dayKey: dayKey)
+            } footer: {
+                if scheduled {
+                    Text("Ab dieser Uhrzeit beim nächsten Öffnen automatisch eingetragen. Die Vormerkung bleibt auf diesem iPhone.")
+                }
             }
             Section {
                 ForEach(day.foods) { food in
@@ -64,7 +83,7 @@ struct FeedingSheet: View {
             Section {
                 if day.canFeed {
                     LabeledContent("Diese Mahlzeit", value: RosieText.kcal(day.draftKcal))
-                    LabeledContent("Danach heute", value: "\(RosieText.number((day.consumed + day.draftKcal).rounded())) / \(RosieText.kcal(day.targetKcal))")
+                    LabeledContent(scheduled || !rosie.content.scheduledFeedings.isEmpty ? "Mit Vormerkungen" : "Danach heute", value: "\(RosieText.number((day.consumed + day.draftKcal).rounded())) / \(RosieText.kcal(day.targetKcal))")
                 } else {
                     Text(day.draftKcal == 0 ? "Keine weitere Menge empfohlen" : "Mengen von 0 bis 2.000 g")
                         .foregroundStyle(.orange)

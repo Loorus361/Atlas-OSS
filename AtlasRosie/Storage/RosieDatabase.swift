@@ -85,6 +85,14 @@ struct RosieDatabase: Sendable {
                 t.column("value", .blob).notNull()
             }
         }
+        m.registerMigration("v2-local-scheduled-feedings") { db in
+            // Bewusst keine Sync-Tabelle: Erst die fällige Fütterung wird abgeglichen.
+            try db.create(table: "scheduled_feeding") { t in
+                t.primaryKey("id", .text)
+                t.column("format", .integer).notNull()
+                t.column("payload", .blob).notNull()
+            }
+        }
         return m
     }
 }
