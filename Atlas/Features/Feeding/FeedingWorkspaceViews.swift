@@ -5,8 +5,8 @@ struct ActiveFeedingSection: View {
     let navigate: (WorkspacePage) -> Void
     @Environment(\.openSettings) private var openSettings
     var body: some View {
-        if workspace.isToday, let day = workspace.day {
-            FeedingCard(day: day, feed: workspace.feed)
+        if let day = workspace.activeDay {
+            FeedingCard(day: day, dayKey: workspace.activeKey, today: workspace.today, feed: workspace.feed)
             if day.nextMeal == nil {
                 Button("Zusätzliche Fütterung erfassen") { workspace.extraMeal() }.buttonStyle(AtlasButtonStyle())
             }
@@ -66,7 +66,7 @@ struct FeedingDayHistory: View {
                     Surface(padding: 18) {
                         HStack(alignment: .top) {
                             VStack(alignment: .leading, spacing: 8) {
-                                Text("\(meal.time) · \(meal.name)").font(.headline)
+                                Text("\(meal.recordedAt.map { DayKey.time($0, on: workspace.selectedDay) } ?? meal.time) · \(meal.name)").font(.headline)
                                 ForEach(meal.portions, id: \.food.id) { portion in
                                     Text("\(DisplayFormat.number(portion.grams)) g \(portion.food.name)")
                                 }

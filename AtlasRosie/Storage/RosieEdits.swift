@@ -34,18 +34,30 @@ extension RosieStore {
         return entry
     }
 
-    /// Korrigiert Mengen und Uhrzeit. Futtersorten und damalige Energiedichten bleiben unverändert.
-    func correctMeal(_ meal: MealEntry, at time: Date, grams: [Double], now: Date = .now) throws {
+    /// Korrigiert Mengen, Uhrzeit und Futtertag. Futtersorten und damalige Energiedichten bleiben unverändert.
+    /// Ein anderer Futtertag (`day`) gibt die Mahlzeit am bisherigen Tag frei und belegt am Zieltag die erste
+    /// offene geplante Mahlzeit; ist dort keine mehr offen, zählt sie als zusätzliche Fütterung (Issue #61).
+    func correctMeal(_ meal: MealEntry, day: String? = nil, at time: Date, grams: [Double], now: Date = .now) throws {
         guard grams.count == meal.portions.count else { throw FeedingFailure.invalid("Mengen passen nicht zur Fütterung.") }
         let portions = zip(meal.portions, grams).map { FoodPortion(food: $0.food, grams: $1) }
-        try Self.checkMeal(day: meal.day, at: time, portions: portions, now: now)
-        let updated = MealEntry(id: meal.id, day: meal.day, number: meal.number, recordedAt: time, portions: portions)
+        let target = day ?? meal.day
+        try Self.checkMeal(day: target, at: time, portions: portions, now: now)
         try writer.write { db in
             guard try StoredMealRow.fetchOne(db, key: Self.key(meal.id))?.deleted_at == nil else {
                 throw FeedingFailure.invalid("Diese Fütterung wurde inzwischen entfernt.")
             }
+            let number = target == meal.day ? meal.number : try Self.firstOpenMeal(on: target, excluding: meal.id, in: db)
+            let updated = MealEntry(id: meal.id, day: target, number: number, recordedAt: time, portions: portions)
             try Self.upsert(try StoredMealRow(updated), now: now, in: db)
         }
+    }
+
+    /// Erste geplante Mahlzeitnummer des Tages, die weder erfasst noch vorgemerkt ist; `nil` ohne Plan oder wenn alle belegt sind.
+    private static func firstOpenMeal(on day: String, excluding id: UUID, in db: Database) throws -> Int? {
+        let content = try content(db)
+        guard let plan = FeedingDayDerivation.plan(on: day, from: content.plans) else { return nil }
+        let taken = Set(content.mealsWithReservations.filter { $0.day == day && $0.id != id }.compactMap(\.number))
+        return (1...plan.mealCount).first { !taken.contains($0) }
     }
 
     /// Entfernt eine Fütterung (Löschvermerk). Ohne weiteren Eintrag ist die Mahlzeit danach wieder offen.
@@ -109,8 +121,8 @@ extension RosieStore {
     }
 
     private static func checkMeal(day: String, at time: Date, portions: [FoodPortion], now: Date) throws {
-        guard DayKey.string(time) == day, time <= now else {
-            throw FeedingFailure.invalid("Die Uhrzeit muss am Tag der Fütterung und nicht in der Zukunft liegen.")
+        guard FeedingDayBoundary.allows(day: day, for: time), time <= now else {
+            throw FeedingFailure.invalid("Die Uhrzeit muss am Futtertag oder dem Tag danach liegen und nicht in der Zukunft.")
         }
         guard !portions.isEmpty, portions.allSatisfy({ $0.grams.isFinite && (0...2000).contains($0.grams) }) else {
             throw FeedingFailure.invalid("Alle Mengen müssen zwischen 0 und 2.000 g liegen.")

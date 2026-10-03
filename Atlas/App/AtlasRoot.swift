@@ -92,6 +92,8 @@ struct AtlasRoot: View {
 
     private func refreshDay() {
         if CareDay.string(.now) != care.today { care.refreshDay() }
+        // Futtertag wechselt um 04:00 (Issue #61): Erfassungskarte neu berechnen.
+        if workspace.feedingDay != workspace.activeKey { workspace.select(workspace.selectedDay) }
         let today = workspace.today
         guard today != lastToday else { return }
         if workspace.selectedDay == lastToday { workspace.select(today) }
