@@ -11,6 +11,8 @@ final class PrivateModel {
     private(set) var weights: [PrivateWeight] = []
     private(set) var targets: [PrivateWeightTarget] = []
     var onCommit: (() -> Void)?
+    /// Sachlicher Hinweis für die Oberfläche, z. B. eine vom Server abgelehnte Änderung (iPhone-Meldung).
+    var notice: String?
     @ObservationIgnored private var observation: Task<Void, Never>?
 
     init(store: PrivateStore?, loadError: String? = nil, now: Date = .now) {

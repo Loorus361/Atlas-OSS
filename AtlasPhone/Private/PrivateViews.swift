@@ -205,6 +205,8 @@ struct IntakeSheet: View {
             .padding(.horizontal, 20).padding(.bottom, 8)
         }
         .presentationDetents([.medium, .large])
+        // Zeitpunkte gelten in Berlin wie die gespeicherten Tage, auch bei anderer Gerätezeitzone.
+        .environment(\.timeZone, PrivateDay.calendar.timeZone)
         .onAppear {
             if let intake {
                 amount = intake.amount.map(PrivateText.number) ?? ""; at = intake.takenAt; note = intake.note ?? ""
@@ -441,6 +443,7 @@ struct PrivateWeighSheet: View {
             .padding(.horizontal, 20).padding(.bottom, 8)
         }
         .presentationDetents([.large])
+        .environment(\.timeZone, PrivateDay.calendar.timeZone)
         .onAppear {
             if let entry { text = WeightText.number(entry.kg); at = entry.measuredAt; note = entry.note ?? "" }
             else { focused = true }
@@ -494,6 +497,7 @@ struct PrivateTargetSheet: View {
             }
         }
         .presentationDetents([.medium, .large])
+        .environment(\.timeZone, PrivateDay.calendar.timeZone)
         .privateAlert($error)
     }
     private func save() {

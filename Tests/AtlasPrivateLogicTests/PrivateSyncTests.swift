@@ -26,11 +26,14 @@ final class PrivateSyncTests: XCTestCase {
             XCTAssertNotNil(try PrivateStore.meta("rejected.private_weight_targets." + id, in: db))
             XCTAssertEqual(try PrivateStore.meta("cursor.private_weight_targets", in: db), Data("10".utf8))
         }
+        // Übersprungene Serverzeilen bleiben sichtbar statt stillschweigend zu fehlen.
+        XCTAssertEqual(try store.snapshot().errors.count, 1)
         let good = PrivateServerWeightTarget(id: id, format: 1, version: 2, edited_at: date, deleted_at: nil, change_seq: 11, kg: 12, valid_from: "2026-09-01", note: nil)
         try store.writer.write { db in
             XCTAssertTrue(try PrivateStore.applyPage([good], table: .targets, in: db))
             XCTAssertNil(try PrivateStore.meta("rejected.private_weight_targets." + id, in: db))
         }
+        XCTAssertTrue(try store.snapshot().errors.isEmpty)
     }
 
     func testSameDayTargetConflictUsesServerIdentity() throws {

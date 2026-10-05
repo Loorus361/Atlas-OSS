@@ -46,7 +46,9 @@ generische Tracker, Flohsamenschalen vorangelegt.
   `private_weight`/`private_weights`, `private_weight_target`/`private_weight_targets`; gleiche Abgleichsspalten wie
   Pflege (stabile UUID, Format, Serverversion, Bearbeitungszeit, Löschvermerk, „noch hochzuladen“), Cursor je Tabelle.
 - Konfliktregeln: Tracker und Zielgewichte versionsgeprüft (bei Konflikt gilt die Serverfassung, die App meldet es);
-  Einnahmen und Gewichtseinträge Last-Write-Wins. Trackerlöschung mit aktiven Einnahmen weist der Server ab.
+  Einnahmen und Gewichtseinträge Last-Write-Wins. Trackerlöschung mit aktiven Einnahmen weist der Server ab; trifft
+  umgekehrt eine offline erfasste Einnahme auf einen inzwischen gelöschten Tracker, wird dieser wieder aktiv (einzige
+  Wiederbelebung, damit keine Einnahme ohne Tracker bleibt).
 - Vorangelegter Tracker: feste Kennung `5c8f3e2a-1b7d-4f60-9a4e-0d1f2c3b4a01`, lokal per Migration angelegt und als
   bereits abgeglichen markiert. Er wird erst bei einer echten Änderung hochgeladen; so entsteht auf Mac und iPhone
   derselbe Datensatz ohne Doppel. Einnahmen setzen deshalb serverseitig keinen vorhandenen Tracker voraus.

@@ -16,6 +16,13 @@ final class PrivateSync: SyncParticipant {
 
     init(store: PrivateStore) { self.store = store }
 
+    /// Gemeinsamer Hinweistext für Mac und iPhone.
+    static func rejectionText(_ table: PrivateTable) -> String {
+        table == .trackers
+            ? "Die Änderung des Trackers wurde nicht übernommen: Er wurde inzwischen auf einem anderen Gerät geändert. Angezeigt wird dieser neuere Stand."
+            : "Die Änderung des Zielgewichts wurde nicht übernommen: Es wurde inzwischen auf einem anderen Gerät geändert. Angezeigt wird dieser neuere Stand."
+    }
+
     var realtimeTables: [String] {
         let ready = (try? store.writer.read { try PrivateStore.meta("server-ready", in: $0) != nil }) ?? false
         return ready ? PrivateTable.allCases.map(\.rawValue) : []

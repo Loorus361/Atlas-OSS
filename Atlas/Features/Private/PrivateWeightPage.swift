@@ -156,6 +156,7 @@ struct PrivateWeightForm: View {
                 TextField("Notiz", text: $note, prompt: Text("Optional"))
             }
         }
+        .environment(\.timeZone, PrivateDay.calendar.timeZone)
         .onAppear {
             guard let entry else { return }
             text = WeightText.number(entry.kg); at = entry.measuredAt; note = entry.note ?? ""

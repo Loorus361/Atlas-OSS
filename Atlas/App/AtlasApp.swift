@@ -70,11 +70,7 @@ struct AtlasApp: App {
     private func connectPrivate() {
         guard privateSync == nil, let store = personal.store else { return }
         let sync = PrivateSync(store: store)
-        sync.onRejectedChange = { [workspace] table in
-            workspace.showNotice(table == .trackers
-                ? "Die Änderung des Trackers wurde nicht übernommen: Er wurde inzwischen auf einem anderen Gerät geändert. Angezeigt wird dieser neuere Stand."
-                : "Die Änderung des Zielgewichts wurde nicht übernommen: Es wurde inzwischen auf einem anderen Gerät geändert. Angezeigt wird dieser neuere Stand.")
-        }
+        sync.onRejectedChange = { [workspace] table in workspace.showNotice(PrivateSync.rejectionText(table)) }
         personal.onCommit = { [notes] in notes.sync.localChange() }
         notes.sync.add(sync)
         privateSync = sync

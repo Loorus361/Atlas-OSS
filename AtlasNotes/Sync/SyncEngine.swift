@@ -30,6 +30,8 @@ final class SyncEngine {
     private var active = false
     private var loopTask: Task<Void, Never>?
     private var realtimeTask: Task<Void, Never>?
+    /// Tabellen des laufenden Echtzeitkanals.
+    private var subscribedTables: [String] = []
     private var channel: RealtimeChannelV2?
     private var debounce: Task<Void, Never>?
     private let pathMonitor = NWPathMonitor()
@@ -147,6 +149,9 @@ final class SyncEngine {
             lastError = nil
             snapshot.lastSuccess = .now
             setConnection(.reachable)
+            // Ein Bereich kann seine Tabellen erst nach dem ersten erfolgreichen Abgleich melden (Privat vor der
+            // Servermigration); dann den Kanal mit der neuen Tabellenliste neu aufbauen.
+            if realtimeTask != nil, realtimeTableList() != subscribedTables { stopRealtime() }
             startRealtime()
         } catch {
             handle(error)
@@ -193,10 +198,13 @@ final class SyncEngine {
 
     // MARK: Echtzeit
 
+    private func realtimeTableList() -> [String] { ["notes"] + participants.flatMap(\.realtimeTables) }
+
     private func startRealtime() {
         guard let server, server.isSignedIn, realtimeTask == nil, active, !simulateOffline else { return }
+        let tables = realtimeTableList()
+        subscribedTables = tables
         realtimeTask = Task { [weak self] in
-            let tables = await MainActor.run { ["notes"] + (self?.participants.flatMap(\.realtimeTables) ?? []) }
             let (channel, streams) = await server.changeSignals(tables: tables)
             await MainActor.run { self?.channel = channel }
             do {

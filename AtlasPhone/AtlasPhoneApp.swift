@@ -32,7 +32,11 @@ struct AtlasPhoneApp: App {
         // Pflege und Gewicht ebenso; die Oberfläche folgt der Datenbankbeobachtung in CareModel.
         if let store = care.store { notes.sync.add(CareSync(store: store)) }
         // Privat (docs/PRIVAT.md) zuletzt: Fehlen die Servertabellen noch, sind die übrigen Bereiche schon abgeglichen.
-        if let store = personal.store { notes.sync.add(PrivateSync(store: store)) }
+        if let store = personal.store {
+            let sync = PrivateSync(store: store)
+            sync.onRejectedChange = { [personal] table in personal.notice = PrivateSync.rejectionText(table) }
+            notes.sync.add(sync)
+        }
         rosie.onCommit = { [notes] in notes.sync.localChange() }
         care.onCommit = { [notes] in notes.sync.localChange() }
         personal.onCommit = { [notes] in notes.sync.localChange() }
@@ -142,6 +146,11 @@ struct RootView: View {
         .task {
             // Prüfansicht: -gassi-sheet öffnet die laufende bzw. neueste Runde.
             if launchArg("gassi-sheet") != nil { presentation.walkID = gassi.running?.id ?? gassi.walks.first?.id }
+        }
+        .alert("Privat", isPresented: Binding(get: { personal.notice != nil }, set: { if !$0 { personal.notice = nil } })) {
+            Button("OK") { personal.notice = nil }
+        } message: {
+            Text(personal.notice ?? "")
         }
         .alert("Gassi", isPresented: Binding(get: { gassi.error != nil }, set: { if !$0 { gassi.error = nil } })) {
             Button("OK") { gassi.error = nil }

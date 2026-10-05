@@ -5,7 +5,8 @@ import SwiftUI
 struct IntakesPage: View {
     @Environment(PrivateModel.self) private var personal
     @State private var creating = false
-    /// Der Verlauf zeigt die neuesten Einnahmen; ältere bleiben gespeichert.
+    @State private var showsAll = false
+    /// Der Verlauf zeigt zunächst die neuesten Einnahmen; „Alle anzeigen“ blendet ältere ein.
     private let historyLimit = 100
 
     var body: some View {
@@ -36,10 +37,12 @@ struct IntakesPage: View {
             Surface(padding: 24) {
                 VStack(alignment: .leading, spacing: 10) {
                     Text("Verlauf").font(.title3.weight(.semibold))
-                    ForEach(personal.intakes.prefix(historyLimit)) { IntakeHistoryRow(intake: $0) }
+                    ForEach(personal.intakes.prefix(showsAll ? personal.intakes.count : historyLimit)) { IntakeHistoryRow(intake: $0) }
                     if personal.intakes.count > historyLimit {
-                        Text("Die neuesten \(historyLimit) von \(personal.intakes.count) Einnahmen.")
-                            .font(.callout).foregroundStyle(Palette.muted)
+                        Button(showsAll ? "Nur die neuesten \(historyLimit) anzeigen" : "Alle \(personal.intakes.count) Einnahmen anzeigen") {
+                            showsAll.toggle()
+                        }
+                        .buttonStyle(.link)
                     }
                 }
             }
@@ -164,6 +167,8 @@ struct IntakeForm: View {
                 TextField("Notiz", text: $note, prompt: Text("Optional"), axis: .vertical).lineLimit(2...5)
             }
         }
+        // Zeitpunkte gelten in Berlin wie die gespeicherten Tage, auch bei anderer Gerätezeitzone.
+        .environment(\.timeZone, PrivateDay.calendar.timeZone)
         .onAppear {
             if let intake {
                 amount = intake.amount.map(PrivateText.number) ?? ""; at = intake.takenAt; note = intake.note ?? ""

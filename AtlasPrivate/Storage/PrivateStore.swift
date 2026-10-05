@@ -31,6 +31,11 @@ struct PrivateStore: Sendable {
         let intakes = try read(PrivateIntakeRow.self) { try $0.model() }
         let weights = try read(PrivateWeightRow.self) { try $0.model() }
         let targets = try read(PrivateWeightTargetRow.self) { try $0.model() }
+        // Vom Server übernommene, aber hier unlesbare Zeilen (z. B. neueres Format) nicht stillschweigend auslassen.
+        let rejected = try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM local_meta WHERE key LIKE 'rejected.%'") ?? 0
+        if rejected > 0 {
+            errors.append("\(rejected) Einträge vom Server konnten auf diesem Gerät nicht gelesen werden (ggf. App aktualisieren).")
+        }
         return PrivateSnapshot(trackers: trackers, intakes: intakes, weights: weights, targets: targets, errors: errors)
     }
     func observe() -> AsyncValueObservation<PrivateSnapshot> {

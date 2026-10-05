@@ -19,9 +19,10 @@ enum PrivateText {
         return String(format: "%02d:%02d", parts.hour!, parts.minute!)
     }
 
-    /// Zahl mit höchstens drei Nachkommastellen, deutsch: „1,5“.
+    /// Zahl mit höchstens drei Nachkommastellen, deutsch, ohne Tausenderpunkt: „1,5“, „1000“.
+    /// Ohne Gruppierung, weil derselbe Text in Eingabefelder übernommen und wieder gelesen wird.
     static func number(_ value: Decimal) -> String {
-        value.formatted(.number.locale(locale).precision(.fractionLength(0...3)))
+        value.formatted(.number.locale(locale).precision(.fractionLength(0...3)).grouping(.never))
     }
 
     /// „1,5 TL“, „2“ (ohne Einheit) oder nil ohne Menge. Fehlende Menge ist nicht 0.
