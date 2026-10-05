@@ -56,7 +56,11 @@ extension RosieStore {
     private static func firstOpenMeal(on day: String, excluding id: UUID, in db: Database) throws -> Int? {
         let content = try content(db)
         guard let plan = FeedingDayDerivation.plan(on: day, from: content.plans) else { return nil }
-        let taken = Set(content.mealsWithReservations.filter { $0.day == day && $0.id != id }.compactMap(\.number))
+        // Direkt aus den gespeicherten Zeilen, damit auch Fütterungen in neuerem Format ihre Nummer belegen.
+        let stored = try Int.fetchAll(db, sql: "SELECT meal_number FROM feeding_meal WHERE day = ? AND deleted_at IS NULL AND meal_number IS NOT NULL AND id != ?",
+                                      arguments: [day, key(id)])
+        let reserved = content.scheduledFeedings.filter { $0.day == day && $0.id != id }.compactMap(\.number)
+        let taken = Set(stored + reserved)
         return (1...plan.mealCount).first { !taken.contains($0) }
     }
 

@@ -59,4 +59,21 @@ struct FeedingDayBoundaryTests {
         #expect(moved.day == "2026-10-02" && moved.number == nil)
         #expect(DuplicateCheck.meals(try store.content().meals).isEmpty)
     }
+
+    @Test func reassignmentRespectsNumbersOfUnreadableNewerMeals() throws {
+        let store = try store()
+        let plan = FeedingPlan(effectiveDate: "2026-10-01", targetKcal: 700, mealCount: 2, foods: [food])
+        let evening = DayKey.instant("2026-10-02T17:00:00Z")!, morning = DayKey.instant("2026-10-03T06:00:00Z")!
+        try store.writer.write { try RosieStore.upsert(try StoredPlanRow(plan), now: evening, in: $0) }
+        let moving = try store.recordMeal(day: "2026-10-02", number: 1, at: evening, portions: [FoodPortion(food: food, grams: 100)], now: evening)
+        let newer = try store.recordMeal(day: "2026-10-03", number: 1, at: morning, portions: [FoodPortion(food: food, grams: 80)], now: morning)
+        // Mahlzeit 1 am 03.10. stammt aus einer neueren Atlas-Version: unlesbar, belegt die Nummer aber weiterhin.
+        try store.writer.write {
+            try $0.execute(sql: "UPDATE feeding_meal SET format = ? WHERE id = ?", arguments: [RosieFormat.current + 1, newer.id.uuidString.lowercased()])
+        }
+
+        try store.correctMeal(moving, day: "2026-10-03", at: evening.addingTimeInterval(6 * 3600), grams: [100], now: morning)
+        let moved = try #require(try store.content().meals.first { $0.id == moving.id })
+        #expect(moved.day == "2026-10-03" && moved.number == 2)
+    }
 }

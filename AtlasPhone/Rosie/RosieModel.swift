@@ -164,10 +164,16 @@ final class RosieModel {
     /// Vortag und passt dort noch. Dann bleibt er über den Tageswechsel erhalten; die Zuordnung ist sichtbar
     /// und änderbar. Nicht mehr erreichbare Entwürfe werden verworfen.
     func initialFeedingDay() -> String {
-        guard let draft = try? openStore().feedingDraft() else { return feedingDay }
-        let reachable = draft.day <= today && draft.day >= FeedingDayBoundary.previous(feedingDay)
-        if !reachable { _ = performDraft { try openStore().saveFeedingDraft(nil) } }
-        return reachable && draft.day != feedingDay ? draft.day : feedingDay
+        guard let draft = try? openStore().feedingDraft(), draft.day != feedingDay else { return feedingDay }
+        // Nur einen Entwurf vorwählen, der zum Stand jenes Tages noch passt; sonst bliebe der Vortag
+        // vorgewählt, obwohl der Entwurf beim Öffnen verworfen wird.
+        let current = (try? openStore().content()) ?? content
+        let snapshot = FeedingDayDerivation.snapshot(on: draft.day, plans: current.plans, meals: current.mealsWithReservations)
+        // Nur Tage, zu denen „jetzt“ als Zeitpunkt passt (Kalendertag oder Vortag): kein vorbelegter Nachtrag.
+        let usable = FeedingDayBoundary.allows(day: draft.day, for: .now) && !current.hasUnreadableMeals
+            && snapshot.map { draft.matches(day: draft.day, snapshot: $0, additional: true) } == true
+        if !usable { _ = performDraft { try openStore().saveFeedingDraft(nil) } }
+        return usable ? draft.day : feedingDay
     }
 
     /// Öffnen liest frisch aus SQLite; Anzeige-Observation kann noch auf dem vorherigen Stand sein.

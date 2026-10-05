@@ -163,8 +163,12 @@ final class FeedingWorkspace {
     func feed(_ id: UUID) {
         _ = perform {
             let instant = now()
-            guard let day = activeDay, let plan = activePlan, activeKey == FeedingDayBoundary.day(for: instant),
-                  day.nextMeal?.id == id, day.canFeed else { return }
+            // Karte noch vom Vortag (04:00 vor der nächsten Minutenprüfung überschritten): neu berechnen und melden.
+            if activeKey != FeedingDayBoundary.day(for: instant) {
+                select(selectedDay)
+                throw FeedingFailure.invalid("Inzwischen hat ein neuer Futtertag begonnen. Bitte Vorschlag und Mengen prüfen.")
+            }
+            guard let day = activeDay, let plan = activePlan, day.nextMeal?.id == id, day.canFeed else { return }
             let portions = day.foods.map { FoodPortion(food: $0, grams: FeedingMath.grams(day.drafts[$0.id]!)!) }
             // Eigene neue ID je Fütterung: Erfassen zwei Geräte dieselbe Mahlzeit, bleiben beide unterscheidbar.
             let meal = MealRecord(id: UUID(), name: day.nextMeal!.name, time: DayKey.time(instant), portions: portions, recordedAt: instant)

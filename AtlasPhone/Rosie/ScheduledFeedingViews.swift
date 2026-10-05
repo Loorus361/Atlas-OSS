@@ -24,7 +24,10 @@ struct FeedingTimePicker: View {
             return now...max(now, end)
         }
         guard let range = FeedingDayBoundary.range(of: dayKey) else { return nil }
-        return range.lowerBound...max(range.lowerBound, min(range.upperBound, now))
+        // Älter als gestern: echter Nachtrag, Uhrzeit nur an jenem Datum (Carlos, 03.10.2026).
+        let end = FeedingDayBoundary.allows(day: dayKey, for: now) ? range.upperBound
+            : DayKey.calendar.date(byAdding: DateComponents(day: 1, second: -1), to: range.lowerBound)!
+        return range.lowerBound...max(range.lowerBound, min(end, now))
     }
 }
 

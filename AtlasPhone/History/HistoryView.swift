@@ -152,11 +152,18 @@ private struct MealHistoryRow: View {
     @Environment(RosieModel.self) private var rosie
     let meal: MealEntry
     @State private var correcting = false
+    /// „am 03.10. · “, wenn die Fütterung nach Mitternacht für den Vortag zählt; sonst leer.
+    private var actualDate: String {
+        guard DayKey.string(meal.recordedAt) != meal.day else { return "" }
+        let parts = DayKey.calendar.dateComponents([.day, .month], from: meal.recordedAt)
+        return String(format: "am %02d.%02d. · ", parts.day!, parts.month!)
+    }
     var body: some View {
         Button { correcting = true } label: {
             VStack(alignment: .leading, spacing: 2) {
+                // Gruppiert nach Futtertag; liegt der tatsächliche Zeitpunkt am Folgetag, steht dessen Datum dabei.
                 line(DayKey.time(meal.recordedAt), meal.name,
-                     "\(RosieText.kcal(meal.record.kcal)) · \(RosieText.portions(meal.portions))", "fork.knife", .blue)
+                     "\(actualDate)\(RosieText.kcal(meal.record.kcal)) · \(RosieText.portions(meal.portions))", "fork.knife", .blue)
                 if rosie.duplicateMeals.contains(meal.id) { DuplicateLabel().padding(.leading, 90) }
             }
             .contentShape(.rect)
