@@ -55,48 +55,73 @@ struct FeedingDayNavigation: ToolbarContent {
 
 struct FeedingDayHistory: View {
     let workspace: FeedingWorkspace
-    @State private var correction: MealRecord?
-    @State private var removal: MealRecord?
+    @State private var correction: HistoryMeal?
+    @State private var removal: HistoryMeal?
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text(workspace.isToday ? "Mahlzeiten heute" : "Mahlzeiten").font(.title2.weight(.semibold))
-            if let day = workspace.day {
-                if day.completed.isEmpty { Text("Keine Fütterungen für diesen Tag erfasst.").foregroundStyle(Palette.muted) }
-                ForEach(day.completed) { meal in
-                    Surface(padding: 18) {
-                        HStack(alignment: .top) {
-                            VStack(alignment: .leading, spacing: 8) {
-                                Text("\(meal.recordedAt.map { DayKey.time($0, on: workspace.selectedDay) } ?? meal.time) · \(meal.name)").font(.headline)
-                                ForEach(meal.portions, id: \.food.id) { portion in
-                                    Text("\(DisplayFormat.number(portion.grams)) g \(portion.food.name)")
-                                }
-                                Text("\(DisplayFormat.number(meal.kcal)) kcal").foregroundStyle(Palette.muted)
-                                if workspace.duplicateMeals.contains(meal.id) { DuplicateNote() }
-                            }
-                            Spacer()
-                            Button("Korrigieren") { correction = meal }.buttonStyle(AtlasButtonStyle(compact: true))
-                            Button { removal = meal } label: { Image(systemName: "arrow.uturn.backward") }
-                                .buttonStyle(AtlasButtonStyle(compact: true)).help("Fütterung zurücknehmen")
-                                .accessibilityLabel("\(meal.name): Fütterung zurücknehmen")
-                        }
-                    }
-                }
-            } else if let archive = workspace.archive, !archive.meals(on: workspace.selectedDay).isEmpty {
-                ForEach(archive.meals(on: workspace.selectedDay)) { meal in ImportedMealCard(meal: meal) }
-            } else {
-                Text("Keine Fütterungen für diesen Tag erfasst.").foregroundStyle(Palette.muted)
+            ForEach(workspace.historyFeedingDays, id: \.self) { key in
+                meals(on: key)
             }
             if let issue = workspace.dayIssue { Text(issue).font(.callout).foregroundStyle(Palette.muted) }
         }
         .confirmationDialog("Fütterung zurücknehmen?", isPresented: Binding(get: { removal != nil }, set: { if !$0 { removal = nil } }), titleVisibility: .visible) {
-            Button("Fütterung zurücknehmen", role: .destructive) { if let removal { _ = workspace.removeMeal(removal) }; removal = nil }
+            Button("Fütterung zurücknehmen", role: .destructive) { if let removal { _ = workspace.removeMeal(removal.meal, on: removal.day) }; removal = nil }
         } message: {
-            Text(removal.map { workspace.duplicateMeals.contains($0.id) } == true
+            Text(removal.map { workspace.duplicateMeals.contains($0.meal.id) } == true
                  ? "Dieser Eintrag wird entfernt. Der andere Eintrag für diese Mahlzeit bleibt erhalten."
                  : "Die gespeicherten Mengen und die Uhrzeit dieser Fütterung werden entfernt. Die Mahlzeit wird wieder geöffnet. Medikamentengaben und andere Fütterungen bleiben erhalten.")
         }
-        .sheet(item: $correction) { meal in MealCorrectionForm(workspace: workspace, meal: meal) }
+        .sheet(item: $correction) { item in MealCorrectionForm(workspace: workspace, meal: item.meal, dayKey: item.day) }
     }
+
+    /// Fütterungen eines Futtertags. Zwischen 0 und 4 Uhr steht für heute zuerst der laufende Futtertag
+    /// (gekennzeichnet wie die Fütterungskarte), danach – nur falls vorhanden – für den Kalendertag gezählte.
+    @ViewBuilder private func meals(on key: String) -> some View {
+        let primary = key == workspace.historyFeedingDays.first
+        let completed = workspace.historyDay(key)?.completed
+        if key != workspace.selectedDay {
+            Label("Zählt bis 4 Uhr für gestern, \(DayKey.display(key))", systemImage: "moon")
+                .font(.callout).foregroundStyle(Palette.blue)
+        } else if !primary, completed?.isEmpty == false {
+            Text("Für heute, \(DayKey.display(key))").font(.headline).padding(.top, 6)
+        }
+        if let completed {
+            if completed.isEmpty && primary { Text("Keine Fütterungen für diesen Tag erfasst.").foregroundStyle(Palette.muted) }
+            ForEach(completed) { meal in card(meal, on: key) }
+        } else if let archive = workspace.archive, !archive.meals(on: key).isEmpty {
+            ForEach(archive.meals(on: key)) { meal in ImportedMealCard(meal: meal) }
+        } else if primary {
+            Text("Keine Fütterungen für diesen Tag erfasst.").foregroundStyle(Palette.muted)
+        }
+    }
+
+    private func card(_ meal: MealRecord, on key: String) -> some View {
+        Surface(padding: 18) {
+            HStack(alignment: .top) {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("\(meal.recordedAt.map { DayKey.time($0, on: key) } ?? meal.time) · \(meal.name)").font(.headline)
+                    ForEach(meal.portions, id: \.food.id) { portion in
+                        Text("\(DisplayFormat.number(portion.grams)) g \(portion.food.name)")
+                    }
+                    Text("\(DisplayFormat.number(meal.kcal)) kcal").foregroundStyle(Palette.muted)
+                    if workspace.duplicateMeals.contains(meal.id) { DuplicateNote() }
+                }
+                Spacer()
+                Button("Korrigieren") { correction = HistoryMeal(meal: meal, day: key) }.buttonStyle(AtlasButtonStyle(compact: true))
+                Button { removal = HistoryMeal(meal: meal, day: key) } label: { Image(systemName: "arrow.uturn.backward") }
+                    .buttonStyle(AtlasButtonStyle(compact: true)).help("Fütterung zurücknehmen")
+                    .accessibilityLabel("\(meal.name): Fütterung zurücknehmen")
+            }
+        }
+    }
+}
+
+/// Fütterung samt Futtertag, zu dem sie im Tagesverlauf steht (Korrektur und Zurücknehmen wirken dort).
+private struct HistoryMeal: Identifiable {
+    let meal: MealRecord
+    let day: String
+    var id: UUID { meal.id }
 }
 
 /// Hinweis an einem von zwei Einträgen derselben Mahlzeit bzw. Gabe; einen davon zurücknehmen.
@@ -126,13 +151,14 @@ private struct ImportedMealCard: View {
 private struct MealCorrectionForm: View {
     let workspace: FeedingWorkspace
     let meal: MealRecord
+    let dayKey: String
     @State private var grams: [String: String] = [:]
     @State private var time = Date()
     @State private var timeValid = true
     @State private var validation: String?
     @Environment(\.dismiss) private var dismiss
     var body: some View {
-        FormSheet(title: "Fütterung korrigieren", subtitle: "\(meal.name) · \(DayKey.display(workspace.selectedDay))",
+        FormSheet(title: "Fütterung korrigieren", subtitle: "\(meal.name) · \(DayKey.display(dayKey))",
                   height: 330 + CGFloat(meal.portions.count) * 34, validation: validation,
                   primaryTitle: "Korrektur speichern", primaryDisabled: !timeValid, primary: save) {
             Section {
@@ -161,7 +187,7 @@ private struct MealCorrectionForm: View {
         }
     }
     private func save() {
-        if workspace.correct(meal, grams: grams, time: time) { dismiss() }
+        if workspace.correct(meal, on: dayKey, grams: grams, time: time) { dismiss() }
         else { validation = workspace.error; workspace.clearError() }
     }
 }

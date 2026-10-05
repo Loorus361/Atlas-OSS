@@ -161,20 +161,14 @@ final class RosieModel {
     /// Tage, für die das Fütterungsblatt erfassen darf: bis heute (Kalendertag), nie in die Zukunft.
     func canRecord(for day: String) -> Bool { DayKey.date(day) != nil && day <= today }
 
-    /// Vorauswahl im Fütterungsblatt: der laufende Futtertag, außer ein vorbereiteter Entwurf (#51) gehört zum
-    /// Vortag und passt dort noch. Dann bleibt er über den Tageswechsel erhalten; die Zuordnung ist sichtbar
-    /// und änderbar. Nicht mehr erreichbare Entwürfe werden verworfen.
+    /// Vorauswahl im Fütterungsblatt: immer der laufende Futtertag. Ein Entwurf für einen früheren Futtertag
+    /// wird dabei verworfen (#61, Carlos 05.10.2026); ein Entwurf des laufenden oder des folgenden Futtertags
+    /// bleibt und wird beim Wählen dieses Tages wiederhergestellt, sofern er noch passt.
     func initialFeedingDay() -> String {
-        guard let draft = try? openStore().feedingDraft(), draft.day != feedingDay else { return feedingDay }
-        // Nur einen Entwurf vorwählen, der zum Stand jenes Tages noch passt; sonst bliebe der Vortag
-        // vorgewählt, obwohl der Entwurf beim Öffnen verworfen wird.
-        let current = (try? openStore().content()) ?? content
-        let snapshot = FeedingDayDerivation.snapshot(on: draft.day, plans: current.plans, meals: current.mealsWithReservations)
-        // Nur Tage, zu denen „jetzt“ als Zeitpunkt passt (Kalendertag oder Vortag): kein vorbelegter Nachtrag.
-        let usable = FeedingDayBoundary.allows(day: draft.day, for: .now) && !current.hasUnreadableMeals
-            && snapshot.map { draft.matches(day: draft.day, snapshot: $0, additional: true) } == true
-        if !usable { _ = performDraft { try openStore().saveFeedingDraft(nil) } }
-        return usable ? draft.day : feedingDay
+        if let draft = try? openStore().feedingDraft(), draft.isExpired(at: .now) {
+            _ = performDraft { try openStore().saveFeedingDraft(nil) }
+        }
+        return feedingDay
     }
 
     /// Öffnen liest frisch aus SQLite; Anzeige-Observation kann noch auf dem vorherigen Stand sein.
