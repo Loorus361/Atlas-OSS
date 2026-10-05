@@ -1,6 +1,6 @@
 # Gassi
 
-Stand 27. September 2026. Gassirunden mit Rosie auf dem iPhone: starten, pausieren, beenden, GPS-Route,
+Stand 5. Oktober 2026. Gassirunden mit Rosie auf dem iPhone: starten, pausieren, beenden, GPS-Route,
 Beobachtungen, Live Activity und Start/Stopp-Schalter auf Sperrbildschirm und Kontrollzentrum. Abgleich über den
 eigenen Server; der Mac empfängt die Runden und zeigt sie nur an (siehe „Mac“). Übernommen aus der eigenständigen App
 Rosie Gassi (`~/Projekte/RosieGassi`), deren Regeln hier weitergelten, soweit unten nichts
@@ -60,8 +60,38 @@ anderes steht.
   sich alles wie ohne Startphase. Gilt für jeden Sensorstart (Start, Fortsetzen, Neustart der App während einer Runde);
   Pause und Ende beenden eine offene Startphase mit ihrem besten Punkt, der Wechsel in den Hintergrund nicht. Anzeige
   währenddessen „GPS wird bestimmt …“ (Leiste, Rundenblatt, Live Activity). Logik `GassiStartFix`, Laufzeit
-  `GassiLocation`. Core Location bleibt bei `.fitness` (kein eigener Genauigkeitsschalter je Strom). Ein fester
-  Startpunkt „zu Hause“ ist bewusst nicht umgesetzt (Kommentar im Issue).
+  `GassiLocation`. Core Location bleibt bei `.fitness` (kein eigener Genauigkeitsschalter je Strom).
+- Startpunkt zu Hause (Issue #48): Im Rosie-Tab unter „Gassi“ (nur bei „Route aufzeichnen“) „Aktuellen Standort als
+  Startpunkt übernehmen“ (nur mit höchstens 20 m Genauigkeit, sonst Hinweis mit erreichter Genauigkeit; Suche bis
+  20 s) und „Startpunkt entfernen“. Nur auf dem Gerät (`UserDefaults`, Prüf-Store mit eigener Suite), kein Abgleich,
+  keine Server- oder Schemaänderung. Regeln (`GassiStartPhase`/`GassiHomeStart`, Konstanten dort):
+  - Gilt nur für den ersten Sensorstart einer Runde: noch keine gespeicherten Punkte und Sensorstart höchstens 10 s
+    nach Rundenstart (nicht nach Fortsetzen oder Neustart der App).
+  - Ein genauer Fix (≤ 20 m) schlägt den festen Punkt immer: Die Route beginnt dann wie in #44 mit diesem echten
+    Punkt. So erzeugt ein zufälliger Start in der Nähe bei gutem GPS keine künstliche Strecke.
+  - Zuhause gilt, wenn vor Ablauf der 15-s-Startphase ein ungenauer Punkt (> 20 m) samt Ungenauigkeitskreis ganz in
+    der Zone liegt: Abstand + Genauigkeit ≤ 75 m. Der Radius ist groß genug, dass typische Innenhof-Fixe (30–50 m)
+    mit Mitte nahe am Startpunkt zählen, und bleibt durch die Kreisregel streng: ein 65-m-Fix nur bis 10 m Abstand.
+    Sonst unverändert die #44-Startlogik.
+  - Dann wird der feste Punkt erster Routenpunkt mit der Rundenstartzeit und der Genauigkeit, die beim Festlegen
+    gemessen wurde (ehrliche Unsicherheit des Punkts im vorhandenen Format `[t, lat, lon, acc]`). Danach verwirft
+    die Aufzeichnung ungenaue Punkte in der Zone, bis ein genauer Fix kommt oder ein Punkt mit Mitte außerhalb von
+    75 m; ab da normales GPS. Damit über eine längere Wartezeit (Fahrstuhl, Flur) kein neues Segment entsteht
+    (> 60 s ohne Punkt), wird solange höchstens alle 30 s ein Haltepunkt auf dem festen Punkt mit der Zeit der
+    Messung gespeichert (0 m Strecke).
+  - Grenzen: Der feste Punkt und Haltepunkte sind in der Route nicht von Messpunkten unterscheidbar (eine Kennzeichnung
+    wäre ohne Schemaänderung nur über `extra` der Runde möglich, nicht umgesetzt). Ein Start mit ungenauem GPS bis
+    etwa 75 m vom Startpunkt entfernt gilt als „zu Hause“. Haltepunkte während längeren Wartens können als
+    Aufenthalt am Startpunkt erscheinen (siehe unten).
+- Aufenthalte (Issue #49, `GassiDwellDetection`): reine Anzeigeableitung aus den gespeicherten Punkten, nichts wird
+  gespeichert; Strecke und Dauer bleiben unverändert, alte Runden zeigen Aufenthalte ohne Datenänderung. Ein
+  Aufenthalt entsteht, wenn Punkte (≤ 25 m Genauigkeit wie Kartenlinie/Strecke) mindestens 3 min innerhalb von
+  25 m um ihren mitwandernden Mittelpunkt bleiben; Abweichungen nach außen bis 30 s gelten als Ausreißer. Getrennt
+  wird nur an Pausen: Punkte in Pausen zählen nicht, Pausenzeit ist nie Verweilen. Lücken und Segmentwechsel ohne
+  Pause trennen bewusst nicht, weil iOS im Stillstand Standortmeldungen aussetzen kann; liegt der nächste Punkt am
+  selben Ort, zählt die Zeit dazwischen mit, sonst endet der Aufenthalt.
+  Karte im iPhone-Rundenblatt und auf der Mac-Gassi-Seite: orangefarbener Kreis (25 m) mit „Verweilt: 8 min“
+  (Format wie die übrige Dauer); iPhone: Antippen zeigt die Uhrzeit von–bis, Mac: Hinweis beim Darüberfahren.
 - Läuft im Hintergrund weiter (Hintergrundmodus Standort, Hintergrund-Standortsitzung). Nach Neustart der App während
   einer Runde setzt die Aufzeichnung mit neuem Segment fort.
 - Speicherfilter wie Rosie Gassi: Genauigkeit 0–100 m, höchstens 30 s alt, streng steigende Zeiten, > 60 s Lücke =
@@ -135,7 +165,7 @@ ist. Die Route einer laufenden Runde erscheint erst nach ihrem Ende (so lädt da
 ## Prüfen
 
 - Paket-Tests: `swift test --disable-sandbox --filter AtlasGassiLogicTests` (Zeiten, GPS-Filter und Startphase,
-  Speicher, Abgleich, Aktionsmarken, Vertrag mit dem Server).
+  Startpunkt zu Hause, Aufenthalte, Speicher, Abgleich, Aktionsmarken, Vertrag mit dem Server).
 - Vertrag mit echten Serverdaten, ohne App-Anmeldung: `GASSI_CONTRACT_PULL=<Export>` (Serverzeilen übernehmen) bzw.
   `GASSI_CONTRACT_OUT=<Ordner>` (App-RPC-Körper erzeugen, dann `verify-gassi.py … --cleanup --bodies <Ordner>` auf
   example-host). Exporte echter Daten nur unter `/private/tmp` oder `local-data/`. Mit `GASSI_CONTRACT_STORE=<Pfad>` bleibt
@@ -148,7 +178,10 @@ ist. Die Route einer laufenden Runde erscheint erst nach ihrem Ende (so lädt da
   `-gassi-sheet 1|ende` (Rundenblatt), `-gassi-activity-preview` (Live-Activity-Ansichten; der Simulator zeigt die
   echte Activity nicht in Bildschirmfotos). Simulierte Strecke: `xcrun simctl location <Gerät> start …`; Startphase:
   ohne simulierten Ort bleibt „GPS wird bestimmt …“ stehen; nach `xcrun simctl location <Gerät> set <lat>,<lon>`
-  (simulierte Orte sind in der Regel genau) verschwindet der Hinweis mit dem ersten Punkt. Den Zeitablauf mit
+  (simulierte Orte sind in der Regel genau) verschwindet der Hinweis mit dem ersten Punkt. Startpunkt zu Hause:
+  simulierte Orte sind genau, deshalb greift dort die #44-Regel „genauer Fix schlägt festen Punkt“; mit
+  `-gassi-imprecise-start <Sekunden>` (DEBUG) meldet die Aufzeichnung in den ersten Sekunden 45 m Genauigkeit.
+  Aufenthalte: simulierten Ort einige Minuten fest stehen lassen. Den Zeitablauf mit
   ungenauen Punkten zeigt der Simulator nicht, ihn deckt der Paket-Test ab.
 
 ## Live Activity und Schalter
