@@ -68,7 +68,7 @@ Ohne `ATLAS_IMPORT_FIXTURE` wird der echte Importfall ausgelassen. Übrige Tests
 
 Pflege: `swift test --disable-sandbox --filter AtlasCareLogicTests`; Prüfdaten für die Bedienprüfung erzeugt `CARE_CHECK_SEED=/private/tmp/<Ordner>/pflege.sqlite swift test --disable-sandbox --filter CareCheckSeed` (nur unter `/private/tmp`); Mac-Prüfkopie liest sie als `<ATLAS_TEST_STORE>.pflege.sqlite`, der Simulator über `SIMCTL_CHILD_ATLAS_CARE_STORE`. Startargumente: Mac `-atlas-page pflege|gewicht`, iPhone `-sheet weigh`.
 
-Erinnerungen: `swift test --disable-sandbox --filter "ReminderPlannerTests|RosieReminderCheckTests"`.
+Erinnerungen: `swift test --disable-sandbox --filter "ReminderPlannerTests|DailyRemindersTests|RosieReminderCheckTests"`.
 
 Gassi: `swift test --disable-sandbox --filter AtlasGassiLogicTests` (Vertragstest mit echten Serverzeilen und Simulator-Prüfweg in [GASSI.md](GASSI.md#prüfen)); Übernahmeskript: `python3 -m unittest` in `script/gassi-import/`.
 

@@ -15,6 +15,23 @@ enum ReminderPlanner {
     /// Anzahl vorab geplanter Termine (heute, falls noch nicht vorbei, und die folgenden Tage).
     static let defaultHorizon = 7
 
+    /// iOS behält je App höchstens 64 wartende lokale Meldungen; weitere werden still verworfen.
+    static let systemLimit = 64
+    /// Anteil davon für die Erinnerungen eines Bereichs; Rest bleibt als Reserve.
+    static let areaBudget = 56
+
+    /// Vorlauf je Erinnerung, damit mehrere aktive Erinnerungen zusammen `budget` nicht überschreiten:
+    /// bis 8 Erinnerungen 7 Tage, darüber entsprechend weniger, mindestens 1 Tag.
+    static func horizon(activeCount: Int, budget: Int = areaBudget) -> Int {
+        max(1, min(defaultHorizon, budget / max(1, activeCount)))
+    }
+
+    /// Gemeinsamer Anfang aller Kennungen der Erinnerungen eines Bereichs („atlas.reminder.rosie.“). Kennungen
+    /// von Erinnerungen beginnen mit „<bereich>.“; damit erfasst der Bereichsanfang auch gelöschte Erinnerungen.
+    static func areaPrefix(_ area: String, namespace: String) -> String {
+        "\(namespace)\(area)."
+    }
+
     /// Gemeinsamer Anfang aller Kennungen einer Erinnerung. `namespace` trennt Prüf- von Produktivinstanzen.
     static func prefix(_ definition: ReminderDefinition, namespace: String) -> String {
         "\(namespace)\(definition.id)/"
@@ -59,6 +76,24 @@ enum ReminderPlanner {
         }
         let stale = ledger.delivered.filter { $0.key.hasPrefix(prefix) && message($0.value) == nil }.keys.sorted()
         return ReminderPlan(planned: planned, staleDelivered: stale)
+    }
+
+    /// Mehrere Erinnerungen eines Bereichs gemeinsam: jede mit eigener Kennung, höchstens eine Meldung je
+    /// Erinnerung und Tag (`ledger` gemeinsam, Kennungen sind eindeutig). Der Vorlauf teilt sich das Budget
+    /// der aktiven Erinnerungen (`horizon(activeCount:)`). `message` erhält die Erinnerung, damit der Bereich
+    /// ihre Optionen anwenden kann.
+    static func plan(_ definitions: [ReminderDefinition], namespace: String, now: Date, calendar: Calendar,
+                     ledger: ReminderLedger = ReminderLedger(),
+                     message: (ReminderDefinition, Date) -> ReminderMessage?) -> ReminderPlan {
+        let horizon = horizon(activeCount: definitions.filter(\.isEnabled).count)
+        var result = ReminderPlan(planned: [], staleDelivered: [])
+        for definition in definitions {
+            let single = plan(definition, namespace: namespace, now: now, calendar: calendar, horizon: horizon,
+                              ledger: ledger) { message(definition, $0) }
+            result.planned += single.planned
+            result.staleDelivered += single.staleDelivered
+        }
+        return result
     }
 
     /// Wartende Meldungen dieser Erinnerung, die nicht mehr gewünscht sind. Fremde Kennungen (andere

@@ -139,6 +139,7 @@
 		9489DBDA359C66681670F8B7 /* RosieRows.swift in Sources */ = {isa = PBXBuildFile; fileRef = B8969D1901FDCE648451E247 /* RosieRows.swift */; };
 		94D6B0261753DFF716F304DA /* FeedingPlanDraft.swift in Sources */ = {isa = PBXBuildFile; fileRef = B8C69A1E4B6B9F97F7A11938 /* FeedingPlanDraft.swift */; };
 		966B50A74AF8FB53694C4E32 /* GassiSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28E7F5ECAE69BCB08E98A9FC /* GassiSection.swift */; };
+		98026E9FF42CA2190717CE82 /* DailyReminders.swift in Sources */ = {isa = PBXBuildFile; fileRef = 377F2A98D5F0CD04D4F10179 /* DailyReminders.swift */; };
 		985951C937D1AE62BE670DC4 /* ScheduledFeeding.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A853301D84AB739B393EDD0 /* ScheduledFeeding.swift */; };
 		99BCDDC34817605EC1B46D5B /* MedicationUnit.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA3276ED54D52754FCF823C7 /* MedicationUnit.swift */; };
 		9A03E13E138C89BC013E9D84 /* CareSyncSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = DBE1E8D8F5348842C56F2BD5 /* CareSyncSupport.swift */; };
@@ -298,6 +299,7 @@
 		2D1E91CDDF3D99025CAF1EF2 /* AtlasPhone.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = AtlasPhone.entitlements; sourceTree = "<group>"; };
 		2EF20C5104C0E88C18B4DA7E /* GassiPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GassiPage.swift; sourceTree = "<group>"; };
 		30D0853D49161E72F61014B7 /* NoteEditorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteEditorView.swift; sourceTree = "<group>"; };
+		377F2A98D5F0CD04D4F10179 /* DailyReminders.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DailyReminders.swift; sourceTree = "<group>"; };
 		3B3167BFE179D5B243D3494A /* NoteTrash.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteTrash.swift; sourceTree = "<group>"; };
 		3C1E5CEC733AA3B6B15EAE26 /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = System/Library/Frameworks/SwiftUI.framework; sourceTree = SDKROOT; };
 		410361E8B3BA5E3C376EC2EB /* TrashPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrashPage.swift; sourceTree = "<group>"; };
@@ -607,6 +609,7 @@
 		33771F9B342450E3D642AB6A /* Logic */ = {
 			isa = PBXGroup;
 			children = (
+				377F2A98D5F0CD04D4F10179 /* DailyReminders.swift */,
 				4376C247C3CA10D756C4E3FA /* Reminder.swift */,
 				C1FBAECE6886CFB00DE51E8B /* ReminderLedger.swift */,
 				AA534A5942C50A7D29E8A08C /* ReminderPlanner.swift */,
@@ -1325,6 +1328,7 @@
 				37B478FC9E69CC7D3807C7F7 /* CareViews.swift in Sources */,
 				9A47883C9EF7DFA426176C64 /* CoarseFineStepper.swift in Sources */,
 				9A598ECCF08EA88E21807BCD /* ConflictView.swift in Sources */,
+				98026E9FF42CA2190717CE82 /* DailyReminders.swift in Sources */,
 				9F4B303A87274DD3FDCA63B6 /* FeedingDay.swift in Sources */,
 				03A4E27482EAEBFE942E1C37 /* FeedingDayBoundary.swift in Sources */,
 				8B8C3B1A0AD66DB6615B7EEE /* FeedingDayDerivation.swift in Sources */,

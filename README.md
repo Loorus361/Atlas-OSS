@@ -8,7 +8,7 @@ Persönliche native Mac-App für unabhängige Lebens- und Arbeitsbereiche. Rosie
 
 - **Fütterung:** Vorschläge mit manuellen Fixierungen, Bestätigung, Tagesverlauf, Mengen-/Zeitkorrektur und ab heute bearbeitbare Kalorienpläne. Futtertag mit Tageswechsel 04:00: nach Mitternacht zählt eine Fütterung noch für den Vortag; am iPhone für heute, gestern oder ein früheres Datum erfassen und umzuordnen ([Fachregeln](docs/DATEN-UND-FACHLOGIK.md#futtertag-und-tageswechsel-0400-issue-61)). Auf dem iPhone einmalige Automatengaben für eine Uhrzeit heute vormerken; fällige Gaben werden beim nächsten Öffnen automatisch nachgetragen ([Fachregeln](docs/DATEN-UND-FACHLOGIK.md#einmalige-automatengabe-auf-dem-iphone-issue-37)).
 - **Medikamente:** unabhängige Einnahmezeiten, Einzelgaben, Korrektur und Rücknahme. Historische Rücknahmevermerke bleiben gespeichert, erscheinen aber nicht im normalen Verlauf.
-- **Erinnerungen (iPhone):** tägliche Rosie-Erinnerung zu frei wählbarer Uhrzeit, nur wenn Futter oder fällige Medikamente offen sind; lokale Mitteilungen, vorab geplant und bei jeder Änderung ersetzt. Gemeinsamer Kern für weitere Bereiche ([ERINNERUNGEN.md](docs/ERINNERUNGEN.md)).
+- **Erinnerungen (iPhone):** tägliche Rosie-Erinnerungen zu mehreren frei wählbaren Uhrzeiten, je mit Auswahl Futter/Medikamente, nur wenn dort etwas offen ist; lokale Mitteilungen, vorab geplant und bei jeder Änderung ersetzt. Gemeinsamer Kern für weitere Bereiche ([ERINNERUNGEN.md](docs/ERINNERUNGEN.md)).
 - **Daten:** Fütterung und Medikamente liegen in einer eigenen Datenbank (`Application Support/Rosie/rosie.sqlite`) und werden über den eigenen Server abgeglichen. Seit dem Umstieg am 26. September ist Atlas der Ort für echte Einträge; die Web-App-Historie (14.08.–26.09.) ist übernommen, die Web-App dient nur noch zum Nachlesen. Die frühere Datei `feeding-v1.json` bleibt unangetastet. Sicherungsexport und geschützte Wiederherstellung bleiben.
 - **Gestaltung:** Fokus, Kalender und direkte Uhrzeiteingabe sind abgenommen. Die alten Designstudien wurden entfernt.
 - **Notizen (Pilot):** bereichsübergreifende Notizen/Links auf Mac und iPhone, optional einem Bereich zugeordnet. Mehrere freie Tags auf Mac/iPhone, Suche nach Text oder `#Tag`; Servermigration `007-note-tags.sql` seit 1. Oktober 2026 eingespielt. Lokal zuerst (SQLite/GRDB), Abgleich mit dem eigenen Server `https://atlas.example.invalid` inklusive Offline-Erfassung, Konfliktauflösung, Echtzeit und Papierkorb (30 Tage). Nur Testinhalte.
@@ -62,7 +62,7 @@ Roadmap und Ideen (u. a. Siri-Zugriff, Things-Anbindung, externes Backup) werden
 | `Tests/AtlasLogicTests/` | Gezielte Fachlogik- und Speicherprüfungen |
 | `Tests/AtlasGassiLogicTests/` | Gassi: Zeiten, GPS, Speicher, Abgleich, Serververtrag |
 | `Tests/AtlasCareLogicTests/` | Pflege: Fälligkeit, Gewichtsverknüpfung, Speicher, Abgleich |
-| `Tests/AtlasRemindersLogicTests/` | Erinnerungen: stabile Kennungen, Ersetzen, Zeitumstellung |
+| `Tests/AtlasRemindersLogicTests/` | Erinnerungen: stabile Kennungen, mehrere Erinnerungen, Ersetzen, Übernahme, Zeitumstellung |
 | `Tests/AtlasNotesLogicTests/` | Abgleichs-, Konflikt- und Papierkorbregeln der Notizen |
 | `server/notes-pilot/` | Server-Einrichtung und Schnittstellenvertrag (ohne Schlüssel) |
 | `config/` | Serverzugang der Apps; echte Werte nur in `*.local.xcconfig`, nicht in Git |
