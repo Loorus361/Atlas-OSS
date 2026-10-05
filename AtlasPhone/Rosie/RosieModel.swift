@@ -5,12 +5,12 @@ import Observation
 /// Erfassungen über `RosieStore` (AtlasRosie/Storage/RosieEdits.swift). Pläne und Einnahmezeiten richtet der Mac ein.
 @MainActor @Observable
 final class RosieModel {
-    private(set) var content = RosieContent()
+    private(set) var content = RosieContent() { didSet { onStateChange?() } }
     /// Kalendertag „heute“; wird beim Aktivieren der App neu bestimmt.
-    private(set) var today = DayKey.string(.now)
+    private(set) var today = DayKey.string(.now) { didSet { onStateChange?() } }
     /// Laufender Futtertag (Issue #61): bis 04:00 der Vortag. Gilt für Fütterungsbilanz und Vorschläge,
     /// nicht für Medikamente.
-    private(set) var feedingDay = FeedingDayBoundary.day(for: .now)
+    private(set) var feedingDay = FeedingDayBoundary.day(for: .now) { didSet { onStateChange?() } }
     /// Tageszeiten, deren Medikamente jetzt anstehen (Issue #10); wird mit dem Tag laufend nachgeführt.
     private(set) var dueSlots = RosieModel.dueSlots(at: .now)
     /// Meldung für die Oberfläche (fehlgeschlagene Erfassung oder nicht lesbare Datenbank).
@@ -21,6 +21,9 @@ final class RosieModel {
     var checkedHere: Set<UUID> = []
     /// Nach jeder lokalen Änderung (stößt den Abgleich an).
     @ObservationIgnored var onCommit: (() -> Void)?
+    /// Nach jeder Änderung des gelesenen Stands (eigene Erfassung, Abgleich, Vormerkung) und beim Tageswechsel;
+    /// plant die Erinnerungen neu (RosieReminders).
+    @ObservationIgnored var onStateChange: (() -> Void)?
     @ObservationIgnored let store: RosieStore?
     @ObservationIgnored private var observation: Task<Void, Never>?
     @ObservationIgnored private var clock: Task<Void, Never>?
@@ -83,16 +86,14 @@ final class RosieModel {
 
     // MARK: Heute
 
-    /// In „Heute“ lohnt sich nach den geplanten Mahlzeiten ein Hinweis erst oberhalb dieser Restquote.
-    private static let additionalFeedingThreshold = 0.10
-
-    /// Vormerkungen zählen wie für Vorschläge mit: Sind alle Mahlzeiten vorgemerkt und die Kalorien gedeckt,
-    /// entfällt der Hinweis ebenfalls.
+    /// Nach den geplanten Mahlzeiten lohnt sich ein Hinweis erst oberhalb der zentralen Restquote
+    /// (`FeedingRemainder`, gleiche Regel wie die Erinnerung). Vormerkungen zählen wie für Vorschläge mit:
+    /// Sind alle Mahlzeiten vorgemerkt und die Kalorien gedeckt, entfällt der Hinweis ebenfalls.
     var showsTodayFeeding: Bool {
         guard let snapshot = reservationSnapshot else { return true } // Hinweis auf fehlenden Plan erhalten.
         let kcal = snapshot.completed.reduce(0) { $0 + $1.kcal }
         return !snapshot.open.isEmpty
-            || snapshot.plan.targetKcal - kcal > snapshot.plan.targetKcal * Self.additionalFeedingThreshold
+            || FeedingRemainder.relevant(targetKcal: snapshot.plan.targetKcal, consumedKcal: kcal) != nil
     }
 
     func feedingStatus(_ snapshot: FeedingSnapshot) -> String {

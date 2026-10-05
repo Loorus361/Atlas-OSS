@@ -61,7 +61,7 @@ Einmalig mit `swift run RosieWebImport <export> <ziel.sqlite> --summary <datei>`
 - Energieversionen gelten nach Datum. Fehlende oder uneindeutige Werte werden nicht geraten. Alte Gramm-Pläne bleiben lesbar, sind aber nicht vollständig nachgerechnet oder bearbeitbar.
 - Der Planeditor verteilt Anteile proportional auf 100 % mit Hundertstelprozent-Rundung. Entfernen einer Sorte erhält die übrigen Identitäten. Diese Funktion wurde für Atlas ergänzt.
 - Derselbe Mahlzeitabschluss darf nicht zweimal gespeichert werden. Zusätzliche Fütterungen sind nach den geplanten möglich. Am Mac neue Einträge nur für den laufenden Futtertag; am iPhone für jeden Tag bis heute (siehe Futtertag). Korrekturen bearbeiten einen bestehenden Eintrag.
-- iPhone „Heute“ zeigt nach allen geplanten Mahlzeiten die zusätzliche Fütterung samt „X von Y kcal gefüttert“ nur bei mehr als 10 % offenem Tagesziel (Issue #50). Der zentrale Schwellenwert liegt in `RosieModel.additionalFeedingThreshold`; gerechnet wird mit ungerundeten Kalorien. Offene geplante Mahlzeiten und der Zugang im Rosie-Tab bleiben unabhängig davon erreichbar.
+- iPhone „Heute“ zeigt nach allen geplanten Mahlzeiten die zusätzliche Fütterung samt „X von Y kcal gefüttert“ nur bei mehr als 10 % offenem Tagesziel (Issue #50). Der zentrale Schwellenwert liegt in `FeedingRemainder.threshold` (`AtlasRosie/Logic/FeedingRemainder.swift`) und gilt auch für die Futtererinnerung (#58); gerechnet wird mit ungerundeten Kalorien. Offene geplante Mahlzeiten und der Zugang im Rosie-Tab bleiben unabhängig davon erreichbar.
 - Tageszuordnung `Europe/Berlin`. Uhrzeiteingabe prüft Wertebereiche und Sommerzeitlücken; unverändert eingegebene doppelte Herbst-Uhrzeiten behalten ihren ursprünglichen Zeitpunkt.
 
 ### Futtertag und Tageswechsel 04:00 (Issue #61)
@@ -72,7 +72,7 @@ Einmalig mit `swift run RosieWebImport <export> <ziel.sqlite> --summary <datei>`
 - iPhone-Erfassung: „Zählt für Heute / Gestern / Datum“. Heute/Gestern behalten „jetzt“ als Zeitpunkt, sofern zulässig; ein früheres Datum ist ein echter Nachtrag mit Uhrzeit an jenem Datum. Vorschlag, offene Mahlzeit und Entwurf gehören zum gewählten Tag; die Schreibprüfung gegen den Stand des Tages verhindert Doppelzählung.
 - Umzuordnen in der iPhone-Korrektur: Kalendertag oder Vortag. Am bisherigen Tag wird die Mahlzeit wieder offen; am Zieltag belegt sie die erste offene geplante Mahlzeit (Fütterungen und Vormerkungen zählen), sonst zählt sie als zusätzliche Fütterung.
 - Vormerkungen (#37) gelten für den laufenden Futtertag bis zu dessen Ende (03:59 am Folgetag). Medikamente bleiben beim Kalendertag. Verlauf ordnet Fütterungen nach Futtertag und zeigt bei abweichendem Kalendertag das Datum („03.10., 00:30“).
-- Mac: eigene Erfassungskarte für den Futtertag (`FeedingWorkspace.activeDay`), unabhängig vom gewählten Tag; keine Tagesauswahl beim Erfassen, kein Umzuordnen. Futter-Erinnerungen (#58) sollen `FeedingDayBoundary` verwenden.
+- Mac: eigene Erfassungskarte für den Futtertag (`FeedingWorkspace.activeDay`), unabhängig vom gewählten Tag; keine Tagesauswahl beim Erfassen, kein Umzuordnen. Futter-Erinnerungen (#58) verwenden `FeedingDayBoundary` ([ERINNERUNGEN.md](ERINNERUNGEN.md)).
 
 Zuständigkeiten: `AtlasRosie/Logic/FeedingDayBoundary.swift` (Grenze und Zulässigkeit), `RosieEdits.swift` (Erfassen/Umzuordnen), `RosieModel.swift` und `FeedingSheets.swift` (iPhone), `FeedingWorkspace.swift` (Mac).
 
@@ -118,4 +118,4 @@ Zuständigkeiten: `AtlasRosie/Logic/ScheduledFeeding.swift` (Snapshot und Regeln
 - Korrektur ersetzt die sichtbare Gabe und bewahrt das zurückgenommene Original. Rücknahmen erscheinen nicht im normalen Verlauf. Bereits bestätigte Tagesgaben verschieben eine Planänderung frühestens auf morgen.
 - Planung löschen nur ohne lokale Gabe-Referenzen, auch zurückgenommene Gaben schützen vor Löschen. Sonst „Beenden“. Importkatalog und Originalquelle werden nie dadurch gelöscht.
 
-Offen bleiben historischer Planeditor, freie rückwirkende Neuanlage fehlender Einträge, direkte Wiederaufnahme beendeter Einnahmezeiten und Erinnerungen. Für künftige Versicherungsfunktionen Rechnung, Einreichung, Entscheidung und tatsächlichen Zahlungseingang getrennt halten. [Sync-Entscheidungen](SYNC.md) ersetzen diese fachlichen Regeln nicht.
+Offen bleiben historischer Planeditor, freie rückwirkende Neuanlage fehlender Einträge, direkte Wiederaufnahme beendeter Einnahmezeiten. Erinnerungen an offene Gaben: [ERINNERUNGEN.md](ERINNERUNGEN.md). Für künftige Versicherungsfunktionen Rechnung, Einreichung, Entscheidung und tatsächlichen Zahlungseingang getrennt halten. [Sync-Entscheidungen](SYNC.md) ersetzen diese fachlichen Regeln nicht.
