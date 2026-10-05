@@ -19,6 +19,7 @@ final class RosieReminders {
     /// Hintergrundaktualisierung (Info.plist `BGTaskSchedulerPermittedIdentifiers`).
     static let refreshTask = "org.example.Atlas.reminders.refresh"
     private static let settingsKey = "rosie.daily"
+    private static let ledgerKey = "rosie.daily.ledger"
 
     var settings: RosieReminderSettings {
         didSet {
@@ -85,18 +86,28 @@ final class RosieReminders {
         await center.refreshPermission()
         let definition = definition
         let prefix = ReminderPlanner.prefix(definition, namespace: store.namespace)
-        guard definition.isEnabled else { await center.removeAll(prefix: prefix); return }
+        let now = Date.now
+        var ledger = (self.store.load(ReminderLedger.self, key: Self.ledgerKey) ?? ReminderLedger()).advanced(to: now)
+        guard definition.isEnabled else {
+            await center.removeAll(prefix: prefix)
+            self.store.save(ledger.replacingScheduled(with: []), key: Self.ledgerKey)
+            return
+        }
         // Nicht lesbarer Stand ist unbekannt, nicht „nichts offen“: bisherige Planung bleibt dann stehen.
-        guard let store = rosie.store, let content = try? store.content(), !content.hasUnreadableMeals else { return }
+        guard let store = rosie.store, let content = try? store.content(),
+              !content.hasUnreadableMeals, !content.hasUnreadableRecords else { return }
         let settings = settings
         let title = isCheckInstance ? "Rosie (Prüfdaten)" : "Rosie"
         let meals = content.mealsWithReservations
-        let plan = ReminderPlanner.plan(definition, namespace: self.store.namespace, now: .now, calendar: DayKey.calendar) { date in
+        let plan = ReminderPlanner.plan(definition, namespace: self.store.namespace, now: now, calendar: DayKey.calendar,
+                                        ledger: ledger) { date in
             let items = RosieReminderCheck.openItems(at: date, plans: content.plans, meals: meals, schedules: content.schedules,
                                                      doses: content.doses, feeding: settings.feeding, medication: settings.medication)
             return RosieReminderCheck.message(items).map { ReminderMessage(title: title, body: $0, route: Self.route) }
         }
-        await center.apply(plan, prefix: prefix)
+        let added = await center.apply(plan, prefix: prefix)
+        ledger = ledger.replacingScheduled(with: added)
+        self.store.save(ledger, key: Self.ledgerKey)
     }
 
     /// Bittet iOS um eine spätere Hintergrundaktualisierung, damit das Planungsfenster auch ohne Öffnen der App

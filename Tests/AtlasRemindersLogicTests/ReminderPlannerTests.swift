@@ -50,14 +50,28 @@ struct ReminderPlannerTests {
         #expect(ReminderPlanner.obsolete(pending: pending, planned: off.planned, prefix: "atlas.reminder.rosie.daily/").count == 7)
     }
 
-    @Test func deliveredReminderBecomesStaleOnceNothingIsOpen() {
-        let now = instant("2026-10-05T19:00:00Z") // 21:00 Berlin, Erinnerung um 20:00 bereits zugestellt
-        let def = definition(ReminderTime(hour: 20, minute: 0))
-        let stillOpen = ReminderPlanner.plan(def, namespace: "atlas.reminder.", now: now, calendar: berlin) { _ in message }
-        #expect(stillOpen.staleDelivered.isEmpty)
-        let done = ReminderPlanner.plan(def, namespace: "atlas.reminder.", now: now, calendar: berlin) { $0 < now ? nil : message }
+    @Test func deliveredReminderIsNotRepeatedAndBecomesStaleOnceDone() {
+        // 20:00 geplant (eingetragen), danach 20:10: gilt als zugestellt.
+        let evening = instant("2026-10-05T17:00:00Z")
+        let first = ReminderPlanner.plan(definition(ReminderTime(hour: 20, minute: 0)), namespace: "atlas.reminder.",
+                                         now: evening, calendar: berlin) { _ in message }
+        let ledger = ReminderLedger().replacingScheduled(with: first.planned).advanced(to: instant("2026-10-05T18:10:00Z"))
+        #expect(ledger.delivered == ["atlas.reminder.rosie.daily/2026-10-05": instant("2026-10-05T18:00:00Z")])
+        #expect(ledger.scheduled.count == 6)
+
+        // Uhrzeit auf 21:00 verschoben: heute keine zweite Meldung, morgen wieder.
+        let later = definition(ReminderTime(hour: 21, minute: 0))
+        let now = instant("2026-10-05T18:10:00Z")
+        let moved = ReminderPlanner.plan(later, namespace: "atlas.reminder.", now: now, calendar: berlin, ledger: ledger) { _ in message }
+        #expect(moved.planned.first?.id == "atlas.reminder.rosie.daily/2026-10-06")
+        #expect(moved.staleDelivered.isEmpty)
+        // Inzwischen erledigt: die zugestellte 20:00-Meldung wird entfernt, obwohl 21:00 noch bevorsteht.
+        let done = ReminderPlanner.plan(later, namespace: "atlas.reminder.", now: now, calendar: berlin, ledger: ledger) {
+            $0 < now ? nil : message
+        }
         #expect(done.staleDelivered == ["atlas.reminder.rosie.daily/2026-10-05"])
-        #expect(done.planned.first?.id == "atlas.reminder.rosie.daily/2026-10-06")
+        // Nach zwei Tagen vergessen.
+        #expect(ledger.advanced(to: instant("2026-10-07T18:01:00Z")).delivered["atlas.reminder.rosie.daily/2026-10-05"] == nil)
     }
 
     @Test func daylightSavingKeepsWallClockTime() {

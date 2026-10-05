@@ -11,6 +11,9 @@ struct RosieContent: Sendable {
     /// Nicht gelöschte Fütterungen in neuerer Formatversion sind vorhanden, aber hier nicht enthalten. Ableitungen
     /// wie „letzte Fütterung“ gelten dann als unbekannt statt als „keine“.
     var hasUnreadableMeals = false
+    /// Pläne, Einnahmezeiten oder Gaben in neuerer Formatversion fehlen in diesem Stand. Auswertungen wie
+    /// „ist noch etwas offen?“ (Erinnerungen) gelten dann als unbekannt.
+    var hasUnreadableRecords = false
     var isEmpty: Bool { plans.isEmpty && meals.isEmpty && schedules.isEmpty && doses.isEmpty && scheduledFeedings.isEmpty }
 }
 
@@ -38,7 +41,13 @@ final class RosieStore: Sendable {
                      doses: try visible(StoredDoseRow.self, db).map { try $0.dose() },
                      scheduledFeedings: try scheduledFeedings(db),
                      hasUnreadableMeals: try StoredMealRow.filter(sql: "deleted_at IS NULL AND format > ?",
-                                                                  arguments: [RosieFormat.current]).fetchCount(db) > 0)
+                                                                  arguments: [RosieFormat.current]).fetchCount(db) > 0,
+                     hasUnreadableRecords: try unreadable(StoredPlanRow.self, db) || unreadable(StoredScheduleRow.self, db)
+                        || unreadable(StoredDoseRow.self, db))
+    }
+
+    private static func unreadable<R: RosieRow>(_ type: R.Type, _ db: Database) throws -> Bool {
+        try R.filter(sql: "deleted_at IS NULL AND format > ?", arguments: [RosieFormat.current]).fetchCount(db) > 0
     }
 
     /// Enthält die Datenbank überhaupt etwas (auch Gelöschtes oder unbekannte Formate)?

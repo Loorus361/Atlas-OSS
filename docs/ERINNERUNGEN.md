@@ -30,8 +30,14 @@ Regeln (alle n Tage, Wochentage, Frist) kommen als Fälle von `ReminderRule` hin
 - **Neu planen und ersetzen** bei: App-Start und Rückkehr in den Vordergrund, jeder Änderung des lokalen Rosie-Stands
   (Fütterung/Gabe erfasst, korrigiert, entfernt; Vormerkung; Pläne/Einnahmezeiten oder Erledigungen vom Mac über den
   Abgleich), Einstellungsänderung und Tageswechsel (Kalendertag und Futtertag). Gleiche Kennung ersetzt, nicht mehr
-  gewünschte eigene Kennungen werden entfernt; dadurch keine Doppelten. Ist eine heute schon zugestellte Meldung
-  inzwischen erledigt, wird sie aus der Mitteilungszentrale entfernt.
+  gewünschte eigene Kennungen werden entfernt; dadurch keine Doppelten.
+- **Höchstens eine Meldung pro Tag.** Ein Protokoll je Erinnerung (`ReminderLedger`, lokal gespeichert) merkt sich
+  geplante Meldungen; ist ihr Zeitpunkt vorbei, gilt sie als zugestellt (iOS meldet Zustellungen bei geschlossener App
+  nicht). Wird danach die Uhrzeit später gestellt, plant Atlas für diesen Tag nicht erneut. Ist eine zugestellte Meldung
+  inzwischen erledigt (geprüft mit ihrem damaligen Zeitpunkt), wird sie aus der Mitteilungszentrale entfernt.
+- **Unbekannter Stand plant nicht neu.** Kann die Rosie-Datenbank nicht gelesen werden oder enthält sie Fütterungen,
+  Pläne, Einnahmezeiten oder Gaben in neuerem Format, bleibt die bisherige Planung stehen (unbekannt ist nicht
+  „nichts offen“).
 - **Hintergrundaktualisierung (`BGAppRefreshTask`, Info.plist-Modus „fetch“, keine Entitlement-Änderung).** Verlängert
   das Planungsfenster, wenn die App länger nicht geöffnet wird; liest nur den lokalen Stand, gleicht nicht mit dem
   Server ab. iOS entscheidet selbst, ob und wann sie läuft; die Erinnerung hängt nicht davon ab.

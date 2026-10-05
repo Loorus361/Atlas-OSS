@@ -41,12 +41,14 @@ final class ReminderCenter: NSObject, UNUserNotificationCenterDelegate {
 
     /// Ersetzt alle wartenden Meldungen mit `prefix` durch `plan.planned`; gleiche Kennungen ersetzen sich,
     /// daher keine Doppelten. Zugestellte, inzwischen erledigte Meldungen werden aus der Mitteilungszentrale entfernt.
-    func apply(_ plan: ReminderPlan, prefix: String) async {
+    /// Ergebnis: tatsächlich eingetragene Meldungen (ohne Berechtigung keine).
+    func apply(_ plan: ReminderPlan, prefix: String) async -> [PlannedReminder] {
         let pending = await center.pendingNotificationRequests().map(\.identifier)
         let obsolete = ReminderPlanner.obsolete(pending: pending, planned: plan.planned, prefix: prefix)
         if !obsolete.isEmpty { center.removePendingNotificationRequests(withIdentifiers: obsolete) }
         if !plan.staleDelivered.isEmpty { center.removeDeliveredNotifications(withIdentifiers: plan.staleDelivered) }
-        guard permission == .allowed else { return }
+        guard permission == .allowed else { return [] }
+        var added: [PlannedReminder] = []
         for reminder in plan.planned {
             let interval = reminder.fireDate.timeIntervalSinceNow
             guard interval > 1 else { continue }
@@ -58,8 +60,12 @@ final class ReminderCenter: NSObject, UNUserNotificationCenterDelegate {
             content.userInfo = [Self.routeKey: reminder.message.route]
             // Absoluter Zeitpunkt (vom Bereich in seiner Zeitzone berechnet); unabhängig von der Gerätezeitzone.
             let trigger = UNTimeIntervalNotificationTrigger(timeInterval: interval, repeats: false)
-            try? await center.add(UNNotificationRequest(identifier: reminder.id, content: content, trigger: trigger))
+            do {
+                try await center.add(UNNotificationRequest(identifier: reminder.id, content: content, trigger: trigger))
+                added.append(reminder)
+            } catch {}
         }
+        return added
     }
 
     /// Entfernt alle wartenden Meldungen mit `prefix` (Erinnerung ausgeschaltet).
