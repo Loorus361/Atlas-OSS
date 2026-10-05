@@ -133,12 +133,15 @@ final class GassiLocation: NSObject, @preconcurrency CLLocationManagerDelegate {
         // Auch nach entschiedenem Start: Die Zuhause-Regel behandelt ungenaue Punkte in der Zone weiter.
         guard var fix = startFix else { take([point], id: id, startSettled: false); return }
         let wasSettled = fix.isSettled
+        let holding = fix.isHoldingHome
         let released = fix.receive(point, now: Date())
         startFix = fix
         if wasSettled {
-            // Die Zuhause-Regel verwirft ungenaue Punkte in der Zone; das Signal ist trotzdem zurück.
-            if released.isEmpty, fix.usesHome, state == .interrupted { publish(.recording) }
-            take(released, id: id, startSettled: false)
+            // Die Zuhause-Regel verwirft ungenaue Punkte in der Zone; ein brauchbarer Fix heißt trotzdem: Signal zurück.
+            if released.isEmpty, holding, state == .interrupted,
+               point.horizontalAccuracy.isFinite, (0...100).contains(point.horizontalAccuracy) { publish(.recording) }
+            // Haltepunkte sind zurückdatiert und werden sofort gespeichert (Alterslimit des Speichers).
+            take(released, id: id, startSettled: holding)
         } else if fix.isSettled {
             startFixTimer?.cancel(); startFixTimer = nil
             take(released, id: id, startSettled: true)

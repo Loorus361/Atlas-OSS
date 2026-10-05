@@ -77,9 +77,10 @@ anderes steht.
     gemessen wurde (ehrliche Unsicherheit des Punkts im vorhandenen Format `[t, lat, lon, acc]`). Danach verwirft
     die Aufzeichnung ungenaue Punkte in der Zone, bis ein genauer Fix kommt oder ein Punkt mit Mitte außerhalb von
     75 m; ab da normales GPS. Damit über eine längere Wartezeit (Fahrstuhl, Flur) kein neues Segment entsteht
-    (> 60 s ohne Punkt), wird solange höchstens alle 30 s ein Haltepunkt auf dem festen Punkt gespeichert (0 m
-    Strecke). Er trägt die Messzeit minus 15 s, damit zwischen letztem Haltepunkt und erstem echten Punkt immer
-    mindestens 15 s liegen und der echte Fix nicht am 12-m/s-Speicherfilter scheitert.
+    (> 60 s ohne Punkt), wird solange höchstens alle 25 s ein Haltepunkt auf dem festen Punkt gespeichert (0 m
+    Strecke). Er trägt die Messzeit minus 10 s (nie älter als 25 s beim Speichern, wird sofort gespeichert), damit
+    der erste echte Punkt danach nicht am 12-m/s-Speicherfilter scheitert. Kommen in der Zone länger als etwa 35 s
+    keine Meldungen, kann der feste Punkt trotzdem ohne Linie zum Rest stehen (neues Segment).
   - Grenzen: Der feste Punkt und Haltepunkte sind in der Route nicht von Messpunkten unterscheidbar (eine Kennzeichnung
     wäre ohne Schemaänderung nur über `extra` der Runde möglich, nicht umgesetzt). Ein Start mit ungenauem GPS bis
     etwa 75 m vom Startpunkt entfernt gilt als „zu Hause“. Haltepunkte während längeren Wartens können als

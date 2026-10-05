@@ -37,14 +37,15 @@ final class GassiHomeStartTests: XCTestCase {
         assertHome(receive(point(1), into: &phase), at: 0)
         XCTAssertTrue(phase.isSettled)
         XCTAssertTrue(phase.usesHome)
-        // Haltepunkt mit Messzeit minus holdLag (15 s), frühestens 30 s nach dem vorigen.
-        XCTAssertEqual(receive(point(44), into: &phase), [])
-        assertHome(receive(point(45), into: &phase), at: 30)
-        XCTAssertEqual(receive(point(74), into: &phase), [])
-        assertHome(receive(point(75), into: &phase), at: 60)
-        let accurate = point(76, accuracy: 20)
+        // Haltepunkt mit Messzeit minus holdLag (10 s), frühestens 25 s nach dem vorigen.
+        XCTAssertEqual(receive(point(34), into: &phase), [])
+        assertHome(receive(point(35), into: &phase), at: 25)
+        XCTAssertEqual(receive(point(59), into: &phase), [])
+        assertHome(receive(point(60), into: &phase), at: 50)
+        let accurate = point(61, accuracy: 20)
         XCTAssertEqual(receive(accurate, into: &phase), [accurate])
-        let imprecise = point(77)
+        XCTAssertFalse(phase.isHoldingHome)
+        let imprecise = point(62)
         XCTAssertEqual(receive(imprecise, into: &phase), [imprecise])
         XCTAssertTrue(phase.usesHome)
         XCTAssertEqual(phase.settle(), [])
@@ -172,7 +173,14 @@ final class GassiHomeStartTests: XCTestCase {
         for accuracy in [-1.0, 101, .infinity, .nan] {
             XCTAssertTrue(receive(point(30, meters: 100, accuracy: accuracy), into: &phase).isEmpty)
         }
-        assertHome(receive(point(45), into: &phase), at: 30)
+        assertHome(receive(point(35), into: &phase), at: 25)
+    }
+
+    func testLateDeliveredMeasurementNeverDatesHoldBeyondStoreAgeLimit() {
+        var phase = phase()
+        _ = receive(point(1), into: &phase)
+        assertHome(phase.receive(point(40), now: start.addingTimeInterval(60)), at: 35)
+        XCTAssertEqual(phase.receive(point(70), now: start.addingTimeInterval(100)), [])
     }
 
     /// Review-Befund: Ein genauer Fix kurz nach einem Haltepunkt darf nicht am 12-m/s-Speicherfilter scheitern.
@@ -184,8 +192,8 @@ final class GassiHomeStartTests: XCTestCase {
             return try route.append(phase.receive(sample, now: receivedAt), startedAt: start, receivedAt: receivedAt)
         }
         XCTAssertEqual(try record(point(1)), 1)
-        XCTAssertEqual(try record(point(45)), 1)
-        let fix = point(46, meters: 70, accuracy: 8)
+        XCTAssertEqual(try record(point(35)), 1)
+        let fix = point(36, meters: 70, accuracy: 8)
         XCTAssertEqual(try record(fix), 1)
         XCTAssertEqual(route.points.last?.timestamp, fix.timestamp)
         XCTAssertEqual(Set(route.points.map(\.segmentID)).count, 1)

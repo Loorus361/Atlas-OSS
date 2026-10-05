@@ -29,11 +29,14 @@ public struct GassiHomePoint: Codable, Equatable, Sendable {
 public enum GassiHomeStart {
     public static let radiusMeters = 75.0
     /// Mindestabstand der Haltepunkte untereinander.
-    public static let holdInterval: TimeInterval = 30
+    public static let holdInterval: TimeInterval = 25
     /// Ein Haltepunkt trägt die Zeit „Messung minus holdLag“. So liegt zwischen dem letzten Haltepunkt und dem ersten
-    /// echten Punkt nach der Zone immer mindestens diese Zeit; ein Sprung von bis zu 75 m bleibt unter 12 m/s
-    /// (Speicherfilter), und der echte Fix geht nicht verloren. Kleiner als das 30-s-Alterslimit des Speichers.
-    public static let holdLag: TimeInterval = 15
+    /// echten Punkt nach der Zone mindestens diese Zeit; ein Sprung von bis zu 75 m bleibt unter 12 m/s
+    /// (Speicherfilter), und der echte Fix geht nicht verloren. Bei regelmäßigen Meldungen bleibt der Abstand zum
+    /// ersten echten Punkt unter der 60-s-Segmentgrenze.
+    public static let holdLag: TimeInterval = 10
+    /// Höchstes Alter eines Haltepunkts beim Ausgeben, mit Reserve zum 30-s-Alterslimit des Speichers.
+    public static let maximumHoldAge: TimeInterval = 25
     public static let startWindow: TimeInterval = 10
 
     /// Nur für die erste Aufzeichnung unmittelbar nach Rundenstart.
@@ -77,7 +80,7 @@ public struct GassiStartPhase: Sendable {
         case .normal:
             return fix.receive(point, now: now)
         case .home:
-            return receiveInZone(point)
+            return receiveInZone(point, now: now)
         case .undecided:
             // Frist und genauer Fix haben Vorrang vor dem festen Punkt.
             if now >= fix.deadline || GassiStartFix.isAccurate(point) {
@@ -92,7 +95,7 @@ public struct GassiStartPhase: Sendable {
                 lastHoldAt = walkStartedAt
                 // Der bisherige Startpuffer entfällt vollständig.
                 fix = GassiStartFix(startedAt: now)
-                return [home.point(at: walkStartedAt)] + receiveInZone(point)
+                return [home.point(at: walkStartedAt)] + receiveInZone(point, now: now)
             }
             return fix.receive(point, now: now)
         }
@@ -104,7 +107,11 @@ public struct GassiStartPhase: Sendable {
         return fix.settle()
     }
 
-    private mutating func receiveInZone(_ point: GassiRoutePoint) -> [GassiRoutePoint] {
+    /// true, solange die Zonenregel ungenaue Punkte durch Haltepunkte ersetzt. Die Laufzeit speichert Ausgaben dann
+    /// sofort, damit ein Haltepunkt das Alterslimit des Speichers nicht reißt.
+    public var isHoldingHome: Bool { mode == .home && !hasLeftZone }
+
+    private mutating func receiveInZone(_ point: GassiRoutePoint, now: Date) -> [GassiRoutePoint] {
         if hasLeftZone { return [point] }
         guard Self.hasUsableAccuracy(point), let home else { return [] }
         if GassiStartFix.isAccurate(point)
@@ -112,8 +119,12 @@ public struct GassiStartPhase: Sendable {
             hasLeftZone = true
             return [point]
         }
-        let holdAt = point.timestamp.addingTimeInterval(-GassiHomeStart.holdLag)
-        guard let lastHoldAt, holdAt.timeIntervalSince(lastHoldAt) >= GassiHomeStart.holdInterval else { return [] }
+        // Verspätet zugestellte Messungen: nie älter als maximumHoldAge datieren und nie nach der Messung; ist schon die
+        // Messung zu alt, entfällt der Haltepunkt (der Speicher würde ihn verwerfen).
+        let holdAt = max(point.timestamp.addingTimeInterval(-GassiHomeStart.holdLag),
+                         now.addingTimeInterval(-GassiHomeStart.maximumHoldAge))
+        guard holdAt <= point.timestamp, let lastHoldAt,
+              holdAt.timeIntervalSince(lastHoldAt) >= GassiHomeStart.holdInterval else { return [] }
         self.lastHoldAt = holdAt
         return [home.point(at: holdAt)]
     }
