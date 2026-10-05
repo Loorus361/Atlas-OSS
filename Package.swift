@@ -8,6 +8,9 @@ let package = Package(
     products: [.library(name: "AtlasLogic", targets: ["AtlasLogic"])],
     dependencies: [.package(url: "https://github.com/groue/GRDB.swift", exact: "7.11.1")],
     targets: [
+        .target(name: "AtlasPrivateLogic", dependencies: [.product(name: "GRDB", package: "GRDB.swift")],
+                path: "AtlasPrivate", sources: ["Logic", "Storage", "State", "Sync/PrivateServerTypes.swift"]),
+        .testTarget(name: "AtlasPrivateLogicTests", dependencies: ["AtlasPrivateLogic"], path: "Tests/AtlasPrivateLogicTests"),
         .target(name: "AtlasCareLogic", dependencies: [.product(name: "GRDB", package: "GRDB.swift")],
                 path: "AtlasCare", sources: ["Logic", "Storage", "State", "Sync/CareServerTypes.swift"]),
         // Einmalige Übernahme von Gewicht und Zielgewicht (Issue #7); kein App-Bestandteil.

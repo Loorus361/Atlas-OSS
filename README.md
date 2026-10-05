@@ -17,9 +17,11 @@ Persönliche native Mac-App für unabhängige Lebens- und Arbeitsbereiche. Rosie
 
 - **Pflege und Gewicht (Issues #3, #7):** wiederkehrende Pflegeaufgaben (Intervall oder feste Wochentage, Starttag, pausieren) mit Erledigungen, Notiz und Nachtrag; Gewicht mit Zielgewicht nach Gültigkeitsdatum und Verlaufskurve. Eine Aufgabe „Wiegen“ öffnet die Gewichtseingabe, jedes Gewicht hakt sie ab. Einrichten am Mac, Abhaken und Wiegen auf beiden Geräten; eigene Datenbank und Abgleich über den Server ([PFLEGE-UND-GEWICHT.md](docs/PFLEGE-UND-GEWICHT.md)).
 
+- **Privat (Issue #47):** eigene Einnahmen-Tracker (Flohsamenschalen vorangelegt, weitere frei anlegbar; Menge, Uhrzeit, Notiz) und eigenes Gewicht mit Verlaufskurve und optionalem Zielgewicht. iPhone: Abschnitt „Privat“ in „Heute“ zum schnellen Erfassen; Mac: Bereich Privat mit „Einnahmen“ und „Gewicht“. Eigene Datenbank, getrennt von Rosie; Servertabellen (`009-privat.sql`) vorbereitet, noch nicht eingespielt ([PRIVAT.md](docs/PRIVAT.md)).
+
 - **iPhone (`AtlasPhone`):** „Heute“, „Rosie“ und „Verlauf“ zeigen echte Fütterungen, Gaben und Notizen aus der lokalen Datenbank; Fütterung eintragen (vorbereitete Mengen bleiben lokal als Entwurf erhalten), korrigieren und entfernen, Einnahmezeiten abhaken und zurücknehmen, gegebene Medikamente in Uhrzeit und Menge korrigieren. Abgleich über denselben Server wie der Mac ([Plan](docs/FUETTERUNG-ABGLEICH.md), [Serververtrag](server/notes-pilot/ROSIE-CONTRACT.md)). Pläne und Einnahmezeiten richtet nur der Mac ein.
 
-Tierarzt und Versicherung sind noch nicht eingerichtet; Suche/Tierarzt/Versicherung sind auf dem iPhone noch Gestaltungsprototyp. Arbeit und Privat haben außer Notizen keine Fachfunktionen. KI-Zugriff ist zurückgestellt. Die Web-App wird seit dem Umstieg nur noch gelesen; kein Live-Abgleich.
+Tierarzt und Versicherung sind noch nicht eingerichtet; Suche/Tierarzt/Versicherung sind auf dem iPhone noch Gestaltungsprototyp. Arbeit hat außer Notizen keine Fachfunktionen. KI-Zugriff ist zurückgestellt. Die Web-App wird seit dem Umstieg nur noch gelesen; kein Live-Abgleich.
 
 ## Starten
 
@@ -49,6 +51,7 @@ Roadmap und Ideen (u. a. Siri-Zugriff, Things-Anbindung, externes Backup) werden
 | [docs/GASSI.md](docs/GASSI.md) | Gassi: Umfang, Fachregeln, GPS, Abgleich, Live Activity, Übernahme |
 | [docs/PFLEGE-UND-GEWICHT.md](docs/PFLEGE-UND-GEWICHT.md) | Pflegeaufgaben und Gewicht: Regeln, Speicher, Abgleich |
 | [docs/ERINNERUNGEN.md](docs/ERINNERUNGEN.md) | Erinnerungen: gemeinsamer Kern, Zustellung, Rosie-Regeln, Grenzen |
+| [docs/PRIVAT.md](docs/PRIVAT.md) | Privat: Einnahmen-Tracker und eigenes Gewicht, Regeln, Speicher, Abgleich, Server |
 | [docs/VPS-STAND.md](docs/VPS-STAND.md) | Serverzugang, letzter geprüfter Stand, Vorbereitung |
 | [docs/architektur/index.html](docs/architektur/index.html) | Anschauliche Erklärung des aktuellen Aufbaus |
 | `Atlas/` | Mac-App: Code und verwendete Assets |

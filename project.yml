@@ -23,7 +23,7 @@ targets:
   Atlas:
     type: application
     platform: macOS
-    sources: [Atlas, AtlasNotes, AtlasCare, AtlasRosie, AtlasGassi]
+    sources: [Atlas, AtlasNotes, AtlasCare, AtlasRosie, AtlasGassi, AtlasPrivate]
     configFiles:
       Debug: config/AtlasServer.xcconfig
       Release: config/AtlasServer.xcconfig
@@ -52,11 +52,11 @@ targets:
     scheme:
       gatherCoverageData: false
   AtlasPhone:
-    # iPhone-App: Notizen (AtlasNotes/), Fütterung und Medikamente (AtlasRosie/) sowie Gassi (AtlasGassi/) echt,
+    # iPhone-App: Notizen (AtlasNotes/), Fütterung und Medikamente (AtlasRosie/), Gassi (AtlasGassi/) und Privat (AtlasPrivate/) echt,
     # lokal + Abgleich; Suche noch Designprototyp. Gassi-Steuerung auf dem Sperrbildschirm über AtlasPhoneWidgets.
     type: application
     platform: iOS
-    sources: [AtlasPhone, AtlasNotes, AtlasCare, AtlasRosie, AtlasGassi, AtlasReminders, AtlasPhoneWidgets/Shared]
+    sources: [AtlasPhone, AtlasNotes, AtlasCare, AtlasRosie, AtlasGassi, AtlasPrivate, AtlasReminders, AtlasPhoneWidgets/Shared]
     configFiles:
       Debug: config/AtlasServer.xcconfig
       Release: config/AtlasServer.xcconfig

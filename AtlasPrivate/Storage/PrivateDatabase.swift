@@ -1,0 +1,87 @@
+import Foundation
+import GRDB
+
+/// Eigener Speicher für Privat. Weitere Module (#59 Packliste, #52 Finanzen) ergänzen
+/// ausschließlich über neue Migrationen eigene Tabellen.
+/// Tabellen entsprechen den Servertabellen; Schemaänderungen nur über neue, versionierte Migrationen.
+struct PrivateDatabase: Sendable {
+    let writer: any DatabaseWriter
+
+    /// Standardort in Application Support. `ATLAS_PRIVATE_STORE` setzt für Prüfungen eine eigene Datei;
+    /// mit `ATLAS_TEST_STORE` (Mac-Prüfkopie) liegt die Datenbank daneben.
+    static func defaultURL() throws -> URL {
+        let env = ProcessInfo.processInfo.environment
+        if let custom = env["ATLAS_PRIVATE_STORE"], !custom.isEmpty { return URL(fileURLWithPath: custom) }
+        if let test = env["ATLAS_TEST_STORE"], !test.isEmpty { return URL(fileURLWithPath: test + ".privat.sqlite") }
+        let dir = try FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask,
+                                              appropriateFor: nil, create: true)
+            .appending(path: "Privat", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        return dir.appending(path: "privat.sqlite")
+    }
+
+    static func open(at url: URL) throws -> PrivateDatabase {
+        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        return try PrivateDatabase(writer: DatabaseQueue(path: url.path))
+    }
+
+    init(writer: any DatabaseWriter) throws {
+        self.writer = writer
+        try Self.migrator.migrate(writer)
+    }
+
+    private static var migrator: DatabaseMigrator {
+        var m = DatabaseMigrator()
+        m.registerMigration("v1-privat") { db in
+            /// Gemeinsame Abgleichsspalten: Formatversion, bestätigte Serverversion, Bearbeitungszeit auf dem Gerät,
+            /// Löschvermerk und „noch hochzuladen“.
+            func sync(_ t: TableDefinition) {
+                t.primaryKey("id", .text)
+                t.column("format", .integer).notNull()
+                t.column("server_version", .integer).notNull().defaults(to: 0)
+                t.column("edited_at", .double).notNull()
+                t.column("deleted_at", .double)
+                t.column("pending", .boolean).notNull().defaults(to: true)
+            }
+            try db.create(table: "private_tracker") { t in
+                sync(t)
+                t.column("title", .text).notNull()
+                t.column("unit", .text)
+                t.column("default_amount", .text)
+                t.column("archived_at", .double)
+            }
+            try db.create(table: "private_intake") { t in
+                sync(t)
+                t.column("tracker_id", .text).notNull().indexed()
+                t.column("day", .text).notNull().indexed()
+                t.column("taken_at", .double).notNull()
+                t.column("note", .text)
+                t.column("amount", .text)
+                t.column("unit", .text)
+            }
+            try db.create(table: "private_weight") { t in
+                sync(t)
+                t.column("day", .text).notNull().indexed()
+                t.column("measured_at", .double).notNull()
+                t.column("kg", .text).notNull()
+                t.column("note", .text)
+            }
+            try db.create(table: "private_weight_target") { t in
+                sync(t)
+                t.column("kg", .text).notNull()
+                t.column("valid_from", .text).notNull().indexed()
+                t.column("note", .text)
+            }
+            try db.create(table: "local_meta") { t in
+                t.primaryKey("key", .text)
+                t.column("value", .blob).notNull()
+            }
+        }
+        m.registerMigration("v1-privat-seed") { db in
+            var seed = PrivateTrackerRow(PrivateTracker(id: PrivateTracker.psylliumID, title: "Flohsamenschalen"))
+            seed.pending = false
+            try seed.insert(db)
+        }
+        return m
+    }
+}
