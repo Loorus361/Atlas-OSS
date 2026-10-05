@@ -13,11 +13,12 @@ struct ReminderLedger: Codable, Equatable, Sendable {
     /// Wie lange zugestellte Meldungen berücksichtigt werden (Planung und Entfernen erledigter Meldungen).
     static let retention: TimeInterval = 48 * 3600
 
-    /// Überträgt inzwischen fällige geplante Meldungen nach `delivered` und vergisst alte.
-    func advanced(to now: Date) -> ReminderLedger {
+    /// Überträgt inzwischen fällige geplante Meldungen nach `delivered` und vergisst alte. `delivering`: ob das
+    /// System zustellen darf; ohne Berechtigung gilt eine verstrichene Meldung nicht als zugestellt.
+    func advanced(to now: Date, delivering: Bool = true) -> ReminderLedger {
         var next = self
         for (id, date) in scheduled where date <= now {
-            next.delivered[id] = date
+            if delivering { next.delivered[id] = date }
             next.scheduled[id] = nil
         }
         next.delivered = next.delivered.filter { now.timeIntervalSince($0.value) < Self.retention }

@@ -44,6 +44,7 @@ final class ReminderCenter: NSObject, UNUserNotificationCenterDelegate {
     /// Ergebnis: tatsächlich eingetragene Meldungen (ohne Berechtigung keine).
     func apply(_ plan: ReminderPlan, prefix: String) async -> [PlannedReminder] {
         let pending = await center.pendingNotificationRequests().map(\.identifier)
+        let stillPending = Set(pending)
         let obsolete = ReminderPlanner.obsolete(pending: pending, planned: plan.planned, prefix: prefix)
         if !obsolete.isEmpty { center.removePendingNotificationRequests(withIdentifiers: obsolete) }
         if !plan.staleDelivered.isEmpty { center.removeDeliveredNotifications(withIdentifiers: plan.staleDelivered) }
@@ -51,7 +52,11 @@ final class ReminderCenter: NSObject, UNUserNotificationCenterDelegate {
         var added: [PlannedReminder] = []
         for reminder in plan.planned {
             let interval = reminder.fireDate.timeIntervalSinceNow
-            guard interval > 1 else { continue }
+            // Unmittelbar fällig: nicht neu eintragen; eine schon wartende Meldung bleibt und zählt als geplant.
+            guard interval > 1 else {
+                if stillPending.contains(reminder.id) { added.append(reminder) }
+                continue
+            }
             let content = UNMutableNotificationContent()
             content.title = reminder.message.title
             content.body = reminder.message.body

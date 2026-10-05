@@ -39,7 +39,9 @@ final class RosieReminders {
 
     init(rosie: RosieModel, center: ReminderCenter) {
         let environment = ProcessInfo.processInfo.environment
-        let store = ReminderSettingsStore(checkStore: environment["ATLAS_ROSIE_STORE"] ?? environment["ATLAS_TEST_STORE"])
+        // Wie RosieDatabase.defaultURL(): leere Werte zählen nicht.
+        let check = [environment["ATLAS_ROSIE_STORE"], environment["ATLAS_TEST_STORE"]].compactMap { $0 }.first { !$0.isEmpty }
+        let store = ReminderSettingsStore(checkStore: check)
         self.rosie = rosie
         self.center = center
         self.store = store
@@ -87,7 +89,8 @@ final class RosieReminders {
         let definition = definition
         let prefix = ReminderPlanner.prefix(definition, namespace: store.namespace)
         let now = Date.now
-        var ledger = (self.store.load(ReminderLedger.self, key: Self.ledgerKey) ?? ReminderLedger()).advanced(to: now)
+        var ledger = (self.store.load(ReminderLedger.self, key: Self.ledgerKey) ?? ReminderLedger())
+            .advanced(to: now, delivering: center.permission == .allowed)
         guard definition.isEnabled else {
             await center.removeAll(prefix: prefix)
             self.store.save(ledger.replacingScheduled(with: []), key: Self.ledgerKey)

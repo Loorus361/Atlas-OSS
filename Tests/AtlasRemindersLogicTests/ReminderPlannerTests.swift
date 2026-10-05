@@ -58,6 +58,9 @@ struct ReminderPlannerTests {
         let ledger = ReminderLedger().replacingScheduled(with: first.planned).advanced(to: instant("2026-10-05T18:10:00Z"))
         #expect(ledger.delivered == ["atlas.reminder.rosie.daily/2026-10-05": instant("2026-10-05T18:00:00Z")])
         #expect(ledger.scheduled.count == 6)
+        // Ohne Berechtigung wurde nichts zugestellt: kein Zustellvermerk, der eine spätere Meldung verhindert.
+        #expect(ReminderLedger().replacingScheduled(with: first.planned)
+                    .advanced(to: instant("2026-10-05T18:10:00Z"), delivering: false).delivered.isEmpty)
 
         // Uhrzeit auf 21:00 verschoben: heute keine zweite Meldung, morgen wieder.
         let later = definition(ReminderTime(hour: 21, minute: 0))
