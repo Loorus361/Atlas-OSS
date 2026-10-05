@@ -32,6 +32,8 @@ final class SyncEngine {
     private var realtimeTask: Task<Void, Never>?
     /// Tabellen des laufenden Echtzeitkanals.
     private var subscribedTables: [String] = []
+    /// Während der alte Kanal entfernt wird, startet kein neuer (gleicher Kanalname).
+    private var removingRealtime = false
     private var channel: RealtimeChannelV2?
     private var debounce: Task<Void, Never>?
     private let pathMonitor = NWPathMonitor()
@@ -202,7 +204,7 @@ final class SyncEngine {
     private func realtimeTableList() -> [String] { ["notes"] + participants.flatMap(\.realtimeTables) }
 
     private func startRealtime() {
-        guard let server, server.isSignedIn, realtimeTask == nil, active, !simulateOffline else { return }
+        guard let server, server.isSignedIn, realtimeTask == nil, !removingRealtime, active, !simulateOffline else { return }
         let tables = realtimeTableList()
         subscribedTables = tables
         realtimeTask = Task { [weak self] in
@@ -226,6 +228,8 @@ final class SyncEngine {
 
     /// Wie `stopRealtime`, wartet aber, bis der Server den Kanal entfernt hat.
     private func removeRealtime() async {
+        removingRealtime = true
+        defer { removingRealtime = false }
         realtimeTask?.cancel(); realtimeTask = nil
         let old = channel
         channel = nil

@@ -166,7 +166,14 @@ struct IntakeSheet: View {
     @State private var confirmDelete = false
     @FocusState private var amountFocused: Bool
 
-    private var unit: String? { intake == nil ? tracker.unit : intake?.unit }
+    /// Einheit beim Öffnen festhalten: Ändert ein anderes Gerät sie währenddessen, weist das Speichern ab.
+    @State private var openedUnit: String?
+    private var unit: String? { intake == nil ? openedUnit : intake?.unit }
+
+    init(tracker: PrivateTracker, intake: PrivateIntake?) {
+        self.tracker = tracker; self.intake = intake
+        _openedUnit = State(initialValue: tracker.unit)
+    }
     private var parsed: PrivateText.ParsedAmount { PrivateText.parseAmount(amount) }
 
     var body: some View {
