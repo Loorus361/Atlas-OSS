@@ -73,10 +73,18 @@ final class ReminderCenter: NSObject, UNUserNotificationCenterDelegate {
         return added
     }
 
-    /// Entfernt alle wartenden Meldungen mit `prefix` (Erinnerung ausgeschaltet).
-    func removeAll(prefix: String) async {
-        let pending = await center.pendingNotificationRequests().map(\.identifier).filter { $0.hasPrefix(prefix) }
+    /// Entfernt alle wartenden Meldungen mit `prefix` (Erinnerung ausgeschaltet oder gelöscht), außer denen, die mit
+    /// einem der `keeping`-Anfänge beginnen (weiter aktive Erinnerungen).
+    func removeAll(prefix: String, keeping: [String] = []) async {
+        let pending = await center.pendingNotificationRequests().map(\.identifier)
+            .filter { id in id.hasPrefix(prefix) && !keeping.contains { id.hasPrefix($0) } }
         if !pending.isEmpty { center.removePendingNotificationRequests(withIdentifiers: pending) }
+    }
+
+    /// Anzahl wartender Meldungen außerhalb von `prefix` (andere Bereiche oder Instanzen derselben App); iOS zählt
+    /// das Limit von 64 je App.
+    func pendingCount(outside prefix: String) async -> Int {
+        await center.pendingNotificationRequests().filter { !$0.identifier.hasPrefix(prefix) }.count
     }
 
     // MARK: UNUserNotificationCenterDelegate

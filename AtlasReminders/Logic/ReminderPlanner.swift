@@ -82,10 +82,12 @@ enum ReminderPlanner {
     /// Erinnerung und Tag (`ledger` gemeinsam, Kennungen sind eindeutig). Der Vorlauf teilt sich das Budget
     /// der aktiven Erinnerungen (`horizon(activeCount:)`). `message` erhält die Erinnerung, damit der Bereich
     /// ihre Optionen anwenden kann.
+    /// `budget`: verfügbare Plätze; vom Aufrufer um bereits wartende fremde Meldungen (andere Bereiche,
+    /// Prüfinstanz) verringert, weil iOS das Limit je App zählt.
     static func plan(_ definitions: [ReminderDefinition], namespace: String, now: Date, calendar: Calendar,
-                     ledger: ReminderLedger = ReminderLedger(),
+                     ledger: ReminderLedger = ReminderLedger(), budget: Int = areaBudget,
                      message: (ReminderDefinition, Date) -> ReminderMessage?) -> ReminderPlan {
-        let horizon = horizon(activeCount: definitions.filter(\.isEnabled).count)
+        let horizon = horizon(activeCount: definitions.filter(\.isEnabled).count, budget: budget)
         var result = ReminderPlan(planned: [], staleDelivered: [])
         for definition in definitions {
             let single = plan(definition, namespace: namespace, now: now, calendar: calendar, horizon: horizon,
@@ -94,6 +96,11 @@ enum ReminderPlanner {
             result.staleDelivered += single.staleDelivered
         }
         return result
+    }
+
+    /// Plätze für einen Bereich, wenn bereits `foreignPending` Meldungen anderer Bereiche oder Instanzen warten.
+    static func budget(foreignPending: Int) -> Int {
+        max(0, min(areaBudget, systemLimit - foreignPending))
     }
 
     /// Wartende Meldungen dieser Erinnerung, die nicht mehr gewünscht sind. Fremde Kennungen (andere

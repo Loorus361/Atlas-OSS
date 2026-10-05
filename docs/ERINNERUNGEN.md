@@ -36,7 +36,8 @@ Regeln (alle n Tage, Wochentage, Frist) kommen als Fälle von `ReminderRule` hin
   (Fütterung/Gabe erfasst, korrigiert, entfernt; Vormerkung; Pläne/Einnahmezeiten oder Erledigungen vom Mac über den
   Abgleich), Einstellungsänderung und Tageswechsel (Kalendertag und Futtertag). Gleiche Kennung ersetzt, nicht mehr
   gewünschte eigene Kennungen werden entfernt; dadurch keine Doppelten.
-- **iOS-Grenze 64 wartende Meldungen.** Rosies Erinnerungen teilen sich höchstens 56 (`ReminderPlanner.areaBudget`):
+- **iOS-Grenze 64 wartende Meldungen je App.** Rosies Erinnerungen teilen sich höchstens 56 (`ReminderPlanner.areaBudget`),
+  verringert um bereits wartende fremde Meldungen (andere Bereiche, Prüfinstanz im Simulator):
   bis 8 aktive Erinnerungen je 7 Tage Vorlauf, darüber weniger (12, die Höchstzahl im Rosie-Tab, je 4 Tage). Kürzerer
   Vorlauf heißt: Die App muss entsprechend öfter geöffnet werden oder im Hintergrund laufen.
 - **Höchstens eine Meldung je Erinnerung und Tag.** Ein Protokoll für Rosies Erinnerungen (`ReminderLedger`, lokal
@@ -45,7 +46,7 @@ Regeln (alle n Tage, Wochentage, Frist) kommen als Fälle von `ReminderRule` hin
   inzwischen erledigt (geprüft mit ihrem damaligen Zeitpunkt), wird sie aus der Mitteilungszentrale entfernt.
 - **Unbekannter Stand plant nicht neu.** Kann die Rosie-Datenbank nicht gelesen werden oder enthält sie Fütterungen,
   Pläne, Einnahmezeiten oder Gaben in neuerem Format, bleibt die bisherige Planung stehen (unbekannt ist nicht
-  „nichts offen“).
+  „nichts offen“). Wartende Meldungen gelöschter oder ausgeschalteter Erinnerungen werden trotzdem entfernt.
 - **Hintergrundaktualisierung (`BGAppRefreshTask`, Info.plist-Modus „fetch“, keine Entitlement-Änderung).** Verlängert
   das Planungsfenster, wenn die App länger nicht geöffnet wird; liest nur den lokalen Stand, gleicht nicht mit dem
   Server ab. iOS entscheidet selbst, ob und wann sie läuft; die Erinnerung hängt nicht davon ab.

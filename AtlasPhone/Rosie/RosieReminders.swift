@@ -139,15 +139,21 @@ final class RosieReminders {
             store.save(ledger.replacingScheduled(with: []), key: Self.ledgerKey)
             return
         }
-        // Nicht lesbarer Stand ist unbekannt, nicht „nichts offen“: bisherige Planung bleibt dann stehen.
+        // Nicht lesbarer Stand ist unbekannt, nicht „nichts offen“: bisherige Planung aktiver Erinnerungen bleibt dann
+        // stehen; Meldungen gelöschter oder ausgeschalteter Erinnerungen entfallen trotzdem.
         guard let rosieStore = rosie.store, let content = try? rosieStore.content(),
-              !content.hasUnreadableMeals, !content.hasUnreadableRecords else { return }
+              !content.hasUnreadableMeals, !content.hasUnreadableRecords else {
+            let active = definitions.filter(\.isEnabled).map { ReminderPlanner.prefix($0, namespace: store.namespace) }
+            await center.removeAll(prefix: prefix, keeping: active)
+            return
+        }
         let topics = Dictionary(settings.reminders.map { ($0.id, $0.options) }, uniquingKeysWith: { first, _ in first })
         let title = isCheckInstance ? "Rosie (Prüfdaten)" : "Rosie"
         let meals = content.mealsWithReservations
         // Je Erinnerung eigene Auswahl: Medikamente bis zu ihrer Uhrzeit fällig, Futter alle offenen Mahlzeiten.
+        let budget = ReminderPlanner.budget(foreignPending: await center.pendingCount(outside: prefix))
         let plan = ReminderPlanner.plan(definitions, namespace: store.namespace, now: now, calendar: DayKey.calendar,
-                                        ledger: ledger) { definition, date in
+                                        ledger: ledger, budget: budget) { definition, date in
             guard let options = topics[definition.id] else { return nil }
             let items = RosieReminderCheck.openItems(at: date, plans: content.plans, meals: meals, schedules: content.schedules,
                                                      doses: content.doses, feeding: options.feeding, medication: options.medication)

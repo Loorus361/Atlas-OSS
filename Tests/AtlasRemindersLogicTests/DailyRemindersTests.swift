@@ -100,6 +100,14 @@ struct DailyRemindersTests {
                                         now: instant("2026-10-05T04:00:00Z"), calendar: berlin) { _, _ in message }
         #expect(plan.planned.count == 48)
         #expect(plan.planned.count <= ReminderPlanner.areaBudget && ReminderPlanner.areaBudget < ReminderPlanner.systemLimit)
+
+        // Wartende Meldungen einer Prüfinstanz oder anderer Bereiche zählen gegen dasselbe iOS-Limit.
+        #expect(ReminderPlanner.budget(foreignPending: 0) == ReminderPlanner.areaBudget)
+        #expect(ReminderPlanner.budget(foreignPending: 14) == 50)
+        let eight = Array(reminders.prefix(8))
+        let shared = ReminderPlanner.plan(definitions(settings(eight)), namespace: namespace, now: instant("2026-10-05T04:00:00Z"),
+                                          calendar: berlin, budget: ReminderPlanner.budget(foreignPending: 14)) { _, _ in message }
+        #expect(shared.planned.count == 48 && shared.planned.count + 14 <= ReminderPlanner.systemLimit)
     }
 
     @Test func legacySingleSettingIsTakenOverWithItsID() throws {
