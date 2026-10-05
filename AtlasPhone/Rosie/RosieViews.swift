@@ -244,6 +244,7 @@ struct RosieView: View {
             } header: {
                 Label("Medikamente", systemImage: "pills")
             }
+            RosieReminderSection()
             ScheduledFeedingSection()
             CareSection()
             WeightSection()

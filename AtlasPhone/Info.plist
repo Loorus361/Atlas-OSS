@@ -6,6 +6,10 @@
 	<string>$(ATLAS_ANON_KEY)</string>
 	<key>AtlasServerHost</key>
 	<string>$(ATLAS_SERVER_HOST)</string>
+	<key>BGTaskSchedulerPermittedIdentifiers</key>
+	<array>
+		<string>org.example.Atlas.reminders.refresh</string>
+	</array>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleExecutable</key>
@@ -29,6 +33,7 @@
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>location</string>
+		<string>fetch</string>
 	</array>
 </dict>
 </plist>

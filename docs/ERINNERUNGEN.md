@@ -1,0 +1,93 @@
+# Erinnerungen
+
+Stand: 5. Oktober 2026. Gemeinsame Grundlage (Issue #57) und erste Anwendung: Rosies Erinnerung an offenes Futter und
+Medikamente (Issue #58). Fachregeln für Futter und Medikamente bleiben in [DATEN-UND-FACHLOGIK.md](DATEN-UND-FACHLOGIK.md).
+
+## Aufbau
+
+| Schicht | Ort | Aufgabe |
+| --- | --- | --- |
+| Kern (bereichsunabhängig) | `AtlasReminders/Logic/`, `Storage/` | Modell (`ReminderDefinition`: Bereich, Quelle, Regel täglich/einmalig, Aktivierung, stabile ID), Vorabplanung (`ReminderPlanner`), lokale Einstellungsablage |
+| Zustellung | `AtlasReminders/Delivery/ReminderCenter.swift` | `UNUserNotificationCenter`: Berechtigung, Ersetzen wartender Meldungen, Antippen → Ziel (`route`) |
+| Rosie-Fachlogik | `AtlasRosie/Logic/RosieReminderCheck.swift`, `FeedingRemainder.swift` | Reine Funktion „was ist zum Zeitpunkt X offen?“ und Meldungstext |
+| Rosie-Anbindung | `AtlasPhone/Rosie/RosieReminders.swift`, `RosieReminderSection.swift` | Einstellungen im Rosie-Tab, Neuplanung bei Änderungen |
+
+Ein weiterer Bereich (Pflege #3, Kündigungsalarm #52) braucht nur eine eigene Offen-Funktion, eine `ReminderDefinition`
+mit eigener ID und eine kleine Anbindung wie `RosieReminders`; Planung und Zustellung bleiben gemeinsam. Weitere
+Regeln (alle n Tage, Wochentage, Frist) kommen als Fälle von `ReminderRule` hinzu.
+
+## Technische Entscheidung
+
+- **Lokale Systembenachrichtigungen, kein Server/Push.** Push bräuchte Serverdienst, Zertifikate und eine
+  Signierungsänderung, ohne dass der Abend-Fall es erfordert.
+- **Nur das iPhone stellt zu.** Der Mac plant keine Erinnerungen, damit nichts doppelt erscheint; eine Einstellung
+  am Mac gibt es deshalb nicht.
+- **Vorab planen statt zur Erinnerungszeit rechnen.** iOS führt bei geschlossener App keinen Code zuverlässig zu
+  einer bestimmten Uhrzeit aus. Deshalb plant die App heute (falls noch nicht vorbei) und die folgenden Tage, insgesamt
+  7 Termine, mit stabilen Kennungen `atlas.reminder.rosie.daily/<Kalendertag>`. Der Inhalt jedes Termins entsteht aus
+  dem bekannten Stand: heute aus den erfassten Fütterungen und Gaben, für künftige Tage der vorhergesagte Stand (noch
+  nichts erfasst). Ist zu einem Termin nichts offen, wird für ihn keine Meldung geplant.
+- **Neu planen und ersetzen** bei: App-Start und Rückkehr in den Vordergrund, jeder Änderung des lokalen Rosie-Stands
+  (Fütterung/Gabe erfasst, korrigiert, entfernt; Vormerkung; Pläne/Einnahmezeiten oder Erledigungen vom Mac über den
+  Abgleich), Einstellungsänderung und Tageswechsel (Kalendertag und Futtertag). Gleiche Kennung ersetzt, nicht mehr
+  gewünschte eigene Kennungen werden entfernt; dadurch keine Doppelten.
+- **Höchstens eine Meldung pro Tag.** Ein Protokoll je Erinnerung (`ReminderLedger`, lokal gespeichert) merkt sich
+  geplante Meldungen; ist ihr Zeitpunkt vorbei, gilt sie als zugestellt (iOS meldet Zustellungen bei geschlossener App
+  nicht). Wird danach die Uhrzeit später gestellt, plant Atlas für diesen Tag nicht erneut. Ist eine zugestellte Meldung
+  inzwischen erledigt (geprüft mit ihrem damaligen Zeitpunkt), wird sie aus der Mitteilungszentrale entfernt.
+- **Unbekannter Stand plant nicht neu.** Kann die Rosie-Datenbank nicht gelesen werden oder enthält sie Fütterungen,
+  Pläne, Einnahmezeiten oder Gaben in neuerem Format, bleibt die bisherige Planung stehen (unbekannt ist nicht
+  „nichts offen“).
+- **Hintergrundaktualisierung (`BGAppRefreshTask`, Info.plist-Modus „fetch“, keine Entitlement-Änderung).** Verlängert
+  das Planungsfenster, wenn die App länger nicht geöffnet wird; liest nur den lokalen Stand, gleicht nicht mit dem
+  Server ab. iOS entscheidet selbst, ob und wann sie läuft; die Erinnerung hängt nicht davon ab.
+
+## Verhalten
+
+- **Geschlossene App:** Geplante Meldungen erscheinen zur Uhrzeit mit dem Inhalt der letzten Planung.
+- **Offline:** Unabhängig vom Netz. Fehlen Erledigungen anderer Geräte, weil noch nicht abgeglichen wurde, erinnert die
+  Meldung an bereits Erledigtes (siehe Grenzen).
+- **Neustart des iPhones:** iOS behält geplante Meldungen. Einstellungen liegen in den UserDefaults des Geräts und
+  bleiben nach App- und Geräteneustart erhalten; sie werden nicht abgeglichen.
+- **Verweigerte Berechtigung:** Es wird nichts zugestellt. Der Rosie-Tab zeigt „Mitteilungen für Atlas sind
+  ausgeschaltet“ und einen Link zu den Mitteilungseinstellungen. Die Abfrage erscheint einmalig beim Einschalten.
+- **Antippen:** öffnet Atlas auf „Heute“ (offene Fütterung und fällige Medikamente).
+- **Tageswechsel, Zeitzone, Sommerzeit:** Uhrzeit und Tage gelten in Berliner Zeit wie alle Rosie-Regeln, auch wenn das
+  iPhone in einer anderen Zeitzone ist. Die Meldung wird als absoluter Zeitpunkt geplant. Bei Zeitumstellung bleibt die
+  Wanduhrzeit (20:00 bleibt 20:00); eine Uhrzeit in der Frühjahrslücke (02:00–02:59) gilt an diesem Tag zur nächsten
+  gültigen Uhrzeit, die doppelte Herbststunde zur ersten. Futter zählt nach Futtertag (`FeedingDayBoundary`,
+  Tageswechsel 04:00): eine Erinnerung um 01:00 betrifft den Futtertag des Vortags. Medikamente zählen nach Kalendertag.
+
+## Rosie: was gilt als offen
+
+- **Futter:** offene geplante Mahlzeiten des Futtertags nach `FeedingDayDerivation`. Sind alle geplanten Mahlzeiten
+  erfasst, erinnert ein Rest über der zentralen Schwelle aus #50 (`FeedingRemainder.threshold`, mehr als 10 % des
+  Tagesziels); dieselbe Schwelle nutzt „Heute“. Ohne Plan kein erfundener Rest. Ein Fütterungsentwurf (#51) zählt nicht.
+- **Vormerkungen (#37)** zählen wie in „Heute“ als gedeckt (`RosieContent.mealsWithReservations`), auch wenn ihre
+  Uhrzeit nach der Erinnerung liegt: Die Automatengabe ist eingeplant, eine Erinnerung zum Füttern wäre irreführend.
+- **Mahlzeiten haben im Plan keine Uhrzeit.** Deshalb zählt jede noch offene geplante Mahlzeit des Futtertags, wie die
+  Karte in „Heute“. Ob später am Tag gedachte Mahlzeiten bei einer frühen Erinnerungszeit (z. B. 14:30) ausgenommen
+  werden sollen, ist offen (Frage an Carlos in #58).
+- **Medikamente:** jede geplante Einnahmezeit des Kalendertags, deren Grenze (`MedicationSlot.dueMinute`) zur
+  Erinnerungszeit erreicht ist und für die keine gültige Gabe vorliegt. Eine versäumte Morgengabe bleibt offen; spätere
+  Einnahmezeiten, beendete Pläne und Einzelgaben ohne Plan erinnern nicht.
+- **Meldung:** Titel „Rosie“, eine Meldung pro Tag, mehrere Punkte gebündelt: „Eine Fütterung steht noch aus.“,
+  „Noch 100 kcal bis zum Tagesziel.“, „Zwei Medikamentengaben stehen noch aus.“, „Futter und Medikamente stehen noch
+  aus: eine Fütterung, eine Medikamentengabe.“ Keine Wiederholung oder Eskalation.
+
+## Grenzen
+
+- **Nicht synchronisierte Daten:** Erledigt Carlos etwas am Mac, kennt das iPhone es erst nach dem nächsten Abgleich
+  bei geöffneter App. Bis dahin kann eine geplante Meldung an Erledigtes erinnern. Der Hintergrundlauf gleicht bewusst
+  nicht ab. Bereits zugestellte Meldungen verschwinden erst, wenn die App den neuen Stand kennt.
+- **Künftige Tage** werden ohne Erfassungen vorhergesagt. Wird die App an einem Tag gar nicht geöffnet, erinnert die
+  Meldung an alles bis dahin Fällige.
+- **Länger nicht geöffnet:** Nach 7 Tagen ohne Öffnen und ohne Hintergrundlauf sind keine Termine mehr geplant.
+- **Vormerkungen** liegen nur auf dem iPhone, das sie angelegt hat; das passt, weil nur das iPhone erinnert.
+
+## Prüf- und Produktivtrennung
+
+Eine Prüfinstanz (`ATLAS_ROSIE_STORE` oder `ATLAS_TEST_STORE` gesetzt) darf planen, verwendet aber eigene Einstellungen
+(UserDefaults-Suite `AtlasReminders.Check.<Kennung>`) und eigene Meldungskennungen
+(`atlas.check-<Kennung>.reminder.…`); sie entfernt nie Meldungen des normalen Stands und umgekehrt. Ihre Meldungen
+tragen den Titel „Rosie (Prüfdaten)“. Prüfungen nur im Simulator; auf iPhone laufen keine Prüfinstanzen.

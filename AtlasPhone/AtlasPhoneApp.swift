@@ -13,6 +13,7 @@ struct AtlasPhoneApp: App {
     @State private var rosie: RosieModel
     @State private var gassi: GassiModel
     @State private var care: CareModel
+    @State private var reminders: RosieReminders
     @State private var presentation = GassiPresentation()
     @Environment(\.scenePhase) private var scenePhase
 
@@ -30,6 +31,10 @@ struct AtlasPhoneApp: App {
         rosie.onCommit = { [notes] in notes.sync.localChange() }
         care.onCommit = { [notes] in notes.sync.localChange() }
         gassi.onCommit = { [notes] in notes.sync.localChange() }
+        // Erinnerungen (Issue #57/#58): nur das iPhone plant lokale Mitteilungen; jede Änderung des Rosie-Stands plant neu.
+        let reminders = RosieReminders(rosie: rosie, center: ReminderCenter())
+        rosie.onStateChange = { [reminders] in reminders.scheduleUpdate() }
+        _reminders = State(initialValue: reminders)
         _notes = State(initialValue: notes)
         _rosie = State(initialValue: rosie)
         _gassi = State(initialValue: gassi)
@@ -40,19 +45,25 @@ struct AtlasPhoneApp: App {
         WindowGroup {
             #if DEBUG
             if ProcessInfo.processInfo.arguments.contains("-gassi-activity-preview") { GassiActivityPreview() } else {
-                RootView().environment(notes).environment(rosie).environment(gassi).environment(care).environment(presentation)
+                RootView().environment(notes).environment(rosie).environment(gassi).environment(care).environment(presentation).environment(reminders)
             }
             #else
-            RootView().environment(notes).environment(rosie).environment(gassi).environment(care).environment(presentation)
+            RootView().environment(notes).environment(rosie).environment(gassi).environment(care).environment(presentation).environment(reminders)
             #endif
         }
         .onChange(of: scenePhase, initial: true) { _, phase in
             // Nur echtes Verlassen pausiert. Eine laufende Gassirunde zeichnet im Hintergrund weiter auf.
             if phase == .background {
-                notes.sync.becameInactive(); gassi.sceneEnteredBackground()
+                notes.sync.becameInactive(); gassi.sceneEnteredBackground(); reminders.requestBackgroundRefresh()
             } else {
                 notes.sync.becameActive(); rosie.refreshDay(); care.refreshDay(); gassi.sceneBecameActive()
+                if phase == .active { reminders.scheduleUpdate() }
             }
+        }
+        // Verlängert das Planungsfenster ohne Öffnen der App, liest nur den lokalen Stand (kein Abgleich).
+        .backgroundTask(.appRefresh(RosieReminders.refreshTask)) { [reminders] in
+            await reminders.updateNow()
+            await reminders.requestBackgroundRefresh()
         }
     }
 }
@@ -72,6 +83,7 @@ struct RootView: View {
     private let midnightCheck = Timer.publish(every: 60, on: .main, in: .common).autoconnect()
     @Environment(GassiModel.self) private var gassi
     @Environment(GassiPresentation.self) private var presentation
+    @Environment(RosieReminders.self) private var reminders
     @State private var tab = Tab(rawValue: launchArg("tab") ?? "") ?? .today
     @State private var feeding = launchArg("sheet") == "feed"
     @State private var weighing = launchArg("sheet") == "weigh"
@@ -98,6 +110,12 @@ struct RootView: View {
             }
         }
         .tabBarMinimizeBehavior(.onScrollDown)
+        // Angetippte Rosie-Erinnerung öffnet „Heute“ mit den offenen Punkten.
+        .onChange(of: reminders.center.openedRoute, initial: true) { _, route in
+            guard let route else { return }
+            if route == RosieReminders.route { tab = .today }
+            reminders.center.openedRoute = nil
+        }
         .onReceive(midnightCheck) { _ in if CareDay.string(.now) != care.today { care.refreshDay() } }
         .tabViewBottomAccessory(isEnabled: gassi.running != nil) { RunningWalkBar() }
         .sheet(isPresented: $feeding) { FeedingSheet() }
