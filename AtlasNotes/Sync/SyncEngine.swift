@@ -151,7 +151,8 @@ final class SyncEngine {
             setConnection(.reachable)
             // Ein Bereich kann seine Tabellen erst nach dem ersten erfolgreichen Abgleich melden (Privat vor der
             // Servermigration); dann den Kanal mit der neuen Tabellenliste neu aufbauen.
-            if realtimeTask != nil, realtimeTableList() != subscribedTables { stopRealtime() }
+            // Den alten Kanal erst vollständig entfernen: Supabase verwendet sonst dasselbe Kanalobjekt weiter.
+            if realtimeTask != nil, realtimeTableList() != subscribedTables { await removeRealtime() }
             startRealtime()
         } catch {
             handle(error)
@@ -221,6 +222,14 @@ final class SyncEngine {
                 }
             }
         }
+    }
+
+    /// Wie `stopRealtime`, wartet aber, bis der Server den Kanal entfernt hat.
+    private func removeRealtime() async {
+        realtimeTask?.cancel(); realtimeTask = nil
+        let old = channel
+        channel = nil
+        if let old, let server { await server.client.removeChannel(old) }
     }
 
     private func stopRealtime() {

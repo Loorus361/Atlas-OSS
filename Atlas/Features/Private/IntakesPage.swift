@@ -187,7 +187,7 @@ struct IntakeForm: View {
         let text = note.trimmingCharacters(in: .whitespacesAndNewlines)
         do {
             if let intake { try personal.editIntake(intake.id, at: min(at, .now), amount: value, note: text.isEmpty ? nil : text) }
-            else { _ = try personal.recordIntake(trackerID: tracker.id, at: min(at, .now), amount: value, note: text.isEmpty ? nil : text) }
+            else { _ = try personal.recordIntake(trackerID: tracker.id, at: min(at, .now), amount: value, expectedUnit: .some(unit), note: text.isEmpty ? nil : text) }
             dismiss()
         } catch { validation = error.localizedDescription }
     }

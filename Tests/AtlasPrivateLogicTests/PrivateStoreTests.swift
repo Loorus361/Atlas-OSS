@@ -43,6 +43,10 @@ final class PrivateStoreTests: XCTestCase {
         try store.setArchived(tracker.id, archived: false)
         let second = try store.recordIntake(trackerID: tracker.id, at: date, amount: nil)
         XCTAssertEqual(try store.snapshot().intakes.first { $0.id == second }?.unit, "TL")
+        // Angezeigte Einheit veraltet (anderes Gerät hat geändert): nicht still mit neuer Einheit speichern.
+        XCTAssertThrowsError(try store.recordIntake(trackerID: tracker.id, at: date, amount: 5, expectedUnit: .some("g")))
+        let third = try store.recordIntake(trackerID: tracker.id, at: date, amount: 5, expectedUnit: .some("TL"))
+        try store.deleteIntake(third)
         try store.deleteIntake(id); try store.deleteIntake(second); try store.deleteTracker(tracker.id)
         XCTAssertTrue(try store.snapshot().intakes.isEmpty)
     }

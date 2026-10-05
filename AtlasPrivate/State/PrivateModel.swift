@@ -68,8 +68,9 @@ final class PrivateModel {
     func setArchived(_ id: UUID, archived: Bool) throws { try commit { try $0.setArchived(id, archived: archived) } }
     func deleteTracker(_ id: UUID) throws { try commit { try $0.deleteTracker(id) } }
     @discardableResult
-    func recordIntake(trackerID: UUID, at date: Date = .now, amount: Decimal?, note: String? = nil) throws -> UUID {
-        try commit { try $0.recordIntake(trackerID: trackerID, at: date, amount: amount, note: note) }
+    func recordIntake(trackerID: UUID, at date: Date = .now, amount: Decimal?, expectedUnit: String?? = nil,
+                      note: String? = nil) throws -> UUID {
+        try commit { try $0.recordIntake(trackerID: trackerID, at: date, amount: amount, expectedUnit: expectedUnit, note: note) }
     }
     func editIntake(_ id: UUID, at date: Date, amount: Decimal?, note: String?) throws {
         try commit { try $0.editIntake(id, at: date, amount: amount, note: note) }

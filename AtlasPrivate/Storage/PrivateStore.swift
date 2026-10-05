@@ -90,12 +90,18 @@ struct PrivateStore: Sendable {
             try Self.remove(row, in: db)
         }
     }
+    /// `expectedUnit`: die beim Erfassen angezeigte Einheit (nil = nicht prüfen, `.some(nil)` = ohne Einheit).
+    /// Hat ein anderes Gerät die Einheit inzwischen geändert, wird nicht still die neue Einheit gespeichert.
     @discardableResult
-    func recordIntake(trackerID: UUID, at date: Date = .now, amount: Decimal?, note: String? = nil) throws -> UUID {
+    func recordIntake(trackerID: UUID, at date: Date = .now, amount: Decimal?, expectedUnit: String?? = nil,
+                      note: String? = nil) throws -> UUID {
         try PrivateValidation.timestamp(date)
         return try writer.write { db in
             let tracker = try Self.require(PrivateTrackerRow.self, trackerID, in: db)
             guard tracker.archived_at == nil else { throw PrivateError.invalid("Ausgeblendete Tracker können keine neuen Einnahmen erhalten.") }
+            if amount != nil, let expectedUnit, expectedUnit != tracker.unit {
+                throw PrivateError.invalid("Die Einheit dieses Trackers wurde inzwischen geändert (jetzt „\(tracker.unit ?? "ohne Einheit")“). Bitte Menge prüfen und erneut eintragen.")
+            }
             let intake = PrivateIntake(trackerID: trackerID, day: PrivateDay.string(date), takenAt: date,
                 amount: amount, unit: tracker.unit, note: privateOptionalText(note))
             try Self.save(PrivateIntakeRow(intake), in: db)

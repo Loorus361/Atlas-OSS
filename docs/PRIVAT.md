@@ -28,6 +28,8 @@ generische Tracker, Flohsamenschalen vorangelegt.
 - Fehlende Menge ist „ohne Menge“, nie 0. Menge wenn vorhanden > 0, höchstens 100 000, bis drei Nachkommastellen.
 - Eine Einnahme speichert die Einheit, die der Tracker beim Erfassen hatte. Spätere Änderungen an Einheit oder
   Standardmenge deuten frühere Einnahmen nicht um; eine Korrektur ändert Zeitpunkt, Menge und Notiz, nicht die Einheit.
+  Wurde die Einheit auf einem anderen Gerät geändert, während das Erfassungsblatt offen war, wird nicht gespeichert,
+  sondern um erneute Eingabe gebeten (sonst stünde die Menge unter der falschen Einheit).
 - Ausgeblendete Tracker erscheinen nicht beim Erfassen; ihre Einnahmen bleiben im Verlauf, korrigierbar.
 - Gewicht: 0 < kg ≤ 300, bis zwei Nachkommastellen, dezimal gespeichert (nie über `Double`). Fehlendes Ziel ist
   „kein Ziel“, nicht 0. Abstand zum Ziel nutzt das am Messtag gültige Ziel. Ein Ziel für denselben Gültigkeitstag
