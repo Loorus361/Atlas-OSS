@@ -63,4 +63,10 @@ enum DayKey {
         let parts = calendar.dateComponents([.hour, .minute], from: date)
         return String(format: "%02d:%02d", parts.hour!, parts.minute!)
     }
+    /// Uhrzeit einer Fütterung; liegt sie nicht am Futtertag selbst (z. B. nach Mitternacht), mit Datum: „03.10., 00:30“.
+    static func time(_ date: Date, on day: String) -> String {
+        guard string(date) != day else { return time(date) }
+        let parts = calendar.dateComponents([.day, .month], from: date)
+        return String(format: "%02d.%02d., ", parts.day!, parts.month!) + time(date)
+    }
 }

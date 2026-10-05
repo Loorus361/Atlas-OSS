@@ -43,7 +43,8 @@ struct RosieEditsTests {
             try store.recordMeal(day: "2026-09-22", number: 1, at: later, portions: [FoodPortion(food: food, grams: 50)], now: now)
         }
         #expect(throws: FeedingFailure.self) {
-            try store.recordMeal(day: "2026-09-21", number: 1, at: now, portions: [FoodPortion(food: food, grams: 50)], now: now)
+            // Vortag ist als Futtertag zulässig (Issue #61), zwei Tage davor nicht.
+            try store.recordMeal(day: "2026-09-20", number: 1, at: now, portions: [FoodPortion(food: food, grams: 50)], now: now)
         }
         #expect(throws: FeedingFailure.self) {
             try store.recordMeal(day: "2026-09-22", number: 1, at: now, portions: [FoodPortion(food: food, grams: 0)], now: now)

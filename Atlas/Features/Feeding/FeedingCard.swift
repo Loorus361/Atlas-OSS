@@ -2,18 +2,23 @@ import SwiftUI
 
 struct FeedingCard: View {
     let day: FeedingDay
+    /// Futtertag der Karte; bis 04:00 der Vortag (Issue #61). Dann wird er sichtbar gekennzeichnet.
+    let dayKey: String
+    let today: String
     let feed: (UUID) -> Void
+    private var isPreviousDay: Bool { dayKey != today }
+    private var dayWord: String { isPreviousDay ? "gestern" : "heute" }
     var body: some View {
         Surface(padding: 20) {
             VStack(alignment: .leading, spacing: 14) {
                 ViewThatFits(in: .horizontal) {
                     HStack(alignment: .top, spacing: 24) {
                         heading.frame(maxWidth: .infinity, alignment: .leading)
-                        FeedingTotal(consumed: day.consumed, target: day.targetKcal).frame(width: 225)
+                        FeedingTotal(consumed: day.consumed, target: day.targetKcal, dayWord: dayWord).frame(width: 225)
                     }
                     VStack(alignment: .leading, spacing: 14) {
                         heading
-                        FeedingTotal(consumed: day.consumed, target: day.targetKcal)
+                        FeedingTotal(consumed: day.consumed, target: day.targetKcal, dayWord: dayWord)
                     }
                 }
                 if let meal = day.nextMeal {
@@ -41,7 +46,7 @@ struct FeedingCard: View {
                             if day.canFeed {
                                 Text("Diese Mahlzeit: \(DisplayFormat.number(day.draftKcal.rounded())) kcal")
                                     .font(.headline).monospacedDigit()
-                                Text("Nach dem Bestätigen: \(DisplayFormat.number((day.consumed + day.draftKcal).rounded())) / \(DisplayFormat.number(day.targetKcal.rounded())) kcal heute")
+                                Text("Nach dem Bestätigen: \(DisplayFormat.number((day.consumed + day.draftKcal).rounded())) / \(DisplayFormat.number(day.targetKcal.rounded())) kcal \(dayWord)")
                                     .font(.caption).foregroundStyle(Palette.muted)
                             } else {
                                 Text(day.draftKcal == 0 ? "Keine weitere Menge empfohlen. Bei Bedarf eine tatsächliche Menge eingeben." : "Mengen von 0 bis 2.000 g eingeben; mindestens eine Menge muss größer als 0 sein.")
@@ -60,7 +65,11 @@ struct FeedingCard: View {
         VStack(alignment: .leading, spacing: 7) {
             Label("FÜTTERUNG", systemImage: "fork.knife")
                 .font(.caption.weight(.semibold)).tracking(0.8).foregroundStyle(Palette.blue)
-            Text(day.nextMeal?.name ?? "Für heute erfasst").font(.title2.weight(.semibold))
+            Text(day.nextMeal?.name ?? "Für \(dayWord) erfasst").font(.title2.weight(.semibold))
+            if isPreviousDay {
+                Label("Zählt bis 4 Uhr für gestern, \(DayKey.display(dayKey))", systemImage: "moon")
+                    .font(.callout).foregroundStyle(Palette.blue)
+            }
             Text(day.nextMeal == nil ? "Alle geplanten Mahlzeiten sind eingetragen." : "\(day.open.count) \(day.open.count == 1 ? "Mahlzeit offen" : "Mahlzeiten offen")")
                 .font(.callout).foregroundStyle(Palette.muted)
         }
@@ -118,9 +127,10 @@ private struct FeedingAmountRow: View {
 struct FeedingTotal: View {
     let consumed: Double
     let target: Double
+    var dayWord = "heute"
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(consumed <= target ? "Heute bestätigt" : "Heute bestätigt · über Tagesziel")
+            Text("\(dayWord.capitalized) bestätigt\(consumed <= target ? "" : " · über Tagesziel")")
                 .font(.caption).foregroundStyle(Palette.muted)
             HStack(alignment: .firstTextBaseline, spacing: 4) {
                 Text(DisplayFormat.number(consumed.rounded())).font(.title2.weight(.semibold)).monospacedDigit()

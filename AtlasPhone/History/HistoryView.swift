@@ -5,6 +5,8 @@ struct HistoryEntry: Identifiable {
     enum Kind { case meal(MealEntry), dose(MedicationAdministration), walk(GassiWalk), note(LocalNote) }
     let kind: Kind
     let at: Date
+    /// Tag im Verlauf: bei Fütterungen der Futtertag (kann vor dem Kalendertag liegen, Issue #61).
+    var day: String { if case .meal(let meal) = kind { meal.day } else { DayKey.string(at) } }
     /// Bereich für den Filter; Notizen ohne Zuordnung erscheinen nur unter „Alle Bereiche“.
     let area: String?
 
@@ -26,7 +28,7 @@ struct HistoryEntry: Identifiable {
         all += walks.map { HistoryEntry(kind: .walk($0), at: $0.startedAt, area: NoteArea.rosie.rawValue) }
         all += notes.filter { !$0.isDeleted && !$0.title.isEmpty }
             .map { HistoryEntry(kind: .note($0), at: $0.createdAt, area: $0.area) }
-        return Dictionary(grouping: all) { DayKey.string($0.at) }
+        return Dictionary(grouping: all) { $0.day }
             .map { (day: $0.key, entries: $0.value.sorted { $0.at > $1.at }) }
             .sorted { $0.day > $1.day }
     }
@@ -150,11 +152,18 @@ private struct MealHistoryRow: View {
     @Environment(RosieModel.self) private var rosie
     let meal: MealEntry
     @State private var correcting = false
+    /// „am 03.10. · “, wenn die Fütterung nach Mitternacht für den Vortag zählt; sonst leer.
+    private var actualDate: String {
+        guard DayKey.string(meal.recordedAt) != meal.day else { return "" }
+        let parts = DayKey.calendar.dateComponents([.day, .month], from: meal.recordedAt)
+        return String(format: "am %02d.%02d. · ", parts.day!, parts.month!)
+    }
     var body: some View {
         Button { correcting = true } label: {
             VStack(alignment: .leading, spacing: 2) {
+                // Gruppiert nach Futtertag; liegt der tatsächliche Zeitpunkt am Folgetag, steht dessen Datum dabei.
                 line(DayKey.time(meal.recordedAt), meal.name,
-                     "\(RosieText.kcal(meal.record.kcal)) · \(RosieText.portions(meal.portions))", "fork.knife", .blue)
+                     "\(actualDate)\(RosieText.kcal(meal.record.kcal)) · \(RosieText.portions(meal.portions))", "fork.knife", .blue)
                 if rosie.duplicateMeals.contains(meal.id) { DuplicateLabel().padding(.leading, 90) }
             }
             .contentShape(.rect)
