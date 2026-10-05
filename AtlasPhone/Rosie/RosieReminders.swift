@@ -2,12 +2,27 @@ import BackgroundTasks
 import Foundation
 import Observation
 
-/// Einstellungen der Rosie-Erinnerung (Issue #58); nur auf diesem iPhone gespeichert, nicht abgeglichen.
-struct RosieReminderSettings: Codable, Equatable {
-    var isEnabled = false
-    var time = ReminderTime(hour: 20, minute: 0)
+/// Was eine Rosie-Erinnerung prüft (Issue #58); je Erinnerung einzeln wählbar.
+struct RosieReminderTopics: Codable, Equatable, Sendable {
     var feeding = true
     var medication = true
+
+    var isActive: Bool { feeding || medication }
+}
+
+/// Einstellungen der Rosie-Erinnerungen: gemeinsamer Schalter und Liste frei wählbarer Uhrzeiten
+/// (Carlos, 05.10.2026). Nur auf diesem iPhone gespeichert, nicht abgeglichen.
+typealias RosieReminderSettings = DailyReminderSettings<RosieReminderTopics>
+typealias RosieReminder = DailyReminder<RosieReminderTopics>
+
+extension DailyReminderSettings where Options == RosieReminderTopics {
+    /// Standard: aus, eine Erinnerung um 20:00 für Futter und Medikamente. Feste Kennung, damit ein noch nicht
+    /// gespeicherter Standard bei jedem Start dieselbe Erinnerung bezeichnet.
+    static var rosieDefault: RosieReminderSettings {
+        RosieReminderSettings(isEnabled: false, reminders: [
+            RosieReminder(id: RosieReminders.legacyID, time: ReminderTime(hour: 20, minute: 0), options: RosieReminderTopics())
+        ])
+    }
 }
 
 /// Verbindet Rosies Offen-Berechnung (`RosieReminderCheck`) mit dem gemeinsamen Erinnerungskern und der
@@ -18,8 +33,15 @@ final class RosieReminders {
     static let route = "rosie.today"
     /// Hintergrundaktualisierung (Info.plist `BGTaskSchedulerPermittedIdentifiers`).
     static let refreshTask = "org.example.Atlas.reminders.refresh"
-    private static let settingsKey = "rosie.daily"
-    private static let ledgerKey = "rosie.daily.ledger"
+    static let area = "rosie"
+    /// Kennung der früheren einzigen Erinnerung; die übernommene Erinnerung behält sie.
+    nonisolated static let legacyID = "rosie.daily"
+    /// Höchstzahl der Erinnerungszeiten; mit `ReminderPlanner.horizon` bleiben alle unter dem iOS-Limit.
+    static let maximumCount = 12
+    private static let settingsKey = "rosie.reminders"
+    private static let ledgerKey = "rosie.ledger"
+    private static let legacySettingsKey = "rosie.daily"
+    private static let legacyLedgerKey = "rosie.daily.ledger"
 
     var settings: RosieReminderSettings {
         didSet {
@@ -45,12 +67,32 @@ final class RosieReminders {
         self.rosie = rosie
         self.center = center
         self.store = store
-        settings = store.load(RosieReminderSettings.self, key: Self.settingsKey) ?? RosieReminderSettings()
+        settings = store.loadDailyReminders(key: Self.settingsKey, legacyKey: Self.legacySettingsKey, legacyID: Self.legacyID)
+            ?? .rosieDefault
     }
 
-    var definition: ReminderDefinition {
-        ReminderDefinition(id: "rosie.daily", area: "rosie", source: "open-items", rule: .daily(settings.time),
-                           isEnabled: settings.isEnabled && (settings.feeding || settings.medication))
+    var definitions: [ReminderDefinition] {
+        settings.definitions(area: Self.area, source: "open-items", isActive: \.isActive)
+    }
+
+    private var isActive: Bool { definitions.contains(where: \.isEnabled) }
+
+    /// Neue Erinnerung: erste noch freie Uhrzeit aus 20:00, 14:00, 08:00 (sonst 20:00), Futter und Medikamente.
+    func addReminder() {
+        guard settings.reminders.count < Self.maximumCount else { return }
+        let used = Set(settings.reminders.map(\.time))
+        let time = [20, 14, 8].map { ReminderTime(hour: $0, minute: 0) }.first { !used.contains($0) } ?? ReminderTime(hour: 20, minute: 0)
+        settings.reminders.append(.new(area: Self.area, time: time, options: RosieReminderTopics()))
+    }
+
+    func removeReminders(at offsets: IndexSet) {
+        var list = settings.reminders
+        for index in offsets.sorted(by: >) where list.indices.contains(index) { list.remove(at: index) }
+        settings.reminders = list
+    }
+
+    func removeReminder(id: String) {
+        settings.reminders.removeAll { $0.id == id }
     }
 
     /// Einschalten fragt einmalig nach der Mitteilungsberechtigung.
@@ -86,37 +128,49 @@ final class RosieReminders {
 
     private func replan() async {
         await center.refreshPermission()
-        let definition = definition
-        let prefix = ReminderPlanner.prefix(definition, namespace: store.namespace)
+        let definitions = definitions
+        let prefix = ReminderPlanner.areaPrefix(Self.area, namespace: store.namespace)
         let now = Date.now
-        var ledger = (self.store.load(ReminderLedger.self, key: Self.ledgerKey) ?? ReminderLedger())
+        var ledger = (store.load(ReminderLedger.self, key: Self.ledgerKey)
+                      ?? store.load(ReminderLedger.self, key: Self.legacyLedgerKey) ?? ReminderLedger())
             .advanced(to: now, delivering: center.permission == .allowed)
-        guard definition.isEnabled else {
+        guard definitions.contains(where: \.isEnabled) else {
             await center.removeAll(prefix: prefix)
-            self.store.save(ledger.replacingScheduled(with: []), key: Self.ledgerKey)
+            store.save(ledger.replacingScheduled(with: []), key: Self.ledgerKey)
             return
         }
-        // Nicht lesbarer Stand ist unbekannt, nicht „nichts offen“: bisherige Planung bleibt dann stehen.
-        guard let store = rosie.store, let content = try? store.content(),
-              !content.hasUnreadableMeals, !content.hasUnreadableRecords else { return }
-        let settings = settings
+        // Nicht lesbarer Stand ist unbekannt, nicht „nichts offen“: bisherige Planung aktiver Erinnerungen bleibt dann
+        // stehen; Meldungen gelöschter oder ausgeschalteter Erinnerungen entfallen trotzdem.
+        guard let rosieStore = rosie.store, let content = try? rosieStore.content(),
+              !content.hasUnreadableMeals, !content.hasUnreadableRecords else {
+            let active = definitions.filter(\.isEnabled).map { ReminderPlanner.prefix($0, namespace: store.namespace) }
+            await center.removeAll(prefix: prefix, keeping: active)
+            // Entfernte Termine dürfen später nicht als zugestellt gelten.
+            ledger.scheduled = ledger.scheduled.filter { id, _ in active.contains { id.hasPrefix($0) } }
+            store.save(ledger, key: Self.ledgerKey)
+            return
+        }
+        let topics = Dictionary(settings.reminders.map { ($0.id, $0.options) }, uniquingKeysWith: { first, _ in first })
         let title = isCheckInstance ? "Rosie (Prüfdaten)" : "Rosie"
         let meals = content.mealsWithReservations
-        let plan = ReminderPlanner.plan(definition, namespace: self.store.namespace, now: now, calendar: DayKey.calendar,
-                                        ledger: ledger) { date in
+        // Je Erinnerung eigene Auswahl: Medikamente bis zu ihrer Uhrzeit fällig, Futter alle offenen Mahlzeiten.
+        let budget = ReminderPlanner.budget(foreignPending: await center.pendingCount(outside: prefix))
+        let plan = ReminderPlanner.plan(definitions, namespace: store.namespace, now: now, calendar: DayKey.calendar,
+                                        ledger: ledger, budget: budget) { definition, date in
+            guard let options = topics[definition.id] else { return nil }
             let items = RosieReminderCheck.openItems(at: date, plans: content.plans, meals: meals, schedules: content.schedules,
-                                                     doses: content.doses, feeding: settings.feeding, medication: settings.medication)
+                                                     doses: content.doses, feeding: options.feeding, medication: options.medication)
             return RosieReminderCheck.message(items).map { ReminderMessage(title: title, body: $0, route: Self.route) }
         }
         let added = await center.apply(plan, prefix: prefix)
         ledger = ledger.replacingScheduled(with: added)
-        self.store.save(ledger, key: Self.ledgerKey)
+        store.save(ledger, key: Self.ledgerKey)
     }
 
     /// Bittet iOS um eine spätere Hintergrundaktualisierung, damit das Planungsfenster auch ohne Öffnen der App
     /// weiterläuft. iOS entscheidet selbst, ob und wann sie stattfindet; die Erinnerung hängt nicht davon ab.
     func requestBackgroundRefresh() {
-        guard definition.isEnabled else { return }
+        guard isActive else { return }
         Task {
             let request = BGAppRefreshTaskRequest(identifier: Self.refreshTask)
             request.earliestBeginDate = .now.addingTimeInterval(6 * 3600)

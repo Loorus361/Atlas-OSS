@@ -70,7 +70,7 @@ Pflege: `swift test --disable-sandbox --filter AtlasCareLogicTests`; Prüfdaten 
 
 Privat: `swift test --disable-sandbox --filter AtlasPrivateLogicTests`; Prüfpfad `ATLAS_PRIVATE_STORE` (Mac auch `<ATLAS_TEST_STORE>.privat.sqlite`), Startargumente Mac `-atlas-page einnahmen|mein-gewicht`.
 
-Erinnerungen: `swift test --disable-sandbox --filter "ReminderPlannerTests|RosieReminderCheckTests"`.
+Erinnerungen: `swift test --disable-sandbox --filter "ReminderPlannerTests|DailyRemindersTests|RosieReminderCheckTests"`.
 
 Gassi: `swift test --disable-sandbox --filter AtlasGassiLogicTests` (Vertragstest mit echten Serverzeilen und Simulator-Prüfweg in [GASSI.md](GASSI.md#prüfen)); Übernahmeskript: `python3 -m unittest` in `script/gassi-import/`.
 
