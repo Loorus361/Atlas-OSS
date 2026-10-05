@@ -65,8 +65,8 @@ anderes steht.
   Startpunkt übernehmen“ (nur mit höchstens 20 m Genauigkeit, sonst Hinweis mit erreichter Genauigkeit; Suche bis
   20 s) und „Startpunkt entfernen“. Nur auf dem Gerät (`UserDefaults`, Prüf-Store mit eigener Suite), kein Abgleich,
   keine Server- oder Schemaänderung. Regeln (`GassiStartPhase`/`GassiHomeStart`, Konstanten dort):
-  - Gilt nur für den ersten Sensorstart einer Runde: noch keine gespeicherten Punkte und Sensorstart höchstens 10 s
-    nach Rundenstart (nicht nach Fortsetzen oder Neustart der App).
+  - Gilt nur für den ersten Sensorstart einer Runde: noch keine gespeicherten Punkte, keine Pause und Sensorstart
+    höchstens 10 s nach Rundenstart (nicht nach Fortsetzen oder einem späteren Neustart der App).
   - Ein genauer Fix (≤ 20 m) schlägt den festen Punkt immer: Die Route beginnt dann wie in #44 mit diesem echten
     Punkt. So erzeugt ein zufälliger Start in der Nähe bei gutem GPS keine künstliche Strecke.
   - Zuhause gilt, wenn vor Ablauf der 15-s-Startphase ein ungenauer Punkt (> 20 m) samt Ungenauigkeitskreis ganz in
@@ -77,8 +77,9 @@ anderes steht.
     gemessen wurde (ehrliche Unsicherheit des Punkts im vorhandenen Format `[t, lat, lon, acc]`). Danach verwirft
     die Aufzeichnung ungenaue Punkte in der Zone, bis ein genauer Fix kommt oder ein Punkt mit Mitte außerhalb von
     75 m; ab da normales GPS. Damit über eine längere Wartezeit (Fahrstuhl, Flur) kein neues Segment entsteht
-    (> 60 s ohne Punkt), wird solange höchstens alle 30 s ein Haltepunkt auf dem festen Punkt mit der Zeit der
-    Messung gespeichert (0 m Strecke).
+    (> 60 s ohne Punkt), wird solange höchstens alle 30 s ein Haltepunkt auf dem festen Punkt gespeichert (0 m
+    Strecke). Er trägt die Messzeit minus 15 s, damit zwischen letztem Haltepunkt und erstem echten Punkt immer
+    mindestens 15 s liegen und der echte Fix nicht am 12-m/s-Speicherfilter scheitert.
   - Grenzen: Der feste Punkt und Haltepunkte sind in der Route nicht von Messpunkten unterscheidbar (eine Kennzeichnung
     wäre ohne Schemaänderung nur über `extra` der Runde möglich, nicht umgesetzt). Ein Start mit ungenauem GPS bis
     etwa 75 m vom Startpunkt entfernt gilt als „zu Hause“. Haltepunkte während längeren Wartens können als

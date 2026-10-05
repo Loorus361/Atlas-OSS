@@ -70,9 +70,10 @@ final class GassiLocation: NSObject, @preconcurrency CLLocationManagerDelegate {
         }
         captureStartedAt = Date()
         // Eine nicht lesbare Route gilt als vorhanden: dann kein fester Startpunkt.
+        // Nach einer Pause (auch einer sehr frühen ohne Punkt) ist es kein Start mehr.
         let hasStoredPoints = (try? store.route(walk.id)).map { $0?.points.isEmpty == false } ?? true
-        let home = GassiHomeStart.applicableHome(homePoint, walkStartedAt: walk.startedAt,
-                                                 captureStartedAt: captureStartedAt, hasStoredPoints: hasStoredPoints)
+        let home = GassiHomeStart.applicableHome(homePoint, walkStartedAt: walk.startedAt, captureStartedAt: captureStartedAt,
+                                                 hasStoredPoints: hasStoredPoints || !walk.pauses.isEmpty)
         startFix = GassiStartPhase(captureStartedAt: captureStartedAt, walkStartedAt: walk.startedAt, home: home)
         // Erst nach bestätigter Berechtigung erzeugen: Intents dürfen nie einen Dialog anfordern.
         serviceSession = CLServiceSession(authorization: .whenInUse)
@@ -135,6 +136,8 @@ final class GassiLocation: NSObject, @preconcurrency CLLocationManagerDelegate {
         let released = fix.receive(point, now: Date())
         startFix = fix
         if wasSettled {
+            // Die Zuhause-Regel verwirft ungenaue Punkte in der Zone; das Signal ist trotzdem zurück.
+            if released.isEmpty, fix.usesHome, state == .interrupted { publish(.recording) }
             take(released, id: id, startSettled: false)
         } else if fix.isSettled {
             startFixTimer?.cancel(); startFixTimer = nil

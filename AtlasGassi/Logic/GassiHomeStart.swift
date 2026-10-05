@@ -28,7 +28,12 @@ public struct GassiHomePoint: Codable, Equatable, Sendable {
 
 public enum GassiHomeStart {
     public static let radiusMeters = 75.0
+    /// Mindestabstand der Haltepunkte untereinander.
     public static let holdInterval: TimeInterval = 30
+    /// Ein Haltepunkt trägt die Zeit „Messung minus holdLag“. So liegt zwischen dem letzten Haltepunkt und dem ersten
+    /// echten Punkt nach der Zone immer mindestens diese Zeit; ein Sprung von bis zu 75 m bleibt unter 12 m/s
+    /// (Speicherfilter), und der echte Fix geht nicht verloren. Kleiner als das 30-s-Alterslimit des Speichers.
+    public static let holdLag: TimeInterval = 15
     public static let startWindow: TimeInterval = 10
 
     /// Nur für die erste Aufzeichnung unmittelbar nach Rundenstart.
@@ -107,10 +112,10 @@ public struct GassiStartPhase: Sendable {
             hasLeftZone = true
             return [point]
         }
-        guard let lastHoldAt,
-              point.timestamp.timeIntervalSince(lastHoldAt) >= GassiHomeStart.holdInterval else { return [] }
-        self.lastHoldAt = point.timestamp
-        return [home.point(at: point.timestamp)]
+        let holdAt = point.timestamp.addingTimeInterval(-GassiHomeStart.holdLag)
+        guard let lastHoldAt, holdAt.timeIntervalSince(lastHoldAt) >= GassiHomeStart.holdInterval else { return [] }
+        self.lastHoldAt = holdAt
+        return [home.point(at: holdAt)]
     }
 
     private static func hasUsableAccuracy(_ point: GassiRoutePoint) -> Bool {
