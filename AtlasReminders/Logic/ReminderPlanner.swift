@@ -95,6 +95,10 @@ enum ReminderPlanner {
             result.planned += single.planned
             result.staleDelivered += single.staleDelivered
         }
+        // Mindestens ein Termin je Erinnerung kann das Budget übersteigen: dann nur die frühesten.
+        if result.planned.count > budget {
+            result.planned = Array(result.planned.sorted { ($0.fireDate, $0.id) < ($1.fireDate, $1.id) }.prefix(max(0, budget)))
+        }
         return result
     }
 

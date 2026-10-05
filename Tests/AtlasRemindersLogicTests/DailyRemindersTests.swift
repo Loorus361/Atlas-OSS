@@ -108,6 +108,12 @@ struct DailyRemindersTests {
         let shared = ReminderPlanner.plan(definitions(settings(eight)), namespace: namespace, now: instant("2026-10-05T04:00:00Z"),
                                           calendar: berlin, budget: ReminderPlanner.budget(foreignPending: 14)) { _, _ in message }
         #expect(shared.planned.count == 48 && shared.planned.count + 14 <= ReminderPlanner.systemLimit)
+        // Kaum Platz: nie mehr als das Budget, die frühesten Termine zuerst; ohne Platz nichts.
+        let tight = ReminderPlanner.plan(definitions(settings(reminders)), namespace: namespace, now: instant("2026-10-05T04:00:00Z"),
+                                         calendar: berlin, budget: 8) { _, _ in message }
+        #expect(tight.planned.map(\.id) == (0..<8).map { "atlas.reminder.rosie.r\($0)/2026-10-05" })
+        #expect(ReminderPlanner.plan(definitions(settings(reminders)), namespace: namespace, now: instant("2026-10-05T04:00:00Z"),
+                                     calendar: berlin, budget: 0) { _, _ in message }.planned.isEmpty)
     }
 
     @Test func legacySingleSettingIsTakenOverWithItsID() throws {

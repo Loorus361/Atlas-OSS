@@ -145,6 +145,9 @@ final class RosieReminders {
               !content.hasUnreadableMeals, !content.hasUnreadableRecords else {
             let active = definitions.filter(\.isEnabled).map { ReminderPlanner.prefix($0, namespace: store.namespace) }
             await center.removeAll(prefix: prefix, keeping: active)
+            // Entfernte Termine dürfen später nicht als zugestellt gelten.
+            ledger.scheduled = ledger.scheduled.filter { id, _ in active.contains { id.hasPrefix($0) } }
+            store.save(ledger, key: Self.ledgerKey)
             return
         }
         let topics = Dictionary(settings.reminders.map { ($0.id, $0.options) }, uniquingKeysWith: { first, _ in first })
