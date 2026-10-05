@@ -60,10 +60,11 @@ final class GassiArchive {
         guard walk.routeRequested, let store else { return .none }
         // Eine nicht lesbare Route zeigt keine Strecke statt einer erfundenen.
         let value: GassiGeometry
-        if let derived = (try? store.route(walk.id))??.estimatedGeometry {
+        if let route = (try? store.route(walk.id)) ?? nil {
+            let derived = route.estimatedGeometry
             value = GassiGeometry(distanceMeters: derived.distanceMeters, segments: derived.segments.map {
                 $0.map { CLLocationCoordinate2D(latitude: $0.latitude, longitude: $0.longitude) }
-            })
+            }, dwells: GassiDwellDetection.dwells(in: route, pauses: walk.pauses))
         } else {
             value = .none
         }
@@ -72,9 +73,10 @@ final class GassiArchive {
     }
 }
 
-/// Abgeleitete Strecke (nil = keine brauchbare Strecke) und Kartenlinie einer Runde.
+/// Abgeleitete Strecke (nil = keine brauchbare Strecke), Kartenlinie und erkannte Aufenthalte (Issue #49) einer Runde.
 struct GassiGeometry {
     var distanceMeters: Double?
     var segments: [[CLLocationCoordinate2D]]
+    var dwells: [GassiDwell] = []
     static let none = GassiGeometry(distanceMeters: nil, segments: [])
 }

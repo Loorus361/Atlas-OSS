@@ -45,7 +45,7 @@ private struct GassiWalkCard: View {
                           : AnyLayout(VStackLayout(alignment: .leading, spacing: 18))
         Surface(padding: 18) {
             layout {
-                GassiRouteMap(walk: walk, segments: geometry.segments)
+                GassiRouteMap(walk: walk, segments: geometry.segments, dwells: geometry.dwells)
                     .frame(width: wide ? 320 : nil, height: wide ? 240 : 220)
                     .frame(maxWidth: wide ? nil : .infinity)
                 GassiWalkDetails(walk: walk, distance: geometry.distanceMeters, feedings: feedings)

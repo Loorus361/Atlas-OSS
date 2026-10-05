@@ -54,6 +54,7 @@ struct WalkSection: View {
             }
             if showsSettings {
                 Toggle("Route aufzeichnen", isOn: $gassi.recordRoute)
+                if gassi.recordRoute { HomeStartRows() }
             }
         } header: {
             Label("Gassi", systemImage: "figure.walk")
@@ -68,6 +69,30 @@ struct WalkSection: View {
         var parts = ["Heute \(walks.count) \(walks.count == 1 ? "Runde" : "Runden")", GassiText.duration(total)]
         if let last = walks.compactMap(\.endedAt).max() { parts.append("letzte \(RosieText.since(last, now: now))") }
         return parts.joined(separator: " · ")
+    }
+}
+
+/// Startpunkt zu Hause (Issue #48): Stand, Übernahme des aktuellen Standorts, Entfernen. Nur auf diesem iPhone
+/// gespeichert; gilt ab der nächsten Runde (Regeln in docs/GASSI.md).
+private struct HomeStartRows: View {
+    @Environment(GassiModel.self) private var gassi
+
+    var body: some View {
+        LabeledContent("Startpunkt Zuhause") {
+            if gassi.isLocatingHome {
+                ProgressView()
+            } else {
+                Text(gassi.homePoint.map { "Festgelegt · ± \(Int($0.horizontalAccuracy.rounded())) m" } ?? "Nicht festgelegt")
+            }
+        }
+        Button("Aktuellen Standort als Startpunkt übernehmen", systemImage: "location") { gassi.captureHomePoint() }
+            .disabled(gassi.isLocatingHome)
+        if let message = gassi.homeMessage {
+            Text(message).font(.footnote).foregroundStyle(.secondary)
+        }
+        if gassi.homePoint != nil, !gassi.isLocatingHome {
+            Button("Startpunkt entfernen", systemImage: "trash", role: .destructive) { gassi.removeHomePoint() }
+        }
     }
 }
 

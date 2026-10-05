@@ -5,6 +5,7 @@ import UIKit
 /// Genau ein Sensorstrom. Während einer manuellen Pause ist der Sensor aus; nach dem Fortsetzen beginnt ein neues
 /// Routensegment, damit keine Strecke über die Pause hinweg entsteht. Jeder Sensorstart beginnt mit einer Startphase
 /// (`GassiStartFix`): Die Route übernimmt erst einen ausreichend genauen Punkt, spätestens nach der Frist den genauesten.
+/// Beim ersten Sensorstart einer Runde kann stattdessen der feste Startpunkt zu Hause gelten (`GassiStartPhase`, #48).
 @MainActor
 final class GassiLocation: NSObject, @preconcurrency CLLocationManagerDelegate {
     private let store: GassiStore
@@ -12,7 +13,7 @@ final class GassiLocation: NSObject, @preconcurrency CLLocationManagerDelegate {
     private var walkID: UUID?
     private var stream: Task<Void, Never>?
     private var batchTimer: Task<Void, Never>?
-    private var startFix: GassiStartFix?
+    private var startFix: GassiStartPhase?
     private var startFixTimer: Task<Void, Never>?
     private var backgroundSession: CLBackgroundActivitySession?
     private var serviceSession: CLServiceSession?
@@ -21,6 +22,8 @@ final class GassiLocation: NSObject, @preconcurrency CLLocationManagerDelegate {
     private var captureStartedAt = Date()
     private var signalAvailable = false
     private(set) var state: GassiGPSState = .off
+    /// Startpunkt zu Hause; gilt nur für eine Aufzeichnung, die kurz nach dem Rundenstart ohne gespeicherte Punkte beginnt.
+    var homePoint: GassiHomePoint?
     var onState: ((GassiGPSState) -> Void)?
     var onCommit: (() -> Void)?
     var onError: ((String) -> Void)?
@@ -66,7 +69,12 @@ final class GassiLocation: NSObject, @preconcurrency CLLocationManagerDelegate {
             onError?(error.localizedDescription); publish(.interrupted); return
         }
         captureStartedAt = Date()
-        startFix = GassiStartFix(startedAt: captureStartedAt)
+        // Eine nicht lesbare Route gilt als vorhanden: dann kein fester Startpunkt.
+        // Nach einer Pause (auch einer sehr frühen ohne Punkt) ist es kein Start mehr.
+        let hasStoredPoints = (try? store.route(walk.id)).map { $0?.points.isEmpty == false } ?? true
+        let home = GassiHomeStart.applicableHome(homePoint, walkStartedAt: walk.startedAt, captureStartedAt: captureStartedAt,
+                                                 hasStoredPoints: hasStoredPoints || !walk.pauses.isEmpty)
+        startFix = GassiStartPhase(captureStartedAt: captureStartedAt, walkStartedAt: walk.startedAt, home: home)
         // Erst nach bestätigter Berechtigung erzeugen: Intents dürfen nie einen Dialog anfordern.
         serviceSession = CLServiceSession(authorization: .whenInUse)
         backgroundSession = CLBackgroundActivitySession()
@@ -110,12 +118,31 @@ final class GassiLocation: NSObject, @preconcurrency CLLocationManagerDelegate {
         }
         guard let location = update.location, location.timestamp >= captureStartedAt else { return }
         signalAvailable = true
+        var accuracy = location.horizontalAccuracy
+        #if DEBUG
+        // Prüfweg für den Startpunkt zu Hause: Simulierte Orte sind genau; `-gassi-imprecise-start <s>` meldet in den
+        // ersten Sekunden nach Sensorstart 45 m Genauigkeit wie im Innenhof.
+        let args = ProcessInfo.processInfo.arguments
+        if let index = args.firstIndex(of: "-gassi-imprecise-start"), args.indices.contains(index + 1),
+           let seconds = Double(args[index + 1]), location.timestamp.timeIntervalSince(captureStartedAt) < seconds {
+            accuracy = 45
+        }
+        #endif
         let point = GassiRoutePoint(timestamp: location.timestamp, latitude: location.coordinate.latitude,
-                                    longitude: location.coordinate.longitude, horizontalAccuracy: location.horizontalAccuracy)
-        guard var fix = startFix, !fix.isSettled else { take([point], id: id, startSettled: false); return }
+                                    longitude: location.coordinate.longitude, horizontalAccuracy: accuracy)
+        // Auch nach entschiedenem Start: Die Zuhause-Regel behandelt ungenaue Punkte in der Zone weiter.
+        guard var fix = startFix else { take([point], id: id, startSettled: false); return }
+        let wasSettled = fix.isSettled
+        let holding = fix.isHoldingHome
         let released = fix.receive(point, now: Date())
         startFix = fix
-        if fix.isSettled {
+        if wasSettled {
+            // Die Zuhause-Regel verwirft ungenaue Punkte in der Zone; ein brauchbarer Fix heißt trotzdem: Signal zurück.
+            if released.isEmpty, holding, state == .interrupted,
+               point.horizontalAccuracy.isFinite, (0...100).contains(point.horizontalAccuracy) { publish(.recording) }
+            // Haltepunkte sind zurückdatiert und werden sofort gespeichert (Alterslimit des Speichers).
+            take(released, id: id, startSettled: holding)
+        } else if fix.isSettled {
             startFixTimer?.cancel(); startFixTimer = nil
             take(released, id: id, startSettled: true)
         } else if state == .interrupted {
