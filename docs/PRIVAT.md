@@ -64,8 +64,7 @@ generische Tracker, Flohsamenschalen vorangelegt.
 
 Migration `server/notes-pilot/009-privat.sql` (008 ist für #62 reserviert), Vertrag
 [PRIVAT-CONTRACT.md](../server/notes-pilot/PRIVAT-CONTRACT.md), Prüfskript `verify-private.py` (Testnutzer,
-`--cleanup` entfernt nur eigene Prüfzeilen). Vorbereitet, **nicht eingespielt**: erst nach Carlos' Blick auf das SQL,
-Freigabe und Sicherung.
+`--cleanup` entfernt nur eigene Prüfzeilen). **Eingespielt** am 6. Oktober 2026 nach Carlos' Freigabe live eingespielt (Sicherung `~/atlas-maintenance-backups/vor-privat-20261006T064927Z`, vorher in einer aus dem Dump wiederhergestellten Prüfdatenbank getestet; Zeilenzahlen aller bestehenden Tabellen vor/nach identisch; `verify-private.py --cleanup` bestanden, keine Prüfzeilen übrig).
 
 ## Prüfen
 
