@@ -23,7 +23,7 @@ targets:
   Atlas:
     type: application
     platform: macOS
-    sources: [Atlas, AtlasNotes, AtlasCare, AtlasRosie, AtlasGassi]
+    sources: [Atlas, AtlasNotes, AtlasCare, AtlasRosie, AtlasGassi, AtlasPrivate]
     configFiles:
       Debug: config/AtlasServer.xcconfig
       Release: config/AtlasServer.xcconfig
@@ -52,11 +52,11 @@ targets:
     scheme:
       gatherCoverageData: false
   AtlasPhone:
-    # iPhone-App: Notizen (AtlasNotes/), Fütterung und Medikamente (AtlasRosie/) sowie Gassi (AtlasGassi/) echt,
+    # iPhone-App: Notizen (AtlasNotes/), Fütterung und Medikamente (AtlasRosie/), Gassi (AtlasGassi/) und Privat (AtlasPrivate/) echt,
     # lokal + Abgleich; Suche noch Designprototyp. Gassi-Steuerung auf dem Sperrbildschirm über AtlasPhoneWidgets.
     type: application
     platform: iOS
-    sources: [AtlasPhone, AtlasNotes, AtlasCare, AtlasRosie, AtlasGassi, AtlasPhoneWidgets/Shared]
+    sources: [AtlasPhone, AtlasNotes, AtlasCare, AtlasRosie, AtlasGassi, AtlasPrivate, AtlasReminders, AtlasPhoneWidgets/Shared]
     configFiles:
       Debug: config/AtlasServer.xcconfig
       Release: config/AtlasServer.xcconfig
@@ -66,7 +66,9 @@ targets:
         AtlasServerHost: $(ATLAS_SERVER_HOST)
         AtlasAnonKey: $(ATLAS_ANON_KEY)
         NSSupportsLiveActivities: true
-        UIBackgroundModes: [location]
+        # fetch: Hintergrundaktualisierung der Erinnerungen (Issue #57, docs/ERINNERUNGEN.md); keine Entitlement-Änderung.
+        UIBackgroundModes: [location, fetch]
+        BGTaskSchedulerPermittedIdentifiers: [org.example.Atlas.reminders.refresh]
         NSLocationWhenInUseUsageDescription: Atlas zeichnet während einer gestarteten Gassirunde die Route auf. Die Punkte bleiben auf deinen Geräten und deinem eigenen Server.
     dependencies:
       - package: GRDB

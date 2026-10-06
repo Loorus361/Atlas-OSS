@@ -8,6 +8,9 @@ let package = Package(
     products: [.library(name: "AtlasLogic", targets: ["AtlasLogic"])],
     dependencies: [.package(url: "https://github.com/groue/GRDB.swift", exact: "7.11.1")],
     targets: [
+        .target(name: "AtlasPrivateLogic", dependencies: [.product(name: "GRDB", package: "GRDB.swift")],
+                path: "AtlasPrivate", sources: ["Logic", "Storage", "State", "Sync/PrivateServerTypes.swift"]),
+        .testTarget(name: "AtlasPrivateLogicTests", dependencies: ["AtlasPrivateLogic"], path: "Tests/AtlasPrivateLogicTests"),
         .target(name: "AtlasCareLogic", dependencies: [.product(name: "GRDB", package: "GRDB.swift")],
                 path: "AtlasCare", sources: ["Logic", "Storage", "State", "Sync/CareServerTypes.swift"]),
         // Einmalige Übernahme von Gewicht und Zielgewicht (Issue #7); kein App-Bestandteil.
@@ -27,6 +30,9 @@ let package = Package(
         // Einmalige Übernahme der Web-App-Historie (docs/FUETTERUNG-ABGLEICH.md, Schritt 4); kein App-Bestandteil.
         .executableTarget(name: "RosieWebImport", dependencies: ["AtlasLogic", .product(name: "GRDB", package: "GRDB.swift")],
                           path: "script/rosie-web-import"),
+        // Gemeinsamer Erinnerungskern (Issue #57); die Zustellung (Delivery/) kompiliert nur die iPhone-App.
+        .target(name: "AtlasRemindersLogic", path: "AtlasReminders", sources: ["Logic", "Storage"]),
+        .testTarget(name: "AtlasRemindersLogicTests", dependencies: ["AtlasRemindersLogic"], path: "Tests/AtlasRemindersLogicTests"),
         // Abgleichsregeln der iPhone-Notizen; dieselben Dateien kompiliert Xcode in beide Apps.
         .target(name: "AtlasNotesLogic", dependencies: [.product(name: "GRDB", package: "GRDB.swift")], path: "AtlasNotes", sources: ["Logic", "Storage"]),
         .testTarget(name: "AtlasNotesLogicTests", dependencies: ["AtlasNotesLogic"], path: "Tests/AtlasNotesLogicTests")

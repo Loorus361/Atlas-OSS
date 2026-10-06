@@ -9,6 +9,8 @@ struct AtlasApp: App {
     @State private var gassiSync: GassiSync?
     @State private var care = CareModel.makeDefault()
     @State private var careSync: CareSync?
+    @State private var personal = PrivateModel.makeDefault()
+    @State private var privateSync: PrivateSync?
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some Scene {
@@ -18,7 +20,8 @@ struct AtlasApp: App {
                 .environment(notes)
                 .environment(gassi)
                 .environment(care)
-                .task { connectRosie(); connectGassi(); connectCare() }
+                .environment(personal)
+                .task { connectRosie(); connectGassi(); connectCare(); connectPrivate() }
         }
         .onChange(of: scenePhase, initial: true) { _, phase in
             // Nur echtes Verlassen pausiert; auf dem Mac ist „inactive“ schon ein anderes Fenster vorne.
@@ -60,6 +63,17 @@ struct AtlasApp: App {
         care.onCommit = { [notes] in notes.sync.localChange() }
         notes.sync.add(sync)
         careSync = sync
+    }
+
+    /// Privat (Einnahmen, eigenes Gewicht): eigener Speicher, gleicher Abgleich (docs/PRIVAT.md).
+    /// Zuletzt registriert: Fehlen die Servertabellen noch, sind alle übrigen Bereiche schon abgeglichen.
+    private func connectPrivate() {
+        guard privateSync == nil, let store = personal.store else { return }
+        let sync = PrivateSync(store: store)
+        sync.onRejectedChange = { [workspace] table in workspace.showNotice(PrivateSync.rejectionText(table)) }
+        personal.onCommit = { [notes] in notes.sync.localChange() }
+        notes.sync.add(sync)
+        privateSync = sync
     }
 
     /// Gassi nur empfangen: Der Mac legt keine Runden an und ändert keine (docs/GASSI.md, „Mac“).

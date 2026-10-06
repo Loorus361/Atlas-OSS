@@ -8,6 +8,7 @@ struct AtlasRoot: View {
     @State private var page = WorkspacePage.overview
     @Environment(\.scenePhase) private var phase
     @Environment(CareModel.self) private var care
+    @Environment(PrivateModel.self) private var personal
     private let midnightCheck = Timer.publish(every: 60, on: .main, in: .common).autoconnect()
     @State private var lastToday = DayKey.string(Date())
     var body: some View {
@@ -19,6 +20,8 @@ struct AtlasRoot: View {
                     TrashPage()
                 } else if area == .rosie {
                     RosieWorkspaceContent(workspace: workspace, page: page, navigate: navigate)
+                } else if case .personal(let destination) = page {
+                    PrivateWorkspaceContent(page: destination)
                 } else {
                     ContentUnavailableView {
                         Label(area.rawValue, systemImage: area.symbol)
@@ -62,10 +65,10 @@ struct AtlasRoot: View {
     }
     private func selectArea(_ destination: WorkspaceArea) {
         area = destination
-        navigate(.overview)
+        navigate(destination.pages.first ?? .overview)
     }
     #if DEBUG
-    /// Prüfhilfe für Bildschirmfotos ohne Klicken: `-atlas-page gassi|verlauf|pflege|gewicht`, `-atlas-day JJJJ-MM-TT`,
+    /// Prüfhilfe für Bildschirmfotos ohne Klicken: `-atlas-page gassi|verlauf|pflege|gewicht|einnahmen|mein-gewicht`, `-atlas-day JJJJ-MM-TT`,
     /// `-atlas-size BREITExHÖHE` und `-atlas-dark`.
     private func openCheckPage() async {
         let arguments = ProcessInfo.processInfo.arguments
@@ -78,6 +81,8 @@ struct AtlasRoot: View {
         case "verlauf": navigate(.rosie(.history))
         case "pflege": navigate(.rosie(.care))
         case "gewicht": navigate(.rosie(.weight))
+        case "einnahmen": area = .personal; navigate(.personal(.intakes))
+        case "mein-gewicht": area = .personal; navigate(.personal(.weight))
         default: break
         }
         if let day = value("-atlas-day"), DayKey.date(day) != nil { workspace.select(day) }
@@ -92,6 +97,9 @@ struct AtlasRoot: View {
 
     private func refreshDay() {
         if CareDay.string(.now) != care.today { care.refreshDay() }
+        if PrivateDay.string(.now) != personal.today { personal.refreshDay() }
+        // Futtertag wechselt um 04:00 (Issue #61): Erfassungskarte neu berechnen.
+        if workspace.feedingDay != workspace.activeKey { workspace.select(workspace.selectedDay) }
         let today = workspace.today
         guard today != lastToday else { return }
         if workspace.selectedDay == lastToday { workspace.select(today) }

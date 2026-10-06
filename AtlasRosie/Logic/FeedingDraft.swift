@@ -18,6 +18,11 @@ struct FeedingDraft: Codable, Equatable {
         amounts = feeding.drafts; locked = feeding.locked
     }
 
+    /// Entwurf für einen Futtertag vor dem laufenden (Carlos, 05.10.2026, Issue #61): wird verworfen, das
+    /// Fütterungsblatt startet leer mit dem laufenden Futtertag. Zwischen 0 und 4 Uhr ist der laufende Futtertag
+    /// noch der Vortag; ein Entwurf dafür bleibt erhalten.
+    func isExpired(at instant: Date) -> Bool { day < FeedingDayBoundary.day(for: instant) }
+
     func matches(day: String, snapshot: FeedingSnapshot, additional: Bool = false) -> Bool {
         let names = snapshot.open.isEmpty && additional ? ["Zusätzliche Fütterung"] : snapshot.open.map(\.name)
         return self.day == day && targetKcal == snapshot.plan.targetKcal && foods == snapshot.plan.foods

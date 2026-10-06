@@ -8,6 +8,13 @@ struct GassiWalkSummary: Equatable, Sendable {
     var pointCount: Int
 }
 
+/// Zwischengespeicherte Anzeige einer Route: Strecke, Kartenlinie und erkannte Aufenthalte.
+struct GassiDisplayGeometry {
+    var summary: GassiWalkSummary
+    var segments: [[CLLocationCoordinate2D]]
+    var dwells: [GassiDwell]
+}
+
 @MainActor @Observable
 final class GassiModel {
     @ObservationIgnored let store: GassiStore?
@@ -17,14 +24,23 @@ final class GassiModel {
     var recordRoute: Bool {
         didSet { preferences.set(recordRoute, forKey: "gassi.recordRoute") }
     }
+    /// Startpunkt zu Hause (Issue #48): nur auf diesem Gerät gespeichert, nicht abgeglichen.
+    private(set) var homePoint: GassiHomePoint? {
+        didSet { location?.homePoint = homePoint }
+    }
+    private(set) var isLocatingHome = false
+    /// Sachlicher Hinweis, wenn der Startpunkt nicht übernommen werden konnte.
+    private(set) var homeMessage: String?
     var error: String?
     @ObservationIgnored var onCommit: (() -> Void)?
     @ObservationIgnored private let preferences: UserDefaults
     @ObservationIgnored private var location: GassiLocation?
+    @ObservationIgnored private let homeLocator = GassiHomeLocator()
+    private static let homePointKey = "gassi.homeStartPoint"
     @ObservationIgnored private let activity = GassiLiveActivity()
     @ObservationIgnored private var observation: Task<Void, Never>?
     @ObservationIgnored private var routeStamps: [UUID: GassiRouteStamp] = [:]
-    @ObservationIgnored private var cachedGeometry: [UUID: (GassiWalkSummary, [[CLLocationCoordinate2D]])] = [:]
+    @ObservationIgnored private var cachedGeometry: [UUID: GassiDisplayGeometry] = [:]
     // Methods read this observable stamp so route-only changes invalidate their callers.
     private var routeRevision = 0
     @ObservationIgnored private var actionToken = UUID()
@@ -59,8 +75,12 @@ final class GassiModel {
         let isolated = ProcessInfo.processInfo.environment["ATLAS_GASSI_STORE"]
         preferences = isolated.flatMap { UserDefaults(suiteName: "AtlasGassi.Test." + Data($0.utf8).base64EncodedString()) } ?? .standard
         recordRoute = preferences.object(forKey: "gassi.recordRoute") as? Bool ?? true
+        homePoint = preferences.data(forKey: Self.homePointKey)
+            .flatMap { try? JSONDecoder().decode(GassiHomePoint.self, from: $0) }
+            .flatMap { $0.isValid ? $0 : nil }
         guard let store else { return }
         let location = GassiLocation(store: store)
+        location.homePoint = homePoint
         self.location = location
         location.onState = { [weak self] state in
             guard let self else { return }
@@ -153,6 +173,29 @@ final class GassiModel {
         }
     }
 
+    /// Übernimmt den aktuellen Standort als Startpunkt zu Hause, wenn er genau genug ist. Gilt ab der nächsten Runde.
+    func captureHomePoint() {
+        guard !isLocatingHome else { return }
+        isLocatingHome = true
+        homeMessage = nil
+        Task { @MainActor in
+            defer { isLocatingHome = false }
+            do {
+                let point = try await homeLocator.locate()
+                preferences.set(try JSONEncoder().encode(point), forKey: Self.homePointKey)
+                homePoint = point
+            } catch {
+                homeMessage = error.localizedDescription
+            }
+        }
+    }
+
+    func removeHomePoint() {
+        preferences.removeObject(forKey: Self.homePointKey)
+        homePoint = nil
+        homeMessage = nil
+    }
+
     private func requireStore() throws -> GassiStore {
         guard let store else { throw GassiIntentError.unavailable }
         return store
@@ -212,23 +255,28 @@ final class GassiModel {
         for id in changed { cachedGeometry[id] = nil }
         routeRevision &+= 1
     }
-    func summary(_ walk: GassiWalk) -> GassiWalkSummary { geometry(walk.id).0 }
-    func displaySegments(_ id: UUID) -> [[CLLocationCoordinate2D]] { geometry(id).1 }
-    private func geometry(_ id: UUID) -> (GassiWalkSummary, [[CLLocationCoordinate2D]]) {
+    func summary(_ walk: GassiWalk) -> GassiWalkSummary { geometry(walk.id).summary }
+    func displaySegments(_ id: UUID) -> [[CLLocationCoordinate2D]] { geometry(id).segments }
+    /// Erkannte Aufenthalte (Issue #49), nur zur Anzeige abgeleitet; Strecke und Dauer bleiben unberührt.
+    func dwells(_ id: UUID) -> [GassiDwell] { geometry(id).dwells }
+    private func geometry(_ id: UUID) -> GassiDisplayGeometry {
         _ = routeRevision
         if let cached = cachedGeometry[id] { return cached }
         do {
             let route = try requireStore().route(id)
             let derived = route?.estimatedGeometry
-            let value = (GassiWalkSummary(distanceMeters: derived?.distanceMeters, pointCount: route?.points.count ?? 0),
-                         derived?.segments.map { $0.map { CLLocationCoordinate2D(latitude: $0.latitude, longitude: $0.longitude) } } ?? [])
+            let pauses = walks.first { $0.id == id }?.pauses ?? []
+            let value = GassiDisplayGeometry(
+                summary: GassiWalkSummary(distanceMeters: derived?.distanceMeters, pointCount: route?.points.count ?? 0),
+                segments: derived?.segments.map { $0.map { CLLocationCoordinate2D(latitude: $0.latitude, longitude: $0.longitude) } } ?? [],
+                dwells: route.map { GassiDwellDetection.dwells(in: $0, pauses: pauses) } ?? [])
             cachedGeometry[id] = value
             return value
         } catch {
             // Avoid observable mutation during SwiftUI body evaluation.
             let message = error.localizedDescription
             Task { @MainActor [weak self] in self?.error = message }
-            return (GassiWalkSummary(distanceMeters: nil, pointCount: 0), [])
+            return GassiDisplayGeometry(summary: GassiWalkSummary(distanceMeters: nil, pointCount: 0), segments: [], dwells: [])
         }
     }
     func walks(on day: String) -> [GassiWalk] {

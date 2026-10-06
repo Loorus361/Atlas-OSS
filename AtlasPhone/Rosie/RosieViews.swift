@@ -22,8 +22,11 @@ struct NextFeedingButton: View {
                             Text(proposal.foods.map { "\(proposal.drafts[$0.id] ?? "0") g \($0.name)" }.joined(separator: " · "))
                                 .font(.caption).foregroundStyle(.secondary).lineLimit(2)
                         } else {
-                            Text(rosie.todayFeedingStatus(snapshot))
+                            Text(rosie.feedingStatus(snapshot))
                                 .font(.caption).foregroundStyle(.secondary).monospacedDigit()
+                        }
+                        if let note = rosie.previousFeedingDayNote {
+                            Label(note, systemImage: "moon").font(.caption).foregroundStyle(.tint)
                         }
                     }
                     Spacer()
@@ -92,7 +95,7 @@ struct MealRow: View {
                     HStack {
                         Text(meal.name).foregroundStyle(.primary)
                         Spacer()
-                        Text("\(DayKey.time(meal.recordedAt)) · \(RosieText.kcal(meal.record.kcal))")
+                        Text("\(DayKey.time(meal.recordedAt, on: meal.day)) · \(RosieText.kcal(meal.record.kcal))")
                             .font(detailed ? .body : .subheadline).foregroundStyle(.secondary).monospacedDigit()
                     }
                     if detailed { Text(RosieText.portions(meal.portions)).font(.caption).foregroundStyle(.secondary) }
@@ -154,6 +157,7 @@ struct TodayView: View {
     @Binding var feeding: Bool
     /// In diesem Besuch abgehakte Pflegeaufgaben bleiben sichtbar (wie Medikamente).
     @State private var careCheckedHere: Set<UUID> = []
+    @State private var privateRecording: PrivateTracker?
 
     var body: some View {
         List {
@@ -186,7 +190,9 @@ struct TodayView: View {
             ScheduledFeedingSection()
             WalkSection(showsStart: false)
             // Erledigte Fütterungen und Gaben stehen nur im Verlauf (Issue #16).
+            PrivateTodaySection(recording: $privateRecording)
         }
+        .privateRecordingSheet($privateRecording)
         .navigationTitle("Heute")
         .navigationSubtitle(DayKey.date(rosie.today).map {
             $0.formatted(.dateTime.weekday(.wide).day().month(.wide).locale(Locale(identifier: "de_DE")))
@@ -210,8 +216,8 @@ struct RosieView: View {
         List {
             WalkSection(showsSettings: true)
             Section {
-                ForEach(rosie.todayMeals) { MealRow(meal: $0, detailed: true) }
-                if rosie.todayPlan != nil {
+                ForEach(rosie.feedingDayMeals) { MealRow(meal: $0, detailed: true) }
+                if rosie.feedingPlan != nil {
                     Button("Fütterung eintragen", systemImage: "plus") { feeding = true }
                 } else {
                     Text("Kein Futterplan – am Mac einrichten").foregroundStyle(.secondary)
@@ -219,9 +225,12 @@ struct RosieView: View {
             } header: {
                 Label("Fütterung", systemImage: "fork.knife")
             } footer: {
-                if let snapshot = rosie.reservationSnapshot {
-                    Text("\(RosieText.number(rosie.todayKcal.rounded())) / \(RosieText.kcal(snapshot.plan.targetKcal)) · \(snapshot.open.count) von \(snapshot.plan.mealCount) offen")
-                        .monospacedDigit()
+                VStack(alignment: .leading, spacing: 4) {
+                    if let snapshot = rosie.reservationSnapshot {
+                        Text("\(RosieText.number(rosie.feedingDayKcal.rounded())) / \(RosieText.kcal(snapshot.plan.targetKcal)) · \(snapshot.open.count) von \(snapshot.plan.mealCount) offen")
+                            .monospacedDigit()
+                    }
+                    if let note = rosie.previousFeedingDayNote { Text(note) }
                 }
             }
             Section {
@@ -238,6 +247,7 @@ struct RosieView: View {
             } header: {
                 Label("Medikamente", systemImage: "pills")
             }
+            RosieReminderSection()
             ScheduledFeedingSection()
             CareSection()
             WeightSection()

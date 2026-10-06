@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// Fütterung eintragen: nächste offene Mahlzeit mit Mengenvorschlag aus dem Futterplan (Regeln wie am Mac).
-/// Eine manuell geänderte Menge bleibt fest, die übrigen passen sich an.
+/// Eine manuell geänderte Menge bleibt fest, die übrigen passen sich an. Der Futtertag ist wählbar
+/// (Issue #61): vorgeschlagen bis 04:00 der Vortag, jederzeit heute, gestern oder ein früheres Datum.
 struct FeedingSheet: View {
     @Environment(RosieModel.self) private var rosie
     @Environment(\.dismiss) private var dismiss
@@ -9,7 +10,25 @@ struct FeedingSheet: View {
     @State private var dayKey = ""
     @State private var time = Date.now
     @State private var scheduled = false
+    @State private var olderDate = Date.now.addingTimeInterval(-2 * 86_400)
     @State private var error: String?
+
+    private enum DayChoice: Hashable { case today, yesterday, older }
+    private var yesterday: String { FeedingDayBoundary.previous(rosie.today) }
+    private var dayChoice: Binding<DayChoice> {
+        Binding(get: { dayKey == rosie.today ? .today : dayKey == yesterday ? .yesterday : .older },
+                set: { choice in
+                    switch choice {
+                    case .today: select(rosie.today)
+                    case .yesterday: select(yesterday)
+                    case .older: select(DayKey.string(olderDate))
+                    }
+                })
+    }
+    /// Spätester Tag der Datumsauswahl: vorgestern (heute und gestern haben eigene Knöpfe).
+    private var olderLimit: Date {
+        DayKey.date(FeedingDayBoundary.previous(yesterday)) ?? .now
+    }
 
     var body: some View {
         NavigationStack {
@@ -43,32 +62,69 @@ struct FeedingSheet: View {
         }
         .presentationDetents([.large])
         .onChange(of: scheduled) { _, later in
-            if later, let start = DayKey.date(dayKey).map({ DayKey.calendar.startOfDay(for: $0) }),
-               let end = DayKey.calendar.date(byAdding: DateComponents(day: 1, minute: -1), to: start) {
+            if later, let end = FeedingDayBoundary.automaticEnd(of: dayKey) {
                 time = min(Date.now.addingTimeInterval(3600), end)
-            } else { time = .now }
+            } else { time = Self.defaultTime(for: dayKey) }
+        }
+        .onChange(of: olderDate) { _, date in
+            if !dayKey.isEmpty, dayChoice.wrappedValue == .older, DayKey.string(date) != dayKey { select(DayKey.string(date)) }
         }
         .feedingErrorAlert($error)
         .onAppear {
             guard day == nil else { return }
             rosie.refreshDay()
-            day = rosie.preparedFeeding(); dayKey = rosie.today; time = .now
+            select(rosie.initialFeedingDay())
         }
+    }
+
+    /// Wechselt den Futtertag: Vorschlag, offene Mahlzeit und Entwurf gehören zu genau diesem Tag.
+    private func select(_ key: String) {
+        guard rosie.canRecord(for: key) else { return }
+        if key < yesterday, let date = DayKey.date(key) { olderDate = date }
+        dayKey = key
+        if key != rosie.feedingDay { scheduled = false }
+        day = rosie.preparedFeeding(for: key)
+        time = Self.defaultTime(for: key)
+    }
+
+    /// Jetzt, wenn das zum Futtertag passt (auch nach Mitternacht für gestern); sonst ein echter Nachtrag zur
+    /// aktuellen Uhrzeit an jenem Datum. Nie künstlich zurückdatiert.
+    private static func defaultTime(for key: String, now: Date = .now) -> Date {
+        if FeedingDayBoundary.allows(day: key, for: now) { return now }
+        guard let date = DayKey.date(key) else { return now }
+        let parts = DayKey.calendar.dateComponents([.hour, .minute], from: now)
+        return DayKey.calendar.date(bySettingHour: parts.hour!, minute: parts.minute!, second: 0, of: date) ?? date
     }
 
     private func form(_ day: FeedingDay, meal: PlannedMeal) -> some View {
         Form {
             Section {
-                LabeledContent("Mahlzeit", value: meal.name)
-                Picker("Eintragen", selection: $scheduled) {
-                    Text("Jetzt").tag(false)
-                    Text("Automatisch um …").tag(true)
+                Picker("Zählt für", selection: dayChoice) {
+                    Text("Heute").tag(DayChoice.today)
+                    Text("Gestern").tag(DayChoice.yesterday)
+                    Text("Datum").tag(DayChoice.older)
                 }
                 .pickerStyle(.segmented)
+                if dayChoice.wrappedValue == .older {
+                    DatePicker("Datum", selection: $olderDate, in: ...olderLimit, displayedComponents: .date)
+                        .environment(\.timeZone, DayKey.calendar.timeZone)
+                }
+                LabeledContent("Mahlzeit", value: meal.name)
+                if dayKey == rosie.feedingDay {
+                    Picker("Eintragen", selection: $scheduled) {
+                        Text("Jetzt").tag(false)
+                        Text("Automatisch um …").tag(true)
+                    }
+                    .pickerStyle(.segmented)
+                }
                 FeedingTimePicker(time: $time, scheduled: scheduled, dayKey: dayKey)
+            } header: {
+                Text("Für \(RosieText.feedingDay(dayKey, today: rosie.today))")
             } footer: {
                 if scheduled {
                     Text("Ab dieser Uhrzeit beim nächsten Öffnen automatisch eingetragen. Die Vormerkung bleibt auf diesem iPhone.")
+                } else if DayKey.string(time) != dayKey {
+                    Text("Gefüttert am \(DayKey.time(time, on: dayKey)) Uhr, zählt für \(RosieText.feedingDay(dayKey, today: rosie.today)).")
                 }
             }
             Section {
@@ -83,7 +139,7 @@ struct FeedingSheet: View {
             Section {
                 if day.canFeed {
                     LabeledContent("Diese Mahlzeit", value: RosieText.kcal(day.draftKcal))
-                    LabeledContent(scheduled || !rosie.content.scheduledFeedings.isEmpty ? "Mit Vormerkungen" : "Danach heute", value: "\(RosieText.number((day.consumed + day.draftKcal).rounded())) / \(RosieText.kcal(day.targetKcal))")
+                    LabeledContent(scheduled || rosie.content.scheduledFeedings.contains { $0.day == dayKey } ? "Mit Vormerkungen" : "Danach am Futtertag", value: "\(RosieText.number((day.consumed + day.draftKcal).rounded())) / \(RosieText.kcal(day.targetKcal))")
                 } else {
                     Text(day.draftKcal == 0 ? "Keine weitere Menge empfohlen" : "Mengen von 0 bis 2.000 g")
                         .foregroundStyle(.orange)
@@ -105,7 +161,14 @@ struct MealCorrectionSheet: View {
     let meal: MealEntry
     @State private var grams: [String] = []
     @State private var time = Date.now
+    @State private var assignedDay = ""
     @State private var confirmRemove = false
+
+    /// Zulässige Futtertage zur gewählten Uhrzeit: Kalendertag oder Vortag (Issue #61).
+    private var dayOptions: [String] {
+        let calendarDay = DayKey.string(time)
+        return [FeedingDayBoundary.previous(calendarDay), calendarDay]
+    }
 
     private var values: [Double]? {
         let parsed = grams.map(FeedingMath.grams)
@@ -127,8 +190,18 @@ struct MealCorrectionSheet: View {
         NavigationStack {
             Form {
                 Section {
-                    LabeledContent("Tag", value: RosieText.dayTitle(meal.day, today: rosie.today))
                     DatePicker("Uhrzeit", selection: $time, in: dayRange, displayedComponents: .hourAndMinute)
+                        .environment(\.timeZone, DayKey.calendar.timeZone)
+                    Picker("Zählt für", selection: $assignedDay) {
+                        ForEach(dayOptions, id: \.self) { Text(RosieText.dayTitle($0, today: rosie.today)).tag($0) }
+                    }
+                } footer: {
+                    if assignedDay != meal.day {
+                        Text(meal.number.map { "Mahlzeit \($0) am bisherigen Tag ist danach wieder offen; am neuen Tag zählt die Fütterung als nächste offene Mahlzeit." }
+                             ?? "Am neuen Tag zählt die Fütterung als nächste offene Mahlzeit, sonst als zusätzliche Fütterung.")
+                    } else if assignedDay != DayKey.string(time) {
+                        Text("Gefüttert am \(DayKey.time(time, on: assignedDay)) Uhr, zählt für \(RosieText.feedingDay(assignedDay, today: rosie.today)).")
+                    }
                 }
                 if grams.count == meal.portions.count {
                     Section("Menge") {
@@ -167,7 +240,7 @@ struct MealCorrectionSheet: View {
                 ToolbarItem(placement: .cancellationAction) { Button("Abbrechen", systemImage: "xmark") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Sichern", systemImage: "checkmark") {
-                        if let values, rosie.correct(meal, grams: values, at: time) { dismiss() }
+                        if let values, rosie.correct(meal, day: assignedDay == meal.day ? nil : assignedDay, grams: values, at: time) { dismiss() }
                     }
                     .disabled(values == nil)
                 }
@@ -177,6 +250,7 @@ struct MealCorrectionSheet: View {
             guard grams.isEmpty else { return }
             grams = meal.portions.map { FeedingMath.text($0.grams) }
             time = meal.recordedAt
+            assignedDay = meal.day
         }
     }
 }

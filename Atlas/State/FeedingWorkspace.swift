@@ -8,6 +8,11 @@ final class FeedingWorkspace {
     private(set) var selectedDay = DayKey.string(Date())
     private(set) var day: FeedingDay?
     private(set) var dayPlan: FeedingPlan?
+    /// Erfassung für den laufenden Futtertag (bis 04:00 der Vortag, Issue #61), unabhängig vom gewählten Tag.
+    /// Ist der Futtertag gewählt, dasselbe Objekt wie `day`, damit Mengenentwürfe nicht auseinanderlaufen.
+    private(set) var activeDay: FeedingDay?
+    private(set) var activePlan: FeedingPlan?
+    private(set) var activeKey = FeedingDayBoundary.day(for: Date())
     private(set) var error: String?
     private(set) var dayIssue: String?
     private(set) var loaded = false
@@ -27,6 +32,20 @@ final class FeedingWorkspace {
         (repository as? SQLiteFeedingRepository)?.url ?? (repository as? FileFeedingRepository)?.url
     }
     var today: String { DayKey.string(now()) }
+    /// Laufender Futtertag; Medikamente und Tagesauswahl bleiben beim Kalendertag.
+    var feedingDay: String { FeedingDayBoundary.day(for: now()) }
+    /// Futtertage, deren Fütterungen der Tagesverlauf für den gewählten Tag zeigt (Issue #61, Carlos 05.10.2026):
+    /// Für heute zwischen 0 und 4 Uhr zuerst der laufende Futtertag (Vortag, wie die Fütterungskarte), danach der
+    /// Kalendertag selbst, damit am iPhone ausdrücklich für heute gezählte Fütterungen nicht verborgen bleiben.
+    /// Medikamente und Gassi bleiben beim Kalendertag (`selectedDay`).
+    var historyFeedingDays: [String] {
+        guard isToday, feedingDay != today else { return [selectedDay] }
+        return [feedingDay, today]
+    }
+    /// Berechneter Tag für einen Eintrag aus `historyFeedingDays`.
+    func historyDay(_ key: String) -> FeedingDay? {
+        key == selectedDay ? day : key == activeKey ? activeDay : nil
+    }
     var historyDays: [String] { Set((archive?.days ?? []) + Array(document.days.keys)).sorted(by: >) }
     var isToday: Bool { selectedDay == today }
     var schedules: [MedicationSchedule] { document.schedules.filter { $0.applies(to: selectedDay) } }
@@ -86,19 +105,25 @@ final class FeedingWorkspace {
     func select(_ key: String) {
         guard DayKey.date(key) != nil else { return }
         selectedDay = key; day = nil; dayPlan = nil; dayIssue = nil
+        activeKey = feedingDay; activeDay = nil; activePlan = nil
         guard writable else { return }
         do {
-            var snapshot = document.days[key]
-            if snapshot == nil, let plan = document.plans.filter({ $0.effectiveDate <= key }).sorted(by: { $0.effectiveDate > $1.effectiveDate }).first {
-                if let archive { snapshot = try archive.snapshot(on: key, fallback: plan) }
-                else { snapshot = FeedingSnapshot(plan: plan, completed: [], open: (1...plan.mealCount).map { PlannedMeal(name: "Mahlzeit \($0)") }) }
-            }
-            if let snapshot {
+            if let snapshot = try snapshot(on: key) {
                 dayPlan = snapshot.plan
-                day = FeedingDay(targetKcal: snapshot.plan.targetKcal, foods: snapshot.plan.foods,
-                                 completed: snapshot.completed, open: snapshot.open)
+                day = Self.makeDay(snapshot)
             }
         } catch { dayIssue = error.localizedDescription }
+        if activeKey == key { activeDay = day; activePlan = dayPlan }
+        else if let snapshot = try? snapshot(on: activeKey) { activePlan = snapshot.plan; activeDay = Self.makeDay(snapshot) }
+    }
+    private func snapshot(on key: String) throws -> FeedingSnapshot? {
+        if let snapshot = document.days[key] { return snapshot }
+        guard let plan = document.plans.filter({ $0.effectiveDate <= key }).sorted(by: { $0.effectiveDate > $1.effectiveDate }).first else { return nil }
+        if let archive { return try archive.snapshot(on: key, fallback: plan) }
+        return FeedingSnapshot(plan: plan, completed: [], open: (1...plan.mealCount).map { PlannedMeal(name: "Mahlzeit \($0)") })
+    }
+    private static func makeDay(_ snapshot: FeedingSnapshot) -> FeedingDay {
+        FeedingDay(targetKcal: snapshot.plan.targetKcal, foods: snapshot.plan.foods, completed: snapshot.completed, open: snapshot.open)
     }
     @discardableResult func importArchive(_ data: Data) -> Bool {
         perform {
@@ -149,20 +174,27 @@ final class FeedingWorkspace {
     }
     func feed(_ id: UUID) {
         _ = perform {
-            guard isToday, let day, let plan = dayPlan, day.nextMeal?.id == id, day.canFeed else { return }
             let instant = now()
+            // Karte noch vom Vortag (04:00 vor der nächsten Minutenprüfung überschritten): neu berechnen und melden.
+            if activeKey != FeedingDayBoundary.day(for: instant) {
+                select(selectedDay)
+                throw FeedingFailure.invalid("Inzwischen hat ein neuer Futtertag begonnen. Bitte Vorschlag und Mengen prüfen.")
+            }
+            guard let day = activeDay, let plan = activePlan, day.nextMeal?.id == id, day.canFeed else { return }
             let portions = day.foods.map { FoodPortion(food: $0, grams: FeedingMath.grams(day.drafts[$0.id]!)!) }
             // Eigene neue ID je Fütterung: Erfassen zwei Geräte dieselbe Mahlzeit, bleiben beide unterscheidbar.
             let meal = MealRecord(id: UUID(), name: day.nextMeal!.name, time: DayKey.time(instant), portions: portions, recordedAt: instant)
             var next = document
-            next.days[selectedDay] = FeedingSnapshot(plan: plan, completed: day.completed + [meal], open: Array(day.open.dropFirst()))
+            next.days[activeKey] = FeedingSnapshot(plan: plan, completed: day.completed + [meal], open: Array(day.open.dropFirst()))
             try commit(next); select(selectedDay); notice = "Fütterung lokal gespeichert."
         }
     }
-    @discardableResult func correct(_ meal: MealRecord, grams: [String: String], time: Date) -> Bool {
+    /// `key`: Futtertag der Fütterung (Standard: gewählter Tag; im Tagesverlauf zwischen 0 und 4 Uhr auch der Vortag).
+    @discardableResult func correct(_ meal: MealRecord, on key: String? = nil, grams: [String: String], time: Date) -> Bool {
         perform {
-            guard let day, let plan = dayPlan, day.completed.contains(where: { $0.id == meal.id }),
-                  DayKey.string(time) == selectedDay, time <= now() else { throw FeedingFailure.invalid("Zeitpunkt und Tag der Korrektur prüfen.") }
+            let key = key ?? selectedDay
+            guard let snapshot = try snapshot(on: key), snapshot.completed.contains(where: { $0.id == meal.id }),
+                  FeedingDayBoundary.allows(day: key, for: time), time <= now() else { throw FeedingFailure.invalid("Zeitpunkt und Tag der Korrektur prüfen.") }
             let portions = try meal.portions.map { portion in
                 guard let amount = FeedingMath.grams(grams[portion.food.id] ?? "") else { throw FeedingFailure.invalid("Alle Mengen müssen zwischen 0 und 2.000 g liegen.") }
                 return FoodPortion(food: portion.food, grams: amount)
@@ -170,27 +202,29 @@ final class FeedingWorkspace {
             guard portions.contains(where: { $0.grams > 0 }) else { throw FeedingFailure.invalid("Mindestens eine Menge muss größer als 0 sein.") }
             let updated = MealRecord(id: meal.id, name: meal.name, time: DayKey.time(time), portions: portions, recordedAt: time)
             var next = document
-            next.days[selectedDay] = FeedingSnapshot(plan: plan, completed: day.completed.map { $0.id == meal.id ? updated : $0 }, open: day.open)
+            next.days[key] = FeedingSnapshot(plan: snapshot.plan, completed: snapshot.completed.map { $0.id == meal.id ? updated : $0 }, open: snapshot.open)
             try commit(next); select(selectedDay); notice = "Korrektur lokal gespeichert."
         }
     }
     func extraMeal() {
         _ = perform {
-            guard isToday, let day, let plan = dayPlan, day.open.isEmpty else { return }
+            guard let day = activeDay, let plan = activePlan, day.open.isEmpty else { return }
             var next = document
-            next.days[selectedDay] = FeedingSnapshot(plan: plan, completed: day.completed, open: [PlannedMeal(name: "Zusätzliche Fütterung")])
+            next.days[activeKey] = FeedingSnapshot(plan: plan, completed: day.completed, open: [PlannedMeal(name: "Zusätzliche Fütterung")])
             try commit(next); select(selectedDay)
         }
     }
-    @discardableResult func removeMeal(_ meal: MealRecord) -> Bool {
+    /// `key`: Futtertag der Fütterung wie bei `correct`.
+    @discardableResult func removeMeal(_ meal: MealRecord, on key: String? = nil) -> Bool {
         perform {
-            guard let day, let plan = dayPlan, day.completed.contains(where: { $0.id == meal.id }) else { return }
+            let key = key ?? selectedDay
+            guard let snapshot = try snapshot(on: key), snapshot.completed.contains(where: { $0.id == meal.id }) else { return }
             var next = document
-            let remaining = day.completed.filter { $0.id != meal.id }
+            let remaining = snapshot.completed.filter { $0.id != meal.id }
             // Bei einem Doppeleintrag bleibt die Mahlzeit durch den anderen Eintrag erledigt.
             let reopen = !remaining.contains { $0.name == meal.name }
-            next.days[selectedDay] = FeedingSnapshot(plan: plan, completed: remaining,
-                open: reopen ? [PlannedMeal(id: meal.id, name: meal.name)] + day.open : day.open)
+            next.days[key] = FeedingSnapshot(plan: snapshot.plan, completed: remaining,
+                open: reopen ? [PlannedMeal(id: meal.id, name: meal.name)] + snapshot.open : snapshot.open)
             try commit(next); select(selectedDay)
             notice = reopen ? "Fütterung entfernt. Die Mahlzeit ist wieder offen." : "Doppelten Eintrag entfernt."
         }

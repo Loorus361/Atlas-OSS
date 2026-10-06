@@ -63,6 +63,30 @@ import Testing
         #expect(restored.day?.completed.isEmpty == true)
         #expect(restored.document.administrations.count == 2)
     }
+    /// Issue #61 (Carlos, 05.10.2026): Zwischen 0 und 4 Uhr zeigt der Mac-Tagesverlauf für heute den laufenden
+    /// Futtertag (Vortag); Korrektur und Zurücknehmen wirken dort, der Kalendertag bleibt gewählt.
+    @Test func historyBeforeFourShowsFeedingDayAndEditsItsMeals() throws {
+        let repository = repo()
+        let noon = DayKey.instant("2026-10-04T10:00:00Z")!   // 04.10. 12:00 Berlin
+        let night = DayKey.instant("2026-10-04T22:30:00Z")!  // 05.10. 00:30 Berlin
+        let setup = FeedingWorkspace(repository: repository, now: { noon }); setup.load()
+        #expect(setup.savePlan(FeedingPlan(effectiveDate: "2026-10-04", targetKcal: 700, mealCount: 2, foods: [food])))
+        #expect(setup.historyFeedingDays == ["2026-10-04"])
+
+        let state = FeedingWorkspace(repository: repository, now: { night }); state.load()
+        #expect(state.selectedDay == "2026-10-05" && state.isToday)
+        #expect(state.historyFeedingDays == ["2026-10-04", "2026-10-05"])
+        state.feed(try #require(state.activeDay?.nextMeal?.id))
+        let meal = try #require(state.historyDay("2026-10-04")?.completed.first)
+        #expect(meal.recordedAt == night)
+        #expect(state.historyDay("2026-10-05")?.completed.isEmpty != false)
+
+        #expect(state.correct(meal, on: "2026-10-04", grams: ["dry": "50"], time: night))
+        #expect(state.historyDay("2026-10-04")?.completed.first?.portions.first?.grams == 50)
+        #expect(state.removeMeal(meal, on: "2026-10-04"))
+        #expect(state.historyDay("2026-10-04")?.completed.isEmpty == true)
+        #expect(state.historyDay("2026-10-04")?.open.count == 2)
+    }
     @Test func versionOneUpgradePreservesOriginalBytesAndRefusesUnknownFields() throws {
         let repository = repo()
         let schedule = MedicationSchedule(medicationID: "old", name: "Bisheriges Medikament", amount: "1/6", unit: "Tablette", slot: .evening, startDate: DayKey.string(now))

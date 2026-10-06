@@ -14,13 +14,26 @@ enum WorkspaceArea: String, CaseIterable, Identifiable {
     var pages: [WorkspacePage] {
         switch self {
         case .rosie: [.overview] + RosiePage.allCases.map(WorkspacePage.rosie)
-        case .work, .personal: [.overview]
+        // Privat hat noch keine Übersicht; die Fachseiten genügen (Issue #47).
+        case .personal: PersonalPage.allCases.map(WorkspacePage.personal)
+        case .work: [.overview]
+        }
+    }
+}
+
+/// Seiten des Bereichs Privat (docs/PRIVAT.md). Weitere Privat-Module (#59, #52) ergänzen hier ihre Seite.
+enum PersonalPage: String, CaseIterable, Hashable {
+    case intakes = "Einnahmen", weight = "Gewicht"
+    var symbol: String {
+        switch self {
+        case .intakes: "pills.circle"
+        case .weight: "scalemass"
         }
     }
 }
 
 enum WorkspacePage: Hashable {
-    case overview, notes, trash, rosie(RosiePage)
+    case overview, notes, trash, rosie(RosiePage), personal(PersonalPage)
     /// Seiten, die in jedem Bereich gleich sind (bereichsübergreifend).
     static let global: [WorkspacePage] = [.notes, .trash]
     var title: String {
@@ -29,6 +42,7 @@ enum WorkspacePage: Hashable {
         case .notes: "Notizen"
         case .trash: "Zuletzt gelöscht"
         case .rosie(let page): page.rawValue
+        case .personal(let page): page.rawValue
         }
     }
     var symbol: String {
@@ -37,6 +51,7 @@ enum WorkspacePage: Hashable {
         case .notes: "note.text"
         case .trash: "trash"
         case .rosie(let page): page.symbol
+        case .personal(let page): page.symbol
         }
     }
 }

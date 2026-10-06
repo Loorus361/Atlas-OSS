@@ -5,9 +5,12 @@ import Observation
 /// Erfassungen über `RosieStore` (AtlasRosie/Storage/RosieEdits.swift). Pläne und Einnahmezeiten richtet der Mac ein.
 @MainActor @Observable
 final class RosieModel {
-    private(set) var content = RosieContent()
+    private(set) var content = RosieContent() { didSet { onStateChange?() } }
     /// Kalendertag „heute“; wird beim Aktivieren der App neu bestimmt.
-    private(set) var today = DayKey.string(.now)
+    private(set) var today = DayKey.string(.now) { didSet { onStateChange?() } }
+    /// Laufender Futtertag (Issue #61): bis 04:00 der Vortag. Gilt für Fütterungsbilanz und Vorschläge,
+    /// nicht für Medikamente.
+    private(set) var feedingDay = FeedingDayBoundary.day(for: .now) { didSet { onStateChange?() } }
     /// Tageszeiten, deren Medikamente jetzt anstehen (Issue #10); wird mit dem Tag laufend nachgeführt.
     private(set) var dueSlots = RosieModel.dueSlots(at: .now)
     /// Meldung für die Oberfläche (fehlgeschlagene Erfassung oder nicht lesbare Datenbank).
@@ -18,6 +21,9 @@ final class RosieModel {
     var checkedHere: Set<UUID> = []
     /// Nach jeder lokalen Änderung (stößt den Abgleich an).
     @ObservationIgnored var onCommit: (() -> Void)?
+    /// Nach jeder Änderung des gelesenen Stands (eigene Erfassung, Abgleich, Vormerkung) und beim Tageswechsel;
+    /// plant die Erinnerungen neu (RosieReminders).
+    @ObservationIgnored var onStateChange: (() -> Void)?
     @ObservationIgnored let store: RosieStore?
     @ObservationIgnored private var observation: Task<Void, Never>?
     @ObservationIgnored private var clock: Task<Void, Never>?
@@ -69,6 +75,8 @@ final class RosieModel {
         }
         let due = Self.dueSlots(at: instant)
         if due != dueSlots { dueSlots = due }
+        let feeding = FeedingDayBoundary.day(for: instant)
+        if feeding != feedingDay { feedingDay = feeding }
         let now = DayKey.string(instant)
         guard now != today else { return false }
         today = now
@@ -78,30 +86,30 @@ final class RosieModel {
 
     // MARK: Heute
 
-    /// In „Heute“ lohnt sich nach den geplanten Mahlzeiten ein Hinweis erst oberhalb dieser Restquote.
-    private static let additionalFeedingThreshold = 0.10
-
-    /// Vormerkungen zählen wie für Vorschläge mit: Sind alle Mahlzeiten vorgemerkt und die Kalorien gedeckt,
-    /// entfällt der Hinweis ebenfalls.
+    /// Nach den geplanten Mahlzeiten lohnt sich ein Hinweis erst oberhalb der zentralen Restquote
+    /// (`FeedingRemainder`, gleiche Regel wie die Erinnerung). Vormerkungen zählen wie für Vorschläge mit:
+    /// Sind alle Mahlzeiten vorgemerkt und die Kalorien gedeckt, entfällt der Hinweis ebenfalls.
     var showsTodayFeeding: Bool {
         guard let snapshot = reservationSnapshot else { return true } // Hinweis auf fehlenden Plan erhalten.
         let kcal = snapshot.completed.reduce(0) { $0 + $1.kcal }
         return !snapshot.open.isEmpty
-            || snapshot.plan.targetKcal - kcal > snapshot.plan.targetKcal * Self.additionalFeedingThreshold
+            || FeedingRemainder.relevant(targetKcal: snapshot.plan.targetKcal, consumedKcal: kcal) != nil
     }
 
-    func todayFeedingStatus(_ snapshot: FeedingSnapshot) -> String {
+    func feedingStatus(_ snapshot: FeedingSnapshot) -> String {
         let kcal = snapshot.completed.reduce(0) { $0 + $1.kcal }
-        let reserved = content.scheduledFeedings.contains { $0.day == today }
+        let reserved = content.scheduledFeedings.contains { $0.day == feedingDay }
         return "\(RosieText.number(kcal.rounded())) von \(RosieText.kcal(snapshot.plan.targetKcal)) \(reserved ? "gefüttert oder vorgemerkt" : "gefüttert")"
     }
 
-    var todayPlan: FeedingPlan? { FeedingDayDerivation.plan(on: today, from: content.plans) }
-    var todaySnapshot: FeedingSnapshot? {
-        FeedingDayDerivation.snapshot(on: today, plans: content.plans, meals: content.meals)
+    /// Kennzeichnung, solange der Futtertag noch der Vortag ist; sonst `nil`.
+    var previousFeedingDayNote: String? {
+        feedingDay == today ? nil : "Zählt bis 4 Uhr für \(RosieText.feedingDay(feedingDay, today: today))"
     }
-    var todayMeals: [MealEntry] { meals(on: today) }
-    var todayKcal: Double { todayMeals.reduce(0) { $0 + $1.record.kcal } }
+
+    var feedingPlan: FeedingPlan? { FeedingDayDerivation.plan(on: feedingDay, from: content.plans) }
+    var feedingDayMeals: [MealEntry] { meals(on: feedingDay) }
+    var feedingDayKcal: Double { feedingDayMeals.reduce(0) { $0 + $1.record.kcal } }
     var lastMeal: MealEntry? { content.meals.max { $0.recordedAt < $1.recordedAt } }
     /// Zeitpunkte aller gespeicherten (also gegebenen) Fütterungen für abgeleitete Anzeigen wie Gassi;
     /// `nil`, wenn der Speicher nicht geöffnet oder gelesen werden konnte oder Fütterungen in neuerem Format
@@ -143,22 +151,35 @@ final class RosieModel {
 
     /// Mengenvorschlag für die nächste offene Mahlzeit (wie am Mac); `nil` ohne Plan.
     /// Sind alle geplanten Mahlzeiten erfasst, gilt der Vorschlag einer zusätzlichen Fütterung.
-    func nextFeeding() -> FeedingDay? {
-        guard let snapshot = reservationSnapshot else { return nil }
+    func nextFeeding(on day: String? = nil) -> FeedingDay? {
+        guard let snapshot = reservationSnapshot(on: day ?? feedingDay) else { return nil }
         let open = snapshot.open.isEmpty ? [PlannedMeal(name: "Zusätzliche Fütterung")] : snapshot.open
         return FeedingDay(targetKcal: snapshot.plan.targetKcal, foods: snapshot.plan.foods,
                           completed: snapshot.completed, open: open)
     }
 
+    /// Tage, für die das Fütterungsblatt erfassen darf: bis heute (Kalendertag), nie in die Zukunft.
+    func canRecord(for day: String) -> Bool { DayKey.date(day) != nil && day <= today }
+
+    /// Vorauswahl im Fütterungsblatt: immer der laufende Futtertag. Ein Entwurf für einen früheren Futtertag
+    /// wird dabei verworfen (#61, Carlos 05.10.2026); ein Entwurf des laufenden oder des folgenden Futtertags
+    /// bleibt und wird beim Wählen dieses Tages wiederhergestellt, sofern er noch passt.
+    func initialFeedingDay() -> String {
+        if let draft = try? openStore().feedingDraft(), draft.isExpired(at: .now) {
+            _ = performDraft { try openStore().saveFeedingDraft(nil) }
+        }
+        return feedingDay
+    }
+
     /// Öffnen liest frisch aus SQLite; Anzeige-Observation kann noch auf dem vorherigen Stand sein.
-    func preparedFeeding() -> FeedingDay? {
+    /// Ein Entwurf für einen anderen Tag bleibt unberührt, damit ein Wechsel zurück ihn wiederfindet.
+    func preparedFeeding(for key: String) -> FeedingDay? {
         do {
             content = try openStore().content()
-            guard let day = nextFeeding() else { return nil }
-            if let draft = try openStore().feedingDraft(), !draft.restore(into: day, day: today) {
+            guard canRecord(for: key), let day = nextFeeding(on: key) else { return nil }
+            if let draft = try openStore().feedingDraft(), draft.day == key, !draft.restore(into: day, day: key) {
                 try openStore().saveFeedingDraft(nil)
             }
-            let key = today
             day.onDraftChange = { [weak self, weak day] in
                 guard let self, let day else { return }
                 _ = self.performDraft {
@@ -175,14 +196,16 @@ final class RosieModel {
     }
 
     /// Reservierte Mengen beeinflussen Vorschläge, aber niemals „gegeben“, Verlauf oder Gassi.
-    var reservationSnapshot: FeedingSnapshot? {
-        FeedingDayDerivation.snapshot(on: today, plans: content.plans, meals: content.mealsWithReservations)
+    var reservationSnapshot: FeedingSnapshot? { reservationSnapshot(on: feedingDay) }
+
+    func reservationSnapshot(on day: String) -> FeedingSnapshot? {
+        FeedingDayDerivation.snapshot(on: day, plans: content.plans, meals: content.mealsWithReservations)
     }
 
     @discardableResult func schedule(_ day: FeedingDay, planned dayKey: String, at time: Date) -> Bool {
         refreshDay()
         return perform {
-            guard dayKey == today, let meal = day.nextMeal, day.canFeed else {
+            guard dayKey == feedingDay, let meal = day.nextMeal, day.canFeed else {
                 throw FeedingFailure.invalid("Bitte die Fütterung neu öffnen und die Mengen prüfen.")
             }
             let portions = day.foods.map { FoodPortion(food: $0, grams: FeedingMath.grams(day.drafts[$0.id] ?? "") ?? 0) }
@@ -200,22 +223,24 @@ final class RosieModel {
 
     // MARK: Erfassen
 
-    /// `dayKey`: Tag, für den das Blatt seinen Vorschlag berechnet hat. Hat der Tag inzwischen gewechselt,
-    /// wird nichts gespeichert (Vorschlag und Mahlzeitnummer gehörten zum Vortag).
+    /// `dayKey`: gewählter Futtertag, für den das Blatt seinen Vorschlag berechnet hat. Der Zeitpunkt bleibt der
+    /// tatsächliche (Kalendertag oder Folgetag des Futtertags). Hat sich der Stand des Tages inzwischen geändert,
+    /// weist die Speicherprüfung die Erfassung ab (keine Doppelzählung).
     @discardableResult func feed(_ day: FeedingDay, planned dayKey: String, at time: Date) -> Bool {
         refreshDay()
         return perform {
-            guard DayKey.string(time) == dayKey, dayKey == today else {
-                throw FeedingFailure.invalid("Inzwischen hat ein neuer Tag begonnen. Bitte die Fütterung neu öffnen.")
+            guard canRecord(for: dayKey), FeedingDayBoundary.allows(day: dayKey, for: time) else {
+                throw FeedingFailure.invalid("Zeitpunkt und Futtertag passen nicht zusammen. Bitte prüfen.")
             }
             guard let meal = day.nextMeal, day.canFeed else { throw FeedingFailure.invalid("Mengen prüfen.") }
             let portions = day.foods.map { FoodPortion(food: $0, grams: FeedingMath.grams(day.drafts[$0.id] ?? "") ?? 0) }
-            try openStore().recordMeal(day: DayKey.string(time), number: Self.mealNumber(meal.name), at: time, portions: portions, expectedDraft: FeedingDraft(day: dayKey, feeding: day))
+            try openStore().recordMeal(day: dayKey, number: Self.mealNumber(meal.name), at: time, portions: portions, expectedDraft: FeedingDraft(day: dayKey, feeding: day))
         }
     }
 
-    @discardableResult func correct(_ meal: MealEntry, grams: [Double], at time: Date) -> Bool {
-        perform { try openStore().correctMeal(meal, at: time, grams: grams) }
+    /// `day`: neuer Futtertag (Umzuordnen); `nil` behält ihn.
+    @discardableResult func correct(_ meal: MealEntry, day: String? = nil, grams: [Double], at time: Date) -> Bool {
+        perform { try openStore().correctMeal(meal, day: day, at: time, grams: grams) }
     }
 
     @discardableResult func remove(_ meal: MealEntry) -> Bool {
@@ -285,6 +310,12 @@ enum RosieText {
         if hours == 0 { return "vor \(rest) min" }
         if hours >= 24 { return "vor \(hours / 24) \(hours / 24 == 1 ? "Tag" : "Tagen")" }
         return rest == 0 ? "vor \(hours) Std." : "vor \(hours) Std. \(rest) min"
+    }
+    /// „gestern, 2. Oktober“ bzw. „heute, 3. Oktober“ für die Kennzeichnung des Futtertags.
+    static func feedingDay(_ key: String, today: String) -> String {
+        let title = dayTitle(key, today: today)
+        guard key == today || title == "Gestern", let date = DayKey.date(key) else { return title }
+        return "\(title.lowercased()), \(date.formatted(.dateTime.day().month(.wide).locale(Locale(identifier: "de_DE"))))"
     }
     static func dayTitle(_ key: String, today: String) -> String {
         if key == today { return "Heute" }

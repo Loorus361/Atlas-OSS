@@ -103,4 +103,17 @@ import Testing
         #expect(throws: (any Error).self) { try record(old, in: store) }
         #expect(try store.content().meals.count == 4)
     }
+    /// Issue #61 (Carlos, 05.10.2026): Ein Entwurf vom Vortag verfällt mit dem Tageswechsel um 04:00, nicht um
+    /// Mitternacht; ein Entwurf für den laufenden oder folgenden Futtertag bleibt.
+    @Test func draftOfPreviousFeedingDayExpiresAtFourNotAtMidnight() throws {
+        let url = location(), store = try seeded(url), day = try feeding(store); prepare(day)
+        let draft = FeedingDraft(day: key, feeding: day)  // Futtertag 30.09.
+        #expect(!draft.isExpired(at: DayKey.instant("2026-09-30T21:00:00Z")!))  // 30.09. 23:00
+        #expect(!draft.isExpired(at: DayKey.instant("2026-09-30T22:30:00Z")!))  // 01.10. 00:30, noch Futtertag 30.09.
+        #expect(!draft.isExpired(at: DayKey.instant("2026-10-01T01:59:59Z")!))  // 01.10. 03:59:59
+        #expect(draft.isExpired(at: DayKey.instant("2026-10-01T02:00:00Z")!))   // 01.10. 04:00
+        #expect(draft.isExpired(at: DayKey.instant("2026-10-03T10:00:00Z")!))
+        // Zwischen 0 und 4 Uhr für „heute“ (Kalendertag) vorbereitet: liegt nach dem laufenden Futtertag, bleibt.
+        #expect(!draft.isExpired(at: DayKey.instant("2026-09-29T23:30:00Z")!))  // 30.09. 01:30, Futtertag 29.09.
+    }
 }

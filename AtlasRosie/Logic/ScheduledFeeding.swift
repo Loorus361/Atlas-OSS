@@ -14,13 +14,14 @@ struct ScheduledFeeding: Identifiable, Equatable, Codable, Sendable {
     }
 
     func validate(now: Date, scheduling: Bool) throws {
-        guard scheduledAt.timeIntervalSince1970.isFinite, DayKey.string(scheduledAt) == day,
+        guard scheduledAt.timeIntervalSince1970.isFinite, FeedingDayBoundary.allows(day: day, for: scheduledAt),
               number.map({ (1...8).contains($0) }) ?? true else {
             throw FeedingFailure.invalid("Tag und Mahlzeit der Vormerkung prüfen.")
         }
         if scheduling {
-            guard day == DayKey.string(now), scheduledAt > now else {
-                throw FeedingFailure.invalid("Bitte eine spätere Uhrzeit für heute wählen.")
+            // Nur für den laufenden Futtertag und innerhalb seiner automatischen Grenze (bis 03:59 am Folgetag).
+            guard day == FeedingDayBoundary.day(for: now), FeedingDayBoundary.day(for: scheduledAt) == day, scheduledAt > now else {
+                throw FeedingFailure.invalid("Bitte eine spätere Uhrzeit für den laufenden Futtertag wählen.")
             }
         }
         guard !portions.isEmpty, Set(portions.map(\.food.id)).count == portions.count,

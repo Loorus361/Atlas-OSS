@@ -23,7 +23,7 @@ struct FeedingDocument: Codable {
             guard DayKey.date(key) != nil, Set(ids).count == ids.count else { throw FeedingFailure.invalid("Ungültiger Tagesstand.") }
             for meal in day.completed {
                 guard !meal.portions.isEmpty, meal.portions.allSatisfy({ $0.grams.isFinite && $0.grams >= 0 && $0.grams <= 2000 && $0.food.kcalPer100g.isFinite && $0.food.kcalPer100g > 0 }),
-                      let date = meal.recordedAt, DayKey.string(date) == key else { throw FeedingFailure.invalid("Ungültiger Mahlzeitenstand.") }
+                      let date = meal.recordedAt, FeedingDayBoundary.allows(day: key, for: date) else { throw FeedingFailure.invalid("Ungültiger Mahlzeitenstand.") }
             }
         }
         for schedule in schedules { try schedule.validate() }
