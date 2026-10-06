@@ -84,6 +84,23 @@ ATLAS_TEST_STORE=/private/tmp/atlas-ui-check/feeding.json ./script/build_and_run
 
 Ein noch nicht vorhandener Pfad startet leer. Für historische Abläufe eine Kopie der Nutzerdatei verwenden; die Kopfzeile muss „Prüfkopie“ zeigen. Vorher/nachher Prüfsummen des Originals vergleichen. Anschließend Test-App beenden und `build/Atlas.app` regulär ohne Testvariable öffnen. Native Bedienung über Computer Use, nicht AppleScript. Shell-Sandboxfehler bei Xcode-Makros oder App-Start nicht als Codefehler deuten.
 
+## Prüfwege und Sicherungen
+
+- **Mac-Prüfinstanz:** `build/Atlas.app/Contents/MacOS/Atlas` mit `ATLAS_TEST_STORE` bzw. `ATLAS_{ROSIE,NOTES,GASSI,CARE,PRIVATE}_STORE`
+  auf Kopien unter `/private/tmp/` und `ATLAS_NOTES_OFFLINE=1`; Variablen am Prozess prüfen
+  (`ps eww -p <pid> | tr ' ' '\n' | grep ATLAS_`). Kopien echter Datenbanken nur lesend: `sqlite3 -readonly … "VACUUM INTO '…'"`.
+  Echte Dateien vorher/nachher per SHA-256 vergleichen. Prüfkopien danach löschen.
+- **Simulator:** dieselben Variablen als `SIMCTL_CHILD_…`. `simctl install/launch` mit Wächter aufrufen (Hintergrundprozess,
+  nach 60–90 s abbrechen); hängt er, nicht lange weiterversuchen (Stand 6. Oktober: unzuverlässig, siehe #12).
+- **iPhone vor einem Update sichern:** je Datenbank
+  `xcrun devicectl device copy from --device <UDID> --domain-type appDataContainer --domain-identifier org.example.Atlas.iPhonePrototype --source "Library/Application Support/<Bereich>/<datei>.sqlite" --destination local-data/backups/iPhone-vor-update-<Zeit>/`
+  (Bereiche Rosie, Gassi, Notes, Pflege, Privat), danach `pragma integrity_check` und `SHA256SUMS`. Absturzberichte:
+  `xcrun devicectl device info files --device <UDID> --domain-type systemCrashLogs`.
+- **Servermigration:** nur nach Carlos' Freigabe. Vorher `pg_dump -Fc` nach `~/atlas-maintenance-backups/vor-<thema>-<Zeit>/`
+  (mit `SHA256SUMS`), Migration in einer aus diesem Dump wiederhergestellten Prüfdatenbank testen, dann live einspielen,
+  Zeilenzahlen aller bestehenden Tabellen vor/nach vergleichen und das zugehörige `verify-*.py --cleanup` ausführen.
+- Nach größeren Runden Build-Ordner (`/private/tmp/Atlas*-build`, `AtlasLogic-tests*`) löschen; die Platte ist knapp.
+
 ## Quellen und Werkzeuge
 
 - Globale Skills: `swiftui-specialist` und `swiftui-whats-new-27` aus Xcode 27; `swiftui-expert-skill` aus [AvdLee/SwiftUI-Agent-Skill](https://github.com/AvdLee/SwiftUI-Agent-Skill). Kein Bestandteil der App, keine erneute Installation nötig.

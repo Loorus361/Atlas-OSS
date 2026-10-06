@@ -37,7 +37,7 @@ Statt eines Gesamtdokuments einzelne Datensätze mit stabiler UUID, auf dem Serv
 
 ## Server (umgesetzt)
 
-Migration `server/notes-pilot/003-rosie.sql` auf example-host installiert. Endgültige Parameter, Validierung, Konfliktregeln, Rechte, Sequenz und Sicherung stehen im [Serververtrag](../server/notes-pilot/ROSIE-CONTRACT.md), Nachweise in [Prüfergebnisse](../server/notes-pilot/ROSIE-VERIFICATION.md). Eigener Branch `codex/rosie-server-tables`; keine Übernahme nach `main` ohne Carlos.
+Migration `server/notes-pilot/003-rosie.sql` auf example-host installiert. Endgültige Parameter, Validierung, Konfliktregeln, Rechte, Sequenz und Sicherung stehen im [Serververtrag](../server/notes-pilot/ROSIE-CONTRACT.md), Nachweise in [Prüfergebnisse](../server/notes-pilot/ROSIE-VERIFICATION.md).
 
 Eigene Tabelle je Art mit festen Spalten (Carlos' Entscheidung vom 26. September), keine allgemeine Sammeltabelle. Der Server prüft Pflichtfelder und Wertebereiche selbst; Daten bleiben direkt lesbar und später für Siri/ChatGPT einfach abfragbar. Alle Tabellen folgen demselben Muster wie `notes`, damit spätere Bereiche (Gassi, Tierarzt) nur dieses Muster übernehmen.
 

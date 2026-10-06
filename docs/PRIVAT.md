@@ -1,7 +1,8 @@
 # Privat: Einnahmen und eigenes Gewicht
 
-Stand 5. Oktober 2026 (Issue #47), auf Mac und iPhone umgesetzt; Servertabellen vorbereitet, **noch nicht
-eingespielt**. Erster Fachinhalt des Bereichs Privat (Reihenfolge laut #35: #47 → #59 Packliste → #52 Finanzen).
+Stand 6. Oktober 2026 (Issue #47, geschlossen), auf Mac und iPhone umgesetzt und von Carlos abgenommen;
+Servertabellen (`009-privat.sql`) seit 6. Oktober live. Erster Fachinhalt des Bereichs Privat; als Nächstes #59
+Packliste und #52 Finanzen. Die Einbindung in „Heute“ wird in #66 (Gestaltung) neu gedacht.
 Entscheidung Carlos (05.10.2026): iPhone und Mac mit Serverabgleich; Form wie bei Rosies Gewicht; Einnahmen als
 generische Tracker, Flohsamenschalen vorangelegt.
 
@@ -20,7 +21,7 @@ generische Tracker, Flohsamenschalen vorangelegt.
 - **Mac:** Bereich „Privat“ in der Seitenleiste mit den Seiten „Einnahmen“ und „Gewicht“ (keine Übersicht).
   Prüfargumente `-atlas-page einnahmen|mein-gewicht`.
 - Nicht umgesetzt: Erinnerungen, Tagesziele/Summen je Tracker, Auswertungen, eigener Bereichswechsel auf dem
-  iPhone (#27).
+  iPhone (in #66).
 
 ## Fachregeln
 
@@ -55,10 +56,12 @@ generische Tracker, Flohsamenschalen vorangelegt.
   bereits abgeglichen markiert. Er wird erst bei einer echten Änderung hochgeladen; so entsteht auf Mac und iPhone
   derselbe Datensatz ohne Doppel. Einnahmen setzen deshalb serverseitig keinen vorhandenen Tracker voraus.
 - `PrivateSync` läuft im gemeinsamen Abgleich (gleiche Anmeldung, Anstöße, Statuspunkt) und ist zuletzt registriert.
-- **Vor der Servermigration:** Lokal läuft alles normal; Änderungen bleiben ausstehend. Der Abgleich meldet
-  sachlich „Privat: Servertabellen fehlen noch (009-privat.sql nicht eingespielt) …“, die übrigen Bereiche sind zu
-  diesem Zeitpunkt bereits abgeglichen. Echtzeit für die Privat-Tabellen wird erst nach einem vollständig
-  erfolgreichen Privat-Abgleich abonniert, damit ein Abo auf fehlende Tabellen den gemeinsamen Kanal nicht stört.
+- **Ohne Servertabellen** (z. B. ein Server ohne 009): Lokal läuft alles normal; Änderungen bleiben ausstehend, der
+  Abgleich meldet „Privat: Servertabellen fehlen noch …“, die übrigen Bereiche gleichen trotzdem ab. Echtzeit für die
+  Privat-Tabellen wird erst nach einem erfolgreichen Privat-Abgleich abonniert; der gemeinsame Kanal wird auch nach
+  Teilfehlern wieder aufgebaut.
+- Ein offenes Tracker-Formular überschreibt keine inzwischen (z. B. vom anderen Gerät) geänderte Fassung; Hinweis
+  „Bitte erneut öffnen“.
 
 ## Server
 

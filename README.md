@@ -1,6 +1,6 @@
 # Atlas
 
-Persönliche native Mac-App für unabhängige Lebens- und Arbeitsbereiche. Rosie ist der erste Bereich. Stand: 27. September 2026 (Gassi auf dem iPhone umgesetzt, alte Runden übernommen; Mac zeigt Gassi an).
+Persönliche native App für Mac und iPhone für unabhängige Lebens- und Arbeitsbereiche. Rosie ist der erste Bereich, Privat der zweite. Stand: 6. Oktober 2026, seit 26. September produktiv mit echten Daten.
 
 **Leitsatz:** Atlas bündelt Informationen, die sonst an vielen Orten verstreut liegen. Spezial-Apps, die zu aufwendig nachzubauen wären, werden angebunden statt nachgebaut; das Beste einzelner Apps darf übernommen werden. Gestaltungsvorbild für Notizen und ruhige Schreibflächen ist Bear.
 
@@ -10,14 +10,14 @@ Persönliche native Mac-App für unabhängige Lebens- und Arbeitsbereiche. Rosie
 - **Medikamente:** unabhängige Einnahmezeiten, Einzelgaben, Korrektur und Rücknahme. Historische Rücknahmevermerke bleiben gespeichert, erscheinen aber nicht im normalen Verlauf.
 - **Erinnerungen (iPhone):** tägliche Rosie-Erinnerungen zu mehreren frei wählbaren Uhrzeiten, je mit Auswahl Futter/Medikamente, nur wenn dort etwas offen ist; lokale Mitteilungen, vorab geplant und bei jeder Änderung ersetzt. Gemeinsamer Kern für weitere Bereiche ([ERINNERUNGEN.md](docs/ERINNERUNGEN.md)).
 - **Daten:** Fütterung und Medikamente liegen in einer eigenen Datenbank (`Application Support/Rosie/rosie.sqlite`) und werden über den eigenen Server abgeglichen. Seit dem Umstieg am 26. September ist Atlas der Ort für echte Einträge; die Web-App-Historie (14.08.–26.09.) ist übernommen, die Web-App dient nur noch zum Nachlesen. Die frühere Datei `feeding-v1.json` bleibt unangetastet. Sicherungsexport und geschützte Wiederherstellung bleiben.
-- **Gestaltung:** Fokus, Kalender und direkte Uhrzeiteingabe sind abgenommen. Die alten Designstudien wurden entfernt.
-- **Notizen (Pilot):** bereichsübergreifende Notizen/Links auf Mac und iPhone, optional einem Bereich zugeordnet. Mehrere freie Tags auf Mac/iPhone, Suche nach Text oder `#Tag`; Servermigration `007-note-tags.sql` seit 1. Oktober 2026 eingespielt. Lokal zuerst (SQLite/GRDB), Abgleich mit dem eigenen Server `https://atlas.example.invalid` inklusive Offline-Erfassung, Konfliktauflösung, Echtzeit und Papierkorb (30 Tage). Nur Testinhalte.
+- **Gestaltung:** abgenommener Stand in docs/design/GESTALTUNG.md](docs/design/GESTALTUNG.md). Wie mehrere Bereiche zusammenwirken (Heute, Bereichswechsel), wird in [#66 neu gedacht, ein Neuentwurf ist möglich.
+- **Notizen:** bereichsübergreifende Notizen/Links auf Mac und iPhone, optional einem Bereich zugeordnet. Mehrere freie Tags auf Mac/iPhone, Suche nach Text oder `#Tag`; Servermigration `007-note-tags.sql` seit 1. Oktober 2026 eingespielt. Lokal zuerst (SQLite/GRDB), Abgleich mit dem eigenen Server `https://atlas.example.invalid` inklusive Offline-Erfassung, Konfliktauflösung, Echtzeit und Papierkorb (30 Tage).
 
 - **Gassi (iPhone):** Runden starten, pausieren, beenden, GPS-Route mit Karte und Strecke, Beobachtungen (Lahmheit, Motivation, Stationen, „Futter vor Gassi“, „mit Izzy“, Notiz), Zeitkorrektur, fester Startpunkt zu Hause bei ungenauem GPS, Verweilorte auf der Karte (auch am Mac), Live Activity mit Pause/Beenden und Start/Stopp-Schalter für Sperrbildschirm und Kontrollzentrum. Eigene Datenbank und Abgleich über den Server; übernommen aus der App Rosie Gassi ([GASSI.md](docs/GASSI.md)). Die 107 alten Runden sind am 27. September auf den Server übernommen. Der Mac zeigt Runden in Übersicht, Verlauf und auf der Gassi-Seite an, nur lesend.
 
 - **Pflege und Gewicht (Issues #3, #7):** wiederkehrende Pflegeaufgaben (Intervall oder feste Wochentage, Starttag, pausieren) mit Erledigungen, Notiz und Nachtrag; Gewicht mit Zielgewicht nach Gültigkeitsdatum und Verlaufskurve. Eine Aufgabe „Wiegen“ öffnet die Gewichtseingabe, jedes Gewicht hakt sie ab. Einrichten am Mac, Abhaken und Wiegen auf beiden Geräten; eigene Datenbank und Abgleich über den Server ([PFLEGE-UND-GEWICHT.md](docs/PFLEGE-UND-GEWICHT.md)).
 
-- **Privat (Issue #47):** eigene Einnahmen-Tracker (Flohsamenschalen vorangelegt, weitere frei anlegbar; Menge, Uhrzeit, Notiz) und eigenes Gewicht mit Verlaufskurve und optionalem Zielgewicht. iPhone: Abschnitt „Privat“ in „Heute“ zum schnellen Erfassen; Mac: Bereich Privat mit „Einnahmen“ und „Gewicht“. Eigene Datenbank, getrennt von Rosie; Servertabellen (`009-privat.sql`) vorbereitet, noch nicht eingespielt ([PRIVAT.md](docs/PRIVAT.md)).
+- **Privat (Issue #47):** eigene Einnahmen-Tracker (Flohsamenschalen vorangelegt, weitere frei anlegbar; Menge, Uhrzeit, Notiz) und eigenes Gewicht mit Verlaufskurve und optionalem Zielgewicht. iPhone: Abschnitt „Privat“ in „Heute“ zum schnellen Erfassen; Mac: Bereich Privat mit „Einnahmen“ und „Gewicht“. Eigene Datenbank, getrennt von Rosie; Serverabgleich seit 6. Oktober ([PRIVAT.md](docs/PRIVAT.md)).
 
 - **iPhone (`AtlasPhone`):** „Heute“, „Rosie“ und „Verlauf“ zeigen echte Fütterungen, Gaben und Notizen aus der lokalen Datenbank; Fütterung eintragen (vorbereitete Mengen bleiben lokal als Entwurf erhalten), korrigieren und entfernen, Einnahmezeiten abhaken und zurücknehmen, gegebene Medikamente in Uhrzeit und Menge korrigieren. Abgleich über denselben Server wie der Mac ([Plan](docs/FUETTERUNG-ABGLEICH.md), [Serververtrag](server/notes-pilot/ROSIE-CONTRACT.md)). Pläne und Einnahmezeiten richtet nur der Mac ein.
 
@@ -35,15 +35,16 @@ Derselbe Befehl ist im Codex-Run-Knopf hinterlegt. Die iPhone-App startet `./scr
 
 ## Nächster Schritt
 
-**Gassi:** Umstieg erfolgt; offen ist die Prüfung auf dem iPhone ([Übergabe](docs/UEBERGABE.md#gassi-umstieg)). Der **Notizen-Pilot** läuft auf Mac und iPhone ([Übergabe](docs/UEBERGABE.md#notizen-pilot-mac-und-iphone), [SYNC.md](docs/SYNC.md), [Serververtrag](server/notes-pilot/README.md)). Offen sind externes Backup und die Entscheidung, ob Notizen mit echten Inhalten genutzt werden. ChatGPT-Anbindung auf Carlos’ Entscheidung zurückgestellt, Custom-GPT-Weg verworfen; auch Plugin/MCP wird derzeit nicht umgesetzt. Fütterung/Medikamente: Umstieg abgeschlossen (alle Schritte im [Abgleichplan](docs/FUETTERUNG-ABGLEICH.md)); Einnahmezeiten legt Carlos am Mac an.
+Reihenfolge und Anschluss stehen in der [Übergabe](docs/UEBERGABE.md#nächste-schritte-carlos-6-oktober-2026): Server-Backup auf den Mac (#31), Beta-App für sichere Prüfung auf dem iPhone (#12), dann Gestaltung (#66).
 
-Roadmap und Ideen (u. a. Siri-Zugriff, Things-Anbindung, externes Backup) werden als [GitHub-Issues](https://github.com/Loorus361/Atlas-OSS/issues) gepflegt und im [Projekt „Atlas“](https://github.com/Loorus361/Atlas-OSS) nach Status (Idee, Wartet auf Carlos, Bereit, In Arbeit, Erledigt), Bereich und Priorität geordnet. Das [Atlas-Board](https://example.invalid/private) in der Claude-App zeigt dieses Projekt live, lässt Issues mit Claude verfeinern und neue Ideen anlegen (nur mit den claude.ai-Connectors „github“ und „github-projekte“).
+Roadmap und Ideen werden als [GitHub-Issues](https://github.com/Loorus361/Atlas-OSS/issues) gepflegt und im [Projekt „Atlas“](https://github.com/Loorus361/Atlas-OSS) nach Status, Bereich und Priorität geordnet. Das [Atlas-Board](https://example.invalid/private) in der Claude-App zeigt dieses Projekt live (nur mit den claude.ai-Connectors „github“ und „github-projekte“).
+
 ## Orientierung
 
 | Datei / Ordner | Zweck |
 | --- | --- |
 | [AGENTS.md](AGENTS.md) | Dauerhafte Arbeitsregeln |
-| [docs/UEBERGABE.md](docs/UEBERGABE.md) | Aktueller Anschluss und letzte Prüfung |
+| [docs/UEBERGABE.md](docs/UEBERGABE.md) | Nächste Schritte, aktueller Stand, Sicherungen, offene Prüfungen |
 | [docs/ENTWICKLUNG.md](docs/ENTWICKLUNG.md) | Aufbau, Build, Tests und Werkzeuge |
 | [docs/DATEN-UND-FACHLOGIK.md](docs/DATEN-UND-FACHLOGIK.md) | Speicherformat, Übernahme, Futter-/Medikamentenregeln |
 | [docs/SYNC.md](docs/SYNC.md) | Getroffene Sync-Entscheidungen und Pilotkriterien |
@@ -53,12 +54,14 @@ Roadmap und Ideen (u. a. Siri-Zugriff, Things-Anbindung, externes Backup) werden
 | [docs/ERINNERUNGEN.md](docs/ERINNERUNGEN.md) | Erinnerungen: gemeinsamer Kern, Zustellung, Rosie-Regeln, Grenzen |
 | [docs/PRIVAT.md](docs/PRIVAT.md) | Privat: Einnahmen-Tracker und eigenes Gewicht, Regeln, Speicher, Abgleich, Server |
 | [docs/VPS-STAND.md](docs/VPS-STAND.md) | Serverzugang, letzter geprüfter Stand, Vorbereitung |
+| [docs/design/GESTALTUNG.md](docs/design/GESTALTUNG.md) | Abgenommene Gestaltung Mac und iPhone (Grundlage für #66) |
 | [docs/architektur/index.html](docs/architektur/index.html) | Anschauliche Erklärung des aktuellen Aufbaus |
 | `Atlas/` | Mac-App: Code und verwendete Assets |
-| `AtlasPhone/` | iPhone-App: Heute, Verlauf, Rosie (mit Gassi) und Notizen echt; Suche noch Prototyp |
+| `AtlasPhone/` | iPhone-App: Heute (mit Privat), Verlauf, Rosie (mit Gassi, Pflege, Erinnerungen) und Notizen echt; Suche noch Prototyp |
 | `AtlasRosie/` | Gemeinsamer Fütterungs-/Medikamentenkern für Mac und iPhone: Regeln, lokale Datenbank, Abgleich |
 | `AtlasGassi/` | Gassi-Kern: Runden, GPS-Filter, lokale Datenbank, Abgleich, Anzeigeformate (iPhone und Mac) |
 | `AtlasCare/` | Pflege- und Gewichtskern: Fälligkeit, lokale Datenbank, Abgleich, Anzeigeformate (iPhone und Mac) |
+| `AtlasPrivate/` | Privat-Kern: Einnahmen-Tracker, eigenes Gewicht, lokale Datenbank, Abgleich (iPhone und Mac) |
 | `AtlasReminders/` | Gemeinsamer Erinnerungskern (Modell, Vorabplanung) und Zustellung über lokale Mitteilungen (nur iPhone) |
 | `AtlasPhoneWidgets/` | Live Activity und Gassi-Schalter (Extension) |
 | `AtlasNotes/` | Gemeinsamer Notizkern für Mac und iPhone: Regeln, lokale Datenbank, Abgleich; `UI/` enthält die gemeinsame Tags-Eingabe |
@@ -66,6 +69,7 @@ Roadmap und Ideen (u. a. Siri-Zugriff, Things-Anbindung, externes Backup) werden
 | `Tests/AtlasGassiLogicTests/` | Gassi: Zeiten, GPS, Speicher, Abgleich, Serververtrag |
 | `Tests/AtlasCareLogicTests/` | Pflege: Fälligkeit, Gewichtsverknüpfung, Speicher, Abgleich |
 | `Tests/AtlasRemindersLogicTests/` | Erinnerungen: stabile Kennungen, mehrere Erinnerungen, Ersetzen, Übernahme, Zeitumstellung |
+| `Tests/AtlasPrivateLogicTests/` | Privat: Speicher, Seed, Einheit, Konflikte, Serververtrag |
 | `Tests/AtlasNotesLogicTests/` | Abgleichs-, Konflikt- und Papierkorbregeln der Notizen |
 | `server/notes-pilot/` | Server-Einrichtung und Schnittstellenvertrag (ohne Schlüssel) |
 | `config/` | Serverzugang der Apps; echte Werte nur in `*.local.xcconfig`, nicht in Git |
