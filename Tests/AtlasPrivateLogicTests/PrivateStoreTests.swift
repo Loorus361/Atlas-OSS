@@ -23,6 +23,19 @@ final class PrivateStoreTests: XCTestCase {
         XCTAssertTrue(try store.snapshot().trackers.isEmpty)
         XCTAssertEqual(try writer.read { try PrivateTrackerRow.fetchCount($0) }, 1)
     }
+    func testOpenTrackerFormDoesNotOverwriteNewerChange() throws {
+        let store = try store()
+        try store.saveTracker(PrivateTracker(id: PrivateTracker.psylliumID, title: "Flohsamenschalen", unit: "g"))
+        let opened = try XCTUnwrap(store.snapshot().trackers.first)
+        var newer = opened; newer.unit = "TL"; try store.saveTracker(newer)  // z. B. Abgleich vom anderen Gerät
+        var stale = opened; stale.title = "Flohsamen"
+        XCTAssertThrowsError(try store.saveTracker(stale, basedOn: opened))
+        XCTAssertEqual(try store.snapshot().trackers.first?.unit, "TL")
+        let current = try XCTUnwrap(store.snapshot().trackers.first)
+        var fresh = current; fresh.title = "Flohsamen"
+        try store.saveTracker(fresh, basedOn: current)
+        XCTAssertEqual(try store.snapshot().trackers.first?.title, "Flohsamen")
+    }
     func testIntakeUnitSnapshotNilAmountAndDeletionProtection() throws {
         let store = try store(), date = try PrivateDay.date("2026-10-05")
         var tracker = PrivateTracker(title: "  Test \n", unit: " g ", defaultAmount: 2)

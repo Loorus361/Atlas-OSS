@@ -64,7 +64,9 @@ final class PrivateModel {
         do { apply(try store.snapshot()) } catch { loadError = error.localizedDescription }
         return result
     }
-    func saveTracker(_ tracker: PrivateTracker) throws { try commit { try $0.saveTracker(tracker) } }
+    func saveTracker(_ tracker: PrivateTracker, basedOn: PrivateTracker? = nil) throws {
+        try commit { try $0.saveTracker(tracker, basedOn: basedOn) }
+    }
     func setArchived(_ id: UUID, archived: Bool) throws { try commit { try $0.setArchived(id, archived: archived) } }
     func deleteTracker(_ id: UUID) throws { try commit { try $0.deleteTracker(id) } }
     @discardableResult

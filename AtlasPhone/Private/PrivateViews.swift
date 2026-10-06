@@ -292,7 +292,7 @@ struct TrackerSheet: View {
         tracker.title = cleanTitle
         tracker.unit = cleanUnit.isEmpty ? nil : cleanUnit
         tracker.defaultAmount = standard
-        do { try personal.saveTracker(tracker); dismiss() } catch { self.error = error.localizedDescription }
+        do { try personal.saveTracker(tracker, basedOn: editing); dismiss() } catch { self.error = error.localizedDescription }
     }
 }
 

@@ -67,13 +67,20 @@ struct PrivateStore: Sendable {
         row.deleted_at = Date.now.timeIntervalSince1970
         try save(row, in: db)
     }
-    func saveTracker(_ tracker: PrivateTracker) throws {
+    /// `basedOn`: Stand beim Öffnen des Formulars. Hat sich der Tracker seitdem geändert (z. B. Abgleich vom anderen
+    /// Gerät), wird nicht still überschrieben.
+    func saveTracker(_ tracker: PrivateTracker, basedOn: PrivateTracker? = nil) throws {
         var tracker = tracker
         tracker.title = tracker.title.trimmingCharacters(in: .whitespacesAndNewlines)
         tracker.unit = privateOptionalText(tracker.unit)
         try PrivateValidation.tracker(tracker)
         let row = PrivateTrackerRow(tracker)
-        try writer.write { try Self.save(row, in: $0) }
+        try writer.write { db in
+            if let basedOn, try PrivateTrackerRow.fetchOne(db, key: row.id)?.model() != basedOn {
+                throw PrivateError.invalid("Der Tracker wurde inzwischen geändert. Bitte erneut öffnen.")
+            }
+            try Self.save(row, in: db)
+        }
     }
     func setArchived(_ id: UUID, archived: Bool) throws {
         try writer.write { db in

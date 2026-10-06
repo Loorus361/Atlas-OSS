@@ -238,6 +238,6 @@ struct TrackerForm: View {
         tracker.title = cleanTitle
         tracker.unit = cleanUnit.isEmpty ? nil : cleanUnit
         tracker.defaultAmount = standard
-        do { try personal.saveTracker(tracker); dismiss() } catch { validation = error.localizedDescription }
+        do { try personal.saveTracker(tracker, basedOn: editing); dismiss() } catch { validation = error.localizedDescription }
     }
 }
