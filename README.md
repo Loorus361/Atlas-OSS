@@ -72,7 +72,7 @@ Roadmap und Ideen werden als [GitHub-Issues](https://github.com/Loorus361/Atlas-
 | `Tests/AtlasNotesLogicTests/` | Abgleichs-, Konflikt- und Papierkorbregeln der Notizen |
 | `server/notes-pilot/` | Server-Einrichtung und Schnittstellenvertrag (ohne Schlüssel) |
 | `config/` | Serverzugang der Apps; echte Werte nur in `*.local.xcconfig`, nicht in Git |
-| `script/` | Bauen und Starten |
+| `script/` | Bauen und Starten, Übernahmen, Abholung der Serversicherung (`server-backup/`) |
 | `local-data/` | Private Importquelle, Sicherungen und getrennte Prüfexporte; nicht in Git |
 | `build/` | Lokal gebaute App; nicht in Git |
 

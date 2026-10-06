@@ -99,6 +99,8 @@ Ein noch nicht vorhandener Pfad startet leer. Für historische Abläufe eine Kop
 - **Servermigration:** nur nach Carlos' Freigabe. Vorher `pg_dump -Fc` nach `~/atlas-maintenance-backups/vor-<thema>-<Zeit>/`
   (mit `SHA256SUMS`), Migration in einer aus diesem Dump wiederhergestellten Prüfdatenbank testen, dann live einspielen,
   Zeilenzahlen aller bestehenden Tabellen vor/nach vergleichen und das zugehörige `verify-*.py --cleanup` ausführen.
+- **Serversicherung auf dem Mac:** `~/Projekte/Atlas-Backup/` (Stand in `Stand.txt`), Dienst und Probe in
+  [VPS-STAND.md](VPS-STAND.md#sicherung-auf-dem-mac).
 - Nach größeren Runden Build-Ordner (`/private/tmp/Atlas*-build`, `AtlasLogic-tests*`) löschen; die Platte ist knapp.
 
 ## Quellen und Werkzeuge
