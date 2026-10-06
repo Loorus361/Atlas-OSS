@@ -95,8 +95,12 @@ final class ReminderCenter: NSObject, UNUserNotificationCenterDelegate {
         [.banner, .list, .sound]
     }
 
-    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
-        guard let route = response.notification.request.content.userInfo[Self.routeKey] as? String else { return }
-        await MainActor.run { self.openedRoute = route }
+    /// Bewusst die Variante mit Abschluss-Block: Die `async`-Variante meldet den Abschluss von einem Hintergrund-Thread,
+    /// iOS bricht die App beim Öffnen über eine Meldung dann ab (Absturz 06.10.2026 auf iPhone).
+    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
+                                            withCompletionHandler completionHandler: @escaping () -> Void) {
+        let route = response.notification.request.content.userInfo[Self.routeKey] as? String
+        if let route { Task { @MainActor in self.openedRoute = route } }
+        if Thread.isMainThread { completionHandler() } else { DispatchQueue.main.async(execute: completionHandler) }
     }
 }

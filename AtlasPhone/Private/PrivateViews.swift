@@ -14,9 +14,11 @@ extension View {
 }
 
 /// Abschnitt „Privat“ in „Heute“: ein Tipp auf einen Tracker öffnet Menge und Uhrzeit.
+/// Das Erfassungsblatt hängt an der ganzen Ansicht (`privateRecordingSheet`), nicht am Listenabschnitt: Baut die
+/// Liste kurz nach dem Start neu auf (erster Abgleich), würde ein Blatt im Abschnitt sofort wieder geschlossen.
 struct PrivateTodaySection: View {
     @Environment(PrivateModel.self) private var personal
-    @State private var recording: PrivateTracker?
+    @Binding var recording: PrivateTracker?
 
     var body: some View {
         Section {
@@ -54,7 +56,13 @@ struct PrivateTodaySection: View {
         } header: {
             Label("Privat", systemImage: "person")
         }
-        .sheet(item: $recording) { IntakeSheet(tracker: $0, intake: nil) }
+    }
+}
+
+extension View {
+    /// Erfassungsblatt für `PrivateTodaySection`, außerhalb der Liste angebracht.
+    func privateRecordingSheet(_ recording: Binding<PrivateTracker?>) -> some View {
+        sheet(item: recording) { IntakeSheet(tracker: $0, intake: nil) }
     }
 }
 

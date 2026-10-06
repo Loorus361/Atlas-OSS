@@ -157,6 +157,7 @@ struct TodayView: View {
     @Binding var feeding: Bool
     /// In diesem Besuch abgehakte Pflegeaufgaben bleiben sichtbar (wie Medikamente).
     @State private var careCheckedHere: Set<UUID> = []
+    @State private var privateRecording: PrivateTracker?
 
     var body: some View {
         List {
@@ -189,8 +190,9 @@ struct TodayView: View {
             ScheduledFeedingSection()
             WalkSection(showsStart: false)
             // Erledigte Fütterungen und Gaben stehen nur im Verlauf (Issue #16).
-            PrivateTodaySection()
+            PrivateTodaySection(recording: $privateRecording)
         }
+        .privateRecordingSheet($privateRecording)
         .navigationTitle("Heute")
         .navigationSubtitle(DayKey.date(rosie.today).map {
             $0.formatted(.dateTime.weekday(.wide).day().month(.wide).locale(Locale(identifier: "de_DE")))
