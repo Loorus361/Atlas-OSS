@@ -55,7 +55,6 @@ Roadmap und Ideen werden als [GitHub-Issues](https://github.com/Loorus361/Atlas-
 | [docs/PRIVAT.md](docs/PRIVAT.md) | Privat: Einnahmen-Tracker und eigenes Gewicht, Regeln, Speicher, Abgleich, Server |
 | [docs/VPS-STAND.md](docs/VPS-STAND.md) | Serverzugang, letzter geprüfter Stand, Vorbereitung |
 | [docs/design/GESTALTUNG.md](docs/design/GESTALTUNG.md) | Abgenommene Gestaltung Mac und iPhone (Grundlage für #66) |
-| [docs/architektur/index.html](docs/architektur/index.html) | Anschauliche Erklärung des aktuellen Aufbaus |
 | `Atlas/` | Mac-App: Code und verwendete Assets |
 | `AtlasPhone/` | iPhone-App: Heute (mit Privat), Verlauf, Rosie (mit Gassi, Pflege, Erinnerungen) und Notizen echt; Suche noch Prototyp |
 | `AtlasRosie/` | Gemeinsamer Fütterungs-/Medikamentenkern für Mac und iPhone: Regeln, lokale Datenbank, Abgleich |
