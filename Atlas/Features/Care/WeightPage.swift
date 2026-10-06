@@ -148,9 +148,7 @@ struct WeightForm: View {
                   height: 330, validation: validation ?? (!text.isEmpty && value == nil ? "Mehr als 0 und höchstens 100 kg, bis zu zwei Nachkommastellen" : nil),
                   primaryTitle: "Sichern", primaryDisabled: value == nil, primary: save) {
             Section {
-                TextField("Gewicht", text: $text, prompt: Text("z. B. 18,6")).overlay(alignment: .trailing) {
-                    Text("kg").foregroundStyle(Palette.muted).padding(.trailing, 4)
-                }
+                UnitField(title: "Gewicht", text: $text, prompt: "z. B. 18,6", unit: "kg")
                 DatePicker("Zeitpunkt", selection: $at, in: ...Date.now).datePickerStyle(.field)
                 TextField("Notiz", text: $note, prompt: Text("Optional"))
             }
@@ -186,9 +184,7 @@ struct WeightTargetForm: View {
                   height: 330, validation: validation, primaryTitle: "Sichern", primaryDisabled: value == nil,
                   note: "Frühere Einträge behalten ihr damaliges Ziel.", primary: save) {
             Section {
-                TextField("Ziel", text: $text, prompt: Text("z. B. 18")).overlay(alignment: .trailing) {
-                    Text("kg").foregroundStyle(Palette.muted).padding(.trailing, 4)
-                }
+                UnitField(title: "Ziel", text: $text, prompt: "z. B. 18", unit: "kg")
                 LabeledContent("Gültig ab") { AtlasDateButton(date: $from) }
                 TextField("Notiz", text: $note, prompt: Text("Optional, z. B. Empfehlung Tierarzt"))
             }

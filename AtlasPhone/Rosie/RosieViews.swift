@@ -189,6 +189,7 @@ struct TodayView: View {
             ScheduledFeedingSection()
             WalkSection(showsStart: false)
             // Erledigte Fütterungen und Gaben stehen nur im Verlauf (Issue #16).
+            PrivateTodaySection()
         }
         .navigationTitle("Heute")
         .navigationSubtitle(DayKey.date(rosie.today).map {
