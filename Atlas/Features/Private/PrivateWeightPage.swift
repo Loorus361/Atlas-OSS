@@ -149,9 +149,7 @@ struct PrivateWeightForm: View {
                   height: 330, validation: validation ?? (!text.isEmpty && value == nil ? PrivateText.weightRange : nil),
                   primaryTitle: "Sichern", primaryDisabled: value == nil, primary: save) {
             Section {
-                TextField("Gewicht", text: $text, prompt: Text("z. B. 78,4")).overlay(alignment: .trailing) {
-                    Text("kg").foregroundStyle(Palette.muted).padding(.trailing, 4)
-                }
+                UnitField(title: "Gewicht", text: $text, prompt: "z. B. 78,4", unit: "kg")
                 DatePicker("Zeitpunkt", selection: $at, in: ...Date.now).datePickerStyle(.field)
                 TextField("Notiz", text: $note, prompt: Text("Optional"))
             }
@@ -188,9 +186,7 @@ struct PrivateTargetForm: View {
                   height: 330, validation: validation, primaryTitle: "Sichern", primaryDisabled: value == nil,
                   note: "Frühere Einträge behalten ihr damaliges Ziel.", primary: save) {
             Section {
-                TextField("Ziel", text: $text, prompt: Text("z. B. 75")).overlay(alignment: .trailing) {
-                    Text("kg").foregroundStyle(Palette.muted).padding(.trailing, 4)
-                }
+                UnitField(title: "Ziel", text: $text, prompt: "z. B. 75", unit: "kg")
                 LabeledContent("Gültig ab") { AtlasDateButton(date: $from) }
                 TextField("Notiz", text: $note, prompt: Text("Optional"))
             }

@@ -167,9 +167,7 @@ struct IntakeForm: View {
                   height: 340, validation: validation ?? (parsed == .invalid ? PrivateText.amountRange : nil),
                   primaryTitle: "Sichern", primaryDisabled: parsed == .invalid, primary: save) {
             Section {
-                TextField("Menge", text: $amount, prompt: Text("Optional")).overlay(alignment: .trailing) {
-                    if let unit { Text(unit).foregroundStyle(Palette.muted).padding(.trailing, 4) }
-                }
+                UnitField(title: "Menge", text: $amount, prompt: "Optional", unit: unit)
                 DatePicker("Zeitpunkt", selection: $at, in: ...Date.now).datePickerStyle(.field)
                 TextField("Notiz", text: $note, prompt: Text("Optional"), axis: .vertical).lineLimit(2...5)
             }
