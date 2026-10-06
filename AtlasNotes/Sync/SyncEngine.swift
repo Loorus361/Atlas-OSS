@@ -270,7 +270,13 @@ final class SyncEngine {
         realtimeGeneration += 1
         realtimeTask?.cancel(); realtimeTask = nil
         if let channel, let server {
-            Task { await server.client.removeChannel(channel) }
+            // Bis der alte Kanal entfernt ist, startet kein gleichnamiger neuer; den Neuaufbau übernimmt der
+            // nächste Abgleich (Aktivieren und Anmelden stoßen ihn sofort an).
+            realtimeRemovals += 1
+            Task { @MainActor [weak self] in
+                await server.client.removeChannel(channel)
+                self?.realtimeRemovals -= 1
+            }
         }
         channel = nil
     }
