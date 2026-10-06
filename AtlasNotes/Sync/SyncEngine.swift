@@ -32,8 +32,10 @@ final class SyncEngine {
     private var realtimeTask: Task<Void, Never>?
     /// Tabellen des laufenden Echtzeitkanals.
     private var subscribedTables: [String] = []
-    /// Während der alte Kanal entfernt wird, startet kein neuer (gleicher Kanalname).
-    private var removingRealtime = false
+    /// Während ein alter Kanal entfernt wird, startet kein neuer (gleicher Kanalname).
+    private var realtimeRemovals = 0
+    /// Zählt Kanalversuche; ein überholter Versuch fasst den aktuellen Kanal nicht mehr an.
+    private var realtimeGeneration = 0
     private var channel: RealtimeChannelV2?
     private var debounce: Task<Void, Never>?
     private let pathMonitor = NWPathMonitor()
@@ -151,14 +153,20 @@ final class SyncEngine {
             lastError = nil
             snapshot.lastSuccess = .now
             setConnection(.reachable)
-            // Ein Bereich kann seine Tabellen erst nach dem ersten erfolgreichen Abgleich melden (Privat vor der
-            // Servermigration); dann den Kanal mit der neuen Tabellenliste neu aufbauen.
-            // Den alten Kanal erst vollständig entfernen: Supabase verwendet sonst dasselbe Kanalobjekt weiter.
-            if realtimeTask != nil, realtimeTableList() != subscribedTables { await removeRealtime() }
-            startRealtime()
         } catch {
             handle(error)
         }
+        // Auch wenn nur ein Bereich scheitert (z. B. Privat vor der Servermigration), Echtzeit für die übrigen
+        // wieder aufnehmen; ohne Verbindung oder Anmeldung wartet der Kanal auf den nächsten Abgleich.
+        if snapshot.connection != .offline, snapshot.connection != .signedOut { await refreshRealtime() }
+    }
+
+    /// Baut den Kanal neu auf, wenn sich die Tabellenliste geändert hat (ein Bereich meldet seine Tabellen erst
+    /// nach dem ersten erfolgreichen Abgleich), und startet einen gescheiterten Kanal erneut.
+    private func refreshRealtime() async {
+        // Den alten Kanal erst vollständig entfernen: Supabase verwendet sonst dasselbe Kanalobjekt weiter.
+        if realtimeTask != nil, realtimeTableList() != subscribedTables { await removeRealtime() }
+        startRealtime()
     }
 
     private func handle(_ error: Error) {
@@ -204,18 +212,19 @@ final class SyncEngine {
     private func realtimeTableList() -> [String] { ["notes"] + participants.flatMap(\.realtimeTables) }
 
     private func startRealtime() {
-        guard let server, server.isSignedIn, realtimeTask == nil, !removingRealtime, active, !simulateOffline else { return }
+        guard let server, server.isSignedIn, realtimeTask == nil, realtimeRemovals == 0, active, !simulateOffline else { return }
         let tables = realtimeTableList()
         subscribedTables = tables
+        realtimeGeneration += 1
+        let generation = realtimeGeneration
         realtimeTask = Task { [weak self] in
             let (channel, streams) = await server.changeSignals(tables: tables)
-            await MainActor.run { self?.channel = channel }
+            guard await self?.adoptChannel(channel, generation: generation) == true else { return }
             do {
                 try await channel.subscribeWithError()
             } catch {
-                // Neuer Versuch beim nächsten erfolgreichen Abgleich; bis dahin genügt das Minutenintervall.
-                await server.client.removeChannel(channel)
-                await MainActor.run { self?.realtimeTask = nil; self?.channel = nil }
+                // Neuer Versuch beim nächsten Abgleich; bis dahin genügt das Minutenintervall.
+                await self?.realtimeFailed(generation: generation)
                 return
             }
             await withTaskGroup(of: Void.self) { group in
@@ -226,10 +235,31 @@ final class SyncEngine {
         }
     }
 
+    private func adoptChannel(_ channel: RealtimeChannelV2, generation: Int) -> Bool {
+        guard generation == realtimeGeneration else { return false }
+        self.channel = channel
+        return true
+    }
+
+    /// Räumt nur den eigenen, noch aktuellen Versuch ab. Ein überholter Versuch (Kanal inzwischen entfernt und
+    /// neu aufgebaut) darf den gleichnamigen neuen Kanal nicht entfernen.
+    private func realtimeFailed(generation: Int) async {
+        guard generation == realtimeGeneration else { return }
+        realtimeGeneration += 1
+        realtimeTask = nil
+        let old = channel
+        channel = nil
+        guard let old, let server else { return }
+        realtimeRemovals += 1
+        defer { realtimeRemovals -= 1 }
+        await server.client.removeChannel(old)
+    }
+
     /// Wie `stopRealtime`, wartet aber, bis der Server den Kanal entfernt hat.
     private func removeRealtime() async {
-        removingRealtime = true
-        defer { removingRealtime = false }
+        realtimeRemovals += 1
+        defer { realtimeRemovals -= 1 }
+        realtimeGeneration += 1
         realtimeTask?.cancel(); realtimeTask = nil
         let old = channel
         channel = nil
@@ -237,6 +267,7 @@ final class SyncEngine {
     }
 
     private func stopRealtime() {
+        realtimeGeneration += 1
         realtimeTask?.cancel(); realtimeTask = nil
         if let channel, let server {
             Task { await server.client.removeChannel(channel) }
