@@ -3,6 +3,7 @@
 Stand 6. Oktober 2026. Sammelt die von Carlos abgenommenen Gestaltungsentscheidungen für Mac und iPhone. Grundlage für
 die Designsitzung in #66 (Atlas als Master-App); ein kompletter
 Neuentwurf ist dort ausdrücklich möglich. Bis dahin gilt dieser Stand. App-Symbol: [APP-ICON.md](APP-ICON.md).
+Brief für den freien iPhone-Neuentwurf mit Claude Design (bewusst ohne diesen Stand): [claude-design/](claude-design/00-AUFTRAG.md).
 
 ## Grundsätze
 
