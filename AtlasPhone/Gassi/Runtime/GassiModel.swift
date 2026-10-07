@@ -98,6 +98,8 @@ final class GassiModel {
         }
         activity.onError = { [weak self] in self?.error = $0 }
         do {
+            // Originale korrigierter Routen (Issue #70) nach 7 Tagen entfernen.
+            try store.purgeExpiredCorrectionOriginals()
             walks = try store.walks()
             running = walks.first(where: \.isRunning)
             routeStamps = try store.routeStamps()
@@ -197,12 +199,12 @@ final class GassiModel {
         homeMessage = nil
     }
 
-    private func requireStore() throws -> GassiStore {
+    func requireStore() throws -> GassiStore {
         guard let store else { throw GassiIntentError.unavailable }
         return store
     }
 
-    private func commit(_ write: () throws -> Void, afterRefresh: () -> Void = {}) -> Bool {
+    func commit(_ write: () throws -> Void, afterRefresh: () -> Void = {}) -> Bool {
         do {
             error = nil
             try write()

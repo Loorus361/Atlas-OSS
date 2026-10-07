@@ -9,6 +9,8 @@ struct WalkDetailView: View {
     let walkID: UUID
     @State private var correcting = false
     @State private var confirmingDelete = false
+    @State private var correction: RouteCorrectionSession?
+    @State private var confirmingRestore = false
 
     private var walk: GassiWalk? { gassi.walks.first { $0.id == walkID } }
 
@@ -80,6 +82,15 @@ struct WalkDetailView: View {
             ObservationSections(walk: walk)
             Section {
                 Button("Zeiten korrigieren", systemImage: "clock.arrow.circlepath") { correcting = true }
+                if !walk.isRunning, !gassi.displaySegments(walk.id).isEmpty {
+                    // Issue #70: Route auf großer Karte ausbessern; Original 7 Tage nur auf diesem iPhone.
+                    Button("Route korrigieren", systemImage: "point.bottomleft.forward.to.point.topright.scurvepath") {
+                        if let route = gassi.routeForCorrection(walk.id) { correction = RouteCorrectionSession(route: route) }
+                    }
+                    if gassi.correctionOriginalExpiry(walk.id) != nil {
+                        Button("Original wiederherstellen", systemImage: "arrow.uturn.backward.circle") { confirmingRestore = true }
+                    }
+                }
                 if !walk.isRunning {
                     Button("Runde löschen", systemImage: "trash", role: .destructive) { confirmingDelete = true }
                 }
@@ -96,12 +107,25 @@ struct WalkDetailView: View {
         }
         }
         .sheet(isPresented: $correcting) { WalkTimeSheet(walk: walk) }
+        .fullScreenCover(item: $correction) { RouteCorrectionView(walk: walk, route: $0.route) }
+        .confirmationDialog("Original wiederherstellen?", isPresented: $confirmingRestore, titleVisibility: .visible) {
+            Button("Wiederherstellen") { gassi.restoreCorrectionOriginal(walk.id) }
+        } message: {
+            Text("Die korrigierte Route wird durch die aufgezeichnete ersetzt."
+                 + (gassi.correctionOriginalExpiry(walk.id).map { " Das Original liegt bis \($0.formatted(.dateTime.day().month().hour().minute())) auf diesem iPhone." } ?? ""))
+        }
         .confirmationDialog("Runde löschen?", isPresented: $confirmingDelete, titleVisibility: .visible) {
             Button("Löschen", role: .destructive) { if gassi.delete(walk.id) { dismiss() } }
         } message: {
             Text("Runde von \(DayKey.time(walk.startedAt)) mit Route und Beobachtungen.")
         }
     }
+}
+
+/// Geöffnete Routenkorrektur mit der beim Öffnen gelesenen Route.
+private struct RouteCorrectionSession: Identifiable {
+    let id = UUID()
+    let route: GassiRoute
 }
 
 /// Dauer und Tempo aus der Zeit ohne manuelle Pausen, dazu die Strecke.
