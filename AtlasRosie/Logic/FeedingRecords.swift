@@ -33,11 +33,12 @@ enum FeedingFailure: LocalizedError {
 }
 
 enum DayKey {
-    static var calendar: Calendar {
+    /// Einmal angelegt: Tagesschlüssel werden im Verlauf für jeden Eintrag gebildet (Issue #68).
+    static let calendar: Calendar = {
         var value = Calendar(identifier: .gregorian)
         value.timeZone = TimeZone(identifier: "Europe/Berlin")!
         return value
-    }
+    }()
     static func string(_ date: Date) -> String {
         let parts = calendar.dateComponents([.year, .month, .day], from: date)
         return String(format: "%04d-%02d-%02d", parts.year!, parts.month!, parts.day!)
