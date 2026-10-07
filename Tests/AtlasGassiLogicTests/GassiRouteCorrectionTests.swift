@@ -131,6 +131,67 @@ final class GassiRouteCorrectionTests: XCTestCase {
         XCTAssertFalse(editor.canRedo)
     }
 
+    func testInsertKeepsDistanceToInaccurateNeighbor() throws {
+        // Ein ungenauer Punkt (nicht in der Kartenlinie) liegt genau zur Mitte zwischen zwei genauen.
+        var points = stride(from: 0.0, through: 100, by: 10).map { point($0, $0, 0) }
+        points.insert(point(55, 55, 30, accuracy: 60), at: 6)
+        var route = GassiRoute()
+        route.points = points
+        var editor = GassiRouteEditor(route: route)
+        XCTAssertNotNil(editor.insert(near: at(55, 0), maximumMeters: 10))
+        let corrected = editor.correctedRoute
+        for (a, b) in zip(corrected.points, corrected.points.dropFirst()) {
+            XCTAssertGreaterThanOrEqual(b.timestamp.timeIntervalSince(a.timestamp), 0.001)
+        }
+    }
+
+    func testInaccurateDriftDoesNotSpreadStanding() throws {
+        // 5 min Stehen am Ende eines Abschnitts; ungenaue Messungen driften dabei 80 m ab.
+        var points = stride(from: 0.0, through: 100, by: 2).map { point($0, $0, 0) }
+        for (i, s) in stride(from: 102.0, through: 400, by: 2).enumerated() {
+            points.append(i % 10 == 0 ? point(s, 100, 0) : point(s, 100 + Double(i % 80), 40, accuracy: 60))
+        }
+        points += stride(from: 402.0, through: 500, by: 2).map { point($0, 100, $0 - 400) }
+        var route = GassiRoute()
+        route.points = points
+        XCTAssertEqual(GassiDwellDetection.dwells(in: route, pauses: []).count, 1)
+        var editor = GassiRouteEditor(route: route)
+        XCTAssertTrue(editor.move(try cornerID(editor), to: at(105, -8)))
+        let corrected = editor.correctedRoute
+        assertTimesKept(corrected, base: route)
+        XCTAssertEqual(GassiDwellDetection.dwells(in: corrected, pauses: []).count, 1, "Verweilen bleibt trotz Drift")
+    }
+
+    func testMoveRefusesSectionsTooFastToWalk() throws {
+        let base = cornerRoute()
+        var editor = GassiRouteEditor(route: base)
+        let first = try XCTUnwrap(editor.waypoints.first)
+        // Erster Abschnitt dauert gut 100 s: 400 m wären über 3 m/s.
+        XCTAssertFalse(editor.canMove(first.id, to: at(-400, 0)))
+        XCTAssertFalse(editor.move(first.id, to: at(-400, 0)))
+        XCTAssertFalse(editor.hasChanges)
+        XCTAssertTrue(editor.move(first.id, to: at(-30, 0)))
+        let geometry = editor.correctedRoute.estimatedGeometry
+        XCTAssertGreaterThan(try XCTUnwrap(geometry.distanceMeters), try XCTUnwrap(base.estimatedDistanceMeters) + 20,
+                             "Verlängerte Strecke bleibt in der Kartenlinie sichtbar")
+    }
+
+    func testAlignmentRespectsPointLimit() throws {
+        let base = cornerRoute()
+        var editor = GassiRouteEditor(route: base)
+        let requests = editor.alignmentRequests
+        // Ein Weg mit 20.000 Ecken passt nicht in die Grenze von 10.000 Punkten.
+        let request = try XCTUnwrap(requests.first)
+        let plane = GassiPlane(origin: request.from)
+        let b = plane.xy(request.to)
+        let wiggly = (0...20_000).map { i -> GassiCoordinate in
+            let t = Double(i) / 20_000
+            return plane.coordinate(x: b.x * t, y: b.y * t + (i % 2 == 0 ? 0 : 0.5))
+        }
+        XCTAssertEqual(editor.applyAlignment([request: wiggly]), 0)
+        XCTAssertEqual(editor.correctedRoute, base)
+    }
+
     func testAlignmentAddsCornerPointsWithStrictTimes() throws {
         let base = cornerRoute()
         var editor = GassiRouteEditor(route: base)

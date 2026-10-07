@@ -60,13 +60,30 @@ public struct GassiRouteEditor: Sendable {
     /// Wegpunkt verschieben: Beide angrenzenden Abschnitte werden zu geraden Linien, ihre Rohpunkte wandern mit.
     @discardableResult
     public mutating func move(_ id: UUID, to coordinate: GassiCoordinate) -> Bool {
-        guard let (c, i) = locate(id) else { return false }
+        guard let (c, i) = locate(id), canMove(id, to: coordinate) else { return false }
         return record { state in
             state.chains[c].waypoints[i].coordinate = coordinate
             if i > 0 { state.chains[c].sections[i - 1] = .straight }
             if i < state.chains[c].sections.count { state.chains[c].sections[i] = .straight }
             return true
         }
+    }
+
+    /// Höchsttempo eines geraden Abschnitts; schneller verwirft die Kartenlinie die Punkte (`estimateMaxSpeed…`).
+    static let maximumSectionSpeed = GassiRoute.estimateMaxSpeedMetersPerSecond * 0.98
+
+    /// Ob die angrenzenden Abschnitte nach dem Verschieben in ihrer gemessenen Zeit noch zu Fuß erreichbar sind.
+    public func canMove(_ id: UUID, to coordinate: GassiCoordinate) -> Bool {
+        guard let (c, i) = locate(id) else { return false }
+        let points = state.chains[c].waypoints
+        let neighbors = [i > 0 ? points[i - 1] : nil, i + 1 < points.count ? points[i + 1] : nil].compactMap { $0 }
+        return neighbors.allSatisfy { other in
+            Self.walkable(coordinate.meters(to: other.coordinate), seconds: abs(other.time.timeIntervalSince(points[i].time)))
+        }
+    }
+
+    static func walkable(_ meters: Double, seconds: TimeInterval) -> Bool {
+        meters <= max(0, seconds) * maximumSectionSpeed
     }
 
     /// Anfang und Ende einer Linie bleiben (sonst gäbe es dort keine Linie, auf die Rohpunkte gelegt werden können).
@@ -109,7 +126,10 @@ public struct GassiRouteEditor: Sendable {
                     let s = plane.xy(GassiCoordinate(p)), e = plane.xy(GassiCoordinate(q))
                     let onLine = plane.coordinate(x: s.x + (e.x - s.x) * hit.fraction, y: s.y + (e.y - s.y) * hit.fraction)
                     let target = p.timestamp.addingTimeInterval(q.timestamp.timeIntervalSince(p.timestamp) * hit.fraction)
-                    guard let time = GassiTimeInterpolation.time(between: p.timestamp, and: q.timestamp, at: target) else { continue }
+                    // Abstand zu den tatsächlichen Nachbarn, auch zu ungenauen Punkten dazwischen.
+                    let before = members.last { $0.timestamp <= target }?.timestamp ?? p.timestamp
+                    let after = members.first { $0.timestamp > target }?.timestamp ?? q.timestamp
+                    guard let time = GassiTimeInterpolation.time(between: before, and: after, at: target) else { continue }
                     best = (c, k, hit.meters, onLine, time)
                 }
             }
@@ -167,13 +187,23 @@ public struct GassiRouteEditor: Sendable {
     @discardableResult
     public mutating func applyAlignment(_ paths: [AlignmentRequest: [GassiCoordinate]]) -> Int {
         var aligned = 0
+        var budget = GassiRoute.maximumPoints - base.points.count - state.addedPoints.count
+            - state.chains.flatMap(\.sections).reduce(0) { $0 + Self.corners(of: $1) }
         _ = record { state in
             for c in state.chains.indices {
                 let chain = state.chains[c]
                 var found: [[GassiCoordinate]?] = []
-                for (a, b) in zip(chain.waypoints, chain.waypoints.dropFirst()) {
+                for (k, (a, b)) in zip(chain.waypoints, chain.waypoints.dropFirst()).enumerated() {
                     let path = paths[AlignmentRequest(from: a.coordinate, to: b.coordinate)]
-                    found.append(path.flatMap { Self.acceptable($0, from: a.coordinate, to: b.coordinate) ? $0 : nil })
+                    let seconds = b.time.timeIntervalSince(a.time)
+                    // Ecken brauchen neue Punkte: nur so viele Wege, wie in die Punktgrenze passen.
+                    let corners = (path?.count ?? 0) - Self.corners(of: chain.sections[k])
+                    guard let path, Self.acceptable(path, from: a.coordinate, to: b.coordinate),
+                          Self.walkable(GassiPolyline.length(path), seconds: seconds), corners <= budget else {
+                        found.append(nil); continue
+                    }
+                    budget -= max(0, corners)
+                    found.append(path)
                 }
                 guard found.contains(where: { $0 != nil }) else { continue }
                 // Neue Orte der Wegpunkte: Anfang bzw. Ende der angrenzenden Wege, wenn nah genug.
@@ -214,6 +244,11 @@ public struct GassiRouteEditor: Sendable {
             return true
         }
         return aligned
+    }
+
+    private static func corners(of shape: GassiSectionShape) -> Int {
+        if case .path(let line) = shape { return max(0, line.count - 2) }
+        return 0
     }
 
     /// Ein Weg mit großem Umweg (z. B. um einen Block herum) ist eher falsch als die gerade Linie.

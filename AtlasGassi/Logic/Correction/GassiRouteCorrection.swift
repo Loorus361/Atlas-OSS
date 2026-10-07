@@ -66,11 +66,26 @@ enum GassiRouteCorrection {
         let a = GassiCoordinate(first), b = GassiCoordinate(last)
         var along = time
         if a.meters(to: b) >= 1 {
+            // Fortschritt nur aus Punkten, die auch die Kartenlinie verwendet; ungenaue Punkte liegen zeitlich
+            // dazwischen. So verteilen abdriftende Messungen eine Stehzeit nicht über die Strecke.
             let plane = GassiPlane(origin: a)
+            let last = section.count - 1
+            let reliable = section.indices.filter {
+                $0 == 0 || $0 == last || section[$0].horizontalAccuracy <= GassiRoute.estimateMaxAccuracyMeters
+            }
             var reached = 0.0
-            along = section.map {
-                reached = max(reached, plane.project(GassiCoordinate($0), from: a, to: b).fraction)
-                return reached
+            var known: [Int: Double] = [:]
+            for i in reliable {
+                reached = i == 0 ? 0 : i == last ? 1 : max(reached, plane.project(GassiCoordinate(section[i]), from: a, to: b).fraction)
+                known[i] = reached
+            }
+            var previous = 0
+            for i in section.indices {
+                if let value = known[i] { along[i] = value; previous = i; continue }
+                let next = reliable.first { $0 > i }!
+                let span = section[next].timestamp.timeIntervalSince(section[previous].timestamp)
+                let share = span > 0 ? section[i].timestamp.timeIntervalSince(section[previous].timestamp) / span : 0
+                along[i] = known[previous]! + (known[next]! - known[previous]!) * share
             }
         }
         along[0] = 0

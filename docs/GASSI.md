@@ -116,7 +116,8 @@ Eine aufgezeichnete Route nachträglich auf der Karte ausbessern (ungenaues GPS,
 der Mac zeigt korrigierte Routen unverändert an, die Mac-Korrektur folgt in #72. Keine Server- oder Schemaänderung.
 
 - **Bedienung:** Rundenblatt einer beendeten Runde mit Kartenlinie → „Route korrigieren“ (Vollbild mit großer Karte).
-  Die App schlägt höchstens 50 Wegpunkte aus der Kartenlinie vor (gleiche Filter wie Karte/Strecke, Douglas-Peucker
+  Die App schlägt höchstens 50 Wegpunkte aus der Kartenlinie vor (bei sehr vielen Teilstücken je Teilstück
+  mindestens Anfang und Ende) (gleiche Filter wie Karte/Strecke, Douglas-Peucker
   ab 10 m, größte Abweichung zuerst). Punkt ziehen verschiebt ihn, Antippen der Linie ergänzt einen, ein ausgewählter
   Punkt lässt sich löschen (Anfang und Ende einer Linie nur verschieben). „An Wege ausrichten“ sucht für jeden
   Abschnitt einen Apple-Karten-Fußweg (Internet nötig, nacheinander, abbrechbar). Rückgängig/Wiederholen mehrstufig,
@@ -125,15 +126,18 @@ der Mac zeigt korrigierte Routen unverändert an, die Mac-Korrektur folgt in #72
 - **Rohpunkte nie löschen, nur umlegen** (`GassiRouteCorrection`): Abschnitte zwischen zwei Wegpunkten sind
   „unverändert“, „gerade“ (nach Ziehen/Löschen) oder „Weg“ (nach Ausrichten). Rohpunkte veränderter Abschnitte liegen auf
   der neuen Linie, ihre Messzeit bleibt. Lage auf der Linie nach dem Lot auf die alte Verbindung der Endpunkte, nur
-  vorwärts: Stehende Punkte bleiben beieinander, „Verweilt“ wird weiter erkannt. Entstünde über 2,5 m/s zwischen zwei
+  vorwärts und nur aus genauen Punkten (≤ 25 m; ungenaue liegen zeitlich dazwischen): Stehende Punkte bleiben
+  beieinander, „Verweilt“ wird weiter erkannt. Entstünde über 2,5 m/s zwischen zwei
   Punkten, wird der Schritt begrenzt und der Rest auf die übrigen Bewegungsschritte verteilt (sonst verwirft die
-  Kartenlinie Punkte als zu schnell). Umgelegte Punkte bekommen 5 m Genauigkeit (gelten als genau).
+  Kartenlinie Punkte als zu schnell). Umgelegte Punkte bekommen 5 m Genauigkeit (gelten als genau). Ein Wegpunkt lässt
+  sich nicht so weit ziehen, dass ein angrenzender Abschnitt in seiner gemessenen Zeit nur mit mehr als 3 m/s zu
+  schaffen wäre (Hinweis in der Leiste); dasselbe gilt für gefundene Fußwege.
 - **Neue Punkte:** Ergänzte Wegpunkte und die Ecken eines Fußwegs werden neue Rohpunkte im Segment ihres Abschnitts,
   Zeit zwischen den Nachbarn interpoliert, auf Millisekunden gerundet, mindestens 1 ms (+1 µs Reserve) Abstand; ohne
   Platz entfällt der Punkt. Ein gelöschter ergänzter Wegpunkt nimmt seinen neuen Rohpunkt mit.
 - **Ausrichten:** Wegpunkte rücken auf Anfang/Ende des gefundenen Wegs, wenn er höchstens 40 m entfernt beginnt.
   Abschnitte unter 10 m bleiben gerade. Ohne Weg oder bei einem Umweg (länger als 2,5 × Luftlinie + 50 m) bleibt der
-  Abschnitt, wie er ist. Schnittstelle `GassiWalkingRouter` (`AtlasPhone/Gassi/Runtime/`), Logik ohne MapKit.
+  Abschnitt, wie er ist; ebenso, wenn die Ecken nicht mehr in die Grenze von 10.000 Punkten passen. Schnittstelle `GassiWalkingRouter` (`AtlasPhone/Gassi/Runtime/`), Logik ohne MapKit.
 - **Sichern** (`GassiCorrectionStore`): nur beendete Runden; die beim Öffnen gelesene Route muss noch gespeichert sein
   (sonst „inzwischen geändert“). Geprüft wie der Serververtrag plus: alle Messzeiten vorhanden, Punkte innerhalb der
   Runde. Route wird `pending` mit neuem Bearbeitungszeitpunkt und geht über `push_gassi_route` hoch; die Runde (Zeiten,

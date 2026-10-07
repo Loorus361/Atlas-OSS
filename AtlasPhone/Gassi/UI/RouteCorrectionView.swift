@@ -122,8 +122,13 @@ struct RouteCorrectionView: View {
             .onEnded { value in
                 defer { dragging = nil }
                 guard alignment == nil, let c = proxy.convert(value.location, from: .global) else { return }
+                let target = GassiCoordinate(latitude: c.latitude, longitude: c.longitude)
+                guard editor.canMove(id, to: target) else {
+                    message = "Nicht verschoben: Für die gemessene Zeit wäre der Weg zu weit (über 3 m/s)."
+                    return
+                }
                 message = nil
-                editor.move(id, to: GassiCoordinate(latitude: c.latitude, longitude: c.longitude))
+                editor.move(id, to: target)
             }
     }
 
