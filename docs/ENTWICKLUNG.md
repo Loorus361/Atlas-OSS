@@ -41,6 +41,26 @@ Ziel und Scheme `AtlasPhone` in `project.yml`, iOS 27, Quellen in `AtlasPhone/`.
 
 Auf Carlos' iPhone: `./script/install_iphone.sh` (Gerätebuild mit automatischer Signierung, datenerhaltendes Update über `devicectl`) oder in Xcode Scheme `AtlasPhone` und das Gerät wählen, Run. Die App enthält die Widget-Extension `AtlasPhoneWidgets` (Bundle `…iPhonePrototype.Widgets`) und die App Group `group.org.example.Atlas.gassi`. Signierung automatisch mit dem persönlichen Team aus `project.yml` (nicht nur in Xcode einstellen, sonst überschreibt XcodeGen es). Mit persönlichem Team läuft die App 7 Tage und muss danach erneut aus Xcode installiert werden. iPhone mit iOS 27 und aktivem Entwicklermodus am 25. September geprüft.
 
+## Atlas Beta (iPhone)
+
+Zweite Bauvariante derselben iPhone-App für sichere Prüfungen auf iPhone (#12); kein eigener Projektordner, kein doppelter Code. Build-Konfiguration `Beta` in `project.yml`:
+
+| | Atlas | Atlas Beta |
+|---|---|---|
+| Bundle-ID | `…Atlas.iPhonePrototype` | `…Atlas.iPhonePrototype.beta` (Widgets `….beta.Widgets`) |
+| Name, Icon | Atlas, `AppIcon` | Atlas Beta, `AppIconBeta` (orange, „BETA“; Erzeugung `script/beta-icon.swift`) |
+| Daten | eigener App-Container | eigener App-Container, nie gemeinsam mit Atlas |
+| App Group | `group.org.example.Atlas.gassi` | `group.org.example.Atlas.beta.gassi` (`AtlasPhoneBeta.entitlements`) |
+| Server | `config/AtlasServer.local.xcconfig` | keiner (`config/AtlasBeta.xcconfig`), arbeitet nur lokal |
+
+```sh
+./script/install_iphone.sh beta        # Atlas Beta auf iPhone bauen und installieren/aktualisieren (Daten bleiben)
+./script/beta_daten.sh kopie           # aktuelle Daten von Atlas auf iPhone als Kopie in die Beta übernehmen
+./script/beta_daten.sh leer            # Beta-Daten zurücksetzen
+```
+
+`beta_daten.sh` liest Atlas nur (`devicectl copy from`), erzeugt saubere Kopien (`VACUUM INTO`, `integrity_check`) unter `/private/tmp`, beendet die Beta und ersetzt deren ganzen Ordner `Application Support`. Nicht übernommen: laufende Gassirunde (`gassi.sqlite.runtime`) und Einstellungen wie Erinnerungen. `beta-datenstand.txt` im Beta-Ordner nennt Art und Zeit des letzten Befüllens. Die Beta zählt mit ihrer Widget-Extension gegen die App-Grenzen des persönlichen Teams und läuft wie Atlas 7 Tage. Die Mac-App hat noch keine Beta; ein Mac-Build in `Beta` bricht absichtlich ab. Für Abgleichsprüfungen später einen eigenen Testserver vorsehen, nie den produktiven.
+
 ## Notizen-Abgleich
 
 Serverzugang in `config/AtlasServer.local.xcconfig` (nicht in Git), gelesen von beiden Apps:

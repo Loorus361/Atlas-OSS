@@ -31,7 +31,7 @@ Tierarzt und Versicherung sind noch nicht eingerichtet; Suche/Tierarzt/Versicher
 ./script/build_and_run.sh
 ```
 
-Derselbe Befehl ist im Codex-Run-Knopf hinterlegt. Die iPhone-App startet `./script/run_iphone_prototype.sh` im iPhone-17-Simulator. Für den Notizen-Abgleich braucht der Build `config/AtlasServer.local.xcconfig` (nicht in Git, siehe [Entwicklung](docs/ENTWICKLUNG.md#notizen-abgleich)); ohne sie bleiben Notizen lokal. **Einstellungen → Daten & Sicherung** zeigt Speicherort, Importstand und Sicherungsfunktionen. Prüfungen verwenden einen eigenen Datenstand über `ATLAS_TEST_STORE`.
+Derselbe Befehl ist im Codex-Run-Knopf hinterlegt. Die iPhone-App startet `./script/run_iphone_prototype.sh` im iPhone-17-Simulator; neue Funktionen werden in der getrennten Variante **Atlas Beta** auf dem iPhone geprüft (siehe [Entwicklung](docs/ENTWICKLUNG.md#atlas-beta-iphone)). Für den Notizen-Abgleich braucht der Build `config/AtlasServer.local.xcconfig` (nicht in Git, siehe [Entwicklung](docs/ENTWICKLUNG.md#notizen-abgleich)); ohne sie bleiben Notizen lokal. **Einstellungen → Daten & Sicherung** zeigt Speicherort, Importstand und Sicherungsfunktionen. Prüfungen verwenden einen eigenen Datenstand über `ATLAS_TEST_STORE`.
 
 ## Nächster Schritt
 

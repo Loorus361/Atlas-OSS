@@ -1,0 +1,4 @@
+// Atlas Beta (Issue #12): bewusst ohne Server. Die Beta arbeitet nur mit ihren eigenen lokalen Daten und gleicht
+// nie mit dem produktiven Server ab. Für Abgleichsprüfungen später ein eigener Testserver, nicht atlas.example.invalid.
+ATLAS_SERVER_HOST =
+ATLAS_ANON_KEY =

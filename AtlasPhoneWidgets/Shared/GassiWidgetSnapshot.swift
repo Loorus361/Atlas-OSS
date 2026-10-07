@@ -14,10 +14,12 @@ struct GassiWidgetSnapshot: Codable, Equatable, Sendable {
 }
 
 enum GassiWidgetSnapshotStore {
-    static let groupID = "group.org.example.Atlas.gassi"
+    /// App Group aus der Build-Konfiguration (`ATLAS_APP_GROUP`); Atlas und Atlas Beta haben je eine eigene.
+    static let groupID = Bundle.main.object(forInfoDictionaryKey: "AtlasAppGroup") as? String
     static let controlKind = "AtlasGassiControl"
     static func fileURL() throws -> URL {
-        guard let folder = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: groupID) else {
+        guard let groupID, !groupID.isEmpty,
+              let folder = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: groupID) else {
             throw GassiIntentError.unavailable
         }
         return folder.appending(path: "gassi-widget.json")

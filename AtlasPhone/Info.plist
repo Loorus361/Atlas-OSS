@@ -4,6 +4,8 @@
 <dict>
 	<key>AtlasAnonKey</key>
 	<string>$(ATLAS_ANON_KEY)</string>
+	<key>AtlasAppGroup</key>
+	<string>$(ATLAS_APP_GROUP)</string>
 	<key>AtlasServerHost</key>
 	<string>$(ATLAS_SERVER_HOST)</string>
 	<key>BGTaskSchedulerPermittedIdentifiers</key>
