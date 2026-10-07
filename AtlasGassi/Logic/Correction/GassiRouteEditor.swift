@@ -1,0 +1,225 @@
+import Foundation
+
+/// Bearbeitung einer Route mit Wegpunkten (Issue #70): ziehen, löschen, ergänzen, an Wege ausrichten und mehrstufiges
+/// Rückgängig/Wiederholen. Reiner Wert ohne MapKit und Speicher; jede Aktion ist genau ein Rückgängig-Schritt.
+public struct GassiRouteEditor: Sendable {
+    /// Unveränderte Route beim Öffnen; Grundlage jeder Berechnung und Prüfstand beim Sichern.
+    public let base: GassiRoute
+    public private(set) var state: GassiRouteEditState
+    private let initial: GassiRouteEditState
+    private var undoStack: [GassiRouteEditState] = []
+    private var redoStack: [GassiRouteEditState] = []
+
+    public init(route: GassiRoute) {
+        base = route
+        state = GassiRouteEditState(chains: GassiWaypointSuggestion.chains(for: route), addedPoints: [])
+        initial = state
+    }
+
+    public var hasChanges: Bool { state != initial }
+    public var canUndo: Bool { !undoStack.isEmpty }
+    public var canRedo: Bool { !redoStack.isEmpty }
+    public var waypoints: [GassiRouteWaypoint] { state.chains.flatMap(\.waypoints) }
+    public var correctedRoute: GassiRoute { GassiRouteCorrection.correctedRoute(base: base, state: state) }
+
+    public mutating func undo() {
+        guard let previous = undoStack.popLast() else { return }
+        redoStack.append(state)
+        state = previous
+    }
+
+    public mutating func redo() {
+        guard let next = redoStack.popLast() else { return }
+        undoStack.append(state)
+        state = next
+    }
+
+    private mutating func record(_ change: (inout GassiRouteEditState) -> Bool) -> Bool {
+        var next = state
+        guard change(&next), next != state else { return false }
+        undoStack.append(state)
+        redoStack.removeAll()
+        state = next
+        return true
+    }
+
+    private func locate(_ id: UUID) -> (chain: Int, index: Int)? {
+        for (c, chain) in state.chains.enumerated() {
+            if let i = chain.waypoints.firstIndex(where: { $0.id == id }) { return (c, i) }
+        }
+        return nil
+    }
+
+    /// Nachbarn eines Wegpunkts (für die Vorschau beim Ziehen).
+    public func neighbors(of id: UUID) -> [GassiCoordinate] {
+        guard let (c, i) = locate(id) else { return [] }
+        let points = state.chains[c].waypoints
+        return [i > 0 ? points[i - 1].coordinate : nil, i + 1 < points.count ? points[i + 1].coordinate : nil].compactMap { $0 }
+    }
+
+    /// Wegpunkt verschieben: Beide angrenzenden Abschnitte werden zu geraden Linien, ihre Rohpunkte wandern mit.
+    @discardableResult
+    public mutating func move(_ id: UUID, to coordinate: GassiCoordinate) -> Bool {
+        guard let (c, i) = locate(id) else { return false }
+        return record { state in
+            state.chains[c].waypoints[i].coordinate = coordinate
+            if i > 0 { state.chains[c].sections[i - 1] = .straight }
+            if i < state.chains[c].sections.count { state.chains[c].sections[i] = .straight }
+            return true
+        }
+    }
+
+    /// Anfang und Ende einer Linie bleiben (sonst gäbe es dort keine Linie, auf die Rohpunkte gelegt werden können).
+    public func canDelete(_ id: UUID) -> Bool {
+        guard let (c, i) = locate(id) else { return false }
+        return i > 0 && i < state.chains[c].waypoints.count - 1
+    }
+
+    /// Wegpunkt löschen: Die Rohpunkte beider Abschnitte liegen danach auf der neuen geraden Linie.
+    @discardableResult
+    public mutating func delete(_ id: UUID) -> Bool {
+        guard canDelete(id), let (c, i) = locate(id) else { return false }
+        return record { state in
+            let removed = state.chains[c].waypoints.remove(at: i)
+            state.chains[c].sections.replaceSubrange((i - 1)...i, with: [.straight])
+            // Ein beim Ergänzen angelegter Punkt gehört zum Wegpunkt; GPS-Rohpunkte bleiben immer.
+            state.addedPoints.removeAll { $0.timestamp == removed.time }
+            return true
+        }
+    }
+
+    /// Ergänzt einen Wegpunkt auf der Linie nahe `coordinate` (höchstens `maximumMeters` entfernt). Dafür entsteht ein
+    /// neuer Rohpunkt mit interpolierter Zeit; die Linie selbst ändert sich nicht. Gibt die neue Kennung zurück.
+    @discardableResult
+    public mutating func insert(near coordinate: GassiCoordinate, maximumMeters: Double) -> UUID? {
+        let corrected = correctedRoute.points
+        var best: (chain: Int, section: Int, meters: Double, coordinate: GassiCoordinate, time: Date)?
+        for (c, chain) in state.chains.enumerated() {
+            for k in chain.sections.indices {
+                let a = chain.waypoints[k].time, b = chain.waypoints[k + 1].time
+                let members = corrected.filter { $0.segmentID == chain.segmentID && a <= $0.timestamp && $0.timestamp <= b }
+                // Unveränderte Abschnitte: nur Punkte, die auch die Kartenlinie verwendet.
+                let usable = chain.sections[k].isOriginal
+                    ? members.filter { $0.horizontalAccuracy <= GassiRoute.estimateMaxAccuracyMeters } : members
+                let hops = usable.count > 1 ? usable : members
+                for (p, q) in zip(hops, hops.dropFirst()) {
+                    let plane = GassiPlane(origin: coordinate)
+                    let hit = plane.project(coordinate, from: GassiCoordinate(p), to: GassiCoordinate(q))
+                    guard hit.meters <= maximumMeters, best.map({ hit.meters < $0.meters }) ?? true else { continue }
+                    let s = plane.xy(GassiCoordinate(p)), e = plane.xy(GassiCoordinate(q))
+                    let onLine = plane.coordinate(x: s.x + (e.x - s.x) * hit.fraction, y: s.y + (e.y - s.y) * hit.fraction)
+                    let target = p.timestamp.addingTimeInterval(q.timestamp.timeIntervalSince(p.timestamp) * hit.fraction)
+                    guard let time = GassiTimeInterpolation.time(between: p.timestamp, and: q.timestamp, at: target) else { continue }
+                    best = (c, k, hit.meters, onLine, time)
+                }
+            }
+        }
+        guard let best, base.points.count + state.addedPoints.count < GassiRoute.maximumPoints else { return nil }
+        let waypoint = GassiRouteWaypoint(time: best.time, coordinate: best.coordinate)
+        let added = record { state in
+            let chain = state.chains[best.chain]
+            let shape = chain.sections[best.section]
+            let halves: [GassiSectionShape]
+            switch shape {
+            case .path(let line):
+                let (first, second) = GassiPolyline.split(line, at: best.coordinate)
+                halves = [.path(first), .path(second)]
+            default:
+                halves = [shape, shape]
+            }
+            state.chains[best.chain].waypoints.insert(waypoint, at: best.section + 1)
+            state.chains[best.chain].sections.replaceSubrange(best.section...best.section, with: halves)
+            state.addedPoints.append(GassiRoutePoint(timestamp: best.time, latitude: best.coordinate.latitude,
+                longitude: best.coordinate.longitude, horizontalAccuracy: GassiRouteCorrection.correctedAccuracyMeters,
+                segmentID: chain.segmentID))
+            return true
+        }
+        return added ? waypoint.id : nil
+    }
+
+    // MARK: An Wege ausrichten
+
+    /// Abschnitte, für die ein Fußweg gesucht wird; sehr kurze bleiben gerade.
+    public static let minimumAlignmentMeters = 10.0
+
+    public struct AlignmentRequest: Hashable, Sendable {
+        public let from: GassiCoordinate
+        public let to: GassiCoordinate
+    }
+
+    public var alignmentRequests: [AlignmentRequest] {
+        var result: [AlignmentRequest] = []
+        for chain in state.chains {
+            for (a, b) in zip(chain.waypoints, chain.waypoints.dropFirst())
+            where a.coordinate.meters(to: b.coordinate) >= Self.minimumAlignmentMeters {
+                result.append(AlignmentRequest(from: a.coordinate, to: b.coordinate))
+            }
+        }
+        return result
+    }
+
+    /// Wie weit ein Wegpunkt höchstens auf den gefundenen Weg rückt.
+    public static let maximumSnapMeters = 40.0
+
+    /// Übernimmt gefundene Fußwege als einen Rückgängig-Schritt. Wegpunkte rücken auf den Weg, wenn er nah genug
+    /// beginnt bzw. endet; ohne Weg (oder bei einem großen Umweg) bleibt der Abschnitt, wie er ist.
+    /// Gibt die Zahl ausgerichteter Abschnitte zurück.
+    @discardableResult
+    public mutating func applyAlignment(_ paths: [AlignmentRequest: [GassiCoordinate]]) -> Int {
+        var aligned = 0
+        _ = record { state in
+            for c in state.chains.indices {
+                let chain = state.chains[c]
+                var found: [[GassiCoordinate]?] = []
+                for (a, b) in zip(chain.waypoints, chain.waypoints.dropFirst()) {
+                    let path = paths[AlignmentRequest(from: a.coordinate, to: b.coordinate)]
+                    found.append(path.flatMap { Self.acceptable($0, from: a.coordinate, to: b.coordinate) ? $0 : nil })
+                }
+                guard found.contains(where: { $0 != nil }) else { continue }
+                // Neue Orte der Wegpunkte: Anfang bzw. Ende der angrenzenden Wege, wenn nah genug.
+                var positions = chain.waypoints.map(\.coordinate)
+                for i in positions.indices {
+                    var candidates: [GassiCoordinate] = []
+                    if i > 0, let end = found[i - 1]?.last { candidates.append(end) }
+                    if i < found.count, let start = found[i]?.first { candidates.append(start) }
+                    let near = candidates.filter { $0.meters(to: positions[i]) <= Self.maximumSnapMeters }
+                    guard !near.isEmpty else { continue }
+                    positions[i] = GassiCoordinate(latitude: near.map(\.latitude).reduce(0, +) / Double(near.count),
+                                                   longitude: near.map(\.longitude).reduce(0, +) / Double(near.count))
+                }
+                for i in positions.indices where positions[i] != chain.waypoints[i].coordinate {
+                    state.chains[c].waypoints[i].coordinate = positions[i]
+                }
+                for k in chain.sections.indices {
+                    if let path = found[k] {
+                        // Weg vom (ggf. verschobenen) Wegpunkt zum nächsten, ohne doppelte Ecken an den Enden.
+                        var line = path
+                        if line.first != positions[k] { line.insert(positions[k], at: 0) }
+                        if line.last != positions[k + 1] { line.append(positions[k + 1]) }
+                        state.chains[c].sections[k] = .path(line)
+                        aligned += 1
+                    } else if positions[k] != chain.waypoints[k].coordinate
+                                || positions[k + 1] != chain.waypoints[k + 1].coordinate {
+                        // Endpunkt verschoben, aber kein Weg: gerade Linie wie nach dem Ziehen.
+                        if case .path(let line) = chain.sections[k] {
+                            var moved = line
+                            moved[0] = positions[k]; moved[moved.count - 1] = positions[k + 1]
+                            state.chains[c].sections[k] = .path(moved)
+                        } else {
+                            state.chains[c].sections[k] = .straight
+                        }
+                    }
+                }
+            }
+            return true
+        }
+        return aligned
+    }
+
+    /// Ein Weg mit großem Umweg (z. B. um einen Block herum) ist eher falsch als die gerade Linie.
+    static func acceptable(_ path: [GassiCoordinate], from a: GassiCoordinate, to b: GassiCoordinate) -> Bool {
+        guard path.count > 1 else { return false }
+        let straight = a.meters(to: b)
+        return GassiPolyline.length(path) <= straight * 2.5 + 50
+    }
+}

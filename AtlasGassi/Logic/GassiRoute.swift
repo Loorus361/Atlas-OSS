@@ -126,7 +126,7 @@ public struct GassiRoute: Codable, Equatable, Sendable {
         return segments
     }
 
-    private static func derivedSegments(_ segment: [GassiRoutePoint], toleranceMeters: Double) -> [[GassiRoutePoint]] {
+    static func derivedSegments(_ segment: [GassiRoutePoint], toleranceMeters: Double) -> [[GassiRoutePoint]] {
         let usable = segment.filter { $0.horizontalAccuracy <= estimateMaxAccuracyMeters }
         var runs: [[GassiRoutePoint]] = []
         var current: [GassiRoutePoint] = []
@@ -166,7 +166,7 @@ public struct GassiRoute: Codable, Equatable, Sendable {
         return runs.map { simplify($0, toleranceMeters: toleranceMeters) }.filter { !$0.isEmpty }
     }
 
-    private static func simplify(_ points: [GassiRoutePoint], toleranceMeters: Double) -> [GassiRoutePoint] {
+    static func simplify(_ points: [GassiRoutePoint], toleranceMeters: Double) -> [GassiRoutePoint] {
         guard points.count > 2 else { return points }
         var keep = [Bool](repeating: false, count: points.count)
         keep[0] = true
