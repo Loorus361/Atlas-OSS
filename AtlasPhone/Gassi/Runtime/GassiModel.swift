@@ -8,11 +8,11 @@ struct GassiWalkSummary: Equatable, Sendable {
     var pointCount: Int
 }
 
-/// Zwischengespeicherte Anzeige einer Route: Strecke, Kartenlinie und erkannte Aufenthalte.
+/// Zwischengespeicherte Anzeige einer Route: Strecke und Kartenlinie. Aufenthalte werden getrennt und erst für die
+/// Karte berechnet, weil Listen wie der Verlauf nur die Strecke brauchen (Issue #68).
 struct GassiDisplayGeometry {
     var summary: GassiWalkSummary
     var segments: [[CLLocationCoordinate2D]]
-    var dwells: [GassiDwell]
 }
 
 @MainActor @Observable
@@ -41,6 +41,7 @@ final class GassiModel {
     @ObservationIgnored private var observation: Task<Void, Never>?
     @ObservationIgnored private var routeStamps: [UUID: GassiRouteStamp] = [:]
     @ObservationIgnored private var cachedGeometry: [UUID: GassiDisplayGeometry] = [:]
+    @ObservationIgnored private var cachedDwells: [UUID: [GassiDwell]] = [:]
     // Methods read this observable stamp so route-only changes invalidate their callers.
     private var routeRevision = 0
     @ObservationIgnored private var actionToken = UUID()
@@ -252,32 +253,45 @@ final class GassiModel {
         let changed = Set(stamps.keys).union(routeStamps.keys).filter { stamps[$0] != routeStamps[$0] }
         routeStamps = stamps
         guard !changed.isEmpty else { return }
-        for id in changed { cachedGeometry[id] = nil }
+        for id in changed { cachedGeometry[id] = nil; cachedDwells[id] = nil }
         routeRevision &+= 1
     }
     func summary(_ walk: GassiWalk) -> GassiWalkSummary { geometry(walk.id).summary }
     func displaySegments(_ id: UUID) -> [[CLLocationCoordinate2D]] { geometry(id).segments }
     /// Erkannte Aufenthalte (Issue #49), nur zur Anzeige abgeleitet; Strecke und Dauer bleiben unberührt.
-    func dwells(_ id: UUID) -> [GassiDwell] { geometry(id).dwells }
+    func dwells(_ id: UUID) -> [GassiDwell] {
+        _ = routeRevision
+        if let cached = cachedDwells[id] { return cached }
+        do {
+            let pauses = walks.first { $0.id == id }?.pauses ?? []
+            let value = try requireStore().route(id).map { GassiDwellDetection.dwells(in: $0, pauses: pauses) } ?? []
+            cachedDwells[id] = value
+            return value
+        } catch {
+            reportLater(error)
+            return []
+        }
+    }
     private func geometry(_ id: UUID) -> GassiDisplayGeometry {
         _ = routeRevision
         if let cached = cachedGeometry[id] { return cached }
         do {
             let route = try requireStore().route(id)
             let derived = route?.estimatedGeometry
-            let pauses = walks.first { $0.id == id }?.pauses ?? []
             let value = GassiDisplayGeometry(
                 summary: GassiWalkSummary(distanceMeters: derived?.distanceMeters, pointCount: route?.points.count ?? 0),
-                segments: derived?.segments.map { $0.map { CLLocationCoordinate2D(latitude: $0.latitude, longitude: $0.longitude) } } ?? [],
-                dwells: route.map { GassiDwellDetection.dwells(in: $0, pauses: pauses) } ?? [])
+                segments: derived?.segments.map { $0.map { CLLocationCoordinate2D(latitude: $0.latitude, longitude: $0.longitude) } } ?? [])
             cachedGeometry[id] = value
             return value
         } catch {
-            // Avoid observable mutation during SwiftUI body evaluation.
-            let message = error.localizedDescription
-            Task { @MainActor [weak self] in self?.error = message }
-            return GassiDisplayGeometry(summary: GassiWalkSummary(distanceMeters: nil, pointCount: 0), segments: [], dwells: [])
+            reportLater(error)
+            return GassiDisplayGeometry(summary: GassiWalkSummary(distanceMeters: nil, pointCount: 0), segments: [])
         }
+    }
+    /// Avoid observable mutation during SwiftUI body evaluation.
+    private func reportLater(_ error: any Error) {
+        let message = error.localizedDescription
+        Task { @MainActor [weak self] in self?.error = message }
     }
     func walks(on day: String) -> [GassiWalk] {
         walks.filter { DayKey.string($0.startedAt) == day }.sorted { $0.startedAt < $1.startedAt }

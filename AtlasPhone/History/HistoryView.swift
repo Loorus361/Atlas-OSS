@@ -6,9 +6,16 @@ struct HistoryEntry: Identifiable {
     let kind: Kind
     let at: Date
     /// Tag im Verlauf: bei Fütterungen der Futtertag (kann vor dem Kalendertag liegen, Issue #61).
-    var day: String { if case .meal(let meal) = kind { meal.day } else { DayKey.string(at) } }
+    let day: String
     /// Bereich für den Filter; Notizen ohne Zuordnung erscheinen nur unter „Alle Bereiche“.
     let area: String?
+
+    init(kind: Kind, at: Date, area: String?) {
+        self.kind = kind
+        self.at = at
+        self.area = area
+        if case .meal(let meal) = kind { day = meal.day } else { day = DayKey.string(at) }
+    }
 
     var id: String {
         switch kind {
@@ -44,9 +51,17 @@ struct HistoryView: View {
     @State private var pickingDay = false
     @State private var jumpDate = Date.now
     @State private var jumpTarget: String?
+    /// Tag, zu dem gescrollt wird, sobald die Liste ihn enthält.
+    @State private var scrollTarget: String?
+    /// Angezeigte Tage mit Einträgen; ältere erst auf Wunsch, damit der Verlauf sofort erscheint (Issue #68).
+    @State private var dayLimit = Self.initialDays
+    private static let initialDays = 7
+    private static let moreDays = 30
 
     var body: some View {
-        let days = shownDays
+        let allDays = filteredDays
+        let days = Array(allDays.prefix(dayLimit))
+        let duplicates = rosie.duplicateMeals
         ScrollViewReader { proxy in
             List {
                 if days.isEmpty {
@@ -55,17 +70,28 @@ struct HistoryView: View {
                 }
                 ForEach(days, id: \.day) { group in
                     Section(RosieText.dayTitle(group.day, today: rosie.today)) {
-                        ForEach(group.entries) { row($0) }
+                        ForEach(group.entries) { row($0, duplicates: duplicates) }
                     }
                     .id(group.day)
+                }
+                if allDays.count > days.count {
+                    Button("Ältere Einträge laden", systemImage: "arrow.down.circle") { dayLimit += Self.moreDays }
                 }
             }
             .onChange(of: jumpTarget) { _, target in
                 guard let target else { return }
                 // Ohne Einträge an diesem Tag: nächster früherer Tag mit Einträgen.
-                let day = days.first { $0.day <= target }?.day ?? days.last?.day
-                if let day { withAnimation { proxy.scrollTo(day, anchor: .top) } }
+                let index = allDays.firstIndex { $0.day <= target } ?? allDays.count - 1
                 jumpTarget = nil
+                guard allDays.indices.contains(index) else { return }
+                // Ältere Tage gezielt nachladen, dann erst springen, wenn die Liste sie enthält.
+                if index >= dayLimit { dayLimit = index + 1 }
+                scrollTarget = allDays[index].day
+            }
+            .task(id: scrollTarget) {
+                guard let day = scrollTarget else { return }
+                withAnimation { proxy.scrollTo(day, anchor: .top) }
+                scrollTarget = nil
             }
         }
         .navigationTitle("Verlauf")
@@ -101,7 +127,8 @@ struct HistoryView: View {
         }
     }
 
-    private var shownDays: [(day: String, entries: [HistoryEntry])] {
+    /// Alle Tage nach Bereichsfilter; die Anzeige begrenzt danach auf `dayLimit`.
+    private var filteredDays: [(day: String, entries: [HistoryEntry])] {
         let all = HistoryEntry.build(rosie: rosie.content, walks: gassi.walks, notes: notes.notes)
         guard !filterRaw.isEmpty else { return all }
         return all.compactMap { group in
@@ -110,10 +137,10 @@ struct HistoryView: View {
         }
     }
 
-    @ViewBuilder private func row(_ entry: HistoryEntry) -> some View {
+    @ViewBuilder private func row(_ entry: HistoryEntry, duplicates: Set<UUID>) -> some View {
         switch entry.kind {
         case .meal(let meal):
-            MealHistoryRow(meal: meal)
+            MealHistoryRow(meal: meal, isDuplicate: duplicates.contains(meal.id))
         case .dose(let dose):
             // Tippen öffnet die Korrektur (auch an früheren Tagen).
             CorrectableDose(dose: dose) {
@@ -149,8 +176,9 @@ extension HistoryView {
 
 /// Fütterung im Verlauf; Tippen öffnet die Korrektur (auch an früheren Tagen).
 private struct MealHistoryRow: View {
-    @Environment(RosieModel.self) private var rosie
     let meal: MealEntry
+    /// Einmal je Verlauf berechnet statt je Zeile über alle Fütterungen.
+    let isDuplicate: Bool
     @State private var correcting = false
     /// „am 03.10. · “, wenn die Fütterung nach Mitternacht für den Vortag zählt; sonst leer.
     private var actualDate: String {
@@ -164,7 +192,7 @@ private struct MealHistoryRow: View {
                 // Gruppiert nach Futtertag; liegt der tatsächliche Zeitpunkt am Folgetag, steht dessen Datum dabei.
                 line(DayKey.time(meal.recordedAt), meal.name,
                      "\(actualDate)\(RosieText.kcal(meal.record.kcal)) · \(RosieText.portions(meal.portions))", "fork.knife", .blue)
-                if rosie.duplicateMeals.contains(meal.id) { DuplicateLabel().padding(.leading, 90) }
+                if isDuplicate { DuplicateLabel().padding(.leading, 90) }
             }
             .contentShape(.rect)
         }
