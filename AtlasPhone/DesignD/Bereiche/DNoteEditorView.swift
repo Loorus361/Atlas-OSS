@@ -2,8 +2,10 @@
 import SwiftUI
 
 /// Notiz bearbeiten in Papier, Regeln wie `NoteEditorView`: erste Zeile ist der Titel, jeder Tastendruck wird sofort
-/// lokal gespeichert, eine geleerte Notiz wird beim Verlassen gelöscht. Oben Konfliktleiste (öffnet D16) und Tags
-/// (setzen, entfernen, vorhandene als Vorschläge); im Menü Bereich, Teilen und Löschen.
+/// lokal gespeichert, eine geleerte Notiz wird beim Verlassen gelöscht. Tags stehen als `#Tag` im Text; beim Schreiben
+/// zeigt die Leiste über der Tastatur Vorschläge wie D7. Neu getippte Tags kommen kurz nach dem Tippen, beim Antippen
+/// eines Vorschlags und beim Verlassen ins Tag-Feld (`NoteTextTags.Sync`); Öffnen allein ändert keine Tags. Oben
+/// Konfliktleiste (öffnet D16) und Tags, die nur im Tag-Feld stehen (entfernbar); im Menü Bereich, Teilen und Löschen.
 struct DNoteEditorView: View {
     @Environment(NotesModel.self) private var model
     @Environment(DNavigation.self) private var nav
@@ -11,12 +13,16 @@ struct DNoteEditorView: View {
     let id: UUID
     @State private var text = ""
     @State private var loaded = false
+    @State private var selection: TextSelection?
+    @State private var tagSync: NoteTextTags.Sync?
+    @State private var tagCounts: [NoteTextTags.TagCount] = []
+    @State private var tagError: String?
     @FocusState private var focused: Bool
 
     private var note: LocalNote? { model.note(id) }
 
     var body: some View {
-        TextEditor(text: $text)
+        TextEditor(text: $text, selection: $selection)
             .font(.body)
             .foregroundStyle(Paper.ink)
             .focused($focused)
@@ -27,11 +33,12 @@ struct DNoteEditorView: View {
             .safeAreaInset(edge: .top, spacing: 0) {
                 VStack(spacing: 8) {
                     if let conflict = note?.conflict { conflictBar(conflict) }
-                    if note != nil { DNoteTagsEditor(id: id) }
+                    if let note { DNoteFieldTags(note: note, text: text, error: $tagError) }
                 }
                 .padding(.top, 8).padding(.bottom, 8)
                 .background(Paper.card)
             }
+            .safeAreaInset(edge: .bottom, spacing: 0) { if focused { suggestionBar } }
             .tint(Paper.ink)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -69,15 +76,61 @@ struct DNoteEditorView: View {
             .onAppear {
                 guard !loaded else { return }
                 text = note?.body ?? ""
+                tagSync = NoteTextTags.Sync(text: text, field: note?.tags ?? [])
+                tagCounts = NoteTextTags.counts(in: model.notes)
                 loaded = true
                 if text.isEmpty { focused = true }
             }
             .onChange(of: text) { _, new in if loaded { model.edit(id, text: new) } }
+            .task(id: text) {
+                // Tags erst nach einer kurzen Pause übernehmen, damit nicht jeder Zwischenstand (`#t`, `#ti`) kurz ins
+                // Tag-Feld gelangt; `Sync` entfernt überholte eigene Zwischenstände ohnehin wieder.
+                try? await Task.sleep(for: .seconds(1))
+                guard !Task.isCancelled else { return }
+                commitTags()
+            }
             .onChange(of: note?.body) {
                 // Änderung von außen (Abgleich, Konfliktauflösung) anzeigen; eigene Eingaben sind bereits gespeichert.
-                if let stored = model.externalBody(id, shown: text) { text = stored }
+                // Tags aus dem neuen Text gelten als vorhanden, nicht als neu getippt. Der alte Abgleichsstand wird
+                // verworfen, damit ein nachlaufender Abgleich die übernommene Fassung nicht ändert.
+                if let stored = model.externalBody(id, shown: text) {
+                    text = stored
+                    tagSync = NoteTextTags.Sync(text: stored, field: model.note(id)?.tags ?? [])
+                }
             }
-            .onDisappear { model.deleteIfEmpty(id) }
+            .onDisappear {
+                commitTags()
+                model.deleteIfEmpty(id)
+            }
+    }
+
+    @ViewBuilder private var suggestionBar: some View {
+        let bar = DNoteTagSuggestions.bar(text: text, selection: selection, counts: tagCounts)
+        if !bar.items.isEmpty {
+            VStack(spacing: 0) {
+                PaperDivider()
+                DTagSuggestionBar(suggestions: bar.items, typing: bar.typing != nil,
+                                  area: note.flatMap { PaperArea(note: $0) } ?? .rosie) { tag in
+                    DNoteTagSuggestions.apply(tag, typing: bar.typing, text: &text, selection: &selection)
+                    commitTags()
+                }
+            }
+            .background(Paper.quiet.opacity(0.96))
+        }
+    }
+
+    /// Übernimmt neu getippte Tags ins Tag-Feld. Schlägt das Speichern fehl (z. B. mehr als 50 Tags), bleibt der alte
+    /// Abgleichsstand, damit der nächste Versuch dieselben Tags erneut übernimmt.
+    private func commitTags() {
+        guard loaded, var sync = tagSync, let note = model.note(id), !note.isDeleted else { return }
+        guard let tags = sync.update(text: text, field: note.tags) else { tagSync = sync; return }
+        if model.setTags(id, tags) {
+            tagSync = sync
+            tagError = nil
+            tagCounts = NoteTextTags.counts(in: model.notes)
+        } else {
+            tagError = model.loadError ?? "Tags konnten nicht gespeichert werden."
+        }
     }
 
     private func conflictBar(_ conflict: ServerNote) -> some View {
@@ -102,76 +155,52 @@ struct DNoteEditorView: View {
     }
 }
 
-/// Tags einer Notiz in Papier: gesetzte Tags (Tippen entfernt), vorhandene Tags anderer Notizen als Vorschläge
-/// (Tippen setzt), Feld für einen neuen Tag. Jede Änderung einzeln über `NotesModel.setTags` wie `NoteTagsEditor`.
-struct DNoteTagsEditor: View {
+/// Tags, die nur im Tag-Feld stehen (nicht als `#Tag` im Text, z. B. vom Mac oder aus älteren Fassungen): bleiben
+/// erhalten und lassen sich hier einzeln entfernen. Tags im Text werden im Text geändert.
+struct DNoteFieldTags: View {
     @Environment(NotesModel.self) private var model
-    let id: UUID
-    @State private var draft = ""
-    @State private var error: String?
-    /// Vorschläge nur beim Öffnen und bei Änderung der eigenen Tags neu bestimmen, nicht bei jedem Tastendruck
-    /// (jede Eingabe aktualisiert `model.notes`).
-    @State private var suggestions: [DNoteTagSuggestions.Suggestion] = []
-    private static let suggestionLimit = 20
-
-    private var tags: [String] { model.note(id)?.tags ?? [] }
-    private var area: PaperArea? { model.note(id).flatMap { PaperArea(note: $0) } }
+    let note: LocalNote
+    let text: String
+    @Binding var error: String?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            if !suggestions.isEmpty {
-                ScrollView(.horizontal) {
-                    HStack(spacing: 8) {
-                        ForEach(suggestions) { suggestion in
-                            PaperChip(title: "#" + suggestion.tag, detail: suggestion.selected ? nil : suggestion.count.map(String.init),
-                                      selected: suggestion.selected, selectedFill: area?.color ?? Paper.ink, selectedText: Paper.onInk) {
-                                toggle(suggestion.tag)
+        let inText = Set(NoteTextTags.tags(in: text).map { $0.lowercased() })
+        let fieldOnly = note.tags.filter { !inText.contains($0.lowercased()) }
+        if !fieldOnly.isEmpty || error != nil {
+            VStack(alignment: .leading, spacing: 6) {
+                if !fieldOnly.isEmpty {
+                    ScrollView(.horizontal) {
+                        HStack(spacing: 8) {
+                            ForEach(fieldOnly, id: \.self) { tag in
+                                Button { remove(tag) } label: {
+                                    HStack(spacing: 6) {
+                                        Text("#" + tag).font(.subheadline)
+                                        Image(systemName: "xmark").font(.caption2.weight(.bold)).foregroundStyle(Paper.secondary)
+                                    }
+                                    .foregroundStyle(Paper.ink)
+                                    .padding(.horizontal, 14)
+                                    .frame(minHeight: 44)
+                                    .background(Paper.surface, in: .capsule)
+                                    .contentShape(.capsule)
+                                }
+                                .buttonStyle(.plain)
+                                .accessibilityLabel("Tag \(tag) entfernen")
                             }
-                            .accessibilityLabel(suggestion.selected ? "Tag \(suggestion.tag) entfernen" : "Tag \(suggestion.tag) setzen")
                         }
+                        .padding(.horizontal, 16)
                     }
-                    .padding(.horizontal, 16)
+                    .scrollIndicators(.hidden)
                 }
-                .scrollIndicators(.hidden)
-            }
-            HStack(spacing: 8) {
-                TextField("Tag hinzufügen", text: $draft)
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
-                    .onSubmit(add)
-                    .frame(minHeight: 44)
-                Button("Hinzufügen", systemImage: "plus", action: add)
-                    .labelStyle(.iconOnly)
-                    .frame(width: 44, height: 44)
-                    .disabled(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-            }
-            .padding(.horizontal, 16)
-            if let error {
-                Text(error).font(.footnote).foregroundStyle(Paper.overdue).padding(.horizontal, 16)
+                if let error {
+                    Text(error).font(.footnote).foregroundStyle(Paper.overdue).padding(.horizontal, 16)
+                }
             }
         }
-        .font(.callout)
-        .onChange(of: tags, initial: true) { _, current in
-            let all = DNoteTagSuggestions.existing(in: model.notes, selected: current)
-            // Gesetzte Tags immer zeigen, weitere nur die häufigsten.
-            suggestions = all.filter(\.selected) + all.filter { !$0.selected }.prefix(Self.suggestionLimit)
-        }
     }
 
-    private func toggle(_ tag: String) {
-        change(tags.contains(tag) ? tags.filter { $0 != tag } : tags + [tag])
-    }
-
-    private func add() {
-        let tag = draft.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !tag.isEmpty else { return }
-        if change(tags + [tag]) { draft = "" }
-    }
-
-    @discardableResult private func change(_ tags: [String]) -> Bool {
-        let saved = model.setTags(id, tags)
+    private func remove(_ tag: String) {
+        let saved = model.setTags(note.id, note.tags.filter { $0 != tag })
         error = saved ? nil : (model.loadError ?? "Tags konnten nicht gespeichert werden.")
-        return saved
     }
 }
 #endif
