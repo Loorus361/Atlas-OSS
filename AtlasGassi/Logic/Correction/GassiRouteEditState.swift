@@ -39,6 +39,13 @@ public struct GassiRouteEditState: Equatable, Sendable {
     public var chains: [GassiWaypointChain]
     /// Beim Ergänzen neu angelegte Rohpunkte (eigene, interpolierte Zeiten).
     public var addedPoints: [GassiRoutePoint]
+    /// Genauigkeitsgrenze für Kartenlinie und Strecke dieser Runde (Issue #77).
+    public var maxAccuracyMeters: Double = GassiRouteAccuracy.standard
+
+    /// Ob die Route selbst bearbeitet wurde (gezogen, gelöscht, ergänzt, ausgerichtet).
+    public var hasRouteEdits: Bool {
+        !addedPoints.isEmpty || chains.contains { $0.sections.contains { !$0.isOriginal } }
+    }
 }
 
 /// Vorschlag der Wegpunkte aus der geglätteten Linie: dieselben Schutzfilter wie Karte und Strecke, dann
@@ -48,13 +55,14 @@ public enum GassiWaypointSuggestion {
     public static let maximumWaypoints = 50
     static let toleranceMeters = GassiRoute.simplifyToleranceMeters
 
-    public static func chains(for route: GassiRoute) -> [GassiWaypointChain] {
+    public static func chains(for route: GassiRoute,
+                              maxAccuracyMeters: Double = GassiRouteAccuracy.standard) -> [GassiWaypointChain] {
         // Ungefilterte Läufe (Toleranz 0) je gespeichertem Segment.
         var runs: [(segment: UUID, points: [GassiRoutePoint])] = []
         var segment: [GassiRoutePoint] = []
         func flush() {
             guard let id = segment.first?.segmentID else { return }
-            for run in GassiRoute.derivedSegments(segment, toleranceMeters: 0) where run.count > 1 {
+            for run in GassiRoute.derivedSegments(segment, toleranceMeters: 0, maxAccuracyMeters: maxAccuracyMeters) where run.count > 1 {
                 runs.append((id, run))
             }
             segment = []
@@ -68,8 +76,20 @@ public enum GassiWaypointSuggestion {
         return zip(runs, kept).map { run, indices in
             let points = indices.sorted().map { run.points[$0] }
             return GassiWaypointChain(segmentID: run.segment,
-                                      waypoints: points.map { GassiRouteWaypoint(time: $0.timestamp, coordinate: GassiCoordinate($0)) },
+                                      waypoints: points.map {
+                                          GassiRouteWaypoint(id: suggestedID($0.timestamp), time: $0.timestamp,
+                                                             coordinate: GassiCoordinate($0))
+                                      },
                                       sections: Array(repeating: .original, count: points.count - 1))
+        }
+    }
+
+    /// Feste Kennung aus der Messzeit (in einer Route eindeutig): Derselbe Vorschlag ist gleich, auch nach einem
+    /// Hin und Her am Genauigkeitsregler.
+    static func suggestedID(_ time: Date) -> UUID {
+        let b = time.timeIntervalSince1970.bitPattern.bigEndian
+        return withUnsafeBytes(of: b) { t in
+            UUID(uuid: (t[0], t[1], t[2], t[3], t[4], t[5], t[6], t[7], 0x5a, 0x70, 0, 0, 0, 0, 0, 0))
         }
     }
 

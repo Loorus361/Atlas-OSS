@@ -17,6 +17,8 @@ public enum GassiCorrectionError: LocalizedError, Equatable {
 struct GassiCorrectionOriginal: Codable {
     let saved_at: Double
     let route: GassiRouteWire
+    /// Eigene Genauigkeitsgrenze der Runde vor der Korrektur (Issue #77); fehlt = Standard.
+    var max_accuracy_m: Double?
 }
 
 /// Routenkorrektur (Issue #70): korrigierte Fassung sichern, Original 7 Tage aufbewahren und wiederherstellen.
@@ -25,29 +27,52 @@ extension GassiStore {
     static let correctionOriginalLifetime: TimeInterval = 7 * 24 * 60 * 60
     private static let originalPrefix = "correction-original."
 
-    /// Sichert die korrigierte Route. `base` ist die beim Öffnen gelesene Fassung; hat sich die gespeicherte Route
-    /// seitdem geändert (z. B. Abgleich), wird nichts überschrieben. Das Original bleibt beim ersten Sichern erhalten
-    /// und wird bei weiteren Korrekturen innerhalb der 7 Tage nicht ersetzt.
-    func saveCorrectedRoute(walkID: UUID, base: GassiRoute, corrected: GassiRoute, now: Date = Date()) throws {
+    /// Sichert die korrigierte Route und die Genauigkeitsgrenze der Runde (Issue #77) in einem Schritt. `base` und
+    /// `baseMaxAccuracy` sind der beim Öffnen gelesene Stand; hat sich einer davon seitdem geändert (z. B. Abgleich),
+    /// wird nichts überschrieben. Das Original bleibt beim ersten Sichern erhalten und wird bei weiteren Korrekturen
+    /// innerhalb der 7 Tage nicht ersetzt.
+    func saveCorrectedRoute(walkID: UUID, base: GassiRoute, corrected: GassiRoute,
+                            baseMaxAccuracy: Double = GassiRouteAccuracy.standard,
+                            maxAccuracy: Double = GassiRouteAccuracy.standard, now: Date = Date()) throws {
         try writer.write { db in
             let id = gassiKey(walkID)
-            let walk = try Self.editableWalk(id, in: db).walk()
+            let walkRow = try Self.editableWalk(id, in: db)
+            let walk = try walkRow.walk()
             guard let end = walk.endedAt else { throw GassiCorrectionError.running }
             var row = try Self.editableRoute(id, in: db)
-            guard let current = try Self.route(id, in: db), current.points == base.points else {
+            guard let current = try Self.route(id, in: db), current.points == base.points,
+                  walk.effectiveRouteMaxAccuracyMeters == baseMaxAccuracy else {
                 throw GassiCorrectionError.changedMeanwhile
             }
-            guard corrected.points != base.points else { return }
-            try Self.validateCorrected(corrected, base: base, startedAt: walk.startedAt, endedAt: end)
+            let pointsChanged = corrected.points != base.points
+            let accuracyChanged = GassiRouteAccuracy.clamped(maxAccuracy) != baseMaxAccuracy
+            guard pointsChanged || accuracyChanged else { return }
+            if pointsChanged { try Self.validateCorrected(corrected, base: base, startedAt: walk.startedAt, endedAt: end) }
             if try Self.original(id, now: now, in: db) == nil {
-                let original = GassiCorrectionOriginal(saved_at: now.timeIntervalSince1970, route: GassiRouteWire(base))
+                let original = GassiCorrectionOriginal(saved_at: now.timeIntervalSince1970, route: GassiRouteWire(base),
+                                                       max_accuracy_m: walk.routeMaxAccuracyMeters)
                 try db.execute(sql: "INSERT OR REPLACE INTO local_meta (key, value) VALUES (?, ?)",
                                arguments: [Self.originalPrefix + id, try JSONEncoder().encode(original)])
             }
-            try Self.replacePoints(id, route: corrected, in: db)
-            row.point_count = corrected.points.count; row.pending = true; row.edited_at = now.timeIntervalSince1970
-            try row.update(db)
+            if pointsChanged {
+                try Self.replacePoints(id, route: corrected, in: db)
+                row.point_count = corrected.points.count; row.pending = true; row.edited_at = now.timeIntervalSince1970
+                try row.update(db)
+            }
+            if accuracyChanged { try Self.setRouteMaxAccuracy(maxAccuracy, row: walkRow, now: now, in: db) }
         }
+    }
+
+    /// Ändert nur die Genauigkeitsgrenze der Runde; die Runde wird dadurch zum Hochladen vorgemerkt.
+    private static func setRouteMaxAccuracy(_ meters: Double?, row: StoredGassiWalkRow, now: Date, in db: Database) throws {
+        let original = try row.walk()
+        var walk = original
+        try walk.setRouteMaxAccuracy(meters)
+        guard walk != original else { return }
+        var updated = try StoredGassiWalkRow(walk)
+        updated.server_version = row.server_version
+        updated.edited_at = now.timeIntervalSince1970
+        try updated.update(db)
     }
 
     /// Ablaufzeitpunkt des aufbewahrten Originals oder nil (keins oder abgelaufen).
@@ -59,12 +84,13 @@ extension GassiStore {
         }
     }
 
-    /// Stellt das Original wieder her (als neue Fassung zum Hochladen) und entfernt die Aufbewahrung. Punkte außerhalb
-    /// der heutigen Rundenzeiten entfallen wie bei einer Zeitkorrektur.
+    /// Stellt das Original wieder her (als neue Fassung zum Hochladen, samt der damaligen Genauigkeitsgrenze) und
+    /// entfernt die Aufbewahrung. Punkte außerhalb der heutigen Rundenzeiten entfallen wie bei einer Zeitkorrektur.
     func restoreCorrectionOriginal(walkID: UUID, now: Date = Date()) throws {
         try writer.write { db in
             let id = gassiKey(walkID)
-            let walk = try Self.editableWalk(id, in: db).walk()
+            let walkRow = try Self.editableWalk(id, in: db)
+            let walk = try walkRow.walk()
             var row = try Self.editableRoute(id, in: db)
             guard let original = try Self.original(id, now: now, in: db) else { throw GassiCorrectionError.noOriginal }
             var route = try original.route.route(currentSegmentID: UUID(uuidString: row.current_segment))
@@ -72,6 +98,7 @@ extension GassiStore {
             try Self.replacePoints(id, route: route, in: db)
             row.point_count = route.points.count; row.pending = true; row.edited_at = now.timeIntervalSince1970
             try row.update(db)
+            try Self.setRouteMaxAccuracy(original.max_accuracy_m, row: walkRow, now: now, in: db)
             try db.execute(sql: "DELETE FROM local_meta WHERE key = ?", arguments: [Self.originalPrefix + id])
         }
     }

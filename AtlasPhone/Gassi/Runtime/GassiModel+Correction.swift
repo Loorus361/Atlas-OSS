@@ -14,7 +14,9 @@ extension GassiModel {
     @discardableResult
     func saveCorrection(_ id: UUID, editor: GassiRouteEditor) -> Bool {
         commit {
-            try requireStore().saveCorrectedRoute(walkID: id, base: editor.base, corrected: editor.correctedRoute)
+            try requireStore().saveCorrectedRoute(walkID: id, base: editor.base, corrected: editor.correctedRoute,
+                                                  baseMaxAccuracy: editor.initialMaxAccuracyMeters,
+                                                  maxAccuracy: editor.state.maxAccuracyMeters)
         }
     }
 

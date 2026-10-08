@@ -13,6 +13,8 @@ struct GassiWalkSummary: Equatable, Sendable {
 struct GassiDisplayGeometry {
     var summary: GassiWalkSummary
     var segments: [[CLLocationCoordinate2D]]
+    /// Genauigkeitsgrenze der Runde bei der Berechnung; ändert sie sich (nur `extra`), wird neu berechnet.
+    var maxAccuracyMeters = GassiRouteAccuracy.standard
 }
 
 @MainActor @Observable
@@ -276,13 +278,15 @@ final class GassiModel {
     }
     private func geometry(_ id: UUID) -> GassiDisplayGeometry {
         _ = routeRevision
-        if let cached = cachedGeometry[id] { return cached }
+        let accuracy = walks.first { $0.id == id }?.effectiveRouteMaxAccuracyMeters ?? GassiRouteAccuracy.standard
+        if let cached = cachedGeometry[id], cached.maxAccuracyMeters == accuracy { return cached }
         do {
             let route = try requireStore().route(id)
-            let derived = route?.estimatedGeometry
+            let derived = route?.estimatedGeometry(maxAccuracyMeters: accuracy)
             let value = GassiDisplayGeometry(
                 summary: GassiWalkSummary(distanceMeters: derived?.distanceMeters, pointCount: route?.points.count ?? 0),
-                segments: derived?.segments.map { $0.map { CLLocationCoordinate2D(latitude: $0.latitude, longitude: $0.longitude) } } ?? [])
+                segments: derived?.segments.map { $0.map { CLLocationCoordinate2D(latitude: $0.latitude, longitude: $0.longitude) } } ?? [],
+                maxAccuracyMeters: accuracy)
             cachedGeometry[id] = value
             return value
         } catch {

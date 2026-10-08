@@ -21,6 +21,10 @@ anderes steht.
   der Wert unbekannt (ältere Runden); neue Runden starten mit „Nein“. Setzen/Zurücksetzen ändert nur diesen Schlüssel, alle übrigen
   bleiben erhalten; ein fremder Werttyp darunter wird nicht überschrieben. Weitere Merkmale: neuer Fall in
   `GassiWalkFlag` plus eine Zeile in Erfassung und Mac-Anzeige.
+- **Genauigkeitsgrenze je Runde (Issue #77):** Zahl `route_max_accuracy_m` (5–100, 5-m-Schritte) in `extra`
+  (`GassiRouteAccuracy`); fehlt sie oder liegt außerhalb des Bereichs, gilt der Standard 25 m. Gesetzt nur über die
+  Routenkorrektur; der Standard entfernt den Schlüssel. Kartenlinie und Strecke auf iPhone und Mac rechnen mit dieser
+  Grenze, Rohpunkte und ihre Genauigkeitswerte bleiben unverändert. Die „Verweilt“-Erkennung behält 25 m.
 
 ## Fachregeln
 
@@ -98,7 +102,7 @@ anderes steht.
   einer Runde setzt die Aufzeichnung mit neuem Segment fort.
 - Speicherfilter wie Rosie Gassi: Genauigkeit 0–100 m, höchstens 30 s alt, streng steigende Zeiten, > 60 s Lücke =
   neues Segment, > 12 m/s verworfen, höchstens 10.000 Punkte. Kartenlinie und Strecke aus derselben Ableitung
-  (≤ 25 m Genauigkeit, ≤ 3 m/s, Glättung 10 m). Keine brauchbare Strecke bleibt leer („–“), keine erfundene 0.
+  (≤ 25 m Genauigkeit bzw. Grenze der Runde, ≤ 3 m/s, Glättung 10 m). Keine brauchbare Strecke bleibt leer („–“), keine erfundene 0.
 - Streckenformat überall (iPhone, Mac, Live Activity) aus `GassiText.distance`: unter 1.000 m ganze Meter
   („740 m“), sonst Kilometer mit zwei Nachkommastellen („1,24 km“); die Grenze gilt nach dem Runden (999,6 m →
   „1,00 km“). Tempo bleibt min/km. Die Widget-Extension kompiliert dafür `AtlasGassi/Display/GassiText.swift` mit.
@@ -122,7 +126,17 @@ der Mac zeigt korrigierte Routen unverändert an, die Mac-Korrektur folgt in #72
   Punkt lässt sich löschen (Anfang und Ende einer Linie nur verschieben). „An Wege ausrichten“ sucht für jeden
   Abschnitt einen Apple-Karten-Fußweg (Internet nötig, nacheinander, abbrechbar). Rückgängig/Wiederholen mehrstufig,
   jede Aktion (auch das ganze Ausrichten) ist ein Schritt. Leiste: Strecke neu, Strecke vorher, Dauer (unverändert).
-  „Abbrechen“ mit Änderungen fragt nach; „Sichern“ speichert als neue Routenfassung.
+  „Abbrechen“ mit Änderungen fragt nach; „Sichern“ speichert als neue Routenfassung. Die Linie im Editor ist
+  ungeglättet (jeder brauchbare Punkt, Glättung erst im Rundenblatt), damit Wegpunkte und kleine Korrekturen sichtbar
+  auf ihr liegen; Antippen trifft genau diese Linie. Kartenstil Karte/Hybrid/Satellit oben rechts (Issue #75, Wahl
+  bleibt gemerkt), Linie mit hellem Rand für Luftbilder.
+- **GPS-Filter (Issue #77):** Regler „Maximale GPS-Ungenauigkeit“ (5–100 m, Start mit der Grenze der Runde) wirkt sofort
+  auf Linie, Strecke und Zählung „x berücksichtigt · y ausgeschlossen“ (Punkte der Route, die gesichert würde;
+  umgelegte gelten als genau); ausgeschlossene Punkte orange auf der Karte. Eine neue Grenze schlägt die Wegpunkte neu
+  vor; nach Bearbeitungen fragt die App vorher, „Rückgängig“ holt sie zurück. Eine Reglerbewegung ist ein
+  Rückgängig-Schritt. Gesichert wird die Grenze zusammen mit der Route (Runde und ggf. Route gehen hoch); „Original
+  wiederherstellen“ bringt auch die damalige Grenze zurück. Ohne Linie bei 25 m lässt sich der Editor trotzdem öffnen
+  (ab zwei GPS-Punkten), um die Grenze zu erhöhen.
 - **Rohpunkte nie löschen, nur umlegen** (`GassiRouteCorrection`): Abschnitte zwischen zwei Wegpunkten sind
   „unverändert“, „gerade“ (nach Ziehen/Löschen) oder „Weg“ (nach Ausrichten). Rohpunkte veränderter Abschnitte liegen auf
   der neuen Linie, ihre Messzeit bleibt. Lage auf der Linie nach dem Lot auf die alte Verbindung der Endpunkte, nur
@@ -131,7 +145,8 @@ der Mac zeigt korrigierte Routen unverändert an, die Mac-Korrektur folgt in #72
   Punkten, wird der Schritt begrenzt und der Rest auf die übrigen Bewegungsschritte verteilt (sonst verwirft die
   Kartenlinie Punkte als zu schnell). Umgelegte Punkte bekommen 5 m Genauigkeit (gelten als genau). Ein Wegpunkt lässt
   sich nicht so weit ziehen, dass ein angrenzender Abschnitt in seiner gemessenen Zeit nur mit mehr als 3 m/s zu
-  schaffen wäre (Hinweis in der Leiste); dasselbe gilt für gefundene Fußwege.
+  schaffen wäre: Beim Ziehen werden Punkt und Hilfslinie rot, nach dem Loslassen erscheint ein Hinweis oben auf der
+  Karte. Dasselbe gilt für gefundene Fußwege.
 - **Neue Punkte:** Ergänzte Wegpunkte und die Ecken eines Fußwegs werden neue Rohpunkte im Segment ihres Abschnitts,
   Zeit zwischen den Nachbarn interpoliert, auf Millisekunden gerundet, mindestens 1 ms (+1 µs Reserve) Abstand; ohne
   Platz entfällt der Punkt. Ein gelöschter ergänzter Wegpunkt nimmt seinen neuen Rohpunkt mit.

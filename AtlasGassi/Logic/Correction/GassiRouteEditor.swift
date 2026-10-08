@@ -9,11 +9,18 @@ public struct GassiRouteEditor: Sendable {
     private let initial: GassiRouteEditState
     private var undoStack: [GassiRouteEditState] = []
     private var redoStack: [GassiRouteEditState] = []
+    /// Letzter Schritt war eine Reglerbewegung: weitere Bewegungen gehören zum selben Rückgängig-Schritt.
+    private var accuracyStepOpen = false
 
-    public init(route: GassiRoute) {
+    public init(route: GassiRoute, maxAccuracyMeters: Double = GassiRouteAccuracy.standard) {
         base = route
-        state = GassiRouteEditState(chains: GassiWaypointSuggestion.chains(for: route), addedPoints: [])
+        state = Self.suggestion(for: route, maxAccuracyMeters: maxAccuracyMeters)
         initial = state
+    }
+
+    private static func suggestion(for route: GassiRoute, maxAccuracyMeters: Double) -> GassiRouteEditState {
+        GassiRouteEditState(chains: GassiWaypointSuggestion.chains(for: route, maxAccuracyMeters: maxAccuracyMeters),
+                            addedPoints: [], maxAccuracyMeters: maxAccuracyMeters)
     }
 
     public var hasChanges: Bool { state != initial }
@@ -21,15 +28,31 @@ public struct GassiRouteEditor: Sendable {
     public var canRedo: Bool { !redoStack.isEmpty }
     public var waypoints: [GassiRouteWaypoint] { state.chains.flatMap(\.waypoints) }
     public var correctedRoute: GassiRoute { GassiRouteCorrection.correctedRoute(base: base, state: state) }
+    /// Grenze beim Öffnen (Prüfstand beim Sichern).
+    public var initialMaxAccuracyMeters: Double { initial.maxAccuracyMeters }
+
+    /// Linie im Editor: alle brauchbaren Punkte ohne Glättung, damit jeder Wegpunkt auf ihr liegt.
+    public static func previewGeometry(of route: GassiRoute, maxAccuracyMeters: Double) -> GassiEstimatedGeometry {
+        route.estimatedGeometry(toleranceMeters: 0, maxAccuracyMeters: maxAccuracyMeters)
+    }
+
+    /// Punkte der (korrigierten) Route, die die Genauigkeitsgrenze bestehen bzw. an ihr scheitern. Umgelegte und neue
+    /// Punkte gelten als genau; die Summe ist die Punktzahl der Route, die gesichert würde.
+    public static func accuracyCounts(of route: GassiRoute, maxAccuracyMeters: Double) -> (kept: Int, excluded: Int) {
+        let kept = route.points.count { $0.horizontalAccuracy <= maxAccuracyMeters }
+        return (kept, route.points.count - kept)
+    }
 
     public mutating func undo() {
         guard let previous = undoStack.popLast() else { return }
+        accuracyStepOpen = false
         redoStack.append(state)
         state = previous
     }
 
     public mutating func redo() {
         guard let next = redoStack.popLast() else { return }
+        accuracyStepOpen = false
         undoStack.append(state)
         state = next
     }
@@ -37,9 +60,30 @@ public struct GassiRouteEditor: Sendable {
     private mutating func record(_ change: (inout GassiRouteEditState) -> Bool) -> Bool {
         var next = state
         guard change(&next), next != state else { return false }
+        accuracyStepOpen = false
         undoStack.append(state)
         redoStack.removeAll()
         state = next
+        return true
+    }
+
+    /// Neue Genauigkeitsgrenze: Die Wegpunkte werden aus der so gefilterten Linie neu vorgeschlagen; bisherige
+    /// Bearbeitungen der Route entfallen (die Oberfläche fragt vorher, Rückgängig holt sie zurück). Aufeinanderfolgende
+    /// Reglerbewegungen bilden einen Rückgängig-Schritt.
+    @discardableResult
+    public mutating func setMaxAccuracy(_ meters: Double) -> Bool {
+        let value = GassiRouteAccuracy.clamped(meters)
+        guard value != state.maxAccuracyMeters else { return false }
+        let next = Self.suggestion(for: base, maxAccuracyMeters: value)
+        if accuracyStepOpen {
+            state = next
+            if undoStack.last == next { undoStack.removeLast(); accuracyStepOpen = false }
+        } else {
+            undoStack.append(state)
+            redoStack.removeAll()
+            state = next
+            accuracyStepOpen = true
+        }
         return true
     }
 
@@ -109,15 +153,17 @@ public struct GassiRouteEditor: Sendable {
     /// neuer Rohpunkt mit interpolierter Zeit; die Linie selbst ändert sich nicht. Gibt die neue Kennung zurück.
     @discardableResult
     public mutating func insert(near coordinate: GassiCoordinate, maximumMeters: Double) -> UUID? {
-        let corrected = correctedRoute.points
+        let route = correctedRoute
+        let corrected = route.points
+        // Getroffen wird die gezeichnete Linie: nur Punkte, die auch die Vorschau verwendet.
+        let drawn = Set(Self.previewGeometry(of: route, maxAccuracyMeters: state.maxAccuracyMeters)
+            .segments.flatMap { $0.map(\.timestamp) })
         var best: (chain: Int, section: Int, meters: Double, coordinate: GassiCoordinate, time: Date)?
         for (c, chain) in state.chains.enumerated() {
             for k in chain.sections.indices {
                 let a = chain.waypoints[k].time, b = chain.waypoints[k + 1].time
                 let members = corrected.filter { $0.segmentID == chain.segmentID && a <= $0.timestamp && $0.timestamp <= b }
-                // Unveränderte Abschnitte: nur Punkte, die auch die Kartenlinie verwendet.
-                let usable = chain.sections[k].isOriginal
-                    ? members.filter { $0.horizontalAccuracy <= GassiRoute.estimateMaxAccuracyMeters } : members
+                let usable = members.filter { drawn.contains($0.timestamp) }
                 let hops = usable.count > 1 ? usable : members
                 for (p, q) in zip(hops, hops.dropFirst()) {
                     let plane = GassiPlane(origin: coordinate)

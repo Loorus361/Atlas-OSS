@@ -82,8 +82,9 @@ struct WalkDetailView: View {
             ObservationSections(walk: walk)
             Section {
                 Button("Zeiten korrigieren", systemImage: "clock.arrow.circlepath") { correcting = true }
-                if !walk.isRunning, !gassi.displaySegments(walk.id).isEmpty {
-                    // Issue #70: Route auf großer Karte ausbessern; Original 7 Tage nur auf diesem iPhone.
+                if !walk.isRunning, gassi.summary(walk).pointCount > 1 {
+                    // Issue #70: Route auf großer Karte ausbessern; Original 7 Tage nur auf diesem iPhone. Auch ohne
+                    // Kartenlinie, denn der Genauigkeitsregler (#77) kann ungenauere Punkte einbeziehen.
                     Button("Route korrigieren", systemImage: "point.bottomleft.forward.to.point.topright.scurvepath") {
                         if let route = gassi.routeForCorrection(walk.id) { correction = RouteCorrectionSession(route: route) }
                     }

@@ -6,7 +6,8 @@ import Foundation
 /// neue Linie umgelegt und gelten danach als genau. Neue Punkte (Ecken eines Fußwegs) bekommen zwischen ihren
 /// Nachbarn interpolierte, streng steigende Zeiten mit mindestens 1 ms Abstand.
 enum GassiRouteCorrection {
-    /// Genauigkeit umgelegter und neuer Punkte; muss unter dem Anzeigefilter (25 m) liegen.
+    /// Genauigkeit umgelegter und neuer Punkte; darf die kleinste Genauigkeitsgrenze (`GassiRouteAccuracy.range`) nicht
+    /// überschreiten, damit sie immer zur Kartenlinie zählen.
     static let correctedAccuracyMeters = 5.0
     /// Tempo, das beim Umlegen zwischen zwei Punkten höchstens entstehen soll (Anzeigefilter: 3 m/s).
     static let placementMaxSpeed = 2.5
@@ -25,7 +26,8 @@ enum GassiRouteCorrection {
                 let section = members.map { pristine[$0] }
                 let line: [GassiCoordinate]
                 if case .path(let path) = shape, path.count > 1 { line = path } else { line = [a.coordinate, b.coordinate] }
-                let fractions = placementFractions(section, lineLength: GassiPolyline.length(line))
+                let fractions = placementFractions(section, lineLength: GassiPolyline.length(line),
+                                                   maxAccuracyMeters: state.maxAccuracyMeters)
                 for (j, i) in members.enumerated() {
                     guard let c = GassiPolyline.coordinate(line, at: fractions[j]) else { continue }
                     output[i] = moved(pristine[i], to: c)
@@ -59,7 +61,8 @@ enum GassiRouteCorrection {
     /// Tempo über `placementMaxSpeed` (z. B. nach starkem Verlängern), wird dieser Schritt begrenzt und der Rest auf
     /// die übrigen Bewegungsschritte verteilt; Stehzeiten bekommen nur dann Strecke, wenn es anders nicht geht. So
     /// verwirft die Kartenlinie keine umgelegten Punkte als zu schnell.
-    static func placementFractions(_ section: [GassiRoutePoint], lineLength: Double) -> [Double] {
+    static func placementFractions(_ section: [GassiRoutePoint], lineLength: Double,
+                                   maxAccuracyMeters: Double = GassiRouteAccuracy.standard) -> [Double] {
         guard section.count > 1, let first = section.first, let last = section.last else { return section.map { _ in 0 } }
         let span = last.timestamp.timeIntervalSince(first.timestamp)
         let time = section.map { span > 0 ? $0.timestamp.timeIntervalSince(first.timestamp) / span : 0 }
@@ -71,7 +74,7 @@ enum GassiRouteCorrection {
             let plane = GassiPlane(origin: a)
             let last = section.count - 1
             let reliable = section.indices.filter {
-                $0 == 0 || $0 == last || section[$0].horizontalAccuracy <= GassiRoute.estimateMaxAccuracyMeters
+                $0 == 0 || $0 == last || section[$0].horizontalAccuracy <= maxAccuracyMeters
             }
             var reached = 0.0
             var known: [Int: Double] = [:]
