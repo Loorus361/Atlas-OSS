@@ -80,6 +80,7 @@ Dunkel ist eine abgeleitete Papier-Fassung und **vorläufig** (im Entwurf nicht 
 | Nebentext | `#625C52` | `#ABA393` |
 | Trennlinie | `#E7E1D5` | `#38332D` |
 | Fläche (Kapseln) | `#ECE6DA` | `#34302A` |
+| Spur (Umschalter, Balken) / gewählter Abschnitt | `#E3DCCD` / `#FBF9F4` | `#332F29` / `#4A443B` |
 | Kreisumriss | `#8C8475` | `#968E7F` |
 | Pfeil | `#B3AB9C` | `#6F685D` |
 | Leise (Später, Erledigt) | `#F7F3EB` | `#211E1B` |
@@ -99,6 +100,9 @@ Hell aus dem Entwurf übernommen; Bandlinie Privat und Arbeit sowie hell/dunkel 
 - `PaperStandBand`: Stand-Band mit höchstens drei Werten in Bereichstönen; bei großer Schrift untereinander.
 - `PaperDisclosureRow`: leise einklappbare Zeile für „Später“ und „Erledigt“.
 - `PaperStepperCapsule` („− | +“ als eine Kapsel), `PaperPrimaryButton` (Hauptknopf in Tinte).
+- `PaperSheet` (Blatt mit Kopf „Bereich · Art“, Titel, Schließen und Hauptknopf unten), `PaperGroup`, `PaperFieldRow`
+  (Beschriftung links, Auswahl rechts; bei großer Schrift darunter), `PaperSegments` (Umschalter in einer Spur),
+  `PaperChip`, `PaperDestructiveButton`, `PaperFootnote`.
 
 ### Wo jede heutige Funktion in D liegt
 
@@ -111,21 +115,21 @@ Hell aus dem Entwurf übernommen; Bandlinie Privat und Arbeit sowie hell/dunkel 
 | Nach dem Beenden Beobachtungen eintragen | Bewertungsblatt (D9) | alt (Rundenblatt) |
 | Beendete Runde: Karte, Zeitkorrektur, Routenkorrektur, Verweilorte, Löschen | Rundenblatt aus Stand „Gassi“, Erledigt, Verlauf | alt |
 | Route aufzeichnen, Startpunkt Zuhause | Bereich Rosie „…“ | alt (Rosie-Seite) |
-| Nächste Mahlzeit mit Mengenvorschlag | Heute, Rosie-Karte, Plus-Zeile | Zeile Papier, Blatt alt |
-| Fütterung für heute/gestern/Datum, Automatengabe vormerken | Erfassen → Fütterung (D17) | alt |
-| Vorgemerkte Automatengabe ansehen, ändern, entfernen | Heute, Zeile „vorgemerkt“ (D12) | Zeile Papier, Blatt alt |
-| Fütterung korrigieren, umordnen, entfernen | Heute „Erledigt“, Verlauf, Bereich Rosie | Zeile Papier, Blatt alt |
+| Nächste Mahlzeit mit Mengenvorschlag | Heute, Rosie-Karte, Plus-Zeile | Papier |
+| Fütterung für heute/gestern/Datum, Automatengabe vormerken | Erfassen → Fütterung (D17) | Papier |
+| Vorgemerkte Automatengabe ansehen, ändern, entfernen | Heute, Zeile „vorgemerkt“ (D12) | Papier |
+| Fütterung korrigieren, umordnen, entfernen | Heute „Erledigt“, Verlauf, Bereich Rosie | Papier (aus Verlauf und Rosie-Seite noch alt) |
 | Medikamente abhaken und zurücknehmen | Heute, Kreis-Zeile; spätere unter „Später“ | Papier |
-| Gabe korrigieren (Uhrzeit, Menge), Einzelgaben | Tippen auf gegebene Gabe; Bereich Rosie | Blatt alt |
-| Pflege abhaken, Notiz, Nachtrag, Verlauf je Aufgabe | Heute (fällig); Aufgabe öffnen; Erfassen → Pflege | Zeile Papier, Aufgabe alt |
-| Rosie wiegen, Gewichtsverlauf | Erfassen → Wiegen (D14); Bereich Rosie | alt |
+| Gabe korrigieren (Uhrzeit, Menge), Einzelgaben | Tippen auf gegebene Gabe; Erfassen → Medikament; Bereich Rosie | Papier (aus Verlauf und Rosie-Seite noch alt) |
+| Pflege abhaken, Notiz, Nachtrag, Verlauf je Aufgabe | Heute (fällig); Aufgabe öffnen; Erfassen → Pflege | Abhaken Papier, Aufgabe alt |
+| Rosie wiegen, Gewichtsverlauf | Erfassen → Gewicht (D14); Bereich Rosie | Wiegen Papier, Verlauf alt |
 | Rosie-Erinnerungen (Uhrzeiten, Futter/Medikamente) | Einstellungen → Erinnerungen | alt (Abschnitt) |
-| Privat: Einnahme erfassen | Heute, Privat-Karte; Erfassen → Einnahme (D13) | Zeile Papier, Blatt alt |
-| Privat: Tracker anlegen, bearbeiten, ausblenden | Bereich Privat (D5), Routine (D11) | alt |
-| Privat: Gewicht, Zielgewicht, Verlauf | Erfassen → Wiegen; Bereich Privat | alt |
+| Privat: Einnahme erfassen und korrigieren | Heute, Privat-Karte; Erfassen → Tracker (D13) | Papier |
+| Privat: Tracker anlegen, bearbeiten, ausblenden | Bereich Privat (D5), Routine (D11); ohne Tracker auch Erfassen | Blatt Papier, Verwaltung alt |
+| Privat: Gewicht, Zielgewicht, Verlauf | Erfassen → Gewicht; Bereich Privat | Wiegen und Blätter Papier, Verlauf alt |
 | Verlauf mit Bereichsfilter und Kalender | Suche (D6) und Bereichsseiten | alt |
 | Notizen: Liste, Bereichsfilter, Tags, Suche, Bearbeiten | Bereich → Notizen (D8), Suche | alt |
-| Schnellnotiz | Erfassen → Notiz (D7) | alt |
+| Schnellnotiz | Erfassen → Notiz oder Link (D7) | Papier |
 | Zuletzt gelöscht (Notizen) | Einstellungen → Papierkorb | alt |
 | Abgleichsstatus | Heute, Zustandszeile bei Problemen (D12); Einstellungen → Abgleich | Papier |
 | Abgleich-Details, Anmeldung, Konflikte | Abgleich (D15), Konflikt (D16) | alt |
