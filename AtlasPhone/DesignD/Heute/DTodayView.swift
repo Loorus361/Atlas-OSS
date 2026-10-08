@@ -67,7 +67,7 @@ struct DWorkCard: View {
         let count = notes.notes.filter { $0.knownArea == .arbeit }.count
         if count > 0 {
             PaperAreaCard(area: .arbeit, summary: count == 1 ? "1 Notiz" : "\(count) Notizen", hasContent: false,
-                          openArea: { nav.present(.notes(.arbeit)) }) { EmptyView() }
+                          openArea: { nav.push(.notes(.arbeit)) }) { EmptyView() }
         }
     }
 }
@@ -82,7 +82,7 @@ struct DSyncStateRow: View {
         TimelineView(.periodic(from: .now, by: 15)) { context in
             let snapshot = notes.sync.snapshot
             if let text = Self.text(snapshot) {
-                Button { nav.present(.sync) } label: {
+                Button { nav.push(.sync) } label: {
                     HStack(spacing: 10) {
                         Circle().fill(Self.color(SyncHealth.evaluate(snapshot, now: context.date))).frame(width: 10, height: 10)
                         Text(text).font(.subheadline.weight(.semibold)).foregroundStyle(Paper.ink)
