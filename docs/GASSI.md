@@ -1,6 +1,6 @@
 # Gassi
 
-Stand 5. Oktober 2026. Gassirunden mit Rosie auf dem iPhone: starten, pausieren, beenden, GPS-Route,
+Stand 7. Oktober 2026. Gassirunden mit Rosie auf dem iPhone: starten, pausieren, beenden, GPS-Route,
 Beobachtungen, Live Activity und Start/Stopp-Schalter auf Sperrbildschirm und Kontrollzentrum. Abgleich über den
 eigenen Server; der Mac empfängt die Runden und zeigt sie nur an (siehe „Mac“). Übernommen aus der eigenständigen App
 Rosie Gassi (`~/Projekte/RosieGassi`), deren Regeln hier weitergelten, soweit unten nichts
@@ -21,6 +21,10 @@ anderes steht.
   der Wert unbekannt (ältere Runden); neue Runden starten mit „Nein“. Setzen/Zurücksetzen ändert nur diesen Schlüssel, alle übrigen
   bleiben erhalten; ein fremder Werttyp darunter wird nicht überschrieben. Weitere Merkmale: neuer Fall in
   `GassiWalkFlag` plus eine Zeile in Erfassung und Mac-Anzeige.
+- **Genauigkeitsgrenze je Runde (Issue #77):** Zahl `route_max_accuracy_m` (5–100, 5-m-Schritte) in `extra`
+  (`GassiRouteAccuracy`); fehlt sie oder liegt außerhalb des Bereichs, gilt der Standard 25 m. Gesetzt nur über die
+  Routenkorrektur; der Standard entfernt den Schlüssel. Kartenlinie und Strecke auf iPhone und Mac rechnen mit dieser
+  Grenze, Rohpunkte und ihre Genauigkeitswerte bleiben unverändert. Die „Verweilt“-Erkennung behält 25 m.
 
 ## Fachregeln
 
@@ -98,7 +102,7 @@ anderes steht.
   einer Runde setzt die Aufzeichnung mit neuem Segment fort.
 - Speicherfilter wie Rosie Gassi: Genauigkeit 0–100 m, höchstens 30 s alt, streng steigende Zeiten, > 60 s Lücke =
   neues Segment, > 12 m/s verworfen, höchstens 10.000 Punkte. Kartenlinie und Strecke aus derselben Ableitung
-  (≤ 25 m Genauigkeit, ≤ 3 m/s, Glättung 10 m). Keine brauchbare Strecke bleibt leer („–“), keine erfundene 0.
+  (≤ 25 m Genauigkeit bzw. Grenze der Runde, ≤ 3 m/s, Glättung 10 m). Keine brauchbare Strecke bleibt leer („–“), keine erfundene 0.
 - Streckenformat überall (iPhone, Mac, Live Activity) aus `GassiText.distance`: unter 1.000 m ganze Meter
   („740 m“), sonst Kilometer mit zwei Nachkommastellen („1,24 km“); die Grenze gilt nach dem Runden (999,6 m →
   „1,00 km“). Tempo bleibt min/km. Die Widget-Extension kompiliert dafür `AtlasGassi/Display/GassiText.swift` mit.
@@ -109,6 +113,58 @@ anderes steht.
   stellt die Route zum Hochladen an.
 - Anzeige: Strecke und Karte werden nur neu berechnet, wenn sich der Stempel der Route ändert (Punktzahl,
   Bearbeitungszeit, Löschvermerk); die Notiz speichert nach 0,7 s Tipppause statt bei jedem Buchstaben.
+
+## Routenkorrektur (Issue #70, iPhone)
+
+Eine aufgezeichnete Route nachträglich auf der Karte ausbessern (ungenaues GPS, Linie quer durchs Haus). Nur iPhone;
+der Mac zeigt korrigierte Routen unverändert an, die Mac-Korrektur folgt in #72. Keine Server- oder Schemaänderung.
+
+- **Bedienung:** Rundenblatt einer beendeten Runde mit Kartenlinie → „Route korrigieren“ (Vollbild mit großer Karte).
+  Die App schlägt höchstens 50 Wegpunkte aus der Kartenlinie vor (bei sehr vielen Teilstücken je Teilstück
+  mindestens Anfang und Ende) (gleiche Filter wie Karte/Strecke, Douglas-Peucker
+  ab 10 m, größte Abweichung zuerst). Punkt ziehen verschiebt ihn, Antippen der Linie ergänzt einen, ein ausgewählter
+  Punkt lässt sich löschen (Anfang und Ende einer Linie nur verschieben). „An Wege ausrichten“ sucht für jeden
+  Abschnitt einen Apple-Karten-Fußweg (Internet nötig, nacheinander, abbrechbar). Rückgängig/Wiederholen mehrstufig,
+  jede Aktion (auch das ganze Ausrichten) ist ein Schritt. Leiste: Strecke neu, Strecke vorher, Dauer (unverändert).
+  „Abbrechen“ mit Änderungen fragt nach; „Sichern“ speichert als neue Routenfassung. Die Linie im Editor ist
+  ungeglättet (jeder brauchbare Punkt, Glättung erst im Rundenblatt), damit Wegpunkte und kleine Korrekturen sichtbar
+  auf ihr liegen; Antippen trifft genau diese Linie. Kartenstil Karte/Hybrid/Satellit oben rechts (Issue #75, Wahl
+  bleibt gemerkt), Linie mit hellem Rand für Luftbilder.
+- **GPS-Filter (Issue #77):** Regler „Maximale GPS-Ungenauigkeit“ (5–100 m, Start mit der Grenze der Runde) wirkt sofort
+  auf Linie, Strecke und Zählung „x berücksichtigt · y ausgeschlossen“ (Punkte der Route, die gesichert würde;
+  umgelegte gelten als genau); ausgeschlossene Punkte orange auf der Karte. Eine neue Grenze schlägt die Wegpunkte neu
+  vor; nach Bearbeitungen fragt die App vorher, „Rückgängig“ holt sie zurück. Eine Reglerbewegung ist ein
+  Rückgängig-Schritt. Gesichert wird die Grenze zusammen mit der Route (Runde und ggf. Route gehen hoch); „Original
+  wiederherstellen“ bringt auch die damalige Grenze zurück. Ohne Linie bei 25 m lässt sich der Editor trotzdem öffnen
+  (ab zwei GPS-Punkten), um die Grenze zu erhöhen.
+- **Rohpunkte nie löschen, nur umlegen** (`GassiRouteCorrection`): Abschnitte zwischen zwei Wegpunkten sind
+  „unverändert“, „gerade“ (nach Ziehen/Löschen) oder „Weg“ (nach Ausrichten). Rohpunkte veränderter Abschnitte liegen auf
+  der neuen Linie, ihre Messzeit bleibt. Lage auf der Linie nach dem Lot auf die alte Verbindung der Endpunkte, nur
+  vorwärts und nur aus genauen Punkten (≤ 25 m; ungenaue liegen zeitlich dazwischen): Stehende Punkte bleiben
+  beieinander, „Verweilt“ wird weiter erkannt. Entstünde über 2,5 m/s zwischen zwei
+  Punkten, wird der Schritt begrenzt und der Rest auf die übrigen Bewegungsschritte verteilt (sonst verwirft die
+  Kartenlinie Punkte als zu schnell). Umgelegte Punkte bekommen 5 m Genauigkeit (gelten als genau). Ein Wegpunkt lässt
+  sich nicht so weit ziehen, dass ein angrenzender Abschnitt in seiner gemessenen Zeit nur mit mehr als 3 m/s zu
+  schaffen wäre: Beim Ziehen werden Punkt und Hilfslinie rot, nach dem Loslassen erscheint ein Hinweis oben auf der
+  Karte. Dasselbe gilt für gefundene Fußwege.
+- **Neue Punkte:** Ergänzte Wegpunkte und die Ecken eines Fußwegs werden neue Rohpunkte im Segment ihres Abschnitts,
+  Zeit zwischen den Nachbarn interpoliert, auf Millisekunden gerundet, mindestens 1 ms (+1 µs Reserve) Abstand; ohne
+  Platz entfällt der Punkt. Ein gelöschter ergänzter Wegpunkt nimmt seinen neuen Rohpunkt mit.
+- **Ausrichten:** Wegpunkte rücken auf Anfang/Ende des gefundenen Wegs, wenn er höchstens 40 m entfernt beginnt.
+  Abschnitte unter 10 m bleiben gerade. Ohne Weg oder bei einem Umweg (länger als 2,5 × Luftlinie + 50 m) bleibt der
+  Abschnitt, wie er ist; ebenso, wenn die Ecken nicht mehr in die Grenze von 10.000 Punkten passen. Schnittstelle `GassiWalkingRouter` (`AtlasPhone/Gassi/Runtime/`), Logik ohne MapKit.
+- **Sichern** (`GassiCorrectionStore`): nur beendete Runden; die beim Öffnen gelesene Route muss noch gespeichert sein
+  (sonst „inzwischen geändert“). Geprüft wie der Serververtrag plus: alle Messzeiten vorhanden, Punkte innerhalb der
+  Runde. Route wird `pending` mit neuem Bearbeitungszeitpunkt und geht über `push_gassi_route` hoch; die Runde (Zeiten,
+  Pausen, Beobachtungen) bleibt unverändert. Strecke ergibt sich aus der vorhandenen Ableitung neu.
+- **Original:** beim ersten Sichern als `local_meta/correction-original.<id>` (Routenformat wie Server) nur auf diesem
+  Gerät, 7 Tage ab dieser ersten Korrektur; weitere Korrekturen ersetzen es nicht. „Original wiederherstellen“ im
+  Rundenblatt (nur solange vorhanden) legt es als neue Fassung zurück (Punkte außerhalb heutiger Rundenzeiten entfallen)
+  und entfernt die Aufbewahrung. Abgelaufene Originale löscht der Start der Gassi-Laufzeit. Spätere Korrekturen älterer
+  Runden bleiben möglich (dann mit neuem Original).
+- **Grenzen:** Routen ohne Kartenlinie (nur ungenaue Punkte) lassen sich nicht korrigieren; das Nachzeichnen bringt #62
+  (der Editor ist dafür wiederverwendbar). Ziehen auf der Karte ist eigene Umsetzung (`MapReader`, Gesten an den
+  Wegpunkten).
 
 ## Speicher und Abgleich
 
@@ -167,7 +223,7 @@ ist. Die Route einer laufenden Runde erscheint erst nach ihrem Ende (so lädt da
 ## Prüfen
 
 - Paket-Tests: `swift test --disable-sandbox --filter AtlasGassiLogicTests` (Zeiten, GPS-Filter und Startphase,
-  Startpunkt zu Hause, Aufenthalte, Speicher, Abgleich, Aktionsmarken, Vertrag mit dem Server).
+  Startpunkt zu Hause, Aufenthalte, Routenkorrektur, Speicher, Abgleich, Aktionsmarken, Vertrag mit dem Server).
 - Vertrag mit echten Serverdaten, ohne App-Anmeldung: `GASSI_CONTRACT_PULL=<Export>` (Serverzeilen übernehmen) bzw.
   `GASSI_CONTRACT_OUT=<Ordner>` (App-RPC-Körper erzeugen, dann `verify-gassi.py … --cleanup --bodies <Ordner>` auf
   example-host). Exporte echter Daten nur unter `/private/tmp` oder `local-data/`. Mit `GASSI_CONTRACT_STORE=<Pfad>` bleibt

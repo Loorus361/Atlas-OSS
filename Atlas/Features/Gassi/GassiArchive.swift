@@ -61,7 +61,7 @@ final class GassiArchive {
         // Eine nicht lesbare Route zeigt keine Strecke statt einer erfundenen.
         let value: GassiGeometry
         if let route = (try? store.route(walk.id)) ?? nil {
-            let derived = route.estimatedGeometry
+            let derived = route.estimatedGeometry(for: walk)
             value = GassiGeometry(distanceMeters: derived.distanceMeters, segments: derived.segments.map {
                 $0.map { CLLocationCoordinate2D(latitude: $0.latitude, longitude: $0.longitude) }
             }, dwells: GassiDwellDetection.dwells(in: route, pauses: walk.pauses))

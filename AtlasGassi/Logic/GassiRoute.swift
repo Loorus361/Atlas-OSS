@@ -47,7 +47,16 @@ public struct GassiRoute: Codable, Equatable, Sendable {
     /// Reine Ableitung aus den gespeicherten Rohpunkten. Das Profil ändert nur die
     /// RDP-Toleranz; Genauigkeits-/Tempo-Schutzfilter bleiben fest.
     public func estimatedGeometry(profile: GassiRouteProfile) -> GassiEstimatedGeometry {
-        let segments = storedSegments.flatMap { Self.derivedSegments($0, toleranceMeters: profile.simplificationToleranceMeters) }
+        estimatedGeometry(toleranceMeters: profile.simplificationToleranceMeters)
+    }
+
+    /// Ableitung mit frei gewählter Glättung und Genauigkeitsgrenze (Grenze je Runde: `GassiWalk.routeMaxAccuracyMeters`,
+    /// Issue #77). Toleranz 0 zeigt jeden brauchbaren Punkt (Korrektur-Editor).
+    public func estimatedGeometry(toleranceMeters: Double = simplifyToleranceMeters,
+                                  maxAccuracyMeters: Double = estimateMaxAccuracyMeters) -> GassiEstimatedGeometry {
+        let segments = storedSegments.flatMap {
+            Self.derivedSegments($0, toleranceMeters: toleranceMeters, maxAccuracyMeters: maxAccuracyMeters)
+        }
         let hops = segments.flatMap { zip($0, $0.dropFirst()) }
         let distance = hops.isEmpty ? nil : hops.reduce(0) { $0 + Self.distance($1.0, $1.1) }
         return GassiEstimatedGeometry(segments: segments, distanceMeters: distance)
@@ -126,8 +135,9 @@ public struct GassiRoute: Codable, Equatable, Sendable {
         return segments
     }
 
-    private static func derivedSegments(_ segment: [GassiRoutePoint], toleranceMeters: Double) -> [[GassiRoutePoint]] {
-        let usable = segment.filter { $0.horizontalAccuracy <= estimateMaxAccuracyMeters }
+    static func derivedSegments(_ segment: [GassiRoutePoint], toleranceMeters: Double,
+                                maxAccuracyMeters: Double = estimateMaxAccuracyMeters) -> [[GassiRoutePoint]] {
+        let usable = segment.filter { $0.horizontalAccuracy <= maxAccuracyMeters }
         var runs: [[GassiRoutePoint]] = []
         var current: [GassiRoutePoint] = []
         var pending: GassiRoutePoint?
@@ -166,7 +176,7 @@ public struct GassiRoute: Codable, Equatable, Sendable {
         return runs.map { simplify($0, toleranceMeters: toleranceMeters) }.filter { !$0.isEmpty }
     }
 
-    private static func simplify(_ points: [GassiRoutePoint], toleranceMeters: Double) -> [GassiRoutePoint] {
+    static func simplify(_ points: [GassiRoutePoint], toleranceMeters: Double) -> [GassiRoutePoint] {
         guard points.count > 2 else { return points }
         var keep = [Bool](repeating: false, count: points.count)
         keep[0] = true
