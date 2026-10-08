@@ -71,7 +71,7 @@ git worktree add /private/tmp/atlas-beta-vor-d beta-vor-design-d
 /private/tmp/atlas-beta-vor-d/script/install_iphone.sh beta
 ```
 
-Datenfolge: wird beim Abschluss von #79 ergänzt (ob D das Beta-Schema erweitert). Sicherung der Beta-Daten vor D: `local-data/backups/beta-vor-design-d-20261008/` (im Hauptordner).
+Datenfolge: D erweitert das Beta-Schema nur additiv um zwei gerätelokale Tabellen (`meal_target_time` in `rosie.sqlite`, `private_routine` in `privat.sqlite`). Der Stand `beta-vor-design-d` öffnet diese Datenbanken weiter (per Test mit dem alten Stand geprüft); Richtzeiten und Rhythmen bleiben dann nur ungenutzt liegen. Ein Zurückspielen ist deshalb nicht nötig. Wer trotzdem den Stand vor D will: `./script/beta_daten.sh kopie` (frische Kopie aus Atlas) oder die Sicherung `local-data/backups/beta-vor-design-d-20261008/` (im Hauptordner) mit `xcrun devicectl device copy to … --domain-identifier org.example.Atlas.iPhonePrototype.beta` zurückspielen.
 
 `beta_daten.sh` liest Atlas nur (`devicectl copy from`), erzeugt saubere Kopien (`VACUUM INTO`, `integrity_check`) unter `/private/tmp`, beendet die Beta und ersetzt deren ganzen Ordner `Application Support`. Nicht übernommen: laufende Gassirunde (`gassi.sqlite.runtime`) und Einstellungen wie Erinnerungen. `beta-datenstand.txt` im Beta-Ordner nennt Art und Zeit des letzten Befüllens. Die Beta zählt mit ihrer Widget-Extension gegen die App-Grenzen des persönlichen Teams und läuft wie Atlas 7 Tage. Die Mac-App hat noch keine Beta; ein Mac-Build in `Beta` bricht absichtlich ab. Für Abgleichsprüfungen später einen eigenen Testserver vorsehen, nie den produktiven.
 
