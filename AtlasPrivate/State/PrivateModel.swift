@@ -15,6 +15,8 @@ final class PrivateModel {
     private(set) var targets: [PrivateWeightTarget] = []
     /// Nur auf diesem Gerät gespeicherte Rhythmen (nicht abgeglichen).
     private(set) var routines: [PrivateRoutineSubject: PrivateRoutine] = [:]
+    private var incompleteIntakes = false
+    private var incompleteWeights = false
     var onCommit: (() -> Void)?
     /// Sachlicher Hinweis für die Oberfläche, z. B. eine vom Server abgelehnte Änderung (iPhone-Meldung).
     var notice: String?
@@ -55,15 +57,29 @@ final class PrivateModel {
         intakes = snapshot.intakes.sorted { ($0.takenAt, $0.id.uuidString) > ($1.takenAt, $1.id.uuidString) }
         weights = snapshot.weights.sorted { ($0.measuredAt, $0.id.uuidString) > ($1.measuredAt, $1.id.uuidString) }
         routines = snapshot.routines
+        incompleteIntakes = snapshot.incompleteIntakes
+        incompleteWeights = snapshot.incompleteWeights
         targets = snapshot.targets.sorted { ($0.validFrom, $0.id.uuidString) > ($1.validFrom, $1.id.uuidString) }
         loadError = snapshot.errors.isEmpty ? nil : snapshot.errors.joined(separator: "\n")
     }
     func routine(for subject: PrivateRoutineSubject) -> PrivateRoutine? { routines[subject] }
-    /// Fälligkeit eines Rhythmus gegenüber heute; `nil` ohne Rhythmus oder bei nicht berechenbarer Regel.
+    /// Fälligkeit eines Rhythmus gegenüber heute; `nil` ohne Rhythmus oder wenn sie unbekannt ist
+    /// (`routineDueUnknown`).
     func routineDue(for subject: PrivateRoutineSubject) -> PrivateRoutineDue? {
-        guard let routine = routines[subject] else { return nil }
+        guard let routine = routines[subject], !historyIncomplete(subject) else { return nil }
         return try? PrivateRoutineDerivation.due(routine, lastDay: PrivateRoutineDerivation.lastDay(subject, intakes: intakes, weights: weights),
                                                 today: today)
+    }
+    /// Rhythmus vorhanden, Fälligkeit aber unbekannt: Einträge fehlen in diesem Stand (unlesbar oder vom Server
+    /// zurückgehalten) oder die Regel lässt sich nicht berechnen. Fehlend ist nicht „nicht fällig“.
+    func routineDueUnknown(for subject: PrivateRoutineSubject) -> Bool {
+        routines[subject] != nil && routineDue(for: subject) == nil
+    }
+    private func historyIncomplete(_ subject: PrivateRoutineSubject) -> Bool {
+        switch subject {
+        case .tracker: incompleteIntakes
+        case .weight: incompleteWeights
+        }
     }
     /// Nur lokal: kein `onCommit`, weil nichts abzugleichen ist.
     func setRhythm(_ rhythm: Rhythm?, for subject: PrivateRoutineSubject) throws {

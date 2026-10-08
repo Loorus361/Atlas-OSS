@@ -52,6 +52,35 @@ final class PrivateRoutineTests: XCTestCase {
         XCTAssertEqual(try writer.read { try Int.fetchOne($0, sql: "SELECT format FROM private_routine") }, 2)
     }
 
+    /// Lesbares Format, aber beschädigter Inhalt: weder entfernen noch ersetzen (Starttag wäre verloren).
+    func testCorruptPayloadIsNotRemovedOrReplaced() throws {
+        let writer = try DatabaseQueue()
+        let store = try PrivateStore(PrivateDatabase(writer: writer))
+        try writer.write {
+            try $0.execute(sql: #"INSERT INTO private_routine (subject, format, payload) VALUES ('weight', 1, CAST('{"kind":"monthly"}' AS BLOB))"#)
+        }
+        XCTAssertNil(try store.snapshot().routines[.weight])
+        XCTAssertEqual(try store.snapshot().errors.count, 1)
+        XCTAssertThrowsError(try store.setRhythm(nil, for: .weight, today: "2026-10-08"))
+        XCTAssertThrowsError(try store.setRhythm(.daily, for: .weight, today: "2026-10-08"))
+        XCTAssertEqual(try writer.read { try Int.fetchOne($0, sql: "SELECT COUNT(*) FROM private_routine") }, 1)
+    }
+
+    /// Fehlen Einnahmen oder Gewichte im Stand (unlesbar oder vom Server zurückgehalten), ist die Fälligkeit unbekannt.
+    func testIncompleteHistoryIsFlagged() throws {
+        let writer = try DatabaseQueue()
+        let store = try PrivateStore(PrivateDatabase(writer: writer))
+        let id = try store.recordIntake(trackerID: PrivateTracker.psylliumID, at: at("2026-10-08"), amount: nil)
+        XCTAssertFalse(try store.snapshot().incompleteIntakes)
+        try writer.write { try $0.execute(sql: "UPDATE private_intake SET format = 2 WHERE id = ?", arguments: [privateKey(id)]) }
+        var snapshot = try store.snapshot()
+        XCTAssertTrue(snapshot.incompleteIntakes)
+        XCTAssertFalse(snapshot.incompleteWeights)
+        try writer.write { try PrivateStore.setMeta("rejected.private_weights.x", Data("{}".utf8), in: $0) }
+        snapshot = try store.snapshot()
+        XCTAssertTrue(snapshot.incompleteWeights)
+    }
+
     /// Datenbank eines älteren App-Stands (ohne `v2-local-routines`) wird ergänzt, ohne Fachdaten zu berühren.
     func testOldDatabaseMigratesAdditively() throws {
         let writer = try DatabaseQueue()

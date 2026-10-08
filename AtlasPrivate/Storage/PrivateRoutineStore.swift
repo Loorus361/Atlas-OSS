@@ -44,13 +44,15 @@ extension PrivateStore {
             if let existing, (existing["format"] as Int) != Self.routineFormat {
                 throw PrivateError.invalid("Dieser Rhythmus stammt aus einer neueren Atlas-Version und wird nicht geändert.")
             }
+            // Ein vorhandener, aber unlesbarer Rhythmus wird weder entfernt noch ersetzt (Starttag unbekannt).
+            let previous: PrivateRoutine? = try existing.map { row in
+                let data: Data = row["payload"]
+                do { return try JSONDecoder().decode(PrivateRoutinePayload.self, from: data).routine() }
+                catch { throw PrivateError.invalid("Der gespeicherte Rhythmus ist nicht lesbar und wird nicht geändert.") }
+            }
             guard let rhythm else {
                 try db.execute(sql: "DELETE FROM private_routine WHERE subject = ?", arguments: [subject.key])
                 return
-            }
-            let previous: PrivateRoutine? = existing.flatMap { row in
-                let data: Data = row["payload"]
-                return try? JSONDecoder().decode(PrivateRoutinePayload.self, from: data).routine()
             }
             let routine = PrivateRoutine(rhythm: rhythm, startDay: previous?.startDay ?? today)
             let encoder = JSONEncoder()

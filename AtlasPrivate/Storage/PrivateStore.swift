@@ -8,6 +8,10 @@ struct PrivateSnapshot: Sendable {
     var targets: [PrivateWeightTarget]
     /// Nur auf diesem Gerät gespeicherte Rhythmen (`PrivateRoutineStore`).
     var routines: [PrivateRoutineSubject: PrivateRoutine] = [:]
+    /// Einnahmen bzw. Gewichte fehlen in diesem Stand (unlesbare oder vom Server zurückgehaltene Zeilen). Fälligkeiten
+    /// aus dem letzten Eintrag gelten dann als unbekannt.
+    var incompleteIntakes = false
+    var incompleteWeights = false
     var errors: [String]
 }
 
@@ -17,6 +21,7 @@ struct PrivateStore: Sendable {
     func snapshot() throws -> PrivateSnapshot { try writer.read(Self.snapshot) }
     static func snapshot(_ db: Database) throws -> PrivateSnapshot {
         var errors: [String] = []
+        var unreadable: Set<String> = []
         func read<R: PrivateRow, M>(_ type: R.Type, model: (R) throws -> M) throws -> [M] {
             var values: [M] = []
             for raw in try Row.fetchAll(db, sql: "SELECT * FROM \(R.databaseTableName) WHERE deleted_at IS NULL ORDER BY id") {
@@ -25,6 +30,7 @@ struct PrivateStore: Sendable {
                     let value: DatabaseValue = raw["id"]
                     let id = String.fromDatabaseValue(value)
                     errors.append("\(R.databaseTableName) \(id ?? "?"): \(error.localizedDescription)")
+                    unreadable.insert(R.databaseTableName)
                 }
             }
             return values
@@ -39,8 +45,15 @@ struct PrivateStore: Sendable {
             errors.append("\(rejected) Einträge vom Server konnten auf diesem Gerät nicht gelesen werden (ggf. App aktualisieren).")
         }
         let routines = try readRoutines(db, errors: &errors)
+        func hasRejected(_ table: PrivateTable) throws -> Bool {
+            try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM local_meta WHERE key LIKE ?",
+                             arguments: ["rejected.\(table.rawValue).%"]) ?? 0 > 0
+        }
         return PrivateSnapshot(trackers: trackers, intakes: intakes, weights: weights, targets: targets,
-                               routines: routines, errors: errors)
+                               routines: routines,
+                               incompleteIntakes: try unreadable.contains(PrivateIntakeRow.databaseTableName) || hasRejected(.intakes),
+                               incompleteWeights: try unreadable.contains(PrivateWeightRow.databaseTableName) || hasRejected(.weights),
+                               errors: errors)
     }
     func observe() -> AsyncValueObservation<PrivateSnapshot> {
         ValueObservation.tracking(Self.snapshot).values(in: writer)
