@@ -7,6 +7,7 @@ struct DSettingsView: View {
     @Environment(NotesModel.self) private var notes
     @Environment(RosieReminders.self) private var reminders
     @Environment(DNavigation.self) private var nav
+    @Environment(GassiModel.self) private var gassi
     @AppStorage(DAreaOrder.storageKey) private var orderRaw = DAreaOrder.defaultValue
 
     var body: some View {
@@ -29,6 +30,14 @@ struct DSettingsView: View {
             } footer: {
                 Text("Arbeit erscheint in Heute, sobald es Notizen im Bereich Arbeit gibt.")
             }
+
+            // Bis Bereich Rosie (D4) ein eigenes „…“ hat, liegt die Gassi-Aufzeichnung hier.
+            Section("Rosie") {
+                NavigationLink(value: DRoute.gassiSettings) {
+                    LabeledContent("Gassi", value: gassi.recordRoute ? "Route an" : "Route aus")
+                }
+            }
+            .listRowBackground(Paper.card)
 
             Section("App") {
                 DesignSwitchRow()

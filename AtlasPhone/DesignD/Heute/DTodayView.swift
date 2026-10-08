@@ -13,6 +13,7 @@ struct DTodayView: View {
             VStack(spacing: 12) {
                 header
                 DSyncStateRow()
+                DRunningWalkTile()
                 ForEach(DAreaOrder.decode(orderRaw)) { area in
                     switch area {
                     case .rosie: DRosieCard()

@@ -37,6 +37,8 @@ enum DRoute: Hashable {
     case privateWeight
     /// Zuletzt gelöschte Notizen.
     case trash
+    /// Gassi-Aufzeichnung dieses iPhones (Route, Startpunkt Zuhause).
+    case gassiSettings
 
     @MainActor @ViewBuilder var destination: some View {
         switch self {
@@ -51,6 +53,7 @@ enum DRoute: Hashable {
         case .rosieWeight: WeightView()
         case .privateWeight: PrivateWeightView()
         case .trash: TrashView()
+        case .gassiSettings: DGassiSettingsView()
         }
     }
 }
@@ -124,7 +127,8 @@ enum DSheet: Identifiable {
         case .note(let area): QuickNoteSheet(area: area?.noteArea)
         case .notes(let area): DNotesInterim(area: area)
         case .careCompletion(let id): DCareCompletionInterim(taskID: id)
-        case .walk(let id), .rating(let id): WalkDetailView(walkID: id)
+        case .walk(let id): DWalkSheet(walkID: id)
+        case .rating(let id): DRatingSheet(walkID: id)
         case .sync: SyncDetailView()
         case .conflict(let id): DConflictInterim(noteID: id)
         }
