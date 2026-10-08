@@ -90,13 +90,11 @@ enum DHistorySources {
         }
     }
 
-    /// Runden nach Start; laufende nur mit der Strecke bis jetzt.
+    /// Runden nach Start. Die Strecke ergänzt erst die angezeigte Zeile (`DHistoryRow`), damit nicht für jede Runde
+    /// die Route gelesen wird, bevor Filter und Tagesgrenze greifen.
     static func walks(_ gassi: GassiModel) -> [DHistoryEntry] {
         gassi.walks.map { walk in
-            var parts: [String] = []
-            if let end = walk.endedAt { parts.append(GassiText.duration(walk.totalDuration(at: end))) }
-            if walk.routeRequested { parts.append(GassiText.distance(gassi.summary(walk).distanceMeters)) }
-            let detail = parts.isEmpty ? "läuft" : parts.joined(separator: " · ")
+            let detail = walk.endedAt.map { GassiText.duration(walk.totalDuration(at: $0)) } ?? (walk.routeRequested ? "" : "läuft")
             let title = walk.isRunning ? "Gassi läuft" : "Gassi"
             return DHistoryEntry(
                 id: "walk-\(walk.id)", kind: .walk(walk), at: walk.startedAt, day: DayKey.string(walk.startedAt),
@@ -177,6 +175,7 @@ extension PaperArea {
 /// Zeile eines Verlaufseintrags: Uhrzeit, Symbol in Bereichsfarbe, Titel und Angaben. Tippen öffnet die Korrektur
 /// bzw. Runde oder Notiz. Bei großer Schrift steht die Uhrzeit über dem Titel.
 struct DHistoryRow: View {
+    @Environment(GassiModel.self) private var gassi
     let entry: DHistoryEntry
     /// Datum statt nur Uhrzeit (Suchtreffer über mehrere Tage).
     var showsDay = false
@@ -197,8 +196,8 @@ struct DHistoryRow: View {
                     Text(time).font(.footnote.weight(.semibold)).monospacedDigit().foregroundStyle(Paper.secondary)
                 }
                 Text(entry.title).foregroundStyle(Paper.ink)
-                if !entry.detail.isEmpty {
-                    Text(entry.detail).font(.footnote).foregroundStyle(Paper.secondary).monospacedDigit()
+                if !detail.isEmpty {
+                    Text(detail).font(.footnote).foregroundStyle(Paper.secondary).monospacedDigit()
                         .lineLimit(typeSize.isAccessibilitySize ? nil : 3)
                 }
                 if entry.isDuplicate {
@@ -211,6 +210,13 @@ struct DHistoryRow: View {
         .padding(.vertical, 4)
         .frame(minHeight: 44)
         .contentShape(.rect)
+    }
+
+    /// Angaben; bei Runden mit Route kommt die Strecke (laufend: bis jetzt) erst hier dazu.
+    private var detail: String {
+        guard case .walk(let walk) = entry.kind, walk.routeRequested else { return entry.detail }
+        let distance = GassiText.distance(gassi.summary(walk).distanceMeters)
+        return entry.detail.isEmpty ? distance : "\(entry.detail) · \(distance)"
     }
 }
 

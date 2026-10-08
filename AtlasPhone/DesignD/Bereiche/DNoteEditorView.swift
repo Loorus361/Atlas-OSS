@@ -109,13 +109,16 @@ struct DNoteTagsEditor: View {
     let id: UUID
     @State private var draft = ""
     @State private var error: String?
+    /// Vorschläge nur beim Öffnen und bei Änderung der eigenen Tags neu bestimmen, nicht bei jedem Tastendruck
+    /// (jede Eingabe aktualisiert `model.notes`).
+    @State private var suggestions: [DNoteTagSuggestions.Suggestion] = []
+    private static let suggestionLimit = 20
 
     private var tags: [String] { model.note(id)?.tags ?? [] }
     private var area: PaperArea? { model.note(id).flatMap { PaperArea(note: $0) } }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            let suggestions = DNoteTagSuggestions.existing(in: model.notes, selected: tags)
             if !suggestions.isEmpty {
                 ScrollView(.horizontal) {
                     HStack(spacing: 8) {
@@ -148,6 +151,11 @@ struct DNoteTagsEditor: View {
             }
         }
         .font(.callout)
+        .onChange(of: tags, initial: true) { _, current in
+            let all = DNoteTagSuggestions.existing(in: model.notes, selected: current)
+            // Gesetzte Tags immer zeigen, weitere nur die häufigsten.
+            suggestions = all.filter(\.selected) + all.filter { !$0.selected }.prefix(Self.suggestionLimit)
+        }
     }
 
     private func toggle(_ tag: String) {

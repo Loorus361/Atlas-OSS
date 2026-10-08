@@ -11,15 +11,17 @@ struct DNotesView: View {
     let area: PaperArea?
     @State private var selected: PaperArea?
     @State private var tag: String?
+    @State private var query = ""
     @State private var started = false
 
     var body: some View {
         let inArea = notes.notes.filter { selected == nil || PaperArea(note: $0) == selected }
         let tags = tagCounts(inArea)
-        let shown = inArea.filter { note in tag.map { note.tags.contains($0) } ?? true }
+        let shown = inArea.filter { note in (tag.map { note.tags.contains($0) } ?? true) && note.matches(query) }
         List {
             Section {
                 VStack(alignment: .leading, spacing: 8) {
+                    searchField
                     ScrollView(.horizontal) { areaChips }.scrollIndicators(.hidden)
                     if !tags.isEmpty {
                         ScrollView(.horizontal) { tagChips(tags) }.scrollIndicators(.hidden)
@@ -65,6 +67,28 @@ struct DNotesView: View {
             started = true
         }
         .onChange(of: selected) { tag = nil }
+    }
+
+    /// Suche innerhalb des gewählten Bereichs (Text oder `#Tag`, wie die bisherige Notizliste).
+    private var searchField: some View {
+        HStack(spacing: 10) {
+            Image(systemName: "magnifyingglass").foregroundStyle(Paper.secondary).accessibilityHidden(true)
+            TextField("Text oder #Tag suchen", text: $query)
+                .autocorrectionDisabled()
+                .textInputAutocapitalization(.never)
+                .submitLabel(.search)
+            if !query.isEmpty {
+                Button { query = "" } label: {
+                    Image(systemName: "xmark.circle.fill").foregroundStyle(Paper.outline).frame(width: 44, height: 44)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Suche leeren")
+            }
+        }
+        .padding(.leading, 14).padding(.trailing, query.isEmpty ? 14 : 2)
+        .frame(minHeight: 44)
+        .background(Paper.card, in: .capsule)
+        .padding(.horizontal, 20)
     }
 
     /// Bereich der Seite (bzw. alle Bereiche mit Notizen) und „Alle Bereiche“ mit Anzahl.

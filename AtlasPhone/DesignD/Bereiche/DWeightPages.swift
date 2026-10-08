@@ -32,7 +32,13 @@ struct DRosieWeightView: View {
                 }
             }
             Section("Einträge") {
-                if care.weights.isEmpty { Text("Noch kein Gewicht").foregroundStyle(Paper.secondary).paperRow() }
+                // Unlesbarer Speicher ist nicht „noch kein Gewicht“.
+                if let error = care.loadError {
+                    Label("Pflegedaten nicht vollständig lesbar: \(error)", systemImage: "exclamationmark.triangle.fill")
+                        .font(.footnote).foregroundStyle(Paper.overdue).paperRow()
+                } else if care.weights.isEmpty {
+                    Text("Noch kein Gewicht").foregroundStyle(Paper.secondary).paperRow()
+                }
                 ForEach(care.weights) { weight in
                     Button { nav.present(.weightCorrection(weight)) } label: {
                         DEntryLine(title: CareText.day(weight.day), detail: weight.note,
