@@ -156,17 +156,18 @@ enum DHistorySources {
         }
     }
 
-    /// Gewichte; ein Gewicht, das eine Pflegeaufgabe erledigt hat, nennt diese Aufgabe.
+    /// Gewichte; ein Gewicht, das Pflegeaufgaben erledigt hat, nennt alle diese Aufgaben.
     static func rosieWeights(_ care: CareModel) -> [DHistoryEntry] {
         let titles = Dictionary(care.tasks.map { ($0.id, $0.task.title) }, uniquingKeysWith: { first, _ in first })
-        var tasks: [UUID: String] = [:]
-        for completion in care.recentCompletions {
-            guard let weightID = completion.weightID, tasks[weightID] == nil else { continue }
-            tasks[weightID] = titles[completion.taskID] ?? "Entfernte Aufgabe"
+        var tasks: [UUID: [String]] = [:]
+        for completion in care.recentCompletions.reversed() {
+            guard let weightID = completion.weightID else { continue }
+            let title = titles[completion.taskID] ?? "Entfernte Aufgabe"
+            if !(tasks[weightID]?.contains(title) ?? false) { tasks[weightID, default: []].append(title) }
         }
         return care.weights.map { weight in
             let note = weight.note.flatMap { $0.isEmpty ? nil : $0 }
-            let task = tasks[weight.id].map { "Pflege: \($0)" }
+            let task = tasks[weight.id].map { "Pflege: " + $0.joined(separator: ", ") }
             return DHistoryEntry(
                 id: "rosie-weight-\(weight.id)", kind: .rosieWeight(weight), at: weight.measuredAt, day: weight.day,
                 area: .rosie, time: DayKey.time(weight.measuredAt), title: "Gewicht",

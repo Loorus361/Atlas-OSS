@@ -188,8 +188,11 @@ enum DNoteTagSuggestions {
         return text.distance(from: text.startIndex, to: range.lowerBound)
     }
 
-    static func bar(text: String, selection: TextSelection?, counts: [NoteTextTags.TagCount])
+    /// Nur Tags, die sich als `#Tag` schreiben lassen; andere Feld-Tags (z. B. „Tier Arzt“, „2026“ vom Mac) würden als
+    /// Text einen anderen oder keinen Tag ergeben und erscheinen hier nicht.
+    static func bar(text: String, selection: TextSelection?, counts allCounts: [NoteTextTags.TagCount])
         -> (typing: NoteTextTags.Typing?, items: [Suggestion]) {
+        let counts = allCounts.filter { NoteTextTags.isValid($0.tag) }
         if let cursor = cursor(selection, in: text), let typing = NoteTextTags.typing(in: text, cursor: cursor) {
             let found = NoteTextTags.suggestions(for: typing.prefix, in: counts, limit: limit)
             let items = found.existing.map { Suggestion(tag: $0.tag, count: $0.count) }

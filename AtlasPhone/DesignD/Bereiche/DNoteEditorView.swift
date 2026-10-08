@@ -91,9 +91,9 @@ struct DNoteEditorView: View {
             }
             .onChange(of: note?.body) {
                 // Änderung von außen (Abgleich, Konfliktauflösung) anzeigen; eigene Eingaben sind bereits gespeichert.
-                // Tags aus dem neuen Text gelten als vorhanden, nicht als neu getippt.
+                // Tags aus dem neuen Text gelten als vorhanden, nicht als neu getippt. Der alte Abgleichsstand wird
+                // verworfen, damit ein nachlaufender Abgleich die übernommene Fassung nicht ändert.
                 if let stored = model.externalBody(id, shown: text) {
-                    commitTags()
                     text = stored
                     tagSync = NoteTextTags.Sync(text: stored, field: model.note(id)?.tags ?? [])
                 }

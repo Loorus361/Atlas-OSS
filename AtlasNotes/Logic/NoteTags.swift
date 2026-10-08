@@ -104,7 +104,11 @@ public enum NoteTextTags {
         }
         guard start > 0, chars[start - 1] == "#", startsTag(chars, at: start - 1) else { return nil }
         var end = cursor
-        while end < chars.count, isBodyCharacter(chars[end]) { end += 1 }
+        while end < chars.count {
+            if isBodyCharacter(chars[end]) { end += 1; continue }
+            if chars[end] == "-", end > start, end + 1 < chars.count, isBodyCharacter(chars[end + 1]) { end += 1; continue }
+            break
+        }
         return Typing(range: (start - 1)..<end, prefix: String(chars[start..<cursor]))
     }
 

@@ -31,6 +31,7 @@ struct NoteTextTagsTests {
         #expect(NoteTextTags.typing(in: text, cursor: 9) == .init(range: 7..<12, prefix: "t"))
         #expect(NoteTextTags.typing(in: "a #", cursor: 3) == .init(range: 2..<3, prefix: ""))
         #expect(NoteTextTags.typing(in: text, cursor: 6) == nil)
+        #expect(NoteTextTags.typing(in: "#tier-arzt x", cursor: 4) == .init(range: 0..<10, prefix: "tie"))
         #expect(NoteTextTags.typing(in: "x.de/#ank", cursor: 9) == nil)
         #expect(NoteTextTags.typing(in: "# Titel", cursor: 7) == nil)
     }
