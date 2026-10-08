@@ -16,6 +16,14 @@ struct DPrivateAreaView: View {
             Button("Tracker verwalten", systemImage: "list.bullet") { nav.push(.routines) }
             Button("Zielgewicht", systemImage: "target") { nav.present(.privateTarget) }
                 .disabled(personal.store == nil)
+            // Rhythmus (D11) je Einnahme und für das eigene Wiegen.
+            Menu("Rhythmus", systemImage: "repeat") {
+                ForEach(personal.activeTrackers) { tracker in
+                    Button(tracker.title) { nav.push(.routine(.tracker(tracker.id))) }
+                }
+                Button("Wiegen") { nav.push(.routine(.privateWeight)) }
+            }
+            .disabled(personal.store == nil)
         } content: {
             if let error = personal.loadError { DWarningLine(text: "Private Daten nicht vollständig lesbar: \(error)") }
             intakes
@@ -176,6 +184,9 @@ struct DIntakesView: View {
                 run { try personal.setArchived(tracker.id, archived: !hidden) }
             }
             Button("Bearbeiten", systemImage: "pencil") { nav.present(.tracker(tracker)) }.tint(Paper.secondary)
+            if !hidden {
+                Button("Rhythmus", systemImage: "repeat") { nav.push(.routine(.tracker(tracker.id))) }.tint(PaperArea.privat.color)
+            }
         }
     }
 
