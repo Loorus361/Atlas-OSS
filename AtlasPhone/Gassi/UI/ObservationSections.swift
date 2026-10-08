@@ -5,9 +5,6 @@ struct ObservationSections: View {
     @Environment(GassiModel.self) private var gassi
     let walk: GassiWalk
     @State private var notes = ""
-    /// Zuletzt gespeicherter bzw. übernommener Notiztext; unterscheidet eigene Speicherungen von fremden Änderungen.
-    @State private var savedNotes = ""
-    @State private var saveTask: Task<Void, Never>?
 
     var body: some View {
         Section("Beobachtungen") {
@@ -27,47 +24,14 @@ struct ObservationSections: View {
         Section("Notiz") {
             TextField("Notiz", text: $notes, axis: .vertical)
                 .lineLimit(2...8)
-                .onAppear { notes = walk.notes; savedNotes = walk.notes }
-                // Erst nach einer kurzen Tipppause speichern, nicht bei jedem Buchstaben (sonst stockt die Tastatur).
-                .onChange(of: notes) { _, text in
-                    saveTask?.cancel()
-                    guard text != savedNotes else { return }
-                    saveTask = Task {
-                        try? await Task.sleep(for: .milliseconds(700))
-                        if !Task.isCancelled { saveNotes(text) }
-                    }
-                }
-                .onDisappear { saveTask?.cancel(); if notes != savedNotes { saveNotes(notes) } }
-                // Fremde Änderung (Abgleich): ohne offenen Entwurf übernehmen. Mit Entwurf bleibt der Entwurf stehen und
-                // wird gleich gespeichert (Last-Write-Wins wie im übrigen Abgleich); nichts Getipptes geht verloren.
-                .onChange(of: walk.notes) { _, stored in
-                    guard stored != savedNotes else { return }
-                    let hasDraft = notes != savedNotes
-                    savedNotes = stored
-                    if !hasDraft { notes = stored }
-                }
+                .modifier(WalkNotesAutosave(walk: walk, notes: $notes))
         }
     }
 
-    /// Gilt erst nach erfolgreichem Schreiben als gespeichert; sonst versucht es das Schließen erneut.
-    private func saveNotes(_ text: String) {
-        if gassi.update(walk.id, { $0.notes = text }) { savedNotes = text }
-    }
-
-    private func binding<T: Equatable>(_ path: WritableKeyPath<GassiWalk, T>) -> Binding<T> {
-        Binding(get: { walk[keyPath: path] }, set: { value in
-            guard value != walk[keyPath: path] else { return }
-            gassi.update(walk.id) { $0[keyPath: path] = value }
-        })
-    }
+    private func binding<T: Equatable>(_ path: WritableKeyPath<GassiWalk, T>) -> Binding<T> { gassi.binding(walk, path) }
 
     /// Merkmal in `extra`: Tippen auf die Auswahl lässt es wieder offen (unbekannt).
-    private func flagBinding(_ flag: GassiWalkFlag) -> Binding<Bool?> {
-        Binding(get: { walk.flag(flag) }, set: { value in
-            guard value != walk.flag(flag) else { return }
-            gassi.update(walk.id) { try $0.setFlag(flag, to: value) }
-        })
-    }
+    private func flagBinding(_ flag: GassiWalkFlag) -> Binding<Bool?> { gassi.flagBinding(walk, flag) }
 }
 
 /// Bewertung 1–7 in halben Schritten wie in Rosie Gassi; historische Zwischenwerte bleiben ungerundet stehen,

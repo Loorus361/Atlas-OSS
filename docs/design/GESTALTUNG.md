@@ -99,6 +99,9 @@ Hell aus dem Entwurf übernommen; Bandlinie Privat und Arbeit sowie hell/dunkel 
 - `PaperStandBand`: Stand-Band mit höchstens drei Werten in Bereichstönen; bei großer Schrift untereinander.
 - `PaperDisclosureRow`: leise einklappbare Zeile für „Später“ und „Erledigt“.
 - `PaperStepperCapsule` („− | +“ als eine Kapsel), `PaperPrimaryButton` (Hauptknopf in Tinte).
+- Gassi (`AtlasPhone/DesignD/Gassi/`): Kartenkachel der laufenden Runde (D3), Detail (D18), Bewertungsblatt (D9),
+  Rundenblatt, Zeitkorrektur, Gassi-Einstellungen. Karte (`WalkMap`), Notiz-Speicherung und Feldbindungen teilen sie
+  mit der bisherigen Oberfläche (`AtlasPhone/Gassi/UI/`).
 
 ### Wo jede heutige Funktion in D liegt
 
@@ -107,10 +110,10 @@ Hell aus dem Entwurf übernommen; Bandlinie Privat und Arbeit sowie hell/dunkel 
 | Funktion (heutige App) | Ort in D | Beta |
 |---|---|---|
 | Gassi starten | Leiste „Gassi“ | Papier |
-| Laufende Runde: Pause, Beenden, Zeit | Leiste (D3); Tippen öffnet die Runde (D18) | Leiste Papier, Runde alt |
-| Nach dem Beenden Beobachtungen eintragen | Bewertungsblatt (D9) | alt (Rundenblatt) |
-| Beendete Runde: Karte, Zeitkorrektur, Routenkorrektur, Verweilorte, Löschen | Rundenblatt aus Stand „Gassi“, Erledigt, Verlauf | alt |
-| Route aufzeichnen, Startpunkt Zuhause | Bereich Rosie „…“ | alt (Rosie-Seite) |
+| Laufende Runde: Pause, Beenden, Zeit | Leiste (D3) und Kartenkachel in Heute; Tippen öffnet die Runde (D18) | Papier |
+| Beobachtungen während und nach der Runde | Detail der laufenden Runde (D18), Bewertungsblatt nach „Beenden“ (D9) | Papier |
+| Beendete Runde: Karte, Zeitkorrektur, Routenkorrektur, Verweilorte, Löschen | Rundenblatt aus Stand „Gassi“, Erledigt, Verlauf | Papier; Routenkorrektur bisheriger Vollbild-Editor |
+| Route aufzeichnen, Startpunkt Zuhause | Bereich Rosie „…“; bis dahin Einstellungen → Rosie → Gassi | Papier |
 | Nächste Mahlzeit mit Mengenvorschlag | Heute, Rosie-Karte, Plus-Zeile | Zeile Papier, Blatt alt |
 | Fütterung für heute/gestern/Datum, Automatengabe vormerken | Erfassen → Fütterung (D17) | alt |
 | Vorgemerkte Automatengabe ansehen, ändern, entfernen | Heute, Zeile „vorgemerkt“ (D12) | Zeile Papier, Blatt alt |
