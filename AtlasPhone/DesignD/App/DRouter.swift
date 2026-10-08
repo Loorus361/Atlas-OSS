@@ -1,12 +1,10 @@
 #if ATLAS_BETA
 import SwiftUI
 
-// Ziele der Oberfläche D. Ziele ohne eigene Papier-Fassung öffnen vorerst die vorhandene Ansicht bzw. das vorhandene
-// Blatt der bisherigen Oberfläche (Liste in docs/design/GESTALTUNG.md, Spalte „Beta“); spätere Scheiben ersetzen hier
-// je Fall eine Zeile.
+// Ziele der Oberfläche D. Alle Seiten und Blätter haben eine Papier-Fassung; Ausnahme ist der Vollbild-Editor der
+// Routenkorrektur (aus dem Rundenblatt). Neue Ziele: ein Fall im Enum plus eine Zeile im Switch.
 
 /// Navigationszustand von D: gepushte Seiten und das eine offene Blatt. Keine Fachdaten.
-/// `NavigationPath`, weil übernommene Ansichten (Verlauf) eigene Ziele (Notiz-UUIDs) in denselben Stapel legen.
 @MainActor @Observable
 final class DNavigation {
     var path = NavigationPath()
@@ -24,8 +22,10 @@ enum DRoute: Hashable {
     case privat
     /// Suche (D6).
     case search
-    /// Ganzer Verlauf.
+    /// Ganzer Verlauf mit gemerktem Bereichsfilter.
     case history
+    /// Verlauf eines Bereichs (fester Filter, z. B. aus Bereich Rosie).
+    case areaHistory(PaperArea)
     /// Einstellungen für alle Bereiche (D10).
     case settings
     case reminders
@@ -39,21 +39,40 @@ enum DRoute: Hashable {
     case trash
     /// Gassi-Aufzeichnung dieses iPhones (Route, Startpunkt Zuhause).
     case gassiSettings
+    /// Fütterungen des Futtertags (Bereich Rosie).
+    case feedingDay
+    /// Medikamente des Tages (Bereich Rosie).
+    case medications
+    /// Pflegeaufgaben (Bereich Rosie).
+    case careTasks
+    /// Notizen (D8), optional auf einen Bereich gefiltert.
+    case notes(PaperArea?)
+    /// Eine Notiz bearbeiten.
+    case note(UUID)
+    /// Abgleich (D15).
+    case sync
 
     @MainActor @ViewBuilder var destination: some View {
         switch self {
-        case .rosie: DRosieAreaInterim()
-        case .privat: DPrivateAreaInterim()
-        case .search: DSearchInterim()
-        case .history: HistoryView()
+        case .rosie: DRosieAreaView()
+        case .privat: DPrivateAreaView()
+        case .search: DSearchView()
+        case .history: DHistoryView(fixedArea: nil)
+        case .areaHistory(let area): DHistoryView(fixedArea: area)
         case .settings: DSettingsView()
-        case .reminders: DRemindersInterim()
-        case .careTask(let id): CareTaskDetail(taskID: id)
-        case .routines: IntakesView()
-        case .rosieWeight: WeightView()
-        case .privateWeight: PrivateWeightView()
-        case .trash: TrashView()
+        case .reminders: DRemindersView()
+        case .careTask(let id): DCareTaskView(taskID: id)
+        case .routines: DIntakesView()
+        case .rosieWeight: DRosieWeightView()
+        case .privateWeight: DPrivateWeightView()
+        case .trash: DTrashView()
         case .gassiSettings: DGassiSettingsView()
+        case .feedingDay: DFeedingDayView()
+        case .medications: DMedicationsView()
+        case .careTasks: DCareTasksView()
+        case .notes(let area): DNotesView(area: area)
+        case .note(let id): DNoteEditorView(id: id)
+        case .sync: DSyncView()
         }
     }
 }
@@ -82,8 +101,6 @@ enum DSheet: Identifiable {
     case tracker(PrivateTracker?)
     /// Notiz schreiben (D7), optional mit Bereich.
     case note(PaperArea?)
-    /// Notizen (D8), optional auf einen Bereich gefiltert.
-    case notes(PaperArea?)
     /// Pflege erledigen mit Zeitpunkt und Notiz.
     case careCompletion(UUID)
     case careCompletionEdit(taskID: UUID, CareCompletion)
@@ -91,8 +108,6 @@ enum DSheet: Identifiable {
     case walk(UUID)
     /// Runde bewerten nach dem Beenden (D9).
     case rating(UUID)
-    /// Abgleich (D15).
-    case sync
     /// Konflikt einer Notiz (D16).
     case conflict(UUID)
 
@@ -113,12 +128,10 @@ enum DSheet: Identifiable {
         case .privateTarget: "private-target"
         case .tracker(let tracker): "tracker-\(tracker?.id.uuidString ?? "new")"
         case .note(let area): "note-\(area?.rawValue ?? "")"
-        case .notes(let area): "notes-\(area?.rawValue ?? "")"
         case .careCompletion(let id): "care-\(id)"
         case .careCompletionEdit(_, let completion): "care-edit-\(completion.id)"
         case .walk(let id): "walk-\(id)"
         case .rating(let id): "rating-\(id)"
-        case .sync: "sync"
         case .conflict(let id): "conflict-\(id)"
         }
     }
@@ -140,13 +153,11 @@ enum DSheet: Identifiable {
         case .privateTarget: DPrivateTargetSheet()
         case .tracker(let tracker): DTrackerSheet(editing: tracker)
         case .note(let area): DNoteSheet(area: area)
-        case .notes(let area): DNotesInterim(area: area)
         case .careCompletion(let id): DCareCompletionSheet(taskID: id)
         case .careCompletionEdit(let taskID, let completion): DCareCompletionSheet(taskID: taskID, completion: completion)
         case .walk(let id): DWalkSheet(walkID: id)
         case .rating(let id): DRatingSheet(walkID: id)
-        case .sync: SyncDetailView()
-        case .conflict(let id): DConflictInterim(noteID: id)
+        case .conflict(let id): DConflictView(noteID: id)
         }
     }
 }

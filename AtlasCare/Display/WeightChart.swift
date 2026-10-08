@@ -29,6 +29,8 @@ struct WeightCurve: View {
     var compact = false
     /// Zeitraum in Monaten bis heute; nil = alles.
     var months: Int? = 3
+    /// Farbe der Kurve; Standard wie bisher, Atlas Beta (Entwurf D) übergibt die Bereichsfarbe.
+    var tint: Color = .indigo
 
     var body: some View {
         let since = months.flatMap { CareDay.calendar.date(byAdding: .month, value: -$0, to: .now) } ?? .distantPast
@@ -43,10 +45,10 @@ struct WeightCurve: View {
             }
             ForEach(shown) { weight in
                 LineMark(x: .value("Tag", weight.at), y: .value("kg", WeightText.double(weight.kg)))
-                    .foregroundStyle(.indigo).interpolationMethod(.monotone)
+                    .foregroundStyle(tint).interpolationMethod(.monotone)
                 if !compact {
                     PointMark(x: .value("Tag", weight.at), y: .value("kg", WeightText.double(weight.kg)))
-                        .foregroundStyle(.indigo).symbolSize(30)
+                        .foregroundStyle(tint).symbolSize(30)
                 }
             }
         }

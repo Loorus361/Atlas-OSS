@@ -106,10 +106,16 @@ Hell aus dem Entwurf übernommen; Bandlinie Privat und Arbeit sowie hell/dunkel 
 - `PaperSheet` (Blatt mit Kopf „Bereich · Art“, Titel, Schließen und Hauptknopf unten), `PaperGroup`, `PaperFieldRow`
   (Beschriftung links, Auswahl rechts; bei großer Schrift darunter), `PaperSegments` (Umschalter in einer Spur),
   `PaperChip`, `PaperDestructiveButton`, `PaperFootnote`.
+- `paperList()`/`paperRow()` (Unterseiten als Liste auf Papier), `PaperLinkRow` (Titel, Wert, Pfeil).
+- Bereiche (`AtlasPhone/DesignD/Bereiche/`): `DAreaPage` (Kopf, „…“), `DStatusTile`/`DTileGrid` (eine Kachel je Modul,
+  Spalten nach Schriftgröße), Unterseiten Fütterung, Medikamente, Pflege, Gewicht, Einnahmen, Notizen (D8).
+- Verlauf (`AtlasPhone/DesignD/Suche/`): `DHistorySources` liefert je Quelle eine Eintragsart (`DHistoryEntry.Kind`);
+  eine neue Art = ein Fall plus eine Quelle. Suche, ganzer Verlauf und Bereichsverlauf nutzen dieselben Einträge.
 
 ### Wo jede heutige Funktion in D liegt
 
-„Papier“ = eigene D-Fassung vorhanden; „alt“ = öffnet in Beta vorerst die bisherige Ansicht bzw. das bisherige Blatt.
+„Papier“ = eigene D-Fassung vorhanden; „alt“ = öffnet in Beta die bisherige Ansicht. Geteilt mit der bisherigen
+Oberfläche bleiben Kurve (`WeightCurve`), Zeitraumwahl, Bereichsmenü einer Notiz und der Routenkorrektur-Editor.
 
 | Funktion (heutige App) | Ort in D | Beta |
 |---|---|---|
@@ -117,28 +123,28 @@ Hell aus dem Entwurf übernommen; Bandlinie Privat und Arbeit sowie hell/dunkel 
 | Laufende Runde: Pause, Beenden, Zeit | Leiste (D3) und Kartenkachel in Heute; Tippen öffnet die Runde (D18) | Papier |
 | Beobachtungen während und nach der Runde | Detail der laufenden Runde (D18), Bewertungsblatt nach „Beenden“ (D9) | Papier |
 | Beendete Runde: Karte, Zeitkorrektur, Routenkorrektur, Verweilorte, Löschen | Rundenblatt aus Stand „Gassi“, Erledigt, Verlauf | Papier; Routenkorrektur bisheriger Vollbild-Editor |
-| Route aufzeichnen, Startpunkt Zuhause | Bereich Rosie „…“; bis dahin Einstellungen → Rosie → Gassi | Papier |
+| Route aufzeichnen, Startpunkt Zuhause | Bereich Rosie „…“ → Gassi-Aufzeichnung | Papier |
 | Nächste Mahlzeit mit Mengenvorschlag | Heute, Rosie-Karte, Plus-Zeile | Papier |
 | Fütterung für heute/gestern/Datum, Automatengabe vormerken | Erfassen → Fütterung (D17) | Papier |
 | Vorgemerkte Automatengabe ansehen, ändern, entfernen | Heute, Zeile „vorgemerkt“ (D12) | Papier |
-| Fütterung korrigieren, umordnen, entfernen | Heute „Erledigt“, Verlauf, Bereich Rosie | Papier (aus Verlauf und Rosie-Seite noch alt) |
+| Fütterung korrigieren, umordnen, entfernen | Heute „Erledigt“, Verlauf, Bereich Rosie → Fütterung | Papier |
 | Medikamente abhaken und zurücknehmen | Heute, Kreis-Zeile; spätere unter „Später“ | Papier |
-| Gabe korrigieren (Uhrzeit, Menge), Einzelgaben | Tippen auf gegebene Gabe; Erfassen → Medikament; Bereich Rosie | Papier (aus Verlauf und Rosie-Seite noch alt) |
-| Pflege abhaken, Notiz, Nachtrag, Verlauf je Aufgabe | Heute (fällig); Aufgabe öffnen; Erfassen → Pflege | Abhaken Papier, Aufgabe alt |
-| Rosie wiegen, Gewichtsverlauf | Erfassen → Gewicht (D14); Bereich Rosie | Wiegen Papier, Verlauf alt |
-| Rosie-Erinnerungen (Uhrzeiten, Futter/Medikamente) | Einstellungen → Erinnerungen | alt (Abschnitt) |
+| Gabe korrigieren (Uhrzeit, Menge), Einzelgaben | Tippen auf gegebene Gabe; Erfassen → Medikament; Bereich Rosie → Medikamente | Papier |
+| Pflege abhaken, Notiz, Nachtrag, Verlauf je Aufgabe | Heute (fällig); Bereich Rosie → Pflege → Aufgabe; Erfassen → Pflege | Papier |
+| Rosie wiegen, Gewichtsverlauf, Zielgewicht (nur Anzeige, festgelegt am Mac) | Erfassen → Gewicht (D14); Bereich Rosie → Gewicht | Papier |
+| Rosie-Erinnerungen (Uhrzeiten, Futter/Medikamente) | Bereich Rosie → Erinnerungen bzw. „…“ | Papier |
 | Privat: Einnahme erfassen und korrigieren | Heute, Privat-Karte; Erfassen → Tracker (D13) | Papier |
-| Privat: Tracker anlegen, bearbeiten, ausblenden | Bereich Privat (D5), Routine (D11); ohne Tracker auch Erfassen | Blatt Papier, Verwaltung alt |
-| Privat: Gewicht, Zielgewicht, Verlauf | Erfassen → Gewicht; Bereich Privat | Wiegen und Blätter Papier, Verlauf alt |
-| Verlauf mit Bereichsfilter und Kalender | Suche (D6) und Bereichsseiten | alt |
-| Notizen: Liste, Bereichsfilter, Tags, Suche, Bearbeiten | Bereich → Notizen (D8), Suche | alt |
+| Privat: Tracker anlegen, bearbeiten, ausblenden | Bereich Privat (D5) „…“ bzw. Alle Einnahmen; ohne Tracker auch Erfassen; Rhythmus (D11) folgt mit Scheibe 6 | Papier |
+| Privat: Gewicht, Zielgewicht, Verlauf | Erfassen → Gewicht; Bereich Privat → Gewicht | Papier |
+| Verlauf mit Bereichsfilter und Kalender | Suche (D6) → Ganzer Verlauf; Bereichsseiten → Verlauf (fester Bereich). Zusätzlich Pflege, Gewichte, Einnahmen | Papier |
+| Notizen: Liste, Bereichsfilter, Tags, Suche, Bearbeiten | Bereich → Notizen (D8), umschaltbar auf alle; Suche (D6) nach Text oder `#Tag` | Papier |
 | Schnellnotiz | Erfassen → Notiz oder Link (D7) | Papier |
-| Zuletzt gelöscht (Notizen) | Einstellungen → Papierkorb | alt |
+| Zuletzt gelöscht (Notizen) | Einstellungen → Zuletzt gelöschte Notizen; Notizen (D8) unten | Papier |
 | Abgleichsstatus | Heute, Zustandszeile bei Problemen (D12); Einstellungen → Abgleich | Papier |
-| Abgleich-Details, Anmeldung, Konflikte | Abgleich (D15), Konflikt (D16) | alt |
+| Abgleich-Details, Anmeldung, Konflikte | Abgleich (D15, Seite), Konflikt (D16, Blatt) | Papier |
 | Doppeleintrag-Hinweis, Futtertag bis 04:00 | in den jeweiligen Zeilen | Papier |
 | Live Activity, Gassi-Schalter, Erinnerung antippen | öffnen die aktive Oberfläche | Papier |
-| Suche (Prototyp), Tierarzt, Versicherung (Platzhalter) | entfallen bis zur echten Funktion (#5, #8) | – |
+| Suche (Prototyp), Tierarzt, Versicherung, Packliste, Finanzen (Platzhalter) | entfallen bis zur echten Funktion (#5, #8) | – |
 
 ## iPhone: bisherige Oberfläche (Atlas bis zur Abnahme von D)
 
