@@ -51,6 +51,8 @@ enum DRoute: Hashable {
     case note(UUID)
     /// Abgleich (D15).
     case sync
+    /// Rhythmus einer Einnahme oder des eigenen Wiegens (D11) bzw. Richtzeiten der Mahlzeiten (DesignD/Routine/).
+    case routine(DRoutineTarget)
 
     @MainActor @ViewBuilder var destination: some View {
         switch self {
@@ -73,6 +75,7 @@ enum DRoute: Hashable {
         case .notes(let area): DNotesView(area: area)
         case .note(let id): DNoteEditorView(id: id)
         case .sync: DSyncView()
+        case .routine(let target): DRoutineView(target: target)
         }
     }
 }

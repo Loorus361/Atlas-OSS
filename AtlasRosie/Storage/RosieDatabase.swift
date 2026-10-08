@@ -93,6 +93,15 @@ struct RosieDatabase: Sendable {
                 t.column("payload", .blob).notNull()
             }
         }
+        m.registerMigration("v3-local-meal-target-times") { db in
+            // Richtzeiten je Mahlzeitnummer, nur auf diesem Gerät (der Serverplan hat dafür kein Feld). Ältere
+            // App-Stände übergehen diese Migration und lesen die übrigen Tabellen unverändert.
+            try db.create(table: "meal_target_time") { t in
+                t.primaryKey("meal_number", .integer)
+                t.column("format", .integer).notNull()
+                t.column("minute", .integer).notNull()
+            }
+        }
         return m
     }
 }

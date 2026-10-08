@@ -107,6 +107,24 @@ Zuständigkeiten: `AtlasRosie/Logic/ScheduledFeeding.swift` (Snapshot und Regeln
 `AtlasRosie/Storage/ScheduledFeedingStore.swift` (reservieren/nachtragen), `AtlasPhone/Rosie/RosieModel.swift`
 (Aktivierung und Vorschläge), `ScheduledFeedingViews.swift` (Anzeige und Bearbeitung).
 
+### Richtzeiten (Entwurf D, Issue #79)
+
+- Je Mahlzeitnummer (1–8) optional eine Uhrzeit, planübergreifend (Planfassungen wechseln häufig). Fehlt sie, ist sie
+  unbekannt, nie 00:00; alle bisherigen Pläne haben keine. Uhrzeiten vor 04:00 gehören wie der Futtertag zur Nacht danach.
+- Heute (Atlas Beta, Entwurf D): Die nächste offene Mahlzeit steht erst ab ihrer Richtzeit oben, vorher unter „Später“
+  mit „ab hh:mm“ (dort weiter eintragbar). Ohne Richtzeit wie bisher (`showsTodayFeeding`). Vorschläge, Vormerkungen,
+  Erinnerungen und Mac bleiben unverändert.
+- **Vorläufig nur auf dem iPhone**, eingerichtet in Atlas Beta (Routine „Richtzeiten“), nicht abgeglichen und nicht im
+  Sicherungsexport: Der Serverplan (`feeding_plans`) hat kein Feld dafür, `foods` lässt keine Zusatzfelder zu. Lokale
+  Tabelle `meal_target_time` (Migration `v3-local-meal-target-times`, Spalten `meal_number`, `format`, `minute`);
+  unbekanntes Format gilt als ohne Richtzeit und wird nicht überschrieben. Ältere App-Stände übergehen die Migration.
+- Für Einrichten am Mac und Abgleich wäre eine Servermigration nötig, z. B. eine Tabelle `feeding_meal_times`
+  (`meal_number` 1–8 als Schlüssel neben `id`, `minute` 0–1439 oder null, übliche Abgleichsspalten, Basisversion wie
+  Pläne) mit `push_feeding_meal_time`, Realtime und Cursor; danach die lokale Tabelle übernehmen.
+
+Zuständigkeiten: `AtlasRosie/Logic/MealTargetTime.swift`, `AtlasRosie/Storage/MealTargetTimeStore.swift`,
+`AtlasPhone/Rosie/RosieMealTargetTimes.swift`.
+
 ## Medikamente
 
 - Einheiten aus fester Auswahl (`AtlasRosie/Logic/MedicationUnit.swift`): Tablette, Kapsel, Teelöffel, Esslöffel, Messlöffel (Packungslöffel), Tropfen, ml, g, Stück, Beutel; bei Löffeln Füllung ohne Angabe/gestrichen/gehäuft. Gespeichert als Text in der Einzahl (z. B. „gestrichener Messlöffel“), Plural nur in der Anzeige. Die Einheit gehört zum Medikament; Korrekturen ändern nur Uhrzeit und Menge. Ältere Freitexte bleiben lesbar. Am 26. September auf Carlos' Freigabe bereinigt: Magenschonpulver „Löffel“/„Löfflchen“ → „Messlöffel“ (5 Gaben), Phosphatbinder „gestrichene Löffel“ → „gestrichener Messlöffel“ (13 Gaben); Sicherung davor in `local-data/backups/2026-09-26-vor-einheiten-bereinigung/`.

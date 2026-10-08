@@ -1,20 +1,18 @@
 import Foundation
+#if canImport(AtlasRhythmLogic)
+import AtlasRhythmLogic
+#endif
+
+// Pflegeregeln sind der gemeinsame Rhythmus (AtlasRhythm/). Gespeichert und abgeglichen wird weiter über die eigenen
+// Spalten (`CareScheduleFields`); Namen und Codierung bleiben gleich, bestehende Aufgaben werden nicht umgedeutet.
 
 /// ISO-Wochentage: Montag = 1, Sonntag = 7.
-enum CareWeekday: Int, Codable, CaseIterable, Sendable {
-    case monday = 1, tuesday, wednesday, thursday, friday, saturday, sunday
-}
+typealias CareWeekday = RhythmWeekday
+typealias CareIntervalUnit = RhythmUnit
+typealias CareSchedule = Rhythm
 
-enum CareSchedule: Codable, Equatable, Sendable {
-    case interval(count: Int, unit: CareIntervalUnit)
-    case weekdays(Set<CareWeekday>)
-
+extension Rhythm {
     func validate() throws {
-        switch self {
-        case .interval(let count, _):
-            guard (1...365).contains(count) else { throw CareError.invalid("Intervall muss zwischen 1 und 365 liegen.") }
-        case .weekdays(let days):
-            guard !days.isEmpty else { throw CareError.invalid("Mindestens einen Wochentag wählen.") }
-        }
+        if let message = validationMessage { throw CareError.invalid(message) }
     }
 }

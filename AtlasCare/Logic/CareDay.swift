@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(AtlasRhythmLogic)
+import AtlasRhythmLogic
+#endif
 
 /// Ausschließlich Kalendertage in Berlin; keine Division durch 24 Stunden.
 enum CareDay {
@@ -18,22 +21,20 @@ enum CareDay {
               string(date) == day else { throw CareError.invalid("Ungültiger Tag: \(day)") }
         return date
     }
+    // Kalenderrechnung des gemeinsamen Rhythmus (AtlasRhythm/), Fehler wie bisher als `CareError`.
     static func adding(_ count: Int, unit: CareIntervalUnit, to day: String) throws -> String {
-        let start = try date(day)
-        let component: Calendar.Component = unit == .month ? .month : .day
-        guard let result = calendar.date(byAdding: component, value: unit == .week ? count * 7 : count, to: start)
-        else { throw CareError.invalid("Fälligkeit kann nicht berechnet werden.") }
-        return string(result)
+        try care { try RhythmDay.adding(count, unit: unit, to: day) }
     }
     static func next(weekdays: Set<CareWeekday>, onOrAfter day: String) throws -> String {
-        guard !weekdays.isEmpty else { throw CareError.invalid("Mindestens einen Wochentag wählen.") }
-        let start = try date(day)
-        // Calendar zählt Sonntag als 1; fachlich gilt ISO Montag = 1.
-        let iso = (calendar.component(.weekday, from: start) + 5) % 7 + 1
-        let offset = weekdays.map { ($0.rawValue - iso + 7) % 7 }.min()!
-        return try adding(offset, unit: .day, to: day)
+        try care { try RhythmDay.next(weekdays: weekdays, onOrAfter: day) }
     }
     static func distance(from: String, to: String) throws -> Int {
-        try calendar.dateComponents([.day], from: date(from), to: date(to)).day!
+        try care { try RhythmDay.distance(from: from, to: to) }
+    }
+    static func dueDay(_ schedule: CareSchedule, startDay: String, lastDone: String?) throws -> String {
+        try care { try schedule.dueDay(startDay: startDay, lastDone: lastDone) }
+    }
+    private static func care<T>(_ body: () throws -> T) throws -> T {
+        do { return try body() } catch let RhythmError.invalid(message) { throw CareError.invalid(message) }
     }
 }

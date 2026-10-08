@@ -8,6 +8,8 @@ struct RosieContent: Sendable {
     var schedules: [MedicationSchedule] = []
     var doses: [MedicationAdministration] = []
     var scheduledFeedings: [ScheduledFeeding] = []
+    /// Nur auf diesem Gerät gespeicherte Richtzeiten (`MealTargetTimeStore`); nicht Teil von `isEmpty`.
+    var mealTargetTimes = MealTargetTimes()
     /// Nicht gelöschte Fütterungen in neuerer Formatversion sind vorhanden, aber hier nicht enthalten. Ableitungen
     /// wie „letzte Fütterung“ gelten dann als unbekannt statt als „keine“.
     var hasUnreadableMeals = false
@@ -40,6 +42,7 @@ final class RosieStore: Sendable {
                      schedules: try visible(StoredScheduleRow.self, db).map { try $0.schedule() },
                      doses: try visible(StoredDoseRow.self, db).map { try $0.dose() },
                      scheduledFeedings: try scheduledFeedings(db),
+                     mealTargetTimes: try mealTargetTimes(db),
                      hasUnreadableMeals: try StoredMealRow.filter(sql: "deleted_at IS NULL AND format > ?",
                                                                   arguments: [RosieFormat.current]).fetchCount(db) > 0,
                      hasUnreadableRecords: try unreadable(StoredPlanRow.self, db) || unreadable(StoredScheduleRow.self, db)
