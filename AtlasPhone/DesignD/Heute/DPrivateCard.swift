@@ -101,8 +101,13 @@ struct DPrivateCard: View {
     private func toggle(_ tracker: PrivateTracker, checked: PrivateIntake?) {
         do {
             if let checked {
-                try withAnimation { try personal.deleteIntake(checked.id) }
                 checkedHere[tracker.id] = nil
+                // Nach Mitternacht (Tageswechsel noch nicht übernommen) keine gestrige Einnahme zurücknehmen.
+                guard checked.day == PrivateDay.string(.now) else {
+                    personal.refreshDay()
+                    return
+                }
+                try withAnimation { try personal.deleteIntake(checked.id) }
             } else {
                 let id = try withAnimation {
                     try personal.recordIntake(trackerID: tracker.id, amount: tracker.defaultAmount, expectedUnit: .some(tracker.unit))
