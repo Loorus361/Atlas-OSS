@@ -1,9 +1,10 @@
-# Gestaltung: abgenommener Stand
+# Gestaltung
 
-Stand 6. Oktober 2026. Sammelt die von Carlos abgenommenen Gestaltungsentscheidungen für Mac und iPhone. Grundlage für
-die Designsitzung in #66 (Atlas als Master-App); ein kompletter
-Neuentwurf ist dort ausdrücklich möglich. Bis dahin gilt dieser Stand. App-Symbol: [APP-ICON.md](APP-ICON.md).
-Brief für den freien iPhone-Neuentwurf mit Claude Design (bewusst ohne diesen Stand): [claude-design/](claude-design/00-AUFTRAG.md).
+Stand 8. Oktober 2026. Mac: abgenommener Stand. iPhone: Entwurf D „Heute mit Erfassen-Leiste“ in den Farben „Papier
+mit Bereichsfarben“, gewählt in #66 und in **Atlas Beta** umgesetzt
+(#79). In Atlas gilt bis zur Abnahme von D die bisherige
+Tab-Oberfläche (unten beschrieben). App-Symbol: [APP-ICON.md](APP-ICON.md). Entwurfsquelle: `~/Projekte/Atlas-Design/`
+(README mit Entscheidungen, Artboards D1–D18). Brief für den Neuentwurf: [claude-design/](claude-design/00-AUFTRAG.md).
 
 ## Grundsätze
 
@@ -12,8 +13,8 @@ Brief für den freien iPhone-Neuentwurf mit Claude Design (bewusst ohne diesen S
 - Eine App für alle Bereiche, auch auf dem iPhone; keine Begleit-Apps je Bereich (Carlos, 27.09.2026). Eigene App nur
   neu prüfen, falls später eine andere Person einen einzelnen Bereich mit eingeschränkten Rechten nutzt.
 - Gestaltungsvorbild für Notizen und ruhige Schreibflächen ist Bear.
-- Bekannte Schwäche (Carlos, 06.10.2026): Neue Bereiche wirken angehängt, z. B. Privat als Abschnitt unten in „Heute“.
-  Klärung in #66, vorher keine weiteren Bereiche in „Heute“ einhängen.
+- Bereiche stehen gleichrangig nebeneinander (iPhone: Bereichskarten in „Heute“, Mac: Bereichswechsel). Neue Bereiche
+  folgen den Bauregeln von D (unten), statt als Abschnitt angehängt zu werden.
 
 ## Mac
 
@@ -34,7 +35,105 @@ Brief für den freien iPhone-Neuentwurf mit Claude Design (bewusst ohne diesen S
   nie darüber. Systemtextstile statt fester Schriftgrößen.
 - Notizen und „Zuletzt gelöscht“ oberhalb der Bereichsseiten, ⌘N, Suche.
 
-## iPhone
+## iPhone: Entwurf D (Atlas Beta)
+
+Umgesetzt nur in der Konfiguration Beta (Kompilierbedingung `ATLAS_BETA`, Code in `AtlasPhone/DesignD/`, Bausteine in
+`AtlasPhone/Design/Papier/`). Schalter „Gestaltung: Neu / Bisher“ in den Einstellungen beider Oberflächen, sofort
+wirksam, Standard „Neu“. Bei der Abnahme wird die bisherige Oberfläche samt Schalter entfernt, bevor etwas nach `main`
+geht.
+
+### Entscheidungen
+
+- Keine Tab-Leiste. Start ist **Heute** mit ein- und ausklappbaren Bereichskarten (Rosie, Privat; Arbeit nur mit
+  Inhalt). Reihenfolge in den Einstellungen änderbar, Einklappen je Bereich gemerkt.
+- Leiste unten **Gassi · Erfassen · Suche**. Bei laufender Runde: Pause, Beenden, Zeit; Tippen öffnet die Runde.
+- **Erfassen** ist eine reine Auswahl über alle Bereiche, danach das jeweilige Blatt.
+- Linker Daumen: Bedienelement links, Status rechts. Leerer Kreis = ein Tipp erledigt, Plus = öffnet ein Blatt.
+- **Stand-Zeile** oben in der Bereichskarte, höchstens drei Werte (Rosie: Gassi, Fütterung, Futter).
+- Heute zeigt nur Fälliges. „Später“ und „Erledigt“ stehen zurückhaltend eingeklappt am Ende der Karte.
+- Einstellungen für alle Bereiche hinter dem Knopf oben rechts in Heute, Einstellungen eines Bereichs hinter „…“ im
+  Bereich. Futterplan, Medikamentenzeiten und Pflegeaufgaben bleiben am Mac.
+- Verlauf liegt im Bereich und hinter der Suche. Notizen gehören zu einem Bereich.
+- Übernommen: Medikamente fällig ab 10:30/13:30/17:30, Distanzformat, Bewertung 1–7 in halben Schritten, Stationen
+  mit „OK“, Wiegen „Auf dem Arm“, vorgemerkte Automatengabe, Futtertag mit Wechsel 04:00, Abgleichstatus.
+
+### Bauregeln für neue Module
+
+1. Heute: eine Zeile, nur wenn etwas fällig ist. 2. Erfassen: ein Eintrag. 3. Bereich: eine Kachel mit Status.
+4. Verlauf: jeder Eintrag erscheint dort. 5. Einstellungen: im Bereich hinter „…“. 6. Stand: höchstens drei Werte.
+
+Technisch: SF-Systemschrift mit Textstilen (Dynamic Type), Ziffern tabellarisch, Tippflächen ≥ 44 pt, große Schrift
+bricht um statt abzuschneiden. Blätter an der ganzen Ansicht anbringen, nicht in Listenabschnitten.
+
+### Farben „Papier mit Bereichsfarben“
+
+Warmes Papier, dunkle Tinte, kein gemeinsames Akzentblau. Bereichsfarbe nur am Symbol, am Stand-Band und am Plus
+(heller Ton). Kopfzeilen, Kreise und Zeilen neutral; „Erfassen“ und Hauptknöpfe in Tinte; Überfälliges Rostrot.
+Dunkel ist eine abgeleitete Papier-Fassung und **vorläufig** (im Entwurf nicht gezeichnet). Quelle: `Paper` in
+`AtlasPhone/Design/Papier/PaperColors.swift`.
+
+| Rolle | Hell | Dunkel (vorläufig) |
+|---|---|---|
+| Hintergrund | `#F3EFE6` | `#1B1916` |
+| Karte | `#FBF9F4` | `#26231F` |
+| Tinte (Text, dunkle Knöpfe) | `#211E1A` | `#EEE8DD` |
+| Nebentext | `#625C52` | `#ABA393` |
+| Trennlinie | `#E7E1D5` | `#38332D` |
+| Fläche (Kapseln) | `#ECE6DA` | `#34302A` |
+| Kreisumriss | `#8C8475` | `#968E7F` |
+| Pfeil | `#B3AB9C` | `#6F685D` |
+| Leise (Später, Erledigt) | `#F7F3EB` | `#211E1B` |
+| Überfällig | `#A23A1E` | `#E07B5C` |
+| Läuft, erledigt, Gassi | `#3E6B3A` | `#7DB074` |
+| Rosie: Farbe, hell, dunkel, Bandlinie | `#9C6B1C`, `#F1E3C6`, `#6B470B`, `#E2CFA6` | `#D3A55B`, `#3B2E1B`, `#F0D9AA`, `#55432A` |
+| Privat: Farbe, hell, dunkel, Bandlinie | `#3F6F68`, `#DCE8E3`, `#2B504B`, `#C3D6CF` | `#7FB2A9`, `#1E3431`, `#CFE5DE`, `#2F4A46` |
+| Arbeit: Farbe, hell, dunkel, Bandlinie | `#6B5A86`, `#E6E0EE`, `#4A3D5E`, `#D3C9E0` | `#A897C6`, `#2D2740`, `#DED4EE`, `#433A58` |
+
+Hell aus dem Entwurf übernommen; Bandlinie Privat und Arbeit sowie hell/dunkel für Arbeit selbst abgeleitet.
+
+### Bausteine (`AtlasPhone/Design/Papier/`)
+
+- `PaperRow`: Zeile mit Kreis (erledigen), Plus (Blatt) oder Symbol links, Titel/Untertitel, Status rechts; Zustände
+  offen, erledigt (grüner Haken, Text grau), überfällig (Status Rostrot), läuft.
+- `PaperAreaCard`: Bereichskarte mit Symbol, Titel (öffnet den Bereich), „n offen“, Einklappknopf.
+- `PaperStandBand`: Stand-Band mit höchstens drei Werten in Bereichstönen; bei großer Schrift untereinander.
+- `PaperDisclosureRow`: leise einklappbare Zeile für „Später“ und „Erledigt“.
+- `PaperStepperCapsule` („− | +“ als eine Kapsel), `PaperPrimaryButton` (Hauptknopf in Tinte).
+
+### Wo jede heutige Funktion in D liegt
+
+„Papier“ = eigene D-Fassung vorhanden; „alt“ = öffnet in Beta vorerst die bisherige Ansicht bzw. das bisherige Blatt.
+
+| Funktion (heutige App) | Ort in D | Beta |
+|---|---|---|
+| Gassi starten | Leiste „Gassi“ | Papier |
+| Laufende Runde: Pause, Beenden, Zeit | Leiste (D3); Tippen öffnet die Runde (D18) | Leiste Papier, Runde alt |
+| Nach dem Beenden Beobachtungen eintragen | Bewertungsblatt (D9) | alt (Rundenblatt) |
+| Beendete Runde: Karte, Zeitkorrektur, Routenkorrektur, Verweilorte, Löschen | Rundenblatt aus Stand „Gassi“, Erledigt, Verlauf | alt |
+| Route aufzeichnen, Startpunkt Zuhause | Bereich Rosie „…“ | alt (Rosie-Seite) |
+| Nächste Mahlzeit mit Mengenvorschlag | Heute, Rosie-Karte, Plus-Zeile | Zeile Papier, Blatt alt |
+| Fütterung für heute/gestern/Datum, Automatengabe vormerken | Erfassen → Fütterung (D17) | alt |
+| Vorgemerkte Automatengabe ansehen, ändern, entfernen | Heute, Zeile „vorgemerkt“ (D12) | Zeile Papier, Blatt alt |
+| Fütterung korrigieren, umordnen, entfernen | Heute „Erledigt“, Verlauf, Bereich Rosie | Zeile Papier, Blatt alt |
+| Medikamente abhaken und zurücknehmen | Heute, Kreis-Zeile; spätere unter „Später“ | Papier |
+| Gabe korrigieren (Uhrzeit, Menge), Einzelgaben | Tippen auf gegebene Gabe; Bereich Rosie | Blatt alt |
+| Pflege abhaken, Notiz, Nachtrag, Verlauf je Aufgabe | Heute (fällig); Aufgabe öffnen; Erfassen → Pflege | Zeile Papier, Aufgabe alt |
+| Rosie wiegen, Gewichtsverlauf | Erfassen → Wiegen (D14); Bereich Rosie | alt |
+| Rosie-Erinnerungen (Uhrzeiten, Futter/Medikamente) | Einstellungen → Erinnerungen | alt (Abschnitt) |
+| Privat: Einnahme erfassen | Heute, Privat-Karte; Erfassen → Einnahme (D13) | Zeile Papier, Blatt alt |
+| Privat: Tracker anlegen, bearbeiten, ausblenden | Bereich Privat (D5), Routine (D11) | alt |
+| Privat: Gewicht, Zielgewicht, Verlauf | Erfassen → Wiegen; Bereich Privat | alt |
+| Verlauf mit Bereichsfilter und Kalender | Suche (D6) und Bereichsseiten | alt |
+| Notizen: Liste, Bereichsfilter, Tags, Suche, Bearbeiten | Bereich → Notizen (D8), Suche | alt |
+| Schnellnotiz | Erfassen → Notiz (D7) | alt |
+| Zuletzt gelöscht (Notizen) | Einstellungen → Papierkorb | alt |
+| Abgleichsstatus | Heute, Zustandszeile bei Problemen (D12); Einstellungen → Abgleich | Papier |
+| Abgleich-Details, Anmeldung, Konflikte | Abgleich (D15), Konflikt (D16) | alt |
+| Doppeleintrag-Hinweis, Futtertag bis 04:00 | in den jeweiligen Zeilen | Papier |
+| Live Activity, Gassi-Schalter, Erinnerung antippen | öffnen die aktive Oberfläche | Papier |
+| Suche (Prototyp), Tierarzt, Versicherung (Platzhalter) | entfallen bis zur echten Funktion (#5, #8) | – |
+
+## iPhone: bisherige Oberfläche (Atlas bis zur Abnahme von D)
 
 - Begleiter für alle Bereiche, kein verkleinerter Mac: erfassen, abhaken, starten/stoppen, nachsehen. Planen und
   Einrichten (z. B. Futterplan, Einnahmezeiten, Pflegeaufgaben) bleibt auf dem Mac. Einhandbedienung mit dem linken

@@ -42,7 +42,7 @@ struct CoarseFineStepper: View {
 /// UIKit statt SwiftUI-Gesten: Button und Langdruck konkurrierten in der Form-Liste und verschluckten
 /// Tipps oder blieben hängen. Hier bricht der erkannte Langdruck die Berührung des Buttons ab
 /// (`cancelsTouchesInView`), das Loslassen danach löst also keinen Tipp mehr aus.
-private struct HoldableSegment: UIViewRepresentable {
+struct HoldableSegment: UIViewRepresentable {
     let symbol: String
     let tap: () -> Void
     let hold: () -> Void

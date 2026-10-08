@@ -1,0 +1,49 @@
+#if ATLAS_BETA
+import SwiftUI
+
+/// Stand-Band oben in der Bereichskarte (Entscheidung 5): höchstens drei Werte in den Tönen des Bereichs.
+/// Bei großer Schrift stehen die Werte untereinander statt abgeschnitten nebeneinander.
+struct PaperStandBand: View {
+    struct Item: Identifiable {
+        let label: String
+        let value: String
+        var action: (() -> Void)?
+        var id: String { label }
+    }
+
+    let area: PaperArea
+    let items: [Item]
+
+    var body: some View {
+        let shown = Array(items.prefix(3))
+        VStack(spacing: 0) {
+            PaperDivider(color: area.standLine)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 1) { ForEach(shown) { cell($0, singleLine: true).frame(maxWidth: .infinity, maxHeight: .infinity) } }
+                    .fixedSize(horizontal: false, vertical: true)
+                VStack(spacing: 1) { ForEach(shown) { cell($0, singleLine: false).frame(maxWidth: .infinity) } }
+            }
+            .background(area.standLine)
+        }
+    }
+
+    @ViewBuilder private func cell(_ item: Item, singleLine: Bool) -> some View {
+        let label = VStack(alignment: .leading, spacing: 1) {
+            Text(item.label).font(.caption.weight(.semibold)).foregroundStyle(area.dark)
+            Text(item.value).font(.footnote.weight(.bold)).foregroundStyle(Paper.ink).monospacedDigit()
+                // Nebeneinander Idealbreite erzwingen, damit ViewThatFits bei Platzmangel auf untereinander wechselt.
+                .fixedSize(horizontal: singleLine, vertical: !singleLine)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        .padding(.leading, 12).padding(.trailing, 6).padding(.vertical, 8)
+        .frame(minHeight: 56)
+        .background(area.light)
+        if let action = item.action {
+            Button(action: action) { label.contentShape(.rect) }.buttonStyle(.plain)
+                .accessibilityElement(children: .combine)
+        } else {
+            label.accessibilityElement(children: .combine)
+        }
+    }
+}
+#endif
