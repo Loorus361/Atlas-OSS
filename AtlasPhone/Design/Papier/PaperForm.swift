@@ -144,7 +144,7 @@ struct PaperSegments<Value: Hashable>: View {
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
                         .padding(.horizontal, 8).padding(.vertical, 6)
-                        .frame(maxWidth: .infinity, minHeight: 38)
+                        .frame(maxWidth: .infinity, minHeight: 44)
                         .background {
                             if selected {
                                 Capsule().fill(Paper.trackSelected).shadow(color: .black.opacity(0.1), radius: 1.5, y: 1)
@@ -157,7 +157,6 @@ struct PaperSegments<Value: Hashable>: View {
             }
         }
         .padding(3)
-        .frame(minHeight: 44)
         .background(Paper.track, in: .capsule)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(label)

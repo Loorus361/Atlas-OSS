@@ -20,6 +20,9 @@ struct DNoteSheet: View {
     @State private var area: PaperArea?
     @State private var tags: [String] = []
     @State private var opened = Date.now
+    /// Bereits angelegte Notiz, falls nur das Setzen der Tags fehlschlug: Erneutes Sichern legt keine zweite an.
+    @State private var createdID: UUID?
+    @State private var error: String?
     @FocusState private var focused: Bool
 
     init(area: PaperArea?) { context = area }
@@ -53,6 +56,9 @@ struct DNoteSheet: View {
         .presentationDragIndicator(.visible)
         .presentationDetents([.large])
         .onAppear { focused = true }
+        .alert("Nicht gesichert", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
+            Button("OK") { error = nil }
+        } message: { Text(error ?? "") }
     }
 
     private var header: some View {
@@ -108,7 +114,7 @@ struct DNoteSheet: View {
         HStack(spacing: 6) {
             ForEach(PaperArea.allCases) { candidate in
                 PaperChip(title: candidate.title, selected: candidate == chosenArea, selectedFill: candidate.color,
-                          selectedText: .white) { area = candidate }
+                          selectedText: Paper.onInk) { area = candidate }
             }
         }
         .accessibilityElement(children: .contain)
@@ -122,10 +128,26 @@ struct DNoteSheet: View {
     private func save() {
         guard !trimmed.isEmpty else { return }
         let target = chosenArea
-        if let id = notes.create(trimmed, area: target.noteArea), !tags.isEmpty {
-            notes.setTags(id, tags)
+        let cleanTags = NoteTags.normalized(tags)
+        do { try NoteTags.validate(cleanTags) } catch { self.error = error.localizedDescription; return }
+        let id: UUID
+        if let createdID {
+            id = createdID
+            notes.edit(id, text: trimmed)
+            notes.setArea(id, target.noteArea)
+        } else {
+            guard let created = notes.create(trimmed, area: target.noteArea) else {
+                error = "Die Notiz konnte nicht gespeichert werden."
+                return
+            }
+            id = created
+            createdID = created
         }
         lastArea = target.rawValue
+        if !cleanTags.isEmpty, !notes.setTags(id, cleanTags) {
+            error = "Die Notiz ist gespeichert, die Tags nicht: \(notes.loadError ?? "unbekannter Fehler")"
+            return
+        }
         dismiss()
     }
 }
@@ -164,7 +186,7 @@ struct DTagSuggestionBar: View {
             HStack(spacing: 8) {
                 ForEach(suggestions) { suggestion in
                     PaperChip(title: "#" + suggestion.tag, detail: suggestion.count.map(String.init),
-                              selected: suggestion.selected, selectedFill: area.color, selectedText: .white) {
+                              selected: suggestion.selected, selectedFill: area.color, selectedText: Paper.onInk) {
                         tap(suggestion.tag)
                     }
                     .accessibilityLabel(suggestion.selected ? "Tag \(suggestion.tag) entfernen" : "Tag \(suggestion.tag) setzen")
