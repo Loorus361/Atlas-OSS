@@ -26,9 +26,7 @@ struct FeedingSheet: View {
                 })
     }
     /// Spätester Tag der Datumsauswahl: vorgestern (heute und gestern haben eigene Knöpfe).
-    private var olderLimit: Date {
-        DayKey.date(FeedingDayBoundary.previous(yesterday)) ?? .now
-    }
+    private var olderLimit: Date { FeedingEntryRules.olderLimit(yesterday: yesterday) }
 
     var body: some View {
         NavigationStack {
@@ -61,11 +59,7 @@ struct FeedingSheet: View {
             }
         }
         .presentationDetents([.large])
-        .onChange(of: scheduled) { _, later in
-            if later, let end = FeedingDayBoundary.automaticEnd(of: dayKey) {
-                time = min(Date.now.addingTimeInterval(3600), end)
-            } else { time = Self.defaultTime(for: dayKey) }
-        }
+        .onChange(of: scheduled) { _, later in time = FeedingEntryRules.time(for: dayKey, scheduled: later) }
         .onChange(of: olderDate) { _, date in
             if !dayKey.isEmpty, dayChoice.wrappedValue == .older, DayKey.string(date) != dayKey { select(DayKey.string(date)) }
         }
@@ -84,16 +78,7 @@ struct FeedingSheet: View {
         dayKey = key
         if key != rosie.feedingDay { scheduled = false }
         day = rosie.preparedFeeding(for: key)
-        time = Self.defaultTime(for: key)
-    }
-
-    /// Jetzt, wenn das zum Futtertag passt (auch nach Mitternacht für gestern); sonst ein echter Nachtrag zur
-    /// aktuellen Uhrzeit an jenem Datum. Nie künstlich zurückdatiert.
-    private static func defaultTime(for key: String, now: Date = .now) -> Date {
-        if FeedingDayBoundary.allows(day: key, for: now) { return now }
-        guard let date = DayKey.date(key) else { return now }
-        let parts = DayKey.calendar.dateComponents([.hour, .minute], from: now)
-        return DayKey.calendar.date(bySettingHour: parts.hour!, minute: parts.minute!, second: 0, of: date) ?? date
+        time = FeedingEntryRules.defaultTime(for: key)
     }
 
     private func form(_ day: FeedingDay, meal: PlannedMeal) -> some View {

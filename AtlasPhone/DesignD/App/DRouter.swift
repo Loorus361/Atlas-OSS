@@ -72,12 +72,18 @@ enum DSheet: Identifiable {
     /// Wiegen Rosie (D14).
     case weighRosie
     case weighPrivate
+    case weightCorrection(WeightEntry)
+    case privateWeightCorrection(PrivateWeight)
+    case privateTarget
+    /// Tracker anlegen (`nil`) oder bearbeiten.
+    case tracker(PrivateTracker?)
     /// Notiz schreiben (D7), optional mit Bereich.
     case note(PaperArea?)
     /// Notizen (D8), optional auf einen Bereich gefiltert.
     case notes(PaperArea?)
     /// Pflege erledigen mit Zeitpunkt und Notiz.
     case careCompletion(UUID)
+    case careCompletionEdit(taskID: UUID, CareCompletion)
     /// Laufende oder beendete Runde (D18 bzw. Rundenblatt).
     case walk(UUID)
     /// Runde bewerten nach dem Beenden (D9).
@@ -99,9 +105,14 @@ enum DSheet: Identifiable {
         case .intakeCorrection(let intake): "intake-edit-\(intake.id)"
         case .weighRosie: "weigh-rosie"
         case .weighPrivate: "weigh-private"
+        case .weightCorrection(let entry): "weight-\(entry.id)"
+        case .privateWeightCorrection(let entry): "private-weight-\(entry.id)"
+        case .privateTarget: "private-target"
+        case .tracker(let tracker): "tracker-\(tracker?.id.uuidString ?? "new")"
         case .note(let area): "note-\(area?.rawValue ?? "")"
         case .notes(let area): "notes-\(area?.rawValue ?? "")"
         case .careCompletion(let id): "care-\(id)"
+        case .careCompletionEdit(_, let completion): "care-edit-\(completion.id)"
         case .walk(let id): "walk-\(id)"
         case .rating(let id): "rating-\(id)"
         case .sync: "sync"
@@ -111,19 +122,24 @@ enum DSheet: Identifiable {
 
     @MainActor @ViewBuilder var content: some View {
         switch self {
-        case .capture: DCaptureInterim()
-        case .feeding: FeedingSheet()
-        case .scheduledFeeding(let value): ScheduledFeedingSheet(value: value)
-        case .mealCorrection(let meal): MealCorrectionSheet(meal: meal)
-        case .medication: DMedicationInterim()
-        case .doseCorrection(let dose): DoseCorrectionSheet(dose: dose)
-        case .intake(let tracker): IntakeSheet(tracker: tracker, intake: nil)
-        case .intakeCorrection(let intake): DIntakeCorrectionInterim(intake: intake)
-        case .weighRosie: WeighSheet()
-        case .weighPrivate: PrivateWeighSheet(entry: nil)
-        case .note(let area): QuickNoteSheet(area: area?.noteArea)
+        case .capture: DCaptureView()
+        case .feeding: DFeedingSheet()
+        case .scheduledFeeding(let value): DScheduledFeedingSheet(value: value)
+        case .mealCorrection(let meal): DMealCorrectionSheet(meal: meal)
+        case .medication: DMedicationSheet()
+        case .doseCorrection(let dose): DDoseCorrectionSheet(dose: dose)
+        case .intake(let tracker): DIntakeSheet(tracker: tracker, intake: nil)
+        case .intakeCorrection(let intake): DIntakeCorrection(intake: intake)
+        case .weighRosie: DWeighSheet(entry: nil)
+        case .weighPrivate: DPrivateWeighSheet(entry: nil)
+        case .weightCorrection(let entry): DWeighSheet(entry: entry)
+        case .privateWeightCorrection(let entry): DPrivateWeighSheet(entry: entry)
+        case .privateTarget: DPrivateTargetSheet()
+        case .tracker(let tracker): DTrackerSheet(editing: tracker)
+        case .note(let area): DNoteSheet(area: area)
         case .notes(let area): DNotesInterim(area: area)
-        case .careCompletion(let id): DCareCompletionInterim(taskID: id)
+        case .careCompletion(let id): DCareCompletionSheet(taskID: id)
+        case .careCompletionEdit(let taskID, let completion): DCareCompletionSheet(taskID: taskID, completion: completion)
         case .walk(let id), .rating(let id): WalkDetailView(walkID: id)
         case .sync: SyncDetailView()
         case .conflict(let id): DConflictInterim(noteID: id)
