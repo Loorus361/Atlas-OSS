@@ -27,6 +27,20 @@ extension GassiWalk {
         return GassiRouteAccuracy.range.contains(meters) ? meters : nil
     }
 
+    /// Gespeicherter Wert des Schlüssels, wie er ist (auch unbekannte Werte); für das Original der Routenkorrektur.
+    var routeMaxAccuracyRawValue: GassiJSONValue? {
+        (try? gassiDecode([String: GassiJSONValue].self, extra))?[GassiRouteAccuracy.key]
+    }
+
+    /// Schreibt einen früher gelesenen Wert unverändert zurück (nil entfernt den Schlüssel).
+    mutating func restoreRouteMaxAccuracy(rawValue: GassiJSONValue?) throws {
+        var object: [String: GassiJSONValue]
+        do { object = try gassiDecode([String: GassiJSONValue].self, extra) } catch { throw GassiWalkError.invalidExtra }
+        guard object[GassiRouteAccuracy.key] != rawValue else { return }
+        object[GassiRouteAccuracy.key] = rawValue
+        extra = try gassiJSON(object)
+    }
+
     /// Grenze für Kartenlinie und Strecke dieser Runde.
     public var effectiveRouteMaxAccuracyMeters: Double { routeMaxAccuracyMeters ?? GassiRouteAccuracy.standard }
 

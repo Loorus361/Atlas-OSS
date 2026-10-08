@@ -88,6 +88,22 @@ final class GassiRouteAccuracyTests: XCTestCase {
         XCTAssertEqual(editor.state.maxAccuracyMeters, 35)
     }
 
+    /// Codex-Befund: Punkte genau auf der Linie (Stehen) fehlen in der Vorschau, ihre Zeit zählt beim Ergänzen trotzdem.
+    func testInsertedPointKeepsTimeOfStandingPointsOnStraightLine() throws {
+        var route = GassiRoute()
+        route.points = [point(0, 0, 0, accuracy: 8), point(10, 10, 0, accuracy: 8), point(20, 10, 0, accuracy: 8),
+                        point(30, 10, 0, accuracy: 8), point(40, 20, 0, accuracy: 8)]
+        route.currentSegmentID = segment
+        var editor = GassiRouteEditor(route: route)
+        let id = try XCTUnwrap(editor.insert(near: GassiPlane(origin: origin).coordinate(x: 15, y: 0), maximumMeters: 3))
+        let added = try XCTUnwrap(editor.waypoints.first { $0.id == id })
+        XCTAssertEqual(added.time.timeIntervalSince(start), 35, accuracy: 0.01)
+        let points = editor.correctedRoute.points
+        let i = try XCTUnwrap(points.firstIndex { $0.timestamp == added.time })
+        let speed = GassiRoute.distance(points[i - 1], points[i]) / points[i].timestamp.timeIntervalSince(points[i - 1].timestamp)
+        XCTAssertLessThanOrEqual(speed, GassiRoute.estimateMaxSpeedMetersPerSecond, "Nicht als Sprung verworfen")
+    }
+
     // MARK: Speicher
 
     private func seeded(_ store: GassiStore) throws -> (GassiWalk, GassiRoute) {
@@ -123,5 +139,19 @@ final class GassiRouteAccuracyTests: XCTestCase {
         try store.restoreCorrectionOriginal(walkID: walk.id)
         XCTAssertNil(try store.walk(walk.id)?.routeMaxAccuracyMeters, "Original bringt die damalige Grenze zurück")
         XCTAssertEqual(try store.route(walk.id)?.points, base.points)
+    }
+
+    /// Codex-Befund: Ein unbekannter Wert (andere Version) überlebt Korrektur und „Original wiederherstellen“.
+    func testRestoreKeepsUnknownLimitValue() throws {
+        let store = GassiStore(try GassiDatabase(writer: DatabaseQueue()))
+        let (walk, base) = try seeded(store)
+        try store.updateWalk(walk.id) { $0.extra = #"{"route_max_accuracy_m":500}"# }
+        var moved = base
+        moved.points[1] = GassiRoutePoint(timestamp: base.points[1].timestamp, latitude: base.points[1].latitude + 0.000_01,
+                                          longitude: base.points[1].longitude, horizontalAccuracy: 5, segmentID: segment)
+        try store.saveCorrectedRoute(walkID: walk.id, base: base, corrected: moved, baseMaxAccuracy: 25, maxAccuracy: 25)
+        XCTAssertTrue(try XCTUnwrap(store.walk(walk.id)).extra.contains("500"), "Ohne Reglerbewegung unangetastet")
+        try store.restoreCorrectionOriginal(walkID: walk.id)
+        XCTAssertTrue(try XCTUnwrap(store.walk(walk.id)).extra.contains("500"), "Wiederherstellen löscht ihn nicht")
     }
 }

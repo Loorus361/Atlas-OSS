@@ -171,7 +171,8 @@ public struct GassiRouteEditor: Sendable {
                     guard hit.meters <= maximumMeters, best.map({ hit.meters < $0.meters }) ?? true else { continue }
                     let s = plane.xy(GassiCoordinate(p)), e = plane.xy(GassiCoordinate(q))
                     let onLine = plane.coordinate(x: s.x + (e.x - s.x) * hit.fraction, y: s.y + (e.y - s.y) * hit.fraction)
-                    let target = p.timestamp.addingTimeInterval(q.timestamp.timeIntervalSince(p.timestamp) * hit.fraction)
+                    let target = Self.time(at: hit.fraction, from: p, to: q, among: members,
+                                           maxAccuracyMeters: state.maxAccuracyMeters)
                     // Abstand zu den tatsächlichen Nachbarn, auch zu ungenauen Punkten dazwischen.
                     let before = members.last { $0.timestamp <= target }?.timestamp ?? p.timestamp
                     let after = members.first { $0.timestamp > target }?.timestamp ?? q.timestamp
@@ -201,6 +202,29 @@ public struct GassiRouteEditor: Sendable {
             return true
         }
         return added ? waypoint.id : nil
+    }
+
+    /// Messzeit an der Stelle `fraction` der gezeichneten Strecke p→q. Die Vorschau lässt Punkte weg, die genau auf
+    /// dieser Strecke liegen (z. B. Stehen an einer Stelle); ihre Zeiten zählen trotzdem, sonst bekäme ein ergänzter
+    /// Punkt eine Zeit, zu der Rosie noch anderswo stand.
+    static func time(at fraction: Double, from p: GassiRoutePoint, to q: GassiRoutePoint, among members: [GassiRoutePoint],
+                     maxAccuracyMeters: Double) -> Date {
+        let a = GassiCoordinate(p), b = GassiCoordinate(q)
+        let plane = GassiPlane(origin: a)
+        let between = members.filter {
+            p.timestamp < $0.timestamp && $0.timestamp < q.timestamp && $0.horizontalAccuracy <= maxAccuracyMeters
+        }
+        let steps = [p] + between.filter { plane.project(GassiCoordinate($0), from: a, to: b).meters <= 0.5 } + [q]
+        let along = steps.indices.map { i in
+            i == 0 ? 0 : i == steps.count - 1 ? 1 : plane.project(GassiCoordinate(steps[i]), from: a, to: b).fraction
+        }
+        for i in steps.indices.dropLast() {
+            let f0 = along[i], f1 = along[i + 1]
+            guard f0 != f1, min(f0, f1) <= fraction, fraction <= max(f0, f1) else { continue }
+            let span = steps[i + 1].timestamp.timeIntervalSince(steps[i].timestamp)
+            return steps[i].timestamp.addingTimeInterval(span * (fraction - f0) / (f1 - f0))
+        }
+        return p.timestamp.addingTimeInterval(q.timestamp.timeIntervalSince(p.timestamp) * fraction)
     }
 
     // MARK: An Wege ausrichten
