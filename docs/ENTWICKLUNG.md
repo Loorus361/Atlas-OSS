@@ -59,6 +59,15 @@ Zweite Bauvariante derselben iPhone-App für sichere Prüfungen auf iPhone (#12)
 ./script/beta_daten.sh leer            # Beta-Daten zurücksetzen
 ```
 
+**Rückweg Design D (#79):** Normal über den Schalter „Gestaltung: Neu / Bisher“ in den Einstellungen der Beta. Startet die Beta mit D gar nicht, den Stand vor D installieren:
+
+```sh
+git worktree add /private/tmp/atlas-beta-vor-d beta-vor-design-d
+/private/tmp/atlas-beta-vor-d/script/install_iphone.sh beta
+```
+
+Datenfolge: wird beim Abschluss von #79 ergänzt (ob D das Beta-Schema erweitert). Sicherung der Beta-Daten vor D: `local-data/backups/beta-vor-design-d-20261008/` (im Hauptordner).
+
 `beta_daten.sh` liest Atlas nur (`devicectl copy from`), erzeugt saubere Kopien (`VACUUM INTO`, `integrity_check`) unter `/private/tmp`, beendet die Beta und ersetzt deren ganzen Ordner `Application Support`. Nicht übernommen: laufende Gassirunde (`gassi.sqlite.runtime`) und Einstellungen wie Erinnerungen. `beta-datenstand.txt` im Beta-Ordner nennt Art und Zeit des letzten Befüllens. Die Beta zählt mit ihrer Widget-Extension gegen die App-Grenzen des persönlichen Teams und läuft wie Atlas 7 Tage. Die Mac-App hat noch keine Beta; ein Mac-Build in `Beta` bricht absichtlich ab. Für Abgleichsprüfungen später einen eigenen Testserver vorsehen, nie den produktiven.
 
 ## Notizen-Abgleich
