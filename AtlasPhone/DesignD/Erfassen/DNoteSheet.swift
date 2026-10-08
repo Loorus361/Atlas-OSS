@@ -3,8 +3,9 @@ import SwiftUI
 
 /// Notiz oder Link schreiben (D7): ruhige Schreibfläche, darüber der Tastatur „Sichern“ und die Bereichswahl, darüber
 /// die Tag-Vorschläge. Neue Notizen haben immer einen Bereich (Entscheidung 10): vorbelegt aus dem Kontext, sonst der
-/// zuletzt gewählte, sonst der erste Bereich aus Heute. Tags vorerst wie bisher als eigene Liste (`NotesModel.setTags`);
-/// `#Tag` im Text folgt mit Scheibe 6 und füllt dann dieselbe Vorschlagsleiste.
+/// zuletzt gewählte, sonst der erste Bereich aus Heute. Tags stehen als `#Tag` im Text (`NoteTextTags`): Beim Tippen
+/// eines `#…` zeigt die Leiste passende vorhandene Tags mit Anzahl, den neuen Tag zuletzt; Antippen vervollständigt im
+/// Text. Beim Sichern kommen die Tags aus dem Text ins Tag-Feld (`NotesModel.setTags`).
 ///
 /// Die Leisten hängen als `safeAreaInset` unten statt als Tastatur-Werkzeugleiste: Sie stehen so über der Tastatur,
 /// bleiben aber auch ohne Tastatur erreichbar, und zwei Zeilen passen nicht in die einzeilige Tastaturleiste.
@@ -18,7 +19,9 @@ struct DNoteSheet: View {
     let context: PaperArea?
     @State private var text = ""
     @State private var area: PaperArea?
-    @State private var tags: [String] = []
+    @State private var selection: TextSelection?
+    /// Vorhandene Tags mit Anzahl, einmal beim Öffnen bestimmt (nicht je Tastendruck).
+    @State private var tagCounts: [NoteTextTags.TagCount] = []
     @State private var opened = Date.now
     /// Bereits angelegte Notiz, falls nur das Setzen der Tags fehlschlug: Erneutes Sichern legt keine zweite an.
     @State private var createdID: UUID?
@@ -33,7 +36,7 @@ struct DNoteSheet: View {
     var body: some View {
         VStack(spacing: 0) {
             header
-            TextEditor(text: $text)
+            TextEditor(text: $text, selection: $selection)
                 .font(.body)
                 .focused($focused)
                 .scrollContentBackground(.hidden)
@@ -55,7 +58,10 @@ struct DNoteSheet: View {
         .presentationBackground(Paper.card)
         .presentationDragIndicator(.visible)
         .presentationDetents([.large])
-        .onAppear { focused = true }
+        .onAppear {
+            focused = true
+            tagCounts = NoteTextTags.counts(in: notes.notes)
+        }
         .alert("Nicht gesichert", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
             Button("OK") { error = nil }
         } message: { Text(error ?? "") }
@@ -77,10 +83,12 @@ struct DNoteSheet: View {
 
     private var bars: some View {
         VStack(spacing: 0) {
-            let suggestions = DNoteTagSuggestions.existing(in: notes.notes, selected: tags)
-            if !suggestions.isEmpty {
+            let bar = DNoteTagSuggestions.bar(text: text, selection: selection, counts: tagCounts)
+            if !bar.items.isEmpty {
                 PaperDivider()
-                DTagSuggestionBar(suggestions: suggestions, area: chosenArea) { toggle($0) }
+                DTagSuggestionBar(suggestions: bar.items, typing: bar.typing != nil, area: chosenArea) { tag in
+                    DNoteTagSuggestions.apply(tag, typing: bar.typing, text: &text, selection: &selection)
+                }
             }
             PaperDivider()
             ViewThatFits(in: .horizontal) {
@@ -121,14 +129,10 @@ struct DNoteSheet: View {
         .accessibilityLabel("Bereich")
     }
 
-    private func toggle(_ tag: String) {
-        if let index = tags.firstIndex(of: tag) { tags.remove(at: index) } else { tags.append(tag) }
-    }
-
     private func save() {
         guard !trimmed.isEmpty else { return }
         let target = chosenArea
-        let cleanTags = NoteTags.normalized(tags)
+        let cleanTags = NoteTextTags.tags(in: trimmed)
         do { try NoteTags.validate(cleanTags) } catch { self.error = error.localizedDescription; return }
         let id: UUID
         if let createdID {
@@ -152,8 +156,9 @@ struct DNoteSheet: View {
     }
 }
 
-/// Vorschläge für Tags einer Notiz. Bis Scheibe 6: vorhandene Tags mit Anzahl, gewählte zuerst, dann nach Häufigkeit.
-/// Scheibe 6 ergänzt das Filtern nach dem gerade getippten `#Tag` und den neuen Tag als letzten Vorschlag (`isNew`).
+/// Vorschläge für Tags einer Notiz (D7). Beim Tippen eines `#…`: passende vorhandene Tags, häufigste zuerst, der neue
+/// Tag zuletzt; sonst die häufigsten vorhandenen Tags, die noch nicht im Text stehen (Antippen fügt sie ein).
+@MainActor
 enum DNoteTagSuggestions {
     struct Suggestion: Identifiable, Equatable {
         let tag: String
@@ -164,38 +169,91 @@ enum DNoteTagSuggestions {
         var id: String { tag }
     }
 
+    private static let limit = 20
+
+    /// Vorhandene Tags mit Anzahl, gewählte zuerst, dann nach Häufigkeit (Suche D6).
     static func existing(in notes: [LocalNote], selected: [String]) -> [Suggestion] {
-        var counts: [String: Int] = [:]
-        for note in notes { for tag in Set(note.tags) { counts[tag, default: 0] += 1 } }
-        let chosen = selected.map { Suggestion(tag: $0, count: counts[$0] ?? 0, selected: true) }
-        let others = counts.filter { !selected.contains($0.key) }
-            .sorted { $0.value != $1.value ? $0.value > $1.value : $0.key.localizedStandardCompare($1.key) == .orderedAscending }
-            .map { Suggestion(tag: $0.key, count: $0.value) }
-        return chosen + others
+        let counts = NoteTextTags.counts(in: notes)
+        let keys = Set(selected.map { $0.lowercased() })
+        let chosen = selected.map { tag in
+            Suggestion(tag: tag, count: counts.first { $0.tag.lowercased() == tag.lowercased() }?.count ?? 0, selected: true)
+        }
+        return chosen + counts.filter { !keys.contains($0.tag.lowercased()) }.map { Suggestion(tag: $0.tag, count: $0.count) }
+    }
+
+    /// Schreibmarke als Zeichenposition; `nil` ohne Schreibmarke oder bei markiertem Text.
+    static func cursor(_ selection: TextSelection?, in text: String) -> Int? {
+        guard let selection, case .selection(let range) = selection.indices, range.isEmpty,
+              range.lowerBound >= text.startIndex, range.lowerBound <= text.endIndex else { return nil }
+        return text.distance(from: text.startIndex, to: range.lowerBound)
+    }
+
+    static func bar(text: String, selection: TextSelection?, counts: [NoteTextTags.TagCount])
+        -> (typing: NoteTextTags.Typing?, items: [Suggestion]) {
+        if let cursor = cursor(selection, in: text), let typing = NoteTextTags.typing(in: text, cursor: cursor) {
+            let found = NoteTextTags.suggestions(for: typing.prefix, in: counts, limit: limit)
+            let items = found.existing.map { Suggestion(tag: $0.tag, count: $0.count) }
+                + (found.new.map { [Suggestion(tag: $0, count: nil)] } ?? [])
+            return (typing, items)
+        }
+        let used = Set(NoteTextTags.tags(in: text).map { $0.lowercased() })
+        let items = counts.filter { !used.contains($0.tag.lowercased()) }.prefix(limit)
+            .map { Suggestion(tag: $0.tag, count: $0.count) }
+        return (nil, Array(items))
+    }
+
+    /// Vervollständigt den getippten Tag bzw. fügt den Tag an der Schreibmarke (sonst am Ende) ein.
+    static func apply(_ tag: String, typing: NoteTextTags.Typing?, text: inout String, selection: inout TextSelection?) {
+        let result = if let typing {
+            NoteTextTags.complete(text, typing: typing, with: tag)
+        } else {
+            NoteTextTags.insert(tag, into: text, at: cursor(selection, in: text) ?? text.count)
+        }
+        text = result.text
+        selection = TextSelection(insertionPoint: text.index(text.startIndex, offsetBy: min(result.cursor, text.count)))
     }
 }
 
-/// Waagrechte Leiste mit Tag-Chips (D7): gewählt in Bereichsfarbe, sonst neutral; Tippen setzt bzw. entfernt den Tag.
+/// Waagrechte Leiste mit Tag-Vorschlägen über der Tastatur (D7). Beim Tippen: bester Treffer in Bereichsfarbe, weitere
+/// im hellen Bereichston, der neue Tag neutral mit Plus; sonst neutrale Chips mit Anzahl.
 struct DTagSuggestionBar: View {
     let suggestions: [DNoteTagSuggestions.Suggestion]
+    let typing: Bool
     let area: PaperArea
     let tap: (String) -> Void
 
     var body: some View {
         ScrollView(.horizontal) {
             HStack(spacing: 8) {
-                ForEach(suggestions) { suggestion in
-                    PaperChip(title: "#" + suggestion.tag, detail: suggestion.count.map(String.init),
-                              selected: suggestion.selected, selectedFill: area.color, selectedText: Paper.onInk) {
-                        tap(suggestion.tag)
-                    }
-                    .accessibilityLabel(suggestion.selected ? "Tag \(suggestion.tag) entfernen" : "Tag \(suggestion.tag) setzen")
+                ForEach(Array(suggestions.enumerated()), id: \.element.id) { index, suggestion in
+                    chip(suggestion, primary: typing && index == 0 && !suggestion.isNew)
                 }
             }
             .padding(.horizontal, 16).padding(.vertical, 8)
         }
         .scrollIndicators(.hidden)
         .accessibilityLabel("Tag-Vorschläge")
+    }
+
+    private func chip(_ suggestion: DNoteTagSuggestions.Suggestion, primary: Bool) -> some View {
+        let fill: Color = primary ? area.color : (typing && !suggestion.isNew ? area.light : Paper.surface)
+        let ink: Color = primary ? Paper.onInk : (typing && !suggestion.isNew ? area.dark : Paper.ink)
+        return Button { tap(suggestion.tag) } label: {
+            HStack(spacing: 6) {
+                if suggestion.isNew { Image(systemName: "plus").font(.caption.weight(.bold)) }
+                Text("#" + suggestion.tag).font(.subheadline.weight(typing && !suggestion.isNew ? .semibold : .regular))
+                if let count = suggestion.count { Text("\(count)").font(.subheadline).monospacedDigit().opacity(0.8) }
+            }
+            .foregroundStyle(ink)
+            .lineLimit(1)
+            .padding(.horizontal, 14)
+            .frame(minHeight: 44)
+            .background(fill, in: .capsule)
+            .contentShape(.capsule)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(suggestion.isNew ? "Neuer Tag \(suggestion.tag)"
+            : "Tag \(suggestion.tag), \(suggestion.count ?? 0) Notizen")
     }
 }
 #endif
