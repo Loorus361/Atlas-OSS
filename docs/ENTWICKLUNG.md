@@ -59,7 +59,12 @@ Zweite Bauvariante derselben iPhone-App für sichere Prüfungen auf iPhone (#12)
 ./script/beta_daten.sh leer            # Beta-Daten zurücksetzen
 ```
 
-**Rückweg Design D (#79):** Normal über den Schalter „Gestaltung: Neu / Bisher“ in den Einstellungen der Beta. Startet die Beta mit D gar nicht, den Stand vor D installieren:
+**Design D (#79) nur in der Beta:** Kompilierbedingung `ATLAS_BETA`
+(nur Konfiguration `Beta` von `AtlasPhone`). Weiche `AtlasDesignRoot` oben in `AtlasPhoneApp.swift`, Oberfläche D in
+`AtlasPhone/DesignD/` (`App/` Rahmen, Leiste, Router, Übergangsansichten; `Heute/`; `Einstellungen/`), Papier-Bausteine
+in `AtlasPhone/Design/Papier/` ([GESTALTUNG.md](design/GESTALTUNG.md)). Debug und Release enthalten D nicht.
+
+**Rückweg Design D:** Normal über den Schalter „Gestaltung: Neu / Bisher“ in den Einstellungen der Beta. Startet die Beta mit D gar nicht, den Stand vor D installieren:
 
 ```sh
 git worktree add /private/tmp/atlas-beta-vor-d beta-vor-design-d

@@ -54,7 +54,12 @@ struct AtlasPhoneApp: App {
 
     var body: some Scene {
         WindowGroup {
-            #if DEBUG
+            #if ATLAS_BETA
+            // Atlas Beta (#79): Weiche zwischen Entwurf D und der bisherigen Oberfläche (Schalter „Gestaltung“).
+            if ProcessInfo.processInfo.arguments.contains("-gassi-activity-preview") { GassiActivityPreview() } else {
+                AtlasDesignRoot().environment(notes).environment(rosie).environment(gassi).environment(care).environment(personal).environment(presentation).environment(reminders)
+            }
+            #elseif DEBUG
             if ProcessInfo.processInfo.arguments.contains("-gassi-activity-preview") { GassiActivityPreview() } else {
                 RootView().environment(notes).environment(rosie).environment(gassi).environment(care).environment(personal).environment(presentation).environment(reminders)
             }
@@ -173,6 +178,8 @@ struct QuickNoteButton: View {
 struct QuickNoteSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(NotesModel.self) private var notes
+    /// Bereich der neuen Notiz; ohne Angabe wie bisher keiner.
+    var area: NoteArea? = nil
     @State private var text = ""
     var body: some View {
         NavigationStack {
@@ -184,7 +191,7 @@ struct QuickNoteSheet: View {
                     ToolbarItem(placement: .confirmationAction) {
                         Button("Sichern", systemImage: "checkmark") {
                             let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-                            if !trimmed.isEmpty { notes.create(trimmed) }
+                            if !trimmed.isEmpty { notes.create(trimmed, area: area) }
                             dismiss()
                         }
                         .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)

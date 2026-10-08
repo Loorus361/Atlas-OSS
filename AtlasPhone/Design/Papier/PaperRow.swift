@@ -11,6 +11,8 @@ struct PaperRow: View {
         case plus(PaperArea, label: String, action: () -> Void)
         /// Symbol im hellen Bereichston ohne eigene Handlung (z. B. vorgemerkt).
         case symbol(String, PaperArea)
+        /// Erledigt ohne Handlung am Kreis (z. B. Fütterung; Korrektur über das Öffnen der Zeile).
+        case doneMark
     }
 
     enum Status { case normal, overdue, running }
@@ -23,7 +25,13 @@ struct PaperRow: View {
     /// Tippen auf Titel und Status (z. B. Korrektur oder Aufgabe öffnen).
     var onOpen: (() -> Void)?
 
-    private var done: Bool { if case .check(true, _, _) = control { true } else { false } }
+    private var done: Bool {
+        switch control {
+        case .check(let done, _, _): done
+        case .doneMark: true
+        default: false
+        }
+    }
 
     var body: some View {
         HStack(spacing: 10) {
@@ -41,21 +49,11 @@ struct PaperRow: View {
     @ViewBuilder private var controlView: some View {
         switch control {
         case .check(let done, let label, let action):
-            Button(action: action) {
-                ZStack {
-                    if done {
-                        Circle().fill(Paper.running)
-                        Image(systemName: "checkmark").font(.footnote.weight(.bold)).foregroundStyle(Paper.onInk)
-                    } else {
-                        Circle().strokeBorder(Paper.outline, lineWidth: 2)
-                    }
-                }
-                .frame(width: 28, height: 28)
-                .frame(width: 44, height: 44).contentShape(.rect)
-                .contentTransition(.symbolEffect(.replace))
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(label)
+            Button(action: action) { circle(done: done).frame(width: 44, height: 44).contentShape(.rect) }
+                .buttonStyle(.plain)
+                .accessibilityLabel(label)
+        case .doneMark:
+            circle(done: true).frame(width: 44, height: 44).accessibilityHidden(true)
         case .plus(let area, let label, let action):
             Button(action: action) {
                 Image(systemName: "plus").font(.body.weight(.bold)).foregroundStyle(area.dark)
@@ -68,6 +66,18 @@ struct PaperRow: View {
                 .frame(width: 44, height: 44).background(area.light, in: .circle)
                 .accessibilityHidden(true)
         }
+    }
+
+    private func circle(done: Bool) -> some View {
+        ZStack {
+            if done {
+                Circle().fill(Paper.running)
+                Image(systemName: "checkmark").font(.footnote.weight(.bold)).foregroundStyle(Paper.onInk)
+            } else {
+                Circle().strokeBorder(Paper.outline, lineWidth: 2)
+            }
+        }
+        .frame(width: 28, height: 28)
     }
 
     private var content: some View {

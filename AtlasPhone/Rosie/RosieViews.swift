@@ -255,6 +255,10 @@ struct RosieView: View {
                 NavigationLink { Text("Tierarzt") } label: { Label("Tierarzt", systemImage: "cross.case") }
                 NavigationLink { Text("Versicherung") } label: { Label("Versicherung", systemImage: "doc.text") }
             }
+            #if ATLAS_BETA
+            // Atlas Beta (#79): zurück zur neuen Gestaltung D.
+            Section { DesignSwitchRow() }
+            #endif
         }
         .navigationTitle("Rosie")
     }

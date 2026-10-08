@@ -56,7 +56,7 @@ Roadmap und Ideen werden als [GitHub-Issues](https://github.com/Loorus361/Atlas-
 | [docs/VPS-STAND.md](docs/VPS-STAND.md) | Serverzugang, letzter geprüfter Stand, Vorbereitung |
 | [docs/design/GESTALTUNG.md](docs/design/GESTALTUNG.md) | Abgenommene Gestaltung Mac und iPhone (Grundlage für #66) |
 | `Atlas/` | Mac-App: Code und verwendete Assets |
-| `AtlasPhone/` | iPhone-App: Heute (mit Privat), Verlauf, Rosie (mit Gassi, Pflege, Erinnerungen) und Notizen echt; Suche noch Prototyp |
+| `AtlasPhone/` | iPhone-App: Heute (mit Privat), Verlauf, Rosie (mit Gassi, Pflege, Erinnerungen) und Notizen echt; Suche noch Prototyp. In Atlas Beta zusätzlich Entwurf D (`DesignD/`, `Design/Papier/`, #79) |
 | `AtlasRosie/` | Gemeinsamer Fütterungs-/Medikamentenkern für Mac und iPhone: Regeln, lokale Datenbank, Abgleich |
 | `AtlasGassi/` | Gassi-Kern: Runden, GPS-Filter, Routenkorrektur (`Logic/Correction/`), lokale Datenbank, Abgleich, Anzeigeformate (iPhone und Mac) |
 | `AtlasCare/` | Pflege- und Gewichtskern: Fälligkeit, lokale Datenbank, Abgleich, Anzeigeformate (iPhone und Mac) |
