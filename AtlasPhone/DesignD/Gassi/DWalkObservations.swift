@@ -201,13 +201,15 @@ struct DSegmentedChoice<Option: Hashable>: View {
                                 Capsule().fill(Paper.card).shadow(color: .black.opacity(0.1), radius: 1.5, y: 1)
                             }
                         }
-                        .contentShape(.capsule)
+                        // Tippfläche 44 pt hoch: der Abstand zum Kapselrand gehört zum Knopf.
+                        .padding(.vertical, 3)
+                        .contentShape(.rect)
                 }
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(selected ? .isSelected : [])
             }
         }
-        .padding(3)
+        .padding(.horizontal, 3)
         .background(Paper.surface, in: .capsule)
         .sensoryFeedback(.selection, trigger: value)
     }
