@@ -60,6 +60,7 @@ Roadmap und Ideen werden als [GitHub-Issues](https://github.com/Loorus361/Atlas-
 | `AtlasRosie/` | Gemeinsamer Fütterungs-/Medikamentenkern für Mac und iPhone: Regeln, lokale Datenbank, Abgleich |
 | `AtlasGassi/` | Gassi-Kern: Runden, GPS-Filter, Routenkorrektur (`Logic/Correction/`), lokale Datenbank, Abgleich, Anzeigeformate (iPhone und Mac) |
 | `AtlasCare/` | Pflege- und Gewichtskern: Fälligkeit, lokale Datenbank, Abgleich, Anzeigeformate (iPhone und Mac) |
+| `AtlasRhythm/` | Gemeinsamer Rhythmus (täglich, alle n Tage/Wochen/Monate, Wochentage) und Fälligkeit für Pflege und Privat |
 | `AtlasPrivate/` | Privat-Kern: Einnahmen-Tracker, eigenes Gewicht, lokale Datenbank, Abgleich (iPhone und Mac) |
 | `AtlasReminders/` | Gemeinsamer Erinnerungskern (Modell, Vorabplanung) und Zustellung über lokale Mitteilungen (nur iPhone) |
 | `AtlasPhoneWidgets/` | Live Activity und Gassi-Schalter (Extension) |
@@ -68,7 +69,8 @@ Roadmap und Ideen werden als [GitHub-Issues](https://github.com/Loorus361/Atlas-
 | `Tests/AtlasGassiLogicTests/` | Gassi: Zeiten, GPS, Speicher, Abgleich, Serververtrag |
 | `Tests/AtlasCareLogicTests/` | Pflege: Fälligkeit, Gewichtsverknüpfung, Speicher, Abgleich |
 | `Tests/AtlasRemindersLogicTests/` | Erinnerungen: stabile Kennungen, mehrere Erinnerungen, Ersetzen, Übernahme, Zeitumstellung |
-| `Tests/AtlasPrivateLogicTests/` | Privat: Speicher, Seed, Einheit, Konflikte, Serververtrag |
+| `Tests/AtlasPrivateLogicTests/` | Privat: Speicher, Seed, Einheit, Konflikte, Serververtrag, Rhythmus |
+| `Tests/AtlasRhythmLogicTests/` | Rhythmus: Fälligkeit, Kalender, Texte |
 | `Tests/AtlasNotesLogicTests/` | Abgleichs-, Konflikt- und Papierkorbregeln der Notizen |
 | `server/notes-pilot/` | Server-Einrichtung und Schnittstellenvertrag (ohne Schlüssel) |
 | `config/` | Serverzugang der Apps; echte Werte nur in `*.local.xcconfig`, nicht in Git |

@@ -38,6 +38,23 @@ generische Tracker, Flohsamenschalen vorangelegt.
   Entfernen eines Ziels lässt ab diesem Tag wieder das vorherige gelten.
 - Logisch getrennt von Rosie: eigene Datenbank, eigene Servertabellen, keine Verweise auf Rosie-Daten.
 
+## Rhythmus (Entwurf D, Issue #79)
+
+- Tracker und eigenes Wiegen bekommen optional einen Rhythmus: täglich, alle n Tage (2–365) oder Wochentage
+  (gemeinsamer Baustein `AtlasRhythm/`, dieselbe Fälligkeitsregel wie Pflege). Starttag ist der Tag der ersten
+  Einrichtung; eine Regeländerung behält ihn. Fällig ab Starttag bzw. ab letztem Eintrag + Intervall; jeder Eintrag
+  zählt (auch ohne Menge oder vor der Einrichtung) und deckt alle zurückliegenden Termine ab.
+- Heute (Atlas Beta): Mit Rhythmus steht der Eintrag nur, wenn er fällig ist (Bauregel 1); Kreis = Standardmenge (oder
+  ohne Menge) jetzt eintragen, erneutes Tippen im selben Besuch nimmt genau diese Einnahme zurück; Zeile = Einnahme mit
+  eigener Menge. Wiegen mit Rhythmus als Plus-Zeile. Ohne Rhythmus wie bisher (Tracker als Plus-Zeile, bis heute einmal
+  erfasst; Wiegen nur über Erfassen und den Bereich).
+- **Vorläufig nur auf dem jeweiligen Gerät**, nicht abgeglichen: lokale Tabelle `private_routine` (Migration
+  `v2-local-routines`, Schlüssel `tracker.<uuid>` bzw. `weight`, `format`, JSON mit ausdrücklichen Feldern). Unbekanntes
+  Format wird gemeldet, nicht gezeigt und nicht überschrieben. Ältere App-Stände übergehen die Migration.
+- Für den Abgleich wäre eine Servermigration nötig, z. B. Spalten `rhythm_kind`, `rhythm_count`, `rhythm_weekdays`,
+  `rhythm_start` in `private_trackers` (samt `push_private_tracker`-Parametern und Prüfung wie `care_schedule_valid`)
+  und eine kleine Tabelle für den Rhythmus des eigenen Wiegens.
+
 ## Speicher und Abgleich
 
 - Eigener Kern `AtlasPrivate/` (`Logic/`, `Storage/`, `State/` mit `PrivateModel`, `Sync/`, `Display/`) für Mac und

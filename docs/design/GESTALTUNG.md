@@ -103,6 +103,8 @@ Hell aus dem Entwurf übernommen; Bandlinie Privat und Arbeit sowie hell/dunkel 
 - Gassi (`AtlasPhone/DesignD/Gassi/`): Kartenkachel der laufenden Runde (D3), Detail (D18), Bewertungsblatt (D9),
   Rundenblatt, Zeitkorrektur, Gassi-Einstellungen. Karte (`WalkMap`), Notiz-Speicherung und Feldbindungen teilen sie
   mit der bisherigen Oberfläche (`AtlasPhone/Gassi/UI/`).
+- Routine (`AtlasPhone/DesignD/Routine/`): Rhythmus einer Einnahme bzw. des Wiegens (D11, als Seite statt Blatt) und
+  Richtzeiten der Mahlzeiten; Seitenrahmen `DRoutinePage`, Auswahlzeile `DRadioRow`.
 - `PaperSheet` (Blatt mit Kopf „Bereich · Art“, Titel, Schließen und Hauptknopf unten), `PaperGroup`, `PaperFieldRow`
   (Beschriftung links, Auswahl rechts; bei großer Schrift darunter), `PaperSegments` (Umschalter in einer Spur),
   `PaperChip`, `PaperDestructiveButton`, `PaperFootnote`.
@@ -118,7 +120,8 @@ Hell aus dem Entwurf übernommen; Bandlinie Privat und Arbeit sowie hell/dunkel 
 | Beobachtungen während und nach der Runde | Detail der laufenden Runde (D18), Bewertungsblatt nach „Beenden“ (D9) | Papier |
 | Beendete Runde: Karte, Zeitkorrektur, Routenkorrektur, Verweilorte, Löschen | Rundenblatt aus Stand „Gassi“, Erledigt, Verlauf | Papier; Routenkorrektur bisheriger Vollbild-Editor |
 | Route aufzeichnen, Startpunkt Zuhause | Bereich Rosie „…“; bis dahin Einstellungen → Rosie → Gassi | Papier |
-| Nächste Mahlzeit mit Mengenvorschlag | Heute, Rosie-Karte, Plus-Zeile | Papier |
+| Nächste Mahlzeit mit Mengenvorschlag | Heute, Rosie-Karte, Plus-Zeile; mit Richtzeit erst ab dieser, vorher unter „Später“ | Papier |
+| Richtzeiten der Mahlzeiten (neu, nur dieses iPhone) | Routine `.routine(.mealTimes)`, Einstieg aus Bereich Rosie | Papier |
 | Fütterung für heute/gestern/Datum, Automatengabe vormerken | Erfassen → Fütterung (D17) | Papier |
 | Vorgemerkte Automatengabe ansehen, ändern, entfernen | Heute, Zeile „vorgemerkt“ (D12) | Papier |
 | Fütterung korrigieren, umordnen, entfernen | Heute „Erledigt“, Verlauf, Bereich Rosie | Papier (aus Verlauf und Rosie-Seite noch alt) |
@@ -129,6 +132,7 @@ Hell aus dem Entwurf übernommen; Bandlinie Privat und Arbeit sowie hell/dunkel 
 | Rosie-Erinnerungen (Uhrzeiten, Futter/Medikamente) | Einstellungen → Erinnerungen | alt (Abschnitt) |
 | Privat: Einnahme erfassen und korrigieren | Heute, Privat-Karte; Erfassen → Tracker (D13) | Papier |
 | Privat: Tracker anlegen, bearbeiten, ausblenden | Bereich Privat (D5), Routine (D11); ohne Tracker auch Erfassen | Blatt Papier, Verwaltung alt |
+| Privat: Rhythmus für Einnahme und Wiegen (neu, nur dieses iPhone) | Routine (D11) `.routine(.tracker(id))` bzw. `.routine(.privateWeight)`, Einstieg aus Bereich Privat | Papier |
 | Privat: Gewicht, Zielgewicht, Verlauf | Erfassen → Gewicht; Bereich Privat | Wiegen und Blätter Papier, Verlauf alt |
 | Verlauf mit Bereichsfilter und Kalender | Suche (D6) und Bereichsseiten | alt |
 | Notizen: Liste, Bereichsfilter, Tags, Suche, Bearbeiten | Bereich → Notizen (D8), Suche | alt |

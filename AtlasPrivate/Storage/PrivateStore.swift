@@ -6,6 +6,8 @@ struct PrivateSnapshot: Sendable {
     var intakes: [PrivateIntake]
     var weights: [PrivateWeight]
     var targets: [PrivateWeightTarget]
+    /// Nur auf diesem Gerät gespeicherte Rhythmen (`PrivateRoutineStore`).
+    var routines: [PrivateRoutineSubject: PrivateRoutine] = [:]
     var errors: [String]
 }
 
@@ -36,7 +38,9 @@ struct PrivateStore: Sendable {
         if rejected > 0 {
             errors.append("\(rejected) Einträge vom Server konnten auf diesem Gerät nicht gelesen werden (ggf. App aktualisieren).")
         }
-        return PrivateSnapshot(trackers: trackers, intakes: intakes, weights: weights, targets: targets, errors: errors)
+        let routines = try readRoutines(db, errors: &errors)
+        return PrivateSnapshot(trackers: trackers, intakes: intakes, weights: weights, targets: targets,
+                               routines: routines, errors: errors)
     }
     func observe() -> AsyncValueObservation<PrivateSnapshot> {
         ValueObservation.tracking(Self.snapshot).values(in: writer)

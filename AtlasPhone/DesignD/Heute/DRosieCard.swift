@@ -2,8 +2,9 @@
 import SwiftUI
 
 /// Bereichskarte Rosie in Heute (D1, D12): Stand-Band (Gassi, Fütterung, Futter), dann nur Fälliges – nächste
-/// Mahlzeit (wie bisher über `showsTodayFeeding`), vorgemerkte Automatengaben, jetzt anstehende Medikamente und
-/// fällige Pflege. „Später“ und „Erledigt“ eingeklappt am Ende. Regeln wie in der bisherigen Heute-Ansicht.
+/// Mahlzeit (wie bisher über `showsTodayFeeding`, mit Richtzeit erst ab dieser), vorgemerkte Automatengaben, jetzt
+/// anstehende Medikamente und fällige Pflege. „Später“ (Medikamente und eine Mahlzeit vor ihrer Richtzeit, „ab hh:mm“)
+/// und „Erledigt“ eingeklappt am Ende. Regeln wie in der bisherigen Heute-Ansicht.
 struct DRosieCard: View {
     @Environment(RosieModel.self) private var rosie
     @Environment(CareModel.self) private var care
@@ -16,6 +17,15 @@ struct DRosieCard: View {
     @State private var careError: String?
 
     var body: some View {
+        // Minütlich neu: Stand-Band und das Erreichen einer Richtzeit.
+        TimelineView(.everyMinute) { context in
+            card(now: context.date)
+        }
+        .onDisappear { rosie.checkedHere.removeAll(); careCheckedHere.removeAll() }
+        .careAlert($careError)
+    }
+
+    @ViewBuilder private func card(now: Date) -> some View {
         let dueMeds = rosie.todaySchedules.filter {
             (rosie.dose(for: $0) == nil && rosie.dueSlots.contains($0.slot)) || rosie.checkedHere.contains($0.id)
         }
@@ -27,28 +37,32 @@ struct DRosieCard: View {
             care.doneToday($0.id) == nil ? $0.status.rank < 2 : careCheckedHere.contains($0.id)
         }
         let showsFeeding = rosie.showsTodayFeeding
-        let open = (showsFeeding && rosie.reservationSnapshot != nil ? 1 : 0)
+        // Vor ihrer Richtzeit steht die nächste Mahlzeit unter „Später“ (Entscheidung 6); ohne Richtzeit wie bisher.
+        let pendingMinute = showsFeeding ? rosie.pendingMealTargetMinute(now: now) : nil
+        let feedingOnTop = showsFeeding && pendingMinute == nil
+        let open = (feedingOnTop && rosie.reservationSnapshot != nil ? 1 : 0)
             + dueMeds.filter { rosie.dose(for: $0) == nil }.count
             + dueCare.filter { care.doneToday($0.id) == nil }.count
+        let later = laterSummary(meds: laterMeds, mealMinute: pendingMinute)
         let done = DoneItems(rosie: rosie, care: care, gassi: gassi, checkedCare: careCheckedHere)
 
         PaperAreaCard(area: .rosie, summary: open > 0 ? "\(open) offen" : nil, openArea: { nav.push(.rosie) }) {
-            TimelineView(.everyMinute) { context in
-                PaperStandBand(area: .rosie, items: standItems(now: context.date))
-            }
-            if showsFeeding { feedingRow }
+            PaperStandBand(area: .rosie, items: standItems(now: now))
+            if feedingOnTop { feedingRow(pendingMinute: nil) }
             ForEach(rosie.content.scheduledFeedings.sorted { $0.scheduledAt < $1.scheduledAt }) { scheduledRow($0) }
             ForEach(dueMeds) { medRow($0) }
             ForEach(dueCare) { careRow($0) }
             if let error = care.loadError {
                 warning("Pflegedaten nicht vollständig lesbar: \(error)")
             }
-            if !laterMeds.isEmpty {
+            if !later.isEmpty {
                 PaperDivider()
-                PaperDisclosureRow(title: "Später",
-                                   summary: laterMeds.map { "\($0.name) ab \($0.slot.dueTime)" }.joined(separator: " · "),
-                                   count: laterMeds.count, symbol: "clock", expanded: $showsLater)
-                if showsLater { ForEach(laterMeds) { medRow($0) } }
+                PaperDisclosureRow(title: "Später", summary: later.joined(separator: " · "),
+                                   count: later.count, symbol: "clock", expanded: $showsLater)
+                if showsLater {
+                    if let pendingMinute { feedingRow(pendingMinute: pendingMinute) }
+                    ForEach(laterMeds) { medRow($0) }
+                }
             }
             if !done.isEmpty {
                 PaperDivider()
@@ -57,8 +71,16 @@ struct DRosieCard: View {
                 if showsDone { doneRows(done) }
             }
         }
-        .onDisappear { rosie.checkedHere.removeAll(); careCheckedHere.removeAll() }
-        .careAlert($careError)
+    }
+
+    /// „Mahlzeit 3 ab 17:00 · Medikament A ab 17:30“, nach Uhrzeit geordnet.
+    private func laterSummary(meds: [MedicationSchedule], mealMinute: Int?) -> [String] {
+        var items = meds.map { (minute: $0.slot.dueMinute, text: "\($0.name) ab \($0.slot.dueTime)") }
+        if let mealMinute, let name = rosie.reservationSnapshot?.open.first?.name {
+            items.append((minute: mealMinute, text: "\(name) ab \(MealTargetTimes.text(mealMinute))"))
+        }
+        // Stabil sortiert: gleiche Uhrzeit behält die bisherige Reihenfolge (Mahlzeit nach Medikamenten).
+        return items.enumerated().sorted { ($0.element.minute, $0.offset) < ($1.element.minute, $1.offset) }.map(\.element.text)
     }
 
     // MARK: Stand
@@ -109,12 +131,16 @@ struct DRosieCard: View {
 
     // MARK: Zeilen
 
-    @ViewBuilder private var feedingRow: some View {
+    /// Nächste Mahlzeit. `pendingMinute`: Richtzeit noch nicht erreicht (Zeile unter „Später“, rechts „ab hh:mm“);
+    /// sonst rechts die bekannte Richtzeit.
+    @ViewBuilder private func feedingRow(pendingMinute: Int?) -> some View {
         PaperDivider()
         if let snapshot = rosie.reservationSnapshot {
             let name = snapshot.open.first?.name ?? "Zusätzliche Fütterung"
+            let trailing = pendingMinute.map { "ab \(MealTargetTimes.text($0))" }
+                ?? (snapshot.open.isEmpty ? nil : rosie.nextMealTargetMinute.map(MealTargetTimes.text))
             PaperRow(control: .plus(.rosie, label: "\(name) eintragen", action: { nav.present(.feeding) }),
-                     title: name, subtitle: feedingSubtitle(snapshot), onOpen: { nav.present(.feeding) })
+                     title: name, subtitle: feedingSubtitle(snapshot), trailing: trailing, onOpen: { nav.present(.feeding) })
         } else {
             PaperRow(control: .symbol("fork.knife", .rosie), title: "Kein Futterplan", subtitle: "Am Mac einrichten")
         }

@@ -1,5 +1,8 @@
 import Foundation
 import Observation
+#if canImport(AtlasRhythmLogic)
+import AtlasRhythmLogic
+#endif
 
 @MainActor @Observable
 final class PrivateModel {
@@ -10,6 +13,8 @@ final class PrivateModel {
     private(set) var intakes: [PrivateIntake] = []
     private(set) var weights: [PrivateWeight] = []
     private(set) var targets: [PrivateWeightTarget] = []
+    /// Nur auf diesem Gerät gespeicherte Rhythmen (nicht abgeglichen).
+    private(set) var routines: [PrivateRoutineSubject: PrivateRoutine] = [:]
     var onCommit: (() -> Void)?
     /// Sachlicher Hinweis für die Oberfläche, z. B. eine vom Server abgelehnte Änderung (iPhone-Meldung).
     var notice: String?
@@ -49,8 +54,22 @@ final class PrivateModel {
         }
         intakes = snapshot.intakes.sorted { ($0.takenAt, $0.id.uuidString) > ($1.takenAt, $1.id.uuidString) }
         weights = snapshot.weights.sorted { ($0.measuredAt, $0.id.uuidString) > ($1.measuredAt, $1.id.uuidString) }
+        routines = snapshot.routines
         targets = snapshot.targets.sorted { ($0.validFrom, $0.id.uuidString) > ($1.validFrom, $1.id.uuidString) }
         loadError = snapshot.errors.isEmpty ? nil : snapshot.errors.joined(separator: "\n")
+    }
+    func routine(for subject: PrivateRoutineSubject) -> PrivateRoutine? { routines[subject] }
+    /// Fälligkeit eines Rhythmus gegenüber heute; `nil` ohne Rhythmus oder bei nicht berechenbarer Regel.
+    func routineDue(for subject: PrivateRoutineSubject) -> PrivateRoutineDue? {
+        guard let routine = routines[subject] else { return nil }
+        return try? PrivateRoutineDerivation.due(routine, lastDay: PrivateRoutineDerivation.lastDay(subject, intakes: intakes, weights: weights),
+                                                today: today)
+    }
+    /// Nur lokal: kein `onCommit`, weil nichts abzugleichen ist.
+    func setRhythm(_ rhythm: Rhythm?, for subject: PrivateRoutineSubject) throws {
+        guard let store else { throw PrivateError.invalid(loadError ?? "Privatspeicher nicht verfügbar.") }
+        try store.setRhythm(rhythm, for: subject, today: PrivateDay.string(.now))
+        do { apply(try store.snapshot()) } catch { loadError = error.localizedDescription }
     }
     func refreshDay(now: Date = .now) {
         today = PrivateDay.string(now)

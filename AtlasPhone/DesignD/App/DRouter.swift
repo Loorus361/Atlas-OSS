@@ -39,6 +39,8 @@ enum DRoute: Hashable {
     case trash
     /// Gassi-Aufzeichnung dieses iPhones (Route, Startpunkt Zuhause).
     case gassiSettings
+    /// Rhythmus einer Einnahme oder des eigenen Wiegens (D11) bzw. Richtzeiten der Mahlzeiten (DesignD/Routine/).
+    case routine(DRoutineTarget)
 
     @MainActor @ViewBuilder var destination: some View {
         switch self {
@@ -54,6 +56,7 @@ enum DRoute: Hashable {
         case .privateWeight: PrivateWeightView()
         case .trash: TrashView()
         case .gassiSettings: DGassiSettingsView()
+        case .routine(let target): DRoutineView(target: target)
         }
     }
 }

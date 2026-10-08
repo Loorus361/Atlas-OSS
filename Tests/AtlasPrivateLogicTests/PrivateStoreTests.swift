@@ -13,7 +13,7 @@ final class PrivateStoreTests: XCTestCase {
             XCTAssertEqual(seed.id, "5c8f3e2a-1b7d-4f60-9a4e-0d1f2c3b4a01")
             XCTAssertFalse(seed.pending); XCTAssertEqual(seed.server_version, 0); XCTAssertEqual(seed.format, 1)
             XCTAssertEqual(seed.edited_at, 0); XCTAssertNil(seed.unit); XCTAssertNil(seed.default_amount)
-            XCTAssertEqual(try String.fetchAll(db, sql: "SELECT identifier FROM grdb_migrations ORDER BY identifier"), ["v1-privat", "v1-privat-seed"])
+            XCTAssertEqual(try String.fetchAll(db, sql: "SELECT identifier FROM grdb_migrations ORDER BY identifier"), ["v1-privat", "v1-privat-seed", "v2-local-routines"])
         }
         try store.setArchived(PrivateTracker.psylliumID, archived: true)
         store = try PrivateStore(PrivateDatabase(writer: writer))

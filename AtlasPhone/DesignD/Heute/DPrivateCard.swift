@@ -1,24 +1,39 @@
 #if ATLAS_BETA
 import SwiftUI
 
-/// Bereichskarte Privat in Heute (D1). Einnahmen haben noch keinen Rhythmus (Scheibe 6): Ein aktiver Tracker steht
-/// als Plus-Zeile in Heute, bis er heute einmal erfasst ist; weitere Einnahmen über Erfassen oder den Bereich.
-/// Heute Erfasstes (Einnahmen, eigenes Gewicht) steht eingeklappt unter „Erledigt“.
+/// Bereichskarte Privat in Heute (D1). Mit Rhythmus (D11, nur auf diesem iPhone) steht ein Tracker bzw. „Wiegen“ nur
+/// oben, wenn er fällig ist (Bauregel 1): Kreis = mit Standardmenge jetzt eintragen, Zeile = Einnahme mit eigener Menge.
+/// Ohne Rhythmus wie bisher: aktiver Tracker als Plus-Zeile, bis er heute einmal erfasst ist; Wiegen nur über Erfassen
+/// und den Bereich. Heute Erfasstes (Einnahmen, eigenes Gewicht) steht eingeklappt unter „Erledigt“.
 struct DPrivateCard: View {
     @Environment(PrivateModel.self) private var personal
     @Environment(DNavigation.self) private var nav
     @State private var showsDone = false
+    /// In diesem Besuch per Kreis eingetragene Einnahmen (Tracker → Einnahme): bleiben oben mit Haken und lassen sich
+    /// zurücknehmen, wie abgehakte Medikamente.
+    @State private var checkedHere: [UUID: UUID] = [:]
+    @State private var error: String?
 
     var body: some View {
-        let open = personal.activeTrackers.filter { personal.todayIntakes(for: $0.id).isEmpty }
-        let intakes = personal.intakes.filter { $0.day == personal.today }.sorted { $0.takenAt < $1.takenAt }
+        let trackers = personal.activeTrackers
+        let plain = trackers.filter { personal.routine(for: .tracker($0.id)) == nil && personal.todayIntakes(for: $0.id).isEmpty }
+        let routine = trackers.filter { tracker in
+            checkedHere[tracker.id] != nil || personal.routineDue(for: .tracker(tracker.id))?.isDue == true
+        }
+        let weightDue = personal.routineDue(for: .weight).flatMap { $0.isDue ? $0 : nil }
+        let shownIntakes = Set(checkedHere.values)
+        let intakes = personal.intakes.filter { $0.day == personal.today && !shownIntakes.contains($0.id) }
+            .sorted { $0.takenAt < $1.takenAt }
         let weights = personal.weights.filter { $0.day == personal.today }
         let doneCount = intakes.count + weights.count
-        let hasContent = !open.isEmpty || doneCount > 0 || personal.loadError != nil
+        let openCount = plain.count + routine.filter { checkedHere[$0.id] == nil }.count + (weightDue == nil ? 0 : 1)
+        let hasContent = openCount > 0 || !routine.isEmpty || doneCount > 0 || personal.loadError != nil
 
-        PaperAreaCard(area: .privat, summary: open.isEmpty ? nil : "\(open.count) offen", hasContent: hasContent,
+        PaperAreaCard(area: .privat, summary: openCount == 0 ? nil : "\(openCount) offen", hasContent: hasContent,
                       openArea: { nav.push(.privat) }) {
-            ForEach(open) { tracker in
+            ForEach(routine) { routineRow($0) }
+            if let weightDue { weightRow(weightDue) }
+            ForEach(plain) { tracker in
                 PaperDivider()
                 PaperRow(control: .plus(.privat, label: "\(tracker.title) erfassen", action: { nav.present(.intake(tracker)) }),
                          title: tracker.title, subtitle: PrivateText.amount(tracker.defaultAmount, unit: tracker.unit),
@@ -51,6 +66,50 @@ struct DPrivateCard: View {
                 }
             }
         }
+        .onDisappear { checkedHere.removeAll() }
+        .privateAlert($error)
+    }
+
+    // MARK: Mit Rhythmus
+
+    @ViewBuilder private func routineRow(_ tracker: PrivateTracker) -> some View {
+        let checked = checkedHere[tracker.id].flatMap { id in personal.intakes.first { $0.id == id } }
+        let due = personal.routineDue(for: .tracker(tracker.id))
+        let rule = personal.routine(for: .tracker(tracker.id)).map { RhythmText.rule($0.rhythm) }
+        let amount = PrivateText.amount(checked?.amount ?? tracker.defaultAmount, unit: checked?.unit ?? tracker.unit)
+        PaperDivider()
+        PaperRow(control: .check(done: checked != nil,
+                                 label: checked == nil ? "\(tracker.title) jetzt eintragen" : "\(tracker.title) eingetragen, zurücknehmen",
+                                 action: { toggle(tracker, checked: checked) }),
+                 title: tracker.title, subtitle: [amount, rule].compactMap { $0 }.joined(separator: " · "),
+                 trailing: checked.map { PrivateText.time($0.takenAt) } ?? due?.text,
+                 status: checked == nil && (due?.days ?? 0) < 0 ? .overdue : .normal,
+                 onOpen: { nav.present(checked.map { .intakeCorrection($0) } ?? .intake(tracker)) })
+    }
+
+    /// Kreis: Standardmenge (oder ohne Menge) jetzt eintragen; erneutes Tippen nimmt genau diese Einnahme zurück.
+    private func toggle(_ tracker: PrivateTracker, checked: PrivateIntake?) {
+        do {
+            if let checked {
+                try withAnimation { try personal.deleteIntake(checked.id) }
+                checkedHere[tracker.id] = nil
+            } else {
+                let id = try withAnimation {
+                    try personal.recordIntake(trackerID: tracker.id, amount: tracker.defaultAmount, expectedUnit: .some(tracker.unit))
+                }
+                checkedHere[tracker.id] = id
+            }
+        } catch { self.error = error.localizedDescription }
+    }
+
+    @ViewBuilder private func weightRow(_ due: PrivateRoutineDue) -> some View {
+        let rule = personal.routine(for: .weight).map { RhythmText.rule($0.rhythm) }
+        let last = personal.latestWeight.map { "zuletzt \(WeightText.kg($0.kg))" }
+        PaperDivider()
+        PaperRow(control: .plus(.privat, label: "Gewicht eintragen", action: { nav.present(.weighPrivate) }),
+                 title: "Wiegen", subtitle: [rule, last].compactMap { $0 }.joined(separator: " · "),
+                 trailing: due.text, status: due.days < 0 ? .overdue : .normal,
+                 onOpen: { nav.present(.weighPrivate) })
     }
 
     private func summary(intakes: Int, weights: Int) -> String {
