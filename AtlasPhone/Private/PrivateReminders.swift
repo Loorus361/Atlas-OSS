@@ -70,8 +70,12 @@ final class PrivateReminders {
         .sorted { $0.id < $1.id }
     }
 
-    /// Weitere Erinnerung lässt sich einschalten (Grenze `maximumCount`).
-    var canEnableMore: Bool { settings.times.count < Self.maximumCount }
+    /// Weitere Erinnerung lässt sich einschalten (Grenze `maximumCount`). Bei lesbarem Stand zählen nur Erinnerungen
+    /// vorhandener, sichtbarer Routinen (gelöschte oder ausgeblendete geben ihren Platz frei); sonst alle eingeschalteten.
+    var canEnableMore: Bool {
+        let readable = personal.store != nil && personal.loadError == nil
+        return (readable ? definitions.count : settings.times.count) < Self.maximumCount
+    }
 
     /// Gibt es eingeschaltete Erinnerungen (z. B. für die Hintergrundaktualisierung)?
     var hasEnabled: Bool { !settings.times.isEmpty }
