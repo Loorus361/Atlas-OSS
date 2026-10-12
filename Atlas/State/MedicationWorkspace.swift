@@ -3,21 +3,16 @@ import Foundation
 extension FeedingWorkspace {
     @discardableResult func addSchedule(_ schedule: MedicationSchedule) -> Bool {
         perform {
-            try schedule.validate()
-            guard schedule.startDate >= today else { throw FeedingFailure.invalid("Neue Einnahmezeiten können ab heute gelten.") }
-            guard !document.schedules.contains(where: { $0.medicationID == schedule.medicationID && $0.slot == schedule.slot && ($0.endDate == nil || $0.endDate! > schedule.startDate) }) else {
-                throw FeedingFailure.invalid("Für dieses Medikament ist diese Tageszeit bereits eingerichtet.")
-            }
-            var next = document; next.schedules.append(schedule)
+            var next = document
+            next.schedules = try MedicationScheduleRules.adding(schedule, to: document.schedules, today: today)
             try commit(next); showNotice("Einnahmezeit gespeichert.")
         }
     }
     func stopSchedule(_ schedule: MedicationSchedule) {
         _ = perform {
+            guard document.schedules.contains(where: { $0.id == schedule.id }) else { return }
             var next = document
-            guard let index = next.schedules.firstIndex(where: { $0.id == schedule.id }) else { return }
-            let tomorrow = DayKey.calendar.date(byAdding: .day, value: 1, to: currentInstant)!
-            next.schedules[index].endDate = DayKey.string(tomorrow)
+            next.schedules = MedicationScheduleRules.stopping(schedule, in: document.schedules, now: currentInstant)
             try commit(next); showNotice("Einnahmezeit ab morgen beendet.")
         }
     }
@@ -83,28 +78,9 @@ extension FeedingWorkspace {
 
     @discardableResult func editSchedule(_ original: MedicationSchedule, replacement: MedicationSchedule) -> Bool {
         perform {
-            try replacement.validate()
-            guard let index = document.schedules.firstIndex(where: { $0.id == original.id }),
-                  replacement.startDate >= today else { throw FeedingFailure.invalid("Eine Einnahmezeit kann ab heute geändert werden.") }
-            guard !document.administrations.contains(where: { $0.scheduleID == original.id && $0.voidedAt == nil && $0.day >= replacement.startDate }) else {
-                throw FeedingFailure.invalid("Für diese Einnahmezeit ist bereits eine Gabe erfasst. Die Änderung kann ab morgen gelten.")
-            }
-            guard !document.schedules.contains(where: {
-                $0.id != original.id && $0.medicationID == replacement.medicationID && $0.slot == replacement.slot &&
-                ($0.endDate == nil || $0.endDate! > replacement.startDate) &&
-                (replacement.endDate == nil || $0.startDate < replacement.endDate!)
-            }) else { throw FeedingFailure.invalid("Diese Einnahmezeit ist bereits eingerichtet.") }
             var next = document
-            // Beginnt die alte Einnahmezeit nicht vor der neuen, bliebe beim Beenden ein leerer Zeitraum
-            // (Ende = Beginn), den der Server ablehnt. Ihre Gaben sind dann alle zurückgenommen (Prüfung oben)
-            // und tragen ihre Angaben selbst; die Einnahmezeit wird deshalb direkt ersetzt.
-            if original.startDate >= replacement.startDate {
-                var updated = replacement; updated.id = original.id
-                next.schedules[index] = updated
-            } else {
-                next.schedules[index].endDate = replacement.startDate
-                next.schedules.append(replacement)
-            }
+            next.schedules = try MedicationScheduleRules.editing(original, to: replacement, in: document.schedules,
+                                                                 doses: document.administrations, today: today)
             try commit(next); showNotice("Einnahmezeit aktualisiert. Frühere Gaben bleiben erhalten.")
         }
     }
@@ -133,20 +109,14 @@ extension FeedingWorkspace {
 
 extension FeedingWorkspace {
     func canDeleteMedication(_ id: String) -> Bool {
-        let scheduleIDs = Set(document.schedules.filter { $0.medicationID == id }.map(\.id))
-        return !scheduleIDs.isEmpty &&
-            !document.administrations.contains { dose in
-                dose.medicationID == id || dose.scheduleID.map { scheduleIDs.contains($0) } == true
-            }
+        MedicationScheduleRules.canDelete(medicationID: id, schedules: document.schedules, doses: document.administrations)
     }
 
     @discardableResult func deleteMedication(_ id: String) -> Bool {
         perform {
-            guard canDeleteMedication(id) else {
-                throw FeedingFailure.invalid("Dieses Medikament hat bereits lokal erfasste Gaben. Beende stattdessen seine Einnahmezeiten; die Historie bleibt erhalten.")
-            }
             var next = document
-            next.schedules.removeAll { $0.medicationID == id }
+            next.schedules = try MedicationScheduleRules.deleting(medicationID: id, from: document.schedules,
+                                                                  doses: document.administrations)
             try commit(next)
             showNotice("Medikament und Einnahmezeiten gelöscht.")
         }

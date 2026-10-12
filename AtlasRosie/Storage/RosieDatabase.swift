@@ -102,6 +102,10 @@ struct RosieDatabase: Sendable {
                 t.column("minute", .integer).notNull()
             }
         }
+        m.registerMigration("v4-medication-due-minute") { db in
+            // Uhrzeit einer Einnahmezeit (Issue #84, Server-Migration 010). Leer bei älteren Einnahmezeiten.
+            try db.alter(table: "medication_schedule") { t in t.add(column: "due_minute", .integer) }
+        }
         return m
     }
 }

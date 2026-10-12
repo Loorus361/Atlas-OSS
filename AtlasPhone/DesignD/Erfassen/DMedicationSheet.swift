@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// Medikament geben (kein Artboard; nach den Regeln von D): alle Einnahmezeiten des Tages mit Kreis links zum Abhaken
-/// und Zurücknehmen wie `MedList`, gegebene Gaben und Einzelgaben öffnen die Korrektur. Einnahmezeiten richtet der Mac ein.
+/// und Zurücknehmen wie `MedList`, gegebene Gaben und Einzelgaben öffnen die Korrektur. Einnahmezeiten werden unter
+/// Rosie → Medikamente eingerichtet (#84).
 struct DMedicationSheet: View {
     @Environment(RosieModel.self) private var rosie
     @Environment(\.dismiss) private var dismiss
@@ -36,7 +37,7 @@ struct DMedicationSheet: View {
                     }
                 }
             }
-            PaperFootnote("Einnahmezeiten werden am Mac eingerichtet.")
+            PaperFootnote("Einnahmezeiten unter Rosie → Medikamente bearbeiten.")
         } bottom: {
             PaperPrimaryButton(title: "Fertig") { dismiss() }
         }
@@ -50,8 +51,8 @@ struct DMedicationSheet: View {
                                         label: dose == nil ? "\(schedule.name) als gegeben abhaken" : "\(schedule.name) gegeben, zurücknehmen",
                                         action: { withAnimation { rosie.toggle(schedule) } }),
                         title: schedule.name,
-                        subtitle: "\(schedule.slot.rawValue) · " + subtitle(amount: dose?.amount ?? schedule.amount, unit: dose?.unit ?? schedule.unit, dose: dose),
-                        trailing: dose.map { DayKey.time($0.givenAt) } ?? "ab \(schedule.slot.dueTime)",
+                        subtitle: (schedule.slotLabel.map { "\($0) · " } ?? "") + subtitle(amount: dose?.amount ?? schedule.amount, unit: dose?.unit ?? schedule.unit, dose: dose),
+                        trailing: dose.map { DayKey.time($0.givenAt) } ?? "ab \(schedule.dueTime)",
                         onOpen: dose.map { dose in { correcting = dose } })
     }
 

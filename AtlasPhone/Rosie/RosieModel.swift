@@ -2,7 +2,8 @@ import Foundation
 import Observation
 
 /// Fütterung und Medikamente auf dem iPhone: liest den lokalen Rosie-Stand laufend mit und schreibt
-/// Erfassungen über `RosieStore` (AtlasRosie/Storage/RosieEdits.swift). Pläne und Einnahmezeiten richtet der Mac ein.
+/// Erfassungen über `RosieStore` (AtlasRosie/Storage/RosieEdits.swift). Futterpläne richtet der Mac ein,
+/// Einnahmezeiten beide Geräte (Issue #84).
 @MainActor @Observable
 final class RosieModel {
     private(set) var content = RosieContent() { didSet { onStateChange?() } }
@@ -11,8 +12,8 @@ final class RosieModel {
     /// Laufender Futtertag (Issue #61): bis 04:00 der Vortag. Gilt für Fütterungsbilanz und Vorschläge,
     /// nicht für Medikamente.
     private(set) var feedingDay = FeedingDayBoundary.day(for: .now) { didSet { onStateChange?() } }
-    /// Tageszeiten, deren Medikamente jetzt anstehen (Issue #10); wird mit dem Tag laufend nachgeführt.
-    private(set) var dueSlots = RosieModel.dueSlots(at: .now)
+    /// Aktuelle Minute des Tages (Berlin) für die Fälligkeit der Einnahmezeiten (Issue #10, #84); läuft mit der Uhr mit.
+    private(set) var minuteOfDay = RosieModel.minuteOfDay(at: .now)
     /// Meldung für die Oberfläche (fehlgeschlagene Erfassung oder nicht lesbare Datenbank).
     var error: String?
     /// Lokaler Stand konnte nicht gelesen werden; `content` ist dann kein verlässlicher Stand.
@@ -73,8 +74,8 @@ final class RosieModel {
                 }
             } catch { self.error = error.localizedDescription }
         }
-        let due = Self.dueSlots(at: instant)
-        if due != dueSlots { dueSlots = due }
+        let minute = Self.minuteOfDay(at: instant)
+        if minute != minuteOfDay { minuteOfDay = minute }
         let feeding = FeedingDayBoundary.day(for: instant)
         if feeding != feedingDay { feedingDay = feeding }
         let now = DayKey.string(instant)
@@ -125,9 +126,7 @@ final class RosieModel {
     }
 
     var todaySchedules: [MedicationSchedule] {
-        content.schedules.filter { $0.applies(to: today) }.sorted {
-            (MedicationSlot.allCases.firstIndex(of: $0.slot)!, $0.name) < (MedicationSlot.allCases.firstIndex(of: $1.slot)!, $1.name)
-        }
+        content.schedules.filter { $0.applies(to: today) }.sorted(by: MedicationSchedule.byTime)
     }
 
     /// Gültige Gaben von heute, auch Einzelgaben und Gaben zu inzwischen beendeten Einnahmezeiten.
@@ -139,14 +138,17 @@ final class RosieModel {
         todayDoses.first { $0.scheduleID == schedule.id }
     }
 
-    /// Früheste Tageszeit mit noch nicht gegebenen Medikamenten, die erst später ansteht.
-    var upcomingSlot: MedicationSlot? {
-        todaySchedules.filter { dose(for: $0) == nil && !dueSlots.contains($0.slot) }
-            .map(\.slot).min { $0.dueMinute < $1.dueMinute }
+    /// `true`, sobald die Einnahmezeit heute ansteht (Uhrzeit bzw. bei älteren Einträgen die Tageszeitgrenze).
+    func isDue(_ schedule: MedicationSchedule) -> Bool { schedule.effectiveDueMinute <= minuteOfDay }
+
+    /// Früheste noch nicht gegebene Einnahmezeit, die erst später ansteht.
+    var upcomingSchedule: MedicationSchedule? {
+        todaySchedules.first { dose(for: $0) == nil && !isDue($0) }
     }
 
-    nonisolated private static func dueSlots(at date: Date) -> Set<MedicationSlot> {
-        Set(MedicationSlot.allCases.filter { $0.isDue(at: date) })
+    nonisolated private static func minuteOfDay(at date: Date) -> Int {
+        let parts = DayKey.calendar.dateComponents([.hour, .minute], from: date)
+        return parts.hour! * 60 + parts.minute!
     }
 
     /// Mengenvorschlag für die nächste offene Mahlzeit (wie am Mac); `nil` ohne Plan.
@@ -274,12 +276,13 @@ final class RosieModel {
         return Int(name.dropFirst("Mahlzeit ".count))
     }
 
-    private func openStore() throws -> RosieStore {
+    func openStore() throws -> RosieStore {
         guard let store else { throw FeedingFailure.invalid("Die Rosie-Datenbank ist nicht geöffnet.") }
         return store
     }
 
-    private func perform(_ action: () throws -> Void) -> Bool {
+    /// Führt eine Änderung aus, stößt danach den Abgleich an und meldet Fehler über `error`.
+    func perform(_ action: () throws -> Void) -> Bool {
         do {
             try action()
             onCommit?()

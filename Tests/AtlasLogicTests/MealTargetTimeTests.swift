@@ -85,7 +85,7 @@ struct MealTargetTimeTests {
         #expect(try store.content().plans.map(\.id) == [plan.id])
         #expect(try store.content().mealTargetTimes == MealTargetTimes())
         #expect(try writer.read { try String.fetchAll($0, sql: "SELECT identifier FROM grdb_migrations ORDER BY identifier") }
-                == ["v1-rosie", "v2-local-scheduled-feedings", "v3-local-meal-target-times"])
+                == ["v1-rosie", "v2-local-scheduled-feedings", "v3-local-meal-target-times", "v4-medication-due-minute"])
     }
 
     /// Rückweg: Ein App-Stand ohne `v3-…` migriert die erweiterte Datenbank ohne Fehler und liest sie unverändert.

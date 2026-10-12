@@ -26,10 +26,10 @@ struct DRosieCard: View {
 
     @ViewBuilder private func card(now: Date) -> some View {
         let dueMeds = rosie.todaySchedules.filter {
-            (rosie.dose(for: $0) == nil && rosie.dueSlots.contains($0.slot)) || rosie.checkedHere.contains($0.id)
+            (rosie.dose(for: $0) == nil && rosie.isDue($0)) || rosie.checkedHere.contains($0.id)
         }
         let laterMeds = rosie.todaySchedules.filter {
-            rosie.dose(for: $0) == nil && !rosie.dueSlots.contains($0.slot) && !rosie.checkedHere.contains($0.id)
+            rosie.dose(for: $0) == nil && !rosie.isDue($0) && !rosie.checkedHere.contains($0.id)
         }
         // Fällig und offen, oder in diesem Besuch abgehakt; nur heute tatsächlich Erledigtes bleibt stehen.
         let dueCare = care.tasks.filter {
@@ -67,7 +67,7 @@ struct DRosieCard: View {
 
     /// „Mahlzeit 3 ab 17:00 · Medikament A ab 17:30“, nach Uhrzeit geordnet.
     private func laterSummary(meds: [MedicationSchedule], mealMinute: Int?) -> [String] {
-        var items = meds.map { (minute: $0.slot.dueMinute, text: "\($0.name) ab \($0.slot.dueTime)") }
+        var items = meds.map { (minute: $0.effectiveDueMinute, text: "\($0.name) ab \($0.dueTime)") }
         if let mealMinute, let name = rosie.reservationSnapshot?.open.first?.name {
             items.append((minute: mealMinute, text: "\(name) ab \(MealTargetTimes.text(mealMinute))"))
         }
@@ -171,12 +171,13 @@ struct DRosieCard: View {
                                  label: dose == nil ? "\(schedule.name) als gegeben abhaken" : "\(schedule.name) gegeben, zurücknehmen",
                                  action: { withAnimation { rosie.toggle(schedule) } }),
                  title: schedule.name, subtitle: medSubtitle(schedule, dose: dose),
-                 trailing: dose.map { DayKey.time($0.givenAt) } ?? "ab \(schedule.slot.dueTime)",
+                 trailing: dose.map { DayKey.time($0.givenAt) } ?? "ab \(schedule.dueTime)",
                  onOpen: dose.map { dose in { nav.present(.doseCorrection(dose)) } })
     }
 
     private func medSubtitle(_ schedule: MedicationSchedule, dose: MedicationAdministration?) -> String {
-        var lines = ["\(schedule.slot.rawValue) · \(RosieText.dose(amount: dose?.amount ?? schedule.amount, unit: dose?.unit ?? schedule.unit))"]
+        var lines = [[schedule.slotLabel, RosieText.dose(amount: dose?.amount ?? schedule.amount, unit: dose?.unit ?? schedule.unit)]
+            .compactMap { $0 }.joined(separator: " · ")]
         if let dose, rosie.duplicateDoses.contains(dose.id) { lines.append("Möglicher Doppeleintrag") }
         return lines.joined(separator: "\n")
     }

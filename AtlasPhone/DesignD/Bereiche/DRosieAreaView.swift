@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Bereich Rosie (D4): je Modul eine Statuskachel aus echten Werten (Fütterung, Medikamente, Gassi, Pflege, Gewicht,
-/// Notizen), darunter Verlauf des Bereichs. „…“: Gassi-Aufzeichnung, Richtzeiten und der Hinweis, was am Mac
+/// Notizen), darunter Verlauf des Bereichs. „…“: Gassi-Aufzeichnung, Richtzeiten, Einnahmezeiten und der Hinweis, was am Mac
 /// eingerichtet wird. Erinnerungen aller Bereiche liegen in den Einstellungen (Rückmeldung Carlos 12.10.). Tierarzt und Versicherung erscheinen erst mit echter Funktion (#5, #8).
 struct DRosieAreaView: View {
     @Environment(RosieModel.self) private var rosie
@@ -14,8 +14,9 @@ struct DRosieAreaView: View {
         DAreaPage(area: .rosie) {
             Button("Gassi-Aufzeichnung", systemImage: "location") { nav.push(.gassiSettings) }
             Button("Richtzeiten der Mahlzeiten", systemImage: "clock") { nav.push(.routine(.mealTimes)) }
+            Button("Einnahmezeiten der Medikamente", systemImage: "pills") { nav.push(.routine(.medicationSchedules)) }
             Section("Am Mac einrichten") {
-                Text("Futterplan, Medikamentenzeiten und Pflegeaufgaben")
+                Text("Futterplan und Pflegeaufgaben")
             }
         } content: {
             DTileGrid(count: 6) {
@@ -51,7 +52,7 @@ struct DRosieAreaView: View {
     private var medicationTile: some View {
         let schedules = rosie.todaySchedules
         let open = schedules.filter { rosie.dose(for: $0) == nil }
-        let due = open.filter { rosie.dueSlots.contains($0.slot) }
+        let due = open.filter { rosie.isDue($0) }
         let value: String, detail: String?
         if schedules.isEmpty {
             let count = rosie.todayDoses.count
@@ -60,7 +61,7 @@ struct DRosieAreaView: View {
             value = "alle gegeben"; detail = nil
         } else {
             value = "\(open.count) offen"
-            detail = due.isEmpty ? open.map { "ab \($0.slot.dueTime)" }.first : "fällig"
+            detail = due.isEmpty ? open.map { "ab \($0.dueTime)" }.first : "fällig"
         }
         return DStatusTile(label: "Medikamente", value: value, detail: detail, status: due.isEmpty ? .normal : .overdue) {
             nav.push(.medications)

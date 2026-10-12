@@ -72,7 +72,7 @@ struct DSettingsView: View {
             } header: {
                 Text("Abgleich")
             } footer: {
-                Text("Futterplan, Medikamentenzeiten und Pflegeaufgaben werden am Mac eingerichtet.")
+                Text("Futterplan und Pflegeaufgaben werden am Mac eingerichtet.")
             }
             .listRowBackground(Paper.card)
         }

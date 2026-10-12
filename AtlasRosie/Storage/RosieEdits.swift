@@ -3,7 +3,8 @@ import GRDB
 
 /// Einzelne Erfassungen direkt auf den Datensätzen (iPhone). Jede Aktion prüft ihre Fachregeln selbst,
 /// schreibt über `upsert`/`delete` und wird damit wie jede lokale Änderung abgeglichen.
-/// Pläne und Einnahmezeiten werden hier bewusst nicht geändert; das bleibt dem Mac vorbehalten.
+/// Futterpläne werden hier bewusst nicht geändert; das bleibt dem Mac vorbehalten. Einnahmezeiten (Issue #84)
+/// folgen denselben Regeln wie am Mac (`MedicationScheduleRules`).
 extension RosieStore {
     /// Laufender Stand für die Oberfläche; meldet sich bei jeder lokalen oder abgeglichenen Änderung neu.
     func observeContent() -> AsyncValueObservation<RosieContent> {
@@ -121,6 +122,58 @@ extension RosieStore {
             try Self.upsert(StoredDoseRow(original), now: now, in: db)
             try Self.upsert(StoredDoseRow(corrected), now: now, in: db)
             return corrected
+        }
+    }
+
+    // MARK: Einnahmezeiten
+
+    func addSchedule(_ schedule: MedicationSchedule, now: Date = .now) throws {
+        try changeSchedules(now: now) { schedules, _ in
+            try MedicationScheduleRules.adding(schedule, to: schedules, today: DayKey.string(now))
+        }
+    }
+
+    func editSchedule(_ original: MedicationSchedule, to replacement: MedicationSchedule, now: Date = .now) throws {
+        try changeSchedules(now: now) { schedules, doses in
+            guard schedules.first(where: { $0.id == original.id }) == original else {
+                throw FeedingFailure.invalid("Diese Einnahmezeit wurde inzwischen geändert. Bitte neu öffnen.")
+            }
+            return try MedicationScheduleRules.editing(original, to: replacement, in: schedules, doses: doses, today: DayKey.string(now))
+        }
+    }
+
+    func stopSchedule(_ schedule: MedicationSchedule, now: Date = .now) throws {
+        try changeSchedules(now: now) { schedules, _ in
+            guard schedules.contains(where: { $0.id == schedule.id }) else {
+                throw FeedingFailure.invalid("Diese Einnahmezeit wurde inzwischen entfernt.")
+            }
+            return MedicationScheduleRules.stopping(schedule, in: schedules, now: now)
+        }
+    }
+
+    func deleteMedication(_ medicationID: String, now: Date = .now) throws {
+        try changeSchedules(now: now) { schedules, doses in
+            try MedicationScheduleRules.deleting(medicationID: medicationID, from: schedules, doses: doses)
+        }
+    }
+
+    /// Wendet eine Regel auf den aktuellen gespeicherten Stand an und schreibt nur die Unterschiede.
+    /// Gaben aller Formate zählen mit (auch nicht lesbare schützen vor Löschen), Einnahmezeiten neuerer Formate
+    /// lehnt `upsert`/`delete` ab.
+    private func changeSchedules(now: Date, _ change: ([MedicationSchedule], [MedicationAdministration]) throws -> [MedicationSchedule]) throws {
+        try writer.write { db in
+            let content = try Self.content(db)
+            guard !content.hasUnreadableRecords else {
+                throw FeedingFailure.invalid("Einige Rosie-Einträge stammen aus einer neueren Atlas-Version. Bitte zuerst aktualisieren.")
+            }
+            let old = Dictionary(uniqueKeysWithValues: content.schedules.map { ($0.id, $0) })
+            let next = try change(content.schedules, content.doses)
+            for schedule in next where old[schedule.id] != schedule {
+                try Self.upsert(StoredScheduleRow(schedule), now: now, in: db)
+            }
+            for id in Set(old.keys).subtracting(next.map(\.id)) {
+                try Self.delete(StoredScheduleRow.self, id: Self.key(id), now: now, in: db)
+            }
         }
     }
 
