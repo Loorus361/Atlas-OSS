@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// Bereich Privat (D5): je Routine (technisch Tracker) eine Zeile (Plus trägt ein, Tippen öffnet die Routine mit
+/// Bereich Privat (D5): je Routine (technisch Tracker) eine Zeile (Plus trägt ein, ohne Rhythmus sofort mit der
+/// Standardmenge (#86), mit Rhythmus über das Blatt; Tippen öffnet die Routine mit
 /// Rhythmus, Einstellungen und Einträgen), darunter Gewicht im selben Muster, dann Notizen und Verlauf des Bereichs. Ausgeblendete Einnahmen
 /// stehen eingeklappt am Ende der Gruppe. Ersetzt die frühere Kachel plus „Alle Einnahmen“/„Tracker verwalten“.
 struct DPrivateAreaView: View {
@@ -8,6 +9,8 @@ struct DPrivateAreaView: View {
     @Environment(NotesModel.self) private var notes
     @Environment(DNavigation.self) private var nav
     @State private var showsHidden = false
+    @State private var feedback = 0
+    @State private var error: String?
 
     var body: some View {
         // Kein „…“: Anlegen steht in der Liste, Zielgewicht und Rhythmus auf der Gewichtsseite (Rückmeldung 12.10.).
@@ -31,6 +34,8 @@ struct DPrivateAreaView: View {
             }
             .padding(.top, 6)
         }
+        .sensoryFeedback(.success, trigger: feedback)
+        .privateAlert($error)
     }
 
     private func section<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
@@ -77,8 +82,9 @@ struct DPrivateAreaView: View {
         let last = personal.intakes(for: tracker.id).first
         let rule = personal.routine(for: subject).map { RhythmText.rule($0.rhythm) }
         let due = personal.routineDue(for: subject)
+        let todayCount = personal.todayIntakes(for: tracker.id).count
         let trailing: String = if let last, last.day == personal.today {
-            "heute \(PrivateText.time(last.takenAt))"
+            todayCount > 1 ? "heute \(todayCount)× · \(PrivateText.time(last.takenAt))" : "heute \(PrivateText.time(last.takenAt))"
         } else if let due {
             due.text
         } else if personal.routineDueUnknown(for: subject) {
@@ -86,13 +92,25 @@ struct DPrivateAreaView: View {
         } else {
             "heute offen"
         }
-        return PaperRow(control: .plus(.privat, label: "\(tracker.title) erfassen", action: { nav.present(.intake(tracker)) }),
+        // Ohne Rhythmus (bei Bedarf): Plus trägt sofort ein, jede Betätigung eine neue Einnahme; Korrektur über die Routine.
+        let plus: () -> Void = rule == nil ? { record(tracker) } : { nav.present(.intake(tracker)) }
+        return PaperRow(control: .plus(.privat, label: rule == nil ? "\(tracker.title) jetzt eintragen" : "\(tracker.title) erfassen",
+                                       action: plus),
                         title: tracker.title,
                         subtitle: [PrivateText.amount(tracker.defaultAmount, unit: tracker.unit), rule ?? "ohne Rhythmus"]
                             .compactMap { $0 }.joined(separator: " · "),
                         trailing: trailing,
                         status: last?.day != personal.today && (due?.days ?? 0) < 0 ? .overdue : .normal,
                         onOpen: { nav.push(.tracker(tracker.id)) })
+    }
+
+    private func record(_ tracker: PrivateTracker) {
+        do {
+            _ = try withAnimation {
+                try personal.recordIntake(trackerID: tracker.id, amount: tracker.defaultAmount, expectedUnit: .some(tracker.unit))
+            }
+            feedback += 1
+        } catch { self.error = error.localizedDescription }
     }
 
     // MARK: Gewicht
@@ -162,7 +180,7 @@ struct DTrackerView: View {
                     .listRowInsets(EdgeInsets())
                     .paperRow()
                 } footer: {
-                    Text(routine == nil ? "Ohne Rhythmus steht die Routine in Heute, bis sie heute eingetragen ist."
+                    Text(routine == nil ? "Bei Bedarf: Plus in Heute trägt sofort ein, auch mehrmals am Tag. Steht in Heute, bis sie heute eingetragen ist."
                                         : "Steht in Heute, wenn sie fällig ist. Nur auf diesem iPhone gespeichert.")
                 }
             }
