@@ -33,9 +33,11 @@ anderes steht.
   Gehzeit ohne Pausen und steht während einer Pause. Pausenzeit und Gehzeit entstehen aus Zeitstempeln; die
   Pausenzeit steht separat. Tempo (min/km) nutzt ebenfalls die Gehzeit. Kein Hintergrundtimer (Systemtimer mit
   Pausenzeitpunkt). Markierungen liegen in `extra.rest_marks` (`GassiRest.swift`, Format wie `pauses`); ältere
-  App-Stände geben sie unverändert weiter und zeigen solche Runden ohne Pause.
+  App-Stände geben sie unverändert weiter und zeigen solche Runden ohne Pause. Beendet oder korrigiert ein älterer
+  Stand die Runde, gelten Markierungen nur innerhalb der Runde. Markierungen mit unbekannten Feldern werden nicht
+  bearbeitet (neueres Format).
 - Erkannte Aufenthalte lassen sich im iPhone-Rundenblatt nachträglich als „Pause gemacht“ markieren (Antippen, erneut
-  Antippen nimmt zurück), falls der Knopf vergessen wurde. Markierte Aufenthalte heißen „Pause gemacht: 8 min“,
+  Antippen nimmt nur diesen Aufenthalt zurück), falls der Knopf vergessen wurde. Markierte Aufenthalte heißen „Pause gemacht: 8 min“,
   nicht markierte bleiben „Verweilt: 8 min“ (z. B. Rosie wollte nicht weiter) und zählen zur Gehzeit.
 - Frühere harte Pausen (`pauses`, Issue #13, vor #67) behalten ihre Bedeutung: Zeit und GPS standen. Eine beim
   Aktualisieren noch offene harte Pause beendet „Weiter“ wie bisher. Neue Runden legen keine harten Pausen mehr an.

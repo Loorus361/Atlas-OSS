@@ -96,7 +96,7 @@ struct DRosieCard: View {
             guard walk.routeRequested else { return state }
             // Ohne laufende Aufzeichnung den GPS-Zustand statt einer Strecke zeigen.
             switch gassi.gps {
-            case _ where walk.isPaused, .recording: return "\(state) · \(GassiText.distance(gassi.summary(walk).distanceMeters))"
+            case _ where walk.isHardPaused, .recording: return "\(state) · \(GassiText.distance(gassi.summary(walk).distanceMeters))"
             default: return "\(state) · \(gassi.gps.title)"
             }
         }

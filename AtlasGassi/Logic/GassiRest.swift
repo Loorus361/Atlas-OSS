@@ -20,6 +20,7 @@ enum GassiRestWire {
         var started_at: Double
         var ended_at: Double?
         enum CodingKeys: String, CodingKey { case started_at, ended_at }
+        static let knownKeys: Set<String> = ["started_at", "ended_at"]
         func encode(to encoder: Encoder) throws {
             var c = encoder.container(keyedBy: CodingKeys.self)
             try c.encode(started_at, forKey: .started_at)
@@ -30,7 +31,9 @@ enum GassiRestWire {
     /// `nil`: Schlüssel fehlt oder ist `null`. Wirft `newerFormat`, wenn der Wert nicht diesem Format entspricht.
     static func decode(_ value: GassiJSONValue?) throws -> [GassiRestMark]? {
         guard let value, value != .null else { return nil }
-        guard case .array = value,
+        // Unbekannte Felder einer Markierung (neuere Version) würden beim Zurückschreiben verloren gehen: wie neueres Format.
+        guard case .array(let items) = value,
+              items.allSatisfy({ if case .object(let fields) = $0 { Set(fields.keys).isSubset(of: Mark.knownKeys) } else { false } }),
               let marks = try? gassiDecode([Mark].self, gassiJSON(value)) else { throw GassiWalkError.newerFormat }
         return marks.map {
             GassiRestMark(startedAt: Date(timeIntervalSince1970: $0.started_at),
@@ -46,8 +49,20 @@ enum GassiRestWire {
 }
 
 extension GassiWalk {
-    /// Markierte Pausen; ein unlesbarer Wert (neuere Version) zählt für die Anzeige als keine Markierung.
-    public var restMarks: [GassiRestMark] { (try? storedRestMarks()) ?? [] }
+    /// Markierte Pausen innerhalb der Runde; ein unlesbarer Wert (neuere Version) zählt für die Anzeige als keine Markierung.
+    public var restMarks: [GassiRestMark] { (try? storedRestMarks()).map(boundedToWalk) ?? [] }
+
+    /// Begrenzt Markierungen auf die Runde: Ein älterer App-Stand kann die Zeit korrigieren oder die Runde beenden,
+    /// ohne `rest_marks` anzupassen. Eine offene Markierung einer beendeten Runde endet mit der Runde.
+    func boundedToWalk(_ marks: [GassiRestMark]) -> [GassiRestMark] {
+        marks.compactMap { mark in
+            let start = max(mark.startedAt, startedAt)
+            let end = (mark.endedAt ?? endedAt).map { value in endedAt.map { min(value, $0) } ?? value }
+            if let endedAt, start > endedAt { return nil }
+            if let end, end < start { return nil }
+            return GassiRestMark(startedAt: start, endedAt: end)
+        }
+    }
 
     func storedRestMarks() throws -> [GassiRestMark] {
         let object: [String: GassiJSONValue]
@@ -71,7 +86,7 @@ extension GassiWalk {
     /// Knopf „Pause“ einer laufenden Runde: markiert ab jetzt, Zeit und GPS laufen weiter.
     public mutating func startRest(at date: Date) throws {
         guard endedAt == nil else { throw GassiWalkError.completed }
-        var marks = try storedRestMarks()
+        var marks = boundedToWalk(try storedRestMarks())
         if marks.last?.endedAt == nil, !marks.isEmpty { return }
         let date = gassiMicrosecondFloor(date)
         guard date >= (marks.last?.endedAt ?? startedAt) else { throw GassiWalkError.invalidTime }
@@ -82,7 +97,7 @@ extension GassiWalk {
     /// Knopf „Weiter“: beendet die offene Markierung.
     public mutating func endRest(at date: Date) throws {
         guard endedAt == nil else { throw GassiWalkError.completed }
-        var marks = try storedRestMarks()
+        var marks = boundedToWalk(try storedRestMarks())
         guard let last = marks.last, last.endedAt == nil else { return }
         let date = max(gassiMicrosecondFloor(date), last.startedAt)
         marks[marks.count - 1].endedAt = date
@@ -90,16 +105,24 @@ extension GassiWalk {
     }
 
     /// Nachträglich markieren oder Markierung entfernen, z. B. für einen erkannten Aufenthalt, wenn der Knopf vergessen
-    /// wurde. Markieren vereinigt mit überlappenden Markierungen; Entfernen löscht alle, die den Zeitraum überlappen.
+    /// wurde. Markieren vereinigt mit überlappenden Markierungen; Entfernen schneidet nur den Zeitraum heraus, Teile
+    /// außerhalb (z. B. ein weiterer Aufenthalt in derselben Pause) bleiben markiert.
     /// Eine offene Markierung einer laufenden Runde bleibt dabei unberührt.
     public mutating func setRest(from start: Date, to end: Date, rested: Bool) throws {
         guard start <= end else { throw GassiWalkError.invalidTime }
-        let marks = try storedRestMarks()
+        let marks = boundedToWalk(try storedRestMarks())
         let open = marks.last.flatMap { $0.endedAt == nil ? $0 : nil }
         let closed = open == nil ? marks : Array(marks.dropLast())
         func overlaps(_ mark: GassiRestMark) -> Bool { mark.startedAt <= end && (mark.endedAt ?? end) >= start }
         var result = closed.filter { !overlaps($0) }
-        if rested {
+        if !rested {
+            for mark in closed where overlaps(mark) {
+                guard let markEnd = mark.endedAt else { continue }
+                if mark.startedAt < start { result.append(GassiRestMark(startedAt: mark.startedAt, endedAt: start)) }
+                if markEnd > end { result.append(GassiRestMark(startedAt: end, endedAt: markEnd)) }
+            }
+            result.sort { $0.startedAt < $1.startedAt }
+        } else {
             let touching = closed.filter(overlaps)
             let lower = min(start, touching.map(\.startedAt).min() ?? start)
             let upper = max(end, touching.compactMap(\.endedAt).max() ?? end)
@@ -115,15 +138,7 @@ extension GassiWalk {
     mutating func clipRestMarks() throws {
         // Unlesbare Markierungen (neuere Version) bleiben unverändert stehen.
         guard let marks = try? storedRestMarks(), !marks.isEmpty else { return }
-        let clipped: [GassiRestMark] = marks.compactMap { mark in
-            let start = max(mark.startedAt, startedAt)
-            // Offene Markierung einer inzwischen beendeten Runde endet mit der Runde.
-            let end = (mark.endedAt ?? endedAt).map { value in endedAt.map { min(value, $0) } ?? value }
-            if let endedAt, start > endedAt { return nil }
-            if let end, end < start { return nil }
-            return GassiRestMark(startedAt: start, endedAt: end)
-        }
-        try setRestMarks(clipped)
+        try setRestMarks(boundedToWalk(marks))
     }
 
     static func validateRest(_ marks: [GassiRestMark], startedAt: Date, endedAt: Date?) throws {
