@@ -124,8 +124,8 @@ struct DCaptureView: View {
         if schedules.isEmpty { return rosie.todayDoses.isEmpty ? "heute keine" : "Einzelgaben" }
         let open = schedules.filter { rosie.dose(for: $0) == nil }
         if open.isEmpty { return "alle gegeben" }
-        let dueNow = open.contains { rosie.dueSlots.contains($0.slot) }
-        if !dueNow, let slot = rosie.upcomingSlot { return "\(open.count) offen · ab \(slot.dueTime)" }
+        let dueNow = open.contains { rosie.isDue($0) }
+        if !dueNow, let next = rosie.upcomingSchedule { return "\(open.count) offen · ab \(next.dueTime)" }
         return "\(open.count) offen"
     }
 

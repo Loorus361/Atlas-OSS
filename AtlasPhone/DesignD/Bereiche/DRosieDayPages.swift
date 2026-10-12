@@ -77,7 +77,7 @@ struct DFeedingDayView: View {
 }
 
 /// Medikamente des Tages (Bereich Rosie → Medikamente): Einnahmezeiten zum Abhaken (erneutes Tippen nimmt zurück),
-/// gegebene Gaben und Einzelgaben öffnen die Korrektur. Einnahmezeiten richtet der Mac ein.
+/// gegebene Gaben und Einzelgaben öffnen die Korrektur; „Einnahmezeiten bearbeiten“ führt zur Einrichtung (#84).
 struct DMedicationsView: View {
     @Environment(RosieModel.self) private var rosie
     @Environment(DNavigation.self) private var nav
@@ -91,13 +91,13 @@ struct DMedicationsView: View {
                 }
                 ForEach(rosie.todaySchedules) { schedule in
                     let dose = rosie.dose(for: schedule)
-                    let overdue = dose == nil && rosie.dueSlots.contains(schedule.slot)
+                    let overdue = dose == nil && rosie.isDue(schedule)
                     PaperRow(control: .check(done: dose != nil,
                                              label: dose == nil ? "\(schedule.name) als gegeben abhaken" : "\(schedule.name) gegeben, zurücknehmen",
                                              action: { withAnimation { rosie.toggle(schedule) } }),
                              title: schedule.name,
                              subtitle: subtitle(schedule, dose: dose),
-                             trailing: dose.map { DayKey.time($0.givenAt) } ?? "ab \(schedule.slot.dueTime)",
+                             trailing: dose.map { DayKey.time($0.givenAt) } ?? "ab \(schedule.dueTime)",
                              status: overdue ? .overdue : .normal,
                              onOpen: dose.map { dose in { nav.present(.doseCorrection(dose)) } })
                         .listRowInsets(EdgeInsets())
@@ -105,8 +105,6 @@ struct DMedicationsView: View {
                 }
             } header: {
                 Text("Einnahmezeiten")
-            } footer: {
-                Text("Einnahmezeiten werden am Mac eingerichtet.")
             }
 
             if !singles.isEmpty {
@@ -125,6 +123,7 @@ struct DMedicationsView: View {
 
             Section {
                 Button("Medikament geben", systemImage: "plus") { nav.present(.medication) }.paperRow()
+                Button("Einnahmezeiten bearbeiten", systemImage: "clock") { nav.push(.routine(.medicationSchedules)) }.paperRow()
             }
         }
         .paperList()
@@ -133,7 +132,8 @@ struct DMedicationsView: View {
     }
 
     private func subtitle(_ schedule: MedicationSchedule, dose: MedicationAdministration?) -> String {
-        var lines = ["\(schedule.slot.rawValue) · \(RosieText.dose(amount: dose?.amount ?? schedule.amount, unit: dose?.unit ?? schedule.unit))"]
+        var lines = [[schedule.slotLabel, RosieText.dose(amount: dose?.amount ?? schedule.amount, unit: dose?.unit ?? schedule.unit)]
+            .compactMap { $0 }.joined(separator: " · ")]
         if let dose, rosie.duplicateDoses.contains(dose.id) { lines.append("Möglicher Doppeleintrag") }
         return lines.joined(separator: "\n")
     }

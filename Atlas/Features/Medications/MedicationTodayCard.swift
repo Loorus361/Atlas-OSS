@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Übersicht am Mac: der ganze Medikamententag nach Tageszeit (Issue #18). Anstehende offene Einnahmezeiten
+/// Übersicht am Mac: der ganze Medikamententag nach Uhrzeit (Issue #18, #84; ältere Einträge nach Tageszeit). Anstehende offene Einnahmezeiten
 /// mit „Gegeben“, gegebene klein mit Uhrzeit, spätere grau mit „ab …“. Das iPhone zeigt bewusst nur Offenes (#10, #16).
 struct MedicationTodayCard: View {
     let workspace: FeedingWorkspace
@@ -26,11 +26,9 @@ struct MedicationTodayCard: View {
                 } else {
                     TimelineView(.everyMinute) { context in
                         VStack(alignment: .leading, spacing: 18) {
-                            ForEach(MedicationSlot.allCases) { slot in
-                                let inSlot = workspace.schedules.filter { $0.slot == slot }
-                                if !inSlot.isEmpty {
-                                    slotSection(slot, inSlot, due: !workspace.isToday || slot.isDue(at: context.date))
-                                }
+                            ForEach(MedicationSchedule.grouped(workspace.schedules), id: \.label) { group in
+                                timeSection(group.label, group.schedules,
+                                            due: !workspace.isToday || group.schedules[0].isDue(at: context.date))
                             }
                             if !singleDoses.isEmpty {
                                 VStack(alignment: .leading, spacing: 8) {
@@ -51,9 +49,10 @@ struct MedicationTodayCard: View {
             .sorted { $0.givenAt < $1.givenAt }
     }
 
-    private func slotSection(_ slot: MedicationSlot, _ schedules: [MedicationSchedule], due: Bool) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(due ? slot.rawValue : "\(slot.rawValue) · ab \(slot.dueTime) Uhr")
+    private func timeSection(_ label: String, _ schedules: [MedicationSchedule], due: Bool) -> some View {
+        let first = schedules[0]
+        return VStack(alignment: .leading, spacing: 8) {
+            Text(due ? label : first.slotLabel.map { "\($0) · ab \(first.dueTime) Uhr" } ?? "ab \(first.dueTime) Uhr")
                 .font(.caption.weight(.semibold)).foregroundStyle(due ? Palette.purple : Palette.muted)
             ForEach(schedules) { schedule in
                 if let dose = workspace.administration(for: schedule) {

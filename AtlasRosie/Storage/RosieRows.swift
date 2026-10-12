@@ -102,15 +102,18 @@ struct StoredScheduleRow: RosieRow {
     var slot: String
     var start_date: String
     var end_date: String?
+    /// Uhrzeit in Minuten nach Mitternacht; `nil` bei Einnahmezeiten nur mit Tageszeit.
+    var due_minute: Int?
 
     init(_ s: MedicationSchedule) {
         id = key(s.id); medication_id = s.medicationID; name = s.name; amount = s.amount; unit = s.unit
-        slot = s.slot.rawValue; start_date = s.startDate; end_date = s.endDate
+        slot = s.slot.rawValue; start_date = s.startDate; end_date = s.endDate; due_minute = s.dueMinute
     }
     func schedule() throws -> MedicationSchedule {
         guard let slot = MedicationSlot(rawValue: slot) else { throw FeedingFailure.invalid("Unbekannte Tageszeit einer Einnahmezeit.") }
+        guard due_minute.map({ (0..<24 * 60).contains($0) }) ?? true else { throw FeedingFailure.invalid("Ungültige Uhrzeit einer Einnahmezeit.") }
         return MedicationSchedule(id: UUID(uuidString: id)!, medicationID: medication_id, name: name, amount: amount,
-                                  unit: unit, slot: slot, startDate: start_date, endDate: end_date)
+                                  unit: unit, slot: slot, startDate: start_date, endDate: end_date, dueMinute: due_minute)
     }
 }
 
@@ -171,11 +174,11 @@ extension StoredMealRow {
 
 extension StoredScheduleRow {
     init(id: String, format: Int, server_version: Int, edited_at: Double, deleted_at: Double?, medication_id: String,
-         name: String, amount: String, unit: String, slot: String, start_date: String, end_date: String?) {
+         name: String, amount: String, unit: String, slot: String, start_date: String, end_date: String?, due_minute: Int?) {
         self.id = id; self.format = format; self.server_version = server_version; self.edited_at = edited_at
         self.deleted_at = deleted_at; pending = false
         self.medication_id = medication_id; self.name = name; self.amount = amount; self.unit = unit; self.slot = slot
-        self.start_date = start_date; self.end_date = end_date
+        self.start_date = start_date; self.end_date = end_date; self.due_minute = due_minute
     }
 }
 
