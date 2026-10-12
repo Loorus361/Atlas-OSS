@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		002BBA8E27B9962384B7A4C6 /* FeedingDraft.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA061F15A5F290A1168E1199 /* FeedingDraft.swift */; };
 		03A4E27482EAEBFE942E1C37 /* FeedingDayBoundary.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3E74427A8E8E58B71DA8EAF /* FeedingDayBoundary.swift */; };
+		04D7A2ECCA7FDE13E893C783 /* PrivateReminders.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE74455A33B7B2BAAEFF390C /* PrivateReminders.swift */; };
 		066C11846203D182DC8830F9 /* DNotesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 55C8AB3B3668E16A7E89C068 /* DNotesView.swift */; };
 		06C1E4A2F0F6AE660FF8F2A7 /* GassiRows.swift in Sources */ = {isa = PBXBuildFile; fileRef = 508F27EFC7C8606A2D721B44 /* GassiRows.swift */; };
 		07386FAE010872BC9E680F21 /* DCareCompletionSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 76965BCE8308BB1B4667A14D /* DCareCompletionSheet.swift */; };
@@ -161,6 +162,7 @@
 		76FDA3B8047DC98B70101733 /* PaperRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC87DCEFF2DB0CF6D097B947 /* PaperRow.swift */; };
 		77DCE695C2244B44E5171B85 /* ScheduledFeedingStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8BD10BB0D71283825730D907 /* ScheduledFeedingStore.swift */; };
 		78789E90EDD7997222E28BBC /* GassiActivityViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = BEC76D52F5661B9D2715EC32 /* GassiActivityViews.swift */; };
+		787B2F009860F31AAE2DB4F9 /* PrivateReminderCheck.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3E41F3F1BCB788F4884023D /* PrivateReminderCheck.swift */; };
 		78899231E8B8733588DA4BE7 /* ReminderCenter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 52A5CC7A37178A7F47AA921E /* ReminderCenter.swift */; };
 		7889D704B6DE13BD2C3FC975 /* HistoryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2673B2D482332E1A8F96C517 /* HistoryView.swift */; };
 		7920BE72205900E3BC3C5847 /* RosieReminderSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 65AE75CFA78996CB4C13C163 /* RosieReminderSection.swift */; };
@@ -231,6 +233,7 @@
 		A7BAC5FF6D39AFA30449859C /* FeedingDraft.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA061F15A5F290A1168E1199 /* FeedingDraft.swift */; };
 		A7C2D0E92EFC4F35F9FFEA38 /* GassiStartFix.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F6A43C8D5F51C3DAF1AE8D6 /* GassiStartFix.swift */; };
 		A7DBAD9A886E0B66BD6AA562 /* WeighingDifference.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB2EA776EAD3F24FC01008A8 /* WeighingDifference.swift */; };
+		A979EE030BA48120DB20D3E4 /* PrivateReminderCheck.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3E41F3F1BCB788F4884023D /* PrivateReminderCheck.swift */; };
 		A9A12DBBD83734747E3EC86A /* GassiRouteCorrection.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1B05F94508481D1F8BD3B4A /* GassiRouteCorrection.swift */; };
 		A9C41BCA219934CE7D6BC71C /* FeedingEntryRules.swift in Sources */ = {isa = PBXBuildFile; fileRef = 019569E9D0F95E85871A441B /* FeedingEntryRules.swift */; };
 		AA1CA74997744C2696440D5F /* RosieDatabase.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9FF2C9B3373893D845D9B348 /* RosieDatabase.swift */; };
@@ -560,6 +563,7 @@
 		AC3C0EAB08A4980778AE63D7 /* GassiRouteWire.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GassiRouteWire.swift; sourceTree = "<group>"; };
 		AF9EFF3D77AF312D8FE80137 /* DRunningWalkTile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DRunningWalkTile.swift; sourceTree = "<group>"; };
 		B2DF98DA5266D23446080B31 /* MealTargetTimeStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MealTargetTimeStore.swift; sourceTree = "<group>"; };
+		B3E41F3F1BCB788F4884023D /* PrivateReminderCheck.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrivateReminderCheck.swift; sourceTree = "<group>"; };
 		B46E4466ADE4AB62BCEC6E66 /* MedicationTodayCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MedicationTodayCard.swift; sourceTree = "<group>"; };
 		B5478DE3B9C9CB288B3E9F36 /* ReminderSettingsStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReminderSettingsStore.swift; sourceTree = "<group>"; };
 		B8969D1901FDCE648451E247 /* RosieRows.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RosieRows.swift; sourceTree = "<group>"; };
@@ -568,6 +572,7 @@
 		BA3276ED54D52754FCF823C7 /* MedicationUnit.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MedicationUnit.swift; sourceTree = "<group>"; };
 		BA331E7D8B83AA63DACB7FF3 /* DRosieCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DRosieCard.swift; sourceTree = "<group>"; };
 		BB2EA776EAD3F24FC01008A8 /* WeighingDifference.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeighingDifference.swift; sourceTree = "<group>"; };
+		BE74455A33B7B2BAAEFF390C /* PrivateReminders.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrivateReminders.swift; sourceTree = "<group>"; };
 		BEC76D52F5661B9D2715EC32 /* GassiActivityViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GassiActivityViews.swift; sourceTree = "<group>"; };
 		BF8756FB9B316E2F4DA828A8 /* DPrivateAreaView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DPrivateAreaView.swift; sourceTree = "<group>"; };
 		C10CE4C4270F5F5DF031C5B4 /* GassiDatabase.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GassiDatabase.swift; sourceTree = "<group>"; };
@@ -847,6 +852,7 @@
 		29754988462928A21489CA47 /* Private */ = {
 			isa = PBXGroup;
 			children = (
+				BE74455A33B7B2BAAEFF390C /* PrivateReminders.swift */,
 				519523644999BA0A8D1E525F /* PrivateViews.swift */,
 			);
 			path = Private;
@@ -1184,6 +1190,7 @@
 				4BA3A43FCA81AD3B5C673D69 /* PrivateDay.swift */,
 				00F5C48BD462FDE3A3B36DC5 /* PrivateDerivation.swift */,
 				0E2FC44AA7FCE20D75CDFE6D /* PrivateRecords.swift */,
+				B3E41F3F1BCB788F4884023D /* PrivateReminderCheck.swift */,
 				3985B6F3F1D871F63422A8C5 /* PrivateRoutine.swift */,
 			);
 			path = Logic;
@@ -1766,6 +1773,7 @@
 				2193197ED5F902327DCEBE7E /* PrivateDerivation.swift in Sources */,
 				61C661C290EB098907F4FE8B /* PrivateModel.swift in Sources */,
 				937D595404C7C09F2989119A /* PrivateRecords.swift in Sources */,
+				787B2F009860F31AAE2DB4F9 /* PrivateReminderCheck.swift in Sources */,
 				756F4282306EF725CD44D1A7 /* PrivateRoutine.swift in Sources */,
 				1367417FA0292395316CCF64 /* PrivateRoutineStore.swift in Sources */,
 				EDDC054479548B7B1AB058A9 /* PrivateRows.swift in Sources */,
@@ -1952,6 +1960,8 @@
 				8E456D5DC201614ABD46627F /* PrivateDerivation.swift in Sources */,
 				413A756830C86367E87E4EAF /* PrivateModel.swift in Sources */,
 				732CF18EFC31131548417425 /* PrivateRecords.swift in Sources */,
+				A979EE030BA48120DB20D3E4 /* PrivateReminderCheck.swift in Sources */,
+				04D7A2ECCA7FDE13E893C783 /* PrivateReminders.swift in Sources */,
 				A1632EC72D158F7796DE77AE /* PrivateRoutine.swift in Sources */,
 				8E051FCF5F3B89D1EC9FAE91 /* PrivateRoutineStore.swift in Sources */,
 				5A0F75F358FAC2736C0D24C3 /* PrivateRows.swift in Sources */,
