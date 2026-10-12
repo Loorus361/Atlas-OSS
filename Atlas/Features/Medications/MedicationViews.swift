@@ -16,19 +16,19 @@ struct MedicationPage: View {
                 Surface {
                     VStack(alignment: .leading, spacing: 10) {
                         Text("Einnahmezeiten festlegen").font(.headline)
-                        Text("Wähle Medikament, Menge und Tageszeit. Danach kannst du die Gabe direkt auf der Übersicht bestätigen.")
+                        Text("Wähle Medikament, Menge und Uhrzeit. Danach kannst du die Gabe direkt auf der Übersicht bestätigen.")
                             .foregroundStyle(Palette.muted)
                         Text("Medikamente aus der Web-App stehen bei der Auswahl bereits bereit.")
                             .font(.callout).foregroundStyle(Palette.muted)
                     }
                 }
             }
-            ForEach(MedicationSlot.allCases) { slot in
-                let schedules = workspace.schedules.filter { $0.slot == slot }
-                if !schedules.isEmpty {
+            ForEach(MedicationSchedule.grouped(workspace.schedules), id: \.label) { group in
+                let schedules = group.schedules
+                Group {
                     Surface {
                         VStack(alignment: .leading, spacing: 16) {
-                            Text(slot.rawValue).font(.headline).foregroundStyle(Palette.purple)
+                            Text(group.label).font(.headline).foregroundStyle(Palette.purple)
                             ForEach(schedules) { schedule in
                                 MedicationScheduleRow(workspace: workspace, schedule: schedule)
                                 HStack {
@@ -56,7 +56,7 @@ struct MedicationPage: View {
                     HStack {
                         VStack(alignment: .leading, spacing: 8) {
                             Text("Ab \(DayKey.display(schedule.startDate)) · \(schedule.name)").font(.headline)
-                            Text("\(schedule.slot.rawValue) · \(MedicationUnit.display(amount: schedule.amount, unit: schedule.unit))").foregroundStyle(Palette.muted)
+                            Text("\(schedule.timeLabel) · \(MedicationUnit.display(amount: schedule.amount, unit: schedule.unit))").foregroundStyle(Palette.muted)
                         }
                         Spacer()
                         Button("Bearbeiten") { editing = schedule }.buttonStyle(AtlasButtonStyle(compact: true))
@@ -77,7 +77,7 @@ struct MedicationPage: View {
                 stopping = nil
             }
         } message: {
-            Text("\(stopping?.name ?? "Medikament") wird für diese Tageszeit ab morgen nicht mehr vorgeschlagen. Bereits erfasste Gaben bleiben erhalten. Für eine spätere Fortsetzung muss eine neue Einnahmezeit eingerichtet werden.")
+            Text("\(stopping?.name ?? "Medikament") wird zu dieser Uhrzeit ab morgen nicht mehr vorgeschlagen. Bereits erfasste Gaben bleiben erhalten. Für eine spätere Fortsetzung muss eine neue Einnahmezeit eingerichtet werden.")
         }
         .confirmationDialog("Medikament löschen?", isPresented: Binding(
             get: { deleting != nil }, set: { if !$0 { deleting = nil } }
@@ -135,7 +135,7 @@ struct MedicationScheduleRow: View {
             } else {
                 Button("Gegeben", systemImage: "checkmark") { workspace.give(schedule) }
                     .buttonStyle(AtlasButtonStyle(prominent: true)).disabled(!workspace.isToday)
-                    .accessibilityLabel("\(schedule.name) \(schedule.slot.rawValue) gegeben")
+                    .accessibilityLabel("\(schedule.name) \(schedule.timeLabel) gegeben")
             }
         }
         .sheet(item: $correcting) { MedicationDoseCorrection(workspace: workspace, dose: $0) }

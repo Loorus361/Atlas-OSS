@@ -49,10 +49,12 @@ struct ServerMeal: ServerRecord {
 struct ServerSchedule: ServerRecord {
     let id: String, format: Int, version: Int, edited_at: Date, deleted_at: Date?, change_seq: Int64
     let medication_id: String, name: String, amount: String, unit: String, slot: String, start_date: String, end_date: String?
+    /// Fehlt vor Server-Migration 010 und bei Einnahmezeiten nur mit Tageszeit.
+    let due_minute: Int?
     func row() throws -> StoredScheduleRow {
         StoredScheduleRow(id: id, format: format, server_version: version, edited_at: stamp(edited_at),
                           deleted_at: deleted_at.map(stamp), medication_id: medication_id, name: name, amount: amount,
-                          unit: unit, slot: slot, start_date: start_date, end_date: end_date)
+                          unit: unit, slot: slot, start_date: start_date, end_date: end_date, due_minute: due_minute)
     }
 }
 
@@ -124,10 +126,12 @@ struct MealParams: Encodable, Sendable {
 struct ScheduleParams: Encodable, Sendable {
     let p_id: String, p_medication_id: String, p_name: String, p_amount: String, p_unit: String, p_slot: String
     let p_start_date: String, p_end_date: String?
+    /// Nur gesendet, wenn vorhanden: Einnahmezeiten ohne Uhrzeit bleiben so auch vor Server-Migration 010 abgleichbar.
+    let p_due_minute: Int?
     let p_deleted: Bool, p_edited_at: String, p_format: Int, p_base_version: Int
     init(row r: StoredScheduleRow) throws {
         p_id = r.id; p_medication_id = r.medication_id; p_name = r.name; p_amount = r.amount; p_unit = r.unit
-        p_slot = r.slot; p_start_date = r.start_date; p_end_date = r.end_date
+        p_slot = r.slot; p_start_date = r.start_date; p_end_date = r.end_date; p_due_minute = r.due_minute
         p_deleted = r.deleted_at != nil; p_edited_at = rosieTimestamp(r.edited_at); p_format = r.format
         p_base_version = r.server_version
     }
@@ -137,11 +141,12 @@ struct ScheduleParams: Encodable, Sendable {
         try c.encode(p_name, forKey: .p_name); try c.encode(p_amount, forKey: .p_amount); try c.encode(p_unit, forKey: .p_unit)
         try c.encode(p_slot, forKey: .p_slot); try c.encode(p_start_date, forKey: .p_start_date)
         try c.encode(p_end_date, forKey: .p_end_date)
+        try c.encodeIfPresent(p_due_minute, forKey: .p_due_minute)
         try c.encode(p_deleted, forKey: .p_deleted); try c.encode(p_edited_at, forKey: .p_edited_at)
         try c.encode(p_format, forKey: .p_format); try c.encode(p_base_version, forKey: .p_base_version)
     }
     enum CodingKeys: String, CodingKey {
-        case p_id, p_medication_id, p_name, p_amount, p_unit, p_slot, p_start_date, p_end_date
+        case p_id, p_medication_id, p_name, p_amount, p_unit, p_slot, p_start_date, p_end_date, p_due_minute
         case p_deleted, p_edited_at, p_format, p_base_version
     }
 }

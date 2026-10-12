@@ -2,7 +2,7 @@ import Foundation
 
 /// Was ist bei Rosie zu einem Zeitpunkt noch offen (Issue #58)? Reine Funktion über die bestehende Planung
 /// (`FeedingDayDerivation`), die Schwelle aus #50 (`FeedingRemainder`) und die Fälligkeit der Einnahmezeiten
-/// (`MedicationSlot.isDue`); keine zweite Berechnung daneben. Für künftige Tage ergibt dieselbe Funktion den
+/// (`MedicationSchedule.isDue`, Uhrzeit bzw. Tageszeitgrenze); keine zweite Berechnung daneben. Für künftige Tage ergibt dieselbe Funktion den
 /// vorhergesagten Stand (noch nichts erfasst), der bei jeder Änderung neu berechnet wird.
 struct RosieOpenItems: Equatable, Sendable {
     /// Geplante, noch nicht erfasste oder vorgemerkte Mahlzeiten des Futtertags.
@@ -38,7 +38,7 @@ enum RosieReminderCheck {
             let day = DayKey.string(instant)
             let given = Set(doses.filter { $0.day == day && $0.voidedAt == nil }.compactMap(\.scheduleID))
             // Jede geplante Dosis einzeln; beendete Einnahmezeiten gelten nicht, Einzelgaben ohne Plan erinnern nie.
-            items.openDoses = schedules.filter { $0.applies(to: day) && $0.slot.isDue(at: instant) && !given.contains($0.id) }.count
+            items.openDoses = schedules.filter { $0.applies(to: day) && $0.isDue(at: instant) && !given.contains($0.id) }.count
         }
         return items
     }

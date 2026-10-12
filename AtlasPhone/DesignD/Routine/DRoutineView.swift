@@ -2,11 +2,14 @@ import SwiftUI
 
 /// Ziele der Routine-Seiten: Rhythmus einer Einnahme bzw. des eigenen Wiegens (D11) und Richtzeiten der Mahlzeiten.
 /// Aufruf z. B. `nav.push(.routine(.tracker(tracker.id)))`, `nav.push(.routine(.privateWeight))`,
-/// `nav.push(.routine(.mealTimes))`.
+/// `nav.push(.routine(.mealTimes))`, Einnahmezeiten der Medikamente `nav.push(.routine(.medicationSchedules))`.
 enum DRoutineTarget: Hashable {
     case tracker(UUID)
     case privateWeight
     case mealTimes
+    case medicationSchedules
+    /// `nil` legt eine neue Einnahmezeit an.
+    case medicationSchedule(UUID?)
 }
 
 struct DRoutineView: View {
@@ -17,6 +20,8 @@ struct DRoutineView: View {
         case .tracker(let id): DRhythmView(subject: .tracker(id))
         case .privateWeight: DRhythmView(subject: .weight)
         case .mealTimes: DMealTimesView()
+        case .medicationSchedules: DMedicationSchedulesView()
+        case .medicationSchedule(let id): DMedicationScheduleEditor(scheduleID: id)
         }
     }
 }

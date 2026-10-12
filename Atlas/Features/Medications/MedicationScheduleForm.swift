@@ -8,7 +8,9 @@ struct MedicationScheduleForm: View {
     @State private var name = ""
     @State private var amount = ""
     @State private var unit = ""
-    @State private var slot = MedicationSlot.morning
+    /// Uhrzeit der Einnahmezeit (Issue #84); nur Stunde und Minute zählen.
+    @State private var dueTime = Date()
+    @State private var dueTimeValid = true
     @State private var start = Date()
     @State private var time = Date()
     @State private var timeValid = true
@@ -21,7 +23,7 @@ struct MedicationScheduleForm: View {
         FormSheet(title: title, subtitle: singleDose ? "Heute · \(DayKey.display(workspace.today))" : "Regelmäßige Einnahme",
                   height: (singleDose ? 360 : 380) + (MedicationUnit(text: unit)?.kind.isSpoon == true ? 36 : 0), validation: validation,
                   primaryTitle: singleDose ? "Gabe speichern" : "Einnahmezeit speichern",
-                  primaryDisabled: singleDose && customTime && !timeValid, primary: save) {
+                  primaryDisabled: singleDose ? customTime && !timeValid : !dueTimeValid, primary: save) {
             Section {
                 Picker("Medikament", selection: $medicationID) {
                     ForEach(workspace.medicationChoices) { Text($0.name).tag($0.id) }
@@ -49,9 +51,7 @@ struct MedicationScheduleForm: View {
                 }
             } else {
                 Section {
-                    Picker("Tageszeit", selection: $slot) {
-                        ForEach(editing?.slot == .night ? MedicationSlot.allCases : MedicationSlot.selectable) { Text($0.rawValue).tag($0) }
-                    }.pickerStyle(.segmented)
+                    LabeledContent("Uhrzeit") { AtlasTimeInput(time: $dueTime, valid: $dueTimeValid) }
                     LabeledContent("Gültig ab") { AtlasDateButton(date: $start, lowerBound: DayKey.date(workspace.today)) }
                 }
             }
@@ -59,13 +59,12 @@ struct MedicationScheduleForm: View {
         .onAppear {
             start = DayKey.date(workspace.today)!
             time = workspace.currentInstant
+            dueTime = Self.date(minute: editing.map { $0.dueMinute ?? $0.slot.suggestedMinute } ?? MedicationSlot.morning.suggestedMinute)
             if let editing {
                 medicationID = editing.medicationID
-                name = editing.name; amount = editing.amount; unit = editing.unit; slot = editing.slot
-                start = DayKey.date(max(editing.startDate, workspace.today))!
-                if workspace.document.administrations.contains(where: { $0.scheduleID == editing.id && $0.day == workspace.today && $0.voidedAt == nil }) {
-                    start = DayKey.calendar.date(byAdding: .day, value: 1, to: start)!
-                }
+                name = editing.name; amount = editing.amount; unit = editing.unit
+                start = DayKey.date(MedicationScheduleRules.earliestChange(of: editing, doses: workspace.document.administrations,
+                                                                           today: workspace.today))!
             } else if let first = workspace.medicationChoices.first {
                 medicationID = first.id
                 fillMedication(first.id)
@@ -80,6 +79,9 @@ struct MedicationScheduleForm: View {
         let local = workspace.document.administrations.filter { $0.day == workspace.today && $0.name == name && $0.voidedAt == nil }.map(\.givenAt)
         return (imported + local).sorted().map(DayKey.time)
     }
+    private static func date(minute: Int) -> Date {
+        DayKey.calendar.date(bySettingHour: minute / 60, minute: minute % 60, second: 0, of: .now) ?? .now
+    }
     private func fillMedication(_ id: String) {
         name = workspace.medicationChoices.first { $0.id == id }?.name ?? ""
         let defaults = workspace.medicationDefaults(id: id)
@@ -88,10 +90,11 @@ struct MedicationScheduleForm: View {
     }
     private func save() {
         let selected = workspace.medicationChoices.first { $0.id == medicationID }
+        let parts = DayKey.calendar.dateComponents([.hour, .minute], from: dueTime)
         let schedule = MedicationSchedule(medicationID: selected?.id ?? UUID().uuidString,
             name: selected?.name ?? name.trimmingCharacters(in: .whitespacesAndNewlines),
             amount: amount.trimmingCharacters(in: .whitespacesAndNewlines), unit: unit.trimmingCharacters(in: .whitespacesAndNewlines),
-            slot: slot, startDate: DayKey.string(start), endDate: editing?.endDate)
+            dueMinute: parts.hour! * 60 + parts.minute!, startDate: DayKey.string(start), endDate: editing?.endDate)
         let success: Bool
         if singleDose {
             success = workspace.recordSingleDose(MedicationDoseDraft(id: doseID, medicationID: schedule.medicationID,
