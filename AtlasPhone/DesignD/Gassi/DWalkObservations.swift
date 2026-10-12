@@ -339,13 +339,13 @@ enum DWalkText {
 
     /// Pausen der Runde: „keine“ oder die Dauer.
     static func pauses(_ walk: GassiWalk, at now: Date) -> String {
-        walk.pauses.isEmpty ? "keine" : GassiText.duration(walk.pauseDuration(at: now))
+        walk.hasPauses ? GassiText.duration(walk.pauseDuration(at: now)) : "keine"
     }
 
     /// GPS-Zustand einer laufenden Runde mit Route, wenn er statt der Strecke gezeigt werden soll (wie Leiste und
     /// Stand-Band). Ohne Route `nil`; das zeigt jede Ansicht selbst an.
     @MainActor static func gpsNote(_ walk: GassiWalk, gps: GassiGPSState) -> String? {
         guard walk.isRunning, walk.routeRequested else { return nil }
-        return walk.isPaused || gps == .recording ? nil : gps.title
+        return walk.isHardPaused || gps == .recording ? nil : gps.title
     }
 }

@@ -33,9 +33,9 @@ struct GassiRouteMap: View {
                     }
                     .annotationTitles(.hidden)
                 }
-                ForEach(dwells) { dwell in
-                    Annotation(GassiText.dwell(dwell.duration), coordinate: dwell.coordinate, anchor: .center) {
-                        Text(GassiText.dwell(dwell.duration))
+                ForEach(walk.applyingRest(to: dwells)) { dwell in
+                    Annotation(GassiText.dwell(dwell.duration, rested: dwell.rested), coordinate: dwell.coordinate, anchor: .center) {
+                        Text(GassiText.dwell(dwell.duration, rested: dwell.rested))
                             .font(.caption2.weight(.medium))
                             .padding(.horizontal, 6).padding(.vertical, 3)
                             .background(.regularMaterial, in: .rect(cornerRadius: 6))

@@ -72,7 +72,7 @@ private struct GassiWalkDetails: View {
                     stat("Dauer", GassiText.duration(walk.activeDuration(at: now)))
                     stat("Strecke", walk.isRunning ? "–" : GassiText.distance(distance))
                     stat("Tempo", walk.isRunning ? "–" : GassiText.pace(seconds: walk.activeDuration(at: now), meters: distance))
-                    if !walk.pauses.isEmpty { stat("Pausen", GassiText.duration(walk.pauseDuration(at: now))) }
+                    if walk.hasPauses { stat("Pausen", GassiText.duration(walk.pauseDuration(at: now))) }
                 }
                 Divider()
                 Grid(alignment: .leading, horizontalSpacing: 14, verticalSpacing: 7) {

@@ -9,6 +9,8 @@ public struct GassiDwell: Equatable, Sendable, Identifiable {
     public let startedAt: Date
     public let endedAt: Date
     public var duration: TimeInterval { endedAt.timeIntervalSince(startedAt) }
+    /// Überlappt eine markierte Pause (`GassiWalk.applyingRest`): „Pause gemacht“ statt unfreiwilligem Stopp (#67).
+    public internal(set) var rested = false
 }
 
 public enum GassiDwellDetection {

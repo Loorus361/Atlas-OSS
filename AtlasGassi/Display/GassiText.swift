@@ -29,8 +29,11 @@ enum GassiText {
         return (meters / 1000).formatted(.number.locale(german).precision(.fractionLength(2))) + " km"
     }
 
-    /// Beschriftung eines erkannten Aufenthalts auf der Karte (Issue #49): „Verweilt: 8 min“.
-    static func dwell(_ seconds: TimeInterval) -> String { "Verweilt: \(duration(seconds))" }
+    /// Beschriftung eines erkannten Aufenthalts auf der Karte (Issue #49): „Verweilt: 8 min“; überlappt er eine
+    /// markierte Pause (#67) „Pause gemacht: 8 min“.
+    static func dwell(_ seconds: TimeInterval, rested: Bool = false) -> String {
+        "\(rested ? "Pause gemacht" : "Verweilt"): \(duration(seconds))"
+    }
 
     /// Minuten je Kilometer aus der Zeit ohne manuelle Pausen: „15:40 /km“.
     static func pace(seconds: TimeInterval, meters: Double?) -> String {

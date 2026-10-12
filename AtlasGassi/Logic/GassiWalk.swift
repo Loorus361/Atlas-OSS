@@ -55,18 +55,46 @@ public struct GassiWalk: Identifiable, Codable, Equatable, Sendable {
     public var notes = ""
     public private(set) var pauses: [GassiPause] = []
 
-    public var isPaused: Bool { endedAt == nil && pauses.last?.endedAt == nil && !pauses.isEmpty }
+    /// Pause in der Anzeige: harte Pause (ältere Runden) oder markierte Pause (`isResting`, #67).
+    public var isPaused: Bool { isHardPaused || isResting }
+    /// Frühere harte Pause: Zeit und GPS stehen. Neue Runden pausieren nur noch markiert (`startRest`).
+    public var isHardPaused: Bool { endedAt == nil && pauses.last?.endedAt == nil && !pauses.isEmpty }
+
+    /// Harte und markierte Pausen als Zeiträume, vereinigt; eine offene endet bei `end`.
+    private func pauseIntervals(until end: Date?) -> [(start: Date, end: Date?)] {
+        let all = (pauses.map { ($0.startedAt, $0.endedAt) } + restMarks.map { ($0.startedAt, $0.endedAt) })
+            .sorted { $0.0 < $1.0 }
+        var merged: [(start: Date, end: Date?)] = []
+        for (start, stop) in all {
+            if let last = merged.last, last.end.map({ start <= $0 }) ?? true {
+                if let lastEnd = last.end, let stop {
+                    merged[merged.count - 1].end = max(lastEnd, stop)
+                } else {
+                    merged[merged.count - 1].end = nil
+                }
+            } else {
+                merged.append((start, stop))
+            }
+        }
+        return merged.map { ($0.start, $0.end ?? end) }
+    }
 
     /// Startzeit für einen Systemtimer der aktiven Dauer: abgeschlossene Pausen verschieben den Start.
     public var activeClockStart: Date {
-        startedAt.addingTimeInterval(pauses.reduce(0) { total, pause in
-            guard let end = pause.endedAt else { return total }
-            return total + end.timeIntervalSince(pause.startedAt)
+        startedAt.addingTimeInterval(pauseIntervals(until: nil).reduce(0) { total, pause in
+            guard let end = pause.end else { return total }
+            return total + end.timeIntervalSince(pause.start)
         })
     }
 
     /// Während einer offenen Pause friert der aktive Systemtimer an diesem Zeitpunkt ein.
-    public var openPauseStart: Date? { isPaused ? pauses.last?.startedAt : nil }
+    public var openPauseStart: Date? {
+        guard isPaused else { return nil }
+        return pauseIntervals(until: nil).last { $0.end == nil }?.start
+    }
+
+    /// Ob die Runde Pausen hat (hart oder markiert).
+    public var hasPauses: Bool { !pauses.isEmpty || !restMarks.isEmpty }
 
     public func requiresEditConfirmation(at now: Date) -> Bool {
         guard let endedAt else { return false }
@@ -94,10 +122,11 @@ public struct GassiWalk: Identifiable, Codable, Equatable, Sendable {
         max(0, (endedAt ?? now).timeIntervalSince(startedAt))
     }
 
+    /// Harte und markierte Pausen zusammen; die Gehzeit (`activeDuration`) rechnet sie heraus.
     public func pauseDuration(at now: Date) -> TimeInterval {
         let end = endedAt ?? now
-        return pauses.reduce(0) { total, pause in
-            total + max(0, min(pause.endedAt ?? end, end).timeIntervalSince(pause.startedAt))
+        return pauseIntervals(until: end).reduce(0) { total, pause in
+            total + max(0, min(pause.end ?? end, end).timeIntervalSince(min(pause.start, end)))
         }
     }
 
@@ -118,8 +147,10 @@ public struct GassiWalk: Identifiable, Codable, Equatable, Sendable {
     public mutating func finish(at date: Date) throws {
         if endedAt != nil { return }
         let lastEvent = pauses.last.map { $0.endedAt ?? $0.startedAt } ?? startedAt
-        guard date >= lastEvent else { throw GassiWalkError.invalidTime }
-        if isPaused { pauses[pauses.count - 1].endedAt = date }
+        let lastRest = restMarks.last.map { $0.endedAt ?? $0.startedAt } ?? startedAt
+        guard date >= max(lastEvent, lastRest) else { throw GassiWalkError.invalidTime }
+        if isResting { try endRest(at: date) }
+        if isHardPaused { pauses[pauses.count - 1].endedAt = date }
         endedAt = date
     }
 
@@ -176,6 +207,7 @@ public struct GassiWalk: Identifiable, Codable, Equatable, Sendable {
         candidate.startedAt = start
         candidate.endedAt = end
         try candidate.validate()
+        try candidate.clipRestMarks()
         self = candidate
     }
 }
