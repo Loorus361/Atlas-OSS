@@ -9,6 +9,12 @@ import SwiftUI
 final class DNavigation {
     var path = NavigationPath()
     var sheet: DSheet?
+    /// Seiten mit eigener Fläche unten (Suchfeld, „Sichern“, Textbearbeitung) blenden die Leiste aus; sie läge sonst
+    /// darüber. Zähler statt Schalter, weil beim Wechsel zwischen zwei solchen Seiten die Reihenfolge von Erscheinen
+    /// und Verschwinden nicht feststeht.
+    private(set) var bottomBarHiders = 0
+    var hidesBottomBar: Bool { bottomBarHiders > 0 }
+    func hideBottomBar(_ hide: Bool) { bottomBarHiders = max(0, bottomBarHiders + (hide ? 1 : -1)) }
 
     func push(_ route: DRoute) { path.append(route) }
     func present(_ sheet: DSheet) { self.sheet = sheet }
@@ -31,8 +37,8 @@ enum DRoute: Hashable {
     case reminders
     /// Pflegeaufgabe mit Erledigungen.
     case careTask(UUID)
-    /// Einnahmen und Tracker (Routine, D11).
-    case routines
+    /// Eine Einnahme (Tracker) mit Rhythmus, Einstellungen und Einträgen.
+    case tracker(UUID)
     case rosieWeight
     case privateWeight
     /// Zuletzt gelöschte Notizen.
@@ -64,7 +70,7 @@ enum DRoute: Hashable {
         case .settings: DSettingsView()
         case .reminders: DRemindersView()
         case .careTask(let id): DCareTaskView(taskID: id)
-        case .routines: DIntakesView()
+        case .tracker(let id): DTrackerView(trackerID: id)
         case .rosieWeight: DRosieWeightView()
         case .privateWeight: DPrivateWeightView()
         case .trash: DTrashView()
@@ -162,6 +168,20 @@ enum DSheet: Identifiable {
         case .rating(let id): DRatingSheet(walkID: id)
         case .conflict(let id): DConflictView(noteID: id)
         }
+    }
+}
+
+extension View {
+    /// Blendet die Leiste unten aus, solange diese Seite sichtbar ist (siehe `DNavigation.hidesBottomBar`).
+    func dHidesBottomBar() -> some View { modifier(DHidesBottomBar()) }
+}
+
+private struct DHidesBottomBar: ViewModifier {
+    @Environment(DNavigation.self) private var nav
+    func body(content: Content) -> some View {
+        content
+            .onAppear { nav.hideBottomBar(true) }
+            .onDisappear { nav.hideBottomBar(false) }
     }
 }
 

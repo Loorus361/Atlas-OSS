@@ -4,11 +4,10 @@ import SwiftUI
 /// Bereichskarte Privat in Heute (D1). Mit Rhythmus (D11, nur auf diesem iPhone) steht ein Tracker bzw. „Wiegen“ nur
 /// oben, wenn er fällig ist (Bauregel 1): Kreis = mit Standardmenge jetzt eintragen, Zeile = Einnahme mit eigener Menge.
 /// Ohne Rhythmus wie bisher: aktiver Tracker als Plus-Zeile, bis er heute einmal erfasst ist; Wiegen nur über Erfassen
-/// und den Bereich. Heute Erfasstes (Einnahmen, eigenes Gewicht) steht eingeklappt unter „Erledigt“.
+/// und den Bereich. Heute Erfasstes verschwindet aus Heute und steht im Verlauf (Rückmeldung Carlos 08.10.).
 struct DPrivateCard: View {
     @Environment(PrivateModel.self) private var personal
     @Environment(DNavigation.self) private var nav
-    @State private var showsDone = false
     /// In diesem Besuch per Kreis eingetragene Einnahmen (Tracker → Einnahme): bleiben oben mit Haken und lassen sich
     /// zurücknehmen, wie abgehakte Medikamente.
     @State private var checkedHere: [UUID: UUID] = [:]
@@ -25,15 +24,10 @@ struct DPrivateCard: View {
         }
         let weightDue = personal.routineDue(for: .weight).flatMap { $0.isDue ? $0 : nil }
         let weightUnknown = personal.routineDueUnknown(for: .weight)
-        let shownIntakes = Set(checked.values.map(\.id))
-        let intakes = personal.intakes.filter { $0.day == personal.today && !shownIntakes.contains($0.id) }
-            .sorted { $0.takenAt < $1.takenAt }
-        let weights = personal.weights.filter { $0.day == personal.today }
-        let doneCount = intakes.count + weights.count
         // Unbekannte Fälligkeit zählt nicht als offen, steht aber zur Prüfung in der Karte.
         let openCount = plain.count + (weightDue == nil ? 0 : 1)
             + routine.filter { checked[$0.id] == nil && !personal.routineDueUnknown(for: .tracker($0.id)) }.count
-        let hasContent = openCount > 0 || !routine.isEmpty || weightUnknown || doneCount > 0 || personal.loadError != nil
+        let hasContent = openCount > 0 || !routine.isEmpty || weightUnknown || personal.loadError != nil
 
         PaperAreaCard(area: .privat, summary: openCount == 0 ? nil : "\(openCount) offen", hasContent: hasContent,
                       openArea: { nav.push(.privat) }) {
@@ -51,25 +45,6 @@ struct DPrivateCard: View {
                     .font(.footnote).foregroundStyle(Paper.overdue)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 16).padding(.vertical, 10)
-            }
-            if doneCount > 0 {
-                PaperDivider()
-                PaperDisclosureRow(title: "Erledigt", summary: summary(intakes: intakes.count, weights: weights.count),
-                                   count: doneCount, symbol: "checkmark.circle", expanded: $showsDone)
-                if showsDone {
-                    ForEach(intakes) { intake in
-                        PaperDivider()
-                        PaperRow(control: .doneMark, title: personal.tracker(intake.trackerID)?.title ?? "Entfernter Tracker",
-                                 subtitle: PrivateText.amount(intake.amount, unit: intake.unit) ?? "ohne Menge",
-                                 trailing: PrivateText.time(intake.takenAt),
-                                 onOpen: { nav.present(.intakeCorrection(intake)) })
-                    }
-                    ForEach(weights) { weight in
-                        PaperDivider()
-                        PaperRow(control: .doneMark, title: "Gewicht", subtitle: WeightText.kg(weight.kg),
-                                 onOpen: { nav.push(.privateWeight) })
-                    }
-                }
             }
         }
         .onDisappear { checkedHere.removeAll() }
@@ -126,13 +101,6 @@ struct DPrivateCard: View {
                  title: "Wiegen", subtitle: [rule, last].compactMap { $0 }.joined(separator: " · "),
                  trailing: due?.text ?? "unbekannt", status: (due?.days ?? 0) < 0 ? .overdue : .normal,
                  onOpen: { nav.present(.weighPrivate) })
-    }
-
-    private func summary(intakes: Int, weights: Int) -> String {
-        var parts: [String] = []
-        if intakes > 0 { parts.append(intakes == 1 ? "1 Einnahme" : "\(intakes) Einnahmen") }
-        if weights > 0 { parts.append("Gewicht") }
-        return parts.joined(separator: " · ")
     }
 }
 #endif

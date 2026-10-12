@@ -97,7 +97,7 @@ struct DIntakeCorrection: View {
     }
 }
 
-/// Tracker anlegen oder bearbeiten (wie `TrackerSheet`). Bisherige Einnahmen behalten ihre Einheit.
+/// Einnahme (Tracker) anlegen oder bearbeiten (wie `TrackerSheet`). Bisherige Einnahmen behalten ihre Einheit.
 struct DTrackerSheet: View {
     @Environment(PrivateModel.self) private var personal
     @Environment(\.dismiss) private var dismiss
@@ -111,7 +111,7 @@ struct DTrackerSheet: View {
     private var cleanTitle: String { title.trimmingCharacters(in: .whitespacesAndNewlines) }
 
     var body: some View {
-        PaperSheet(kicker: "Privat · Einnahmen", title: editing == nil ? "Tracker anlegen" : "Tracker bearbeiten",
+        PaperSheet(kicker: "Privat · Einnahmen", title: editing == nil ? "Einnahme anlegen" : "Einnahme bearbeiten",
                    closeLabel: "Abbrechen") {
             PaperGroup {
                 field("Name", "z. B. Flohsamenschalen", text: $title)

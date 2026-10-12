@@ -1,107 +1,112 @@
 #if ATLAS_BETA
 import SwiftUI
 
-/// Bereich Privat (D5): Einnahmen je Tracker als Kachel (Tippen erfasst), Liste aller Einnahmen, Gewicht mit Ziel,
-/// Notizen und Verlauf des Bereichs. „…“: Tracker anlegen und verwalten, Zielgewicht. Packliste und Finanzen
-/// erscheinen erst mit echter Funktion.
+/// Bereich Privat (D5): je Einnahme eine Zeile (Plus erfasst, Tippen öffnet die Einnahme mit Rhythmus, Einstellungen
+/// und Einträgen), darunter Gewicht im selben Muster, dann Notizen und Verlauf des Bereichs. Ausgeblendete Einnahmen
+/// stehen eingeklappt am Ende der Gruppe. Ersetzt die frühere Kachel plus „Alle Einnahmen“/„Tracker verwalten“.
 struct DPrivateAreaView: View {
     @Environment(PrivateModel.self) private var personal
     @Environment(NotesModel.self) private var notes
     @Environment(DNavigation.self) private var nav
+    @State private var showsHidden = false
 
     var body: some View {
         DAreaPage(area: .privat) {
-            Button("Tracker anlegen", systemImage: "plus") { nav.present(.tracker(nil)) }
+            Button("Einnahme anlegen", systemImage: "plus") { nav.present(.tracker(nil)) }
                 .disabled(personal.store == nil)
-            Button("Tracker verwalten", systemImage: "list.bullet") { nav.push(.routines) }
             Button("Zielgewicht", systemImage: "target") { nav.present(.privateTarget) }
                 .disabled(personal.store == nil)
-            // Rhythmus (D11) je Einnahme und für das eigene Wiegen.
-            Menu("Rhythmus", systemImage: "repeat") {
-                ForEach(personal.activeTrackers) { tracker in
-                    Button(tracker.title) { nav.push(.routine(.tracker(tracker.id))) }
-                }
-                Button("Wiegen") { nav.push(.routine(.privateWeight)) }
-            }
-            .disabled(personal.store == nil)
         } content: {
             if let error = personal.loadError { DWarningLine(text: "Private Daten nicht vollständig lesbar: \(error)") }
-            intakes
-            weightCard
+            section("Einnahmen") { intakes }
+            section("Gewicht") {
+                PaperGroup {
+                    PaperRow(control: .plus(.privat, label: "Gewicht eintragen", action: { nav.present(.weighPrivate) }),
+                             title: "Wiegen", subtitle: weightDetail,
+                             trailing: personal.latestWeight.map { WeightText.kg($0.kg) } ?? "noch keins",
+                             onOpen: { nav.push(.privateWeight) })
+                }
+                .disabled(personal.store == nil)
+            }
             PaperGroup {
                 PaperLinkRow(title: "Notizen", value: "\(notes.notes.filter { $0.knownArea == .privat }.count)",
                              symbol: "note.text") { nav.push(.notes(.privat)) }
                 PaperDivider().padding(.leading, 16)
                 PaperLinkRow(title: "Verlauf", value: lastEntryText, symbol: "clock") { nav.push(.areaHistory(.privat)) }
             }
+            .padding(.top, 6)
+        }
+    }
+
+    private func section<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(title).font(.headline).foregroundStyle(Paper.ink).accessibilityAddTraits(.isHeader)
+            content()
         }
     }
 
     // MARK: Einnahmen
 
     @ViewBuilder private var intakes: some View {
-        let trackers = personal.activeTrackers
-        VStack(alignment: .leading, spacing: 8) {
-            Text("Einnahmen").font(.headline).foregroundStyle(Paper.ink).accessibilityAddTraits(.isHeader)
-            if trackers.isEmpty {
-                PaperGroup {
-                    PaperLinkRow(title: "Tracker anlegen", symbol: "plus") { nav.present(.tracker(nil)) }
-                }
-                .disabled(personal.store == nil)
-            } else {
-                DTileGrid(count: trackers.count, maxColumns: 2) {
-                    ForEach(trackers) { tracker in
-                        let today = personal.todayIntakes(for: tracker.id)
-                        DStatusTile(label: tracker.title,
-                                    value: today.max(by: { $0.takenAt < $1.takenAt }).map { "heute \(PrivateText.time($0.takenAt))" } ?? "heute offen",
-                                    detail: PrivateText.amount(tracker.defaultAmount, unit: tracker.unit)) {
-                            nav.present(.intake(tracker))
+        let hidden = personal.trackers.filter { $0.archivedAt != nil }
+        PaperGroup {
+            ForEach(personal.activeTrackers) { tracker in
+                trackerRow(tracker)
+                PaperDivider().padding(.leading, 60)
+            }
+            Button { nav.present(.tracker(nil)) } label: {
+                Label("Einnahme anlegen", systemImage: "plus").font(.body).foregroundStyle(Paper.secondary)
+                    .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
+                    .padding(.horizontal, 16).contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .disabled(personal.store == nil)
+            if !hidden.isEmpty {
+                PaperDivider()
+                PaperDisclosureRow(title: "Ausgeblendet", summary: hidden.map(\.title).joined(separator: " · "),
+                                   count: hidden.count, symbol: "eye.slash", expanded: $showsHidden)
+                if showsHidden {
+                    ForEach(hidden) { tracker in
+                        PaperDivider().padding(.leading, 16)
+                        PaperLinkRow(title: tracker.title, value: PrivateText.amount(tracker.defaultAmount, unit: tracker.unit)) {
+                            nav.push(.tracker(tracker.id))
                         }
-                        .accessibilityHint("Einnahme erfassen")
                     }
                 }
             }
-            PaperGroup {
-                PaperLinkRow(title: "Alle Einnahmen", value: "\(personal.intakes.count)", symbol: "list.bullet") {
-                    nav.push(.routines)
-                }
-            }
         }
+    }
+
+    private func trackerRow(_ tracker: PrivateTracker) -> some View {
+        let subject = PrivateRoutineSubject.tracker(tracker.id)
+        let last = personal.intakes(for: tracker.id).first
+        let rule = personal.routine(for: subject).map { RhythmText.rule($0.rhythm) }
+        let due = personal.routineDue(for: subject)
+        let trailing: String = if let last, last.day == personal.today {
+            "heute \(PrivateText.time(last.takenAt))"
+        } else if let due {
+            due.text
+        } else if personal.routineDueUnknown(for: subject) {
+            "unbekannt"
+        } else {
+            "heute offen"
+        }
+        return PaperRow(control: .plus(.privat, label: "\(tracker.title) erfassen", action: { nav.present(.intake(tracker)) }),
+                        title: tracker.title,
+                        subtitle: [PrivateText.amount(tracker.defaultAmount, unit: tracker.unit), rule ?? "ohne Rhythmus"]
+                            .compactMap { $0 }.joined(separator: " · "),
+                        trailing: trailing,
+                        status: last?.day != personal.today && (due?.days ?? 0) < 0 ? .overdue : .normal,
+                        onOpen: { nav.push(.tracker(tracker.id)) })
     }
 
     // MARK: Gewicht
 
-    private var weightCard: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Button { nav.push(.privateWeight) } label: {
-                HStack(alignment: .firstTextBaseline, spacing: 12) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Gewicht").font(.caption.weight(.semibold)).foregroundStyle(Paper.secondary)
-                        Text(personal.latestWeight.map { WeightText.kg($0.kg) } ?? "noch keins")
-                            .font(.title2.weight(.bold)).foregroundStyle(Paper.ink).monospacedDigit()
-                        if let detail = weightDetail {
-                            Text(detail).font(.footnote).foregroundStyle(Paper.secondary).monospacedDigit()
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    Image(systemName: "chevron.right").font(.caption.weight(.bold)).foregroundStyle(Paper.arrow)
-                }
-                .contentShape(.rect)
-            }
-            .buttonStyle(.plain)
-            .accessibilityElement(children: .combine)
-            PaperPrimaryButton(title: "Gewicht eintragen", disabled: personal.store == nil) { nav.present(.weighPrivate) }
-        }
-        .padding(16)
-        .background(Paper.card, in: .rect(cornerRadius: 22))
-    }
-
-    private var weightDetail: String? {
+    private var weightDetail: String {
         var parts: [String] = []
         if let target = personal.currentTarget { parts.append("Ziel \(WeightText.kg(target.kg))") }
-        if let latest = personal.latestWeight { parts.append(PrivateText.day(latest.day)) }
-        return parts.isEmpty ? nil : parts.joined(separator: " · ")
+        parts.append(personal.routine(for: .weight).map { RhythmText.rule($0.rhythm) } ?? "ohne Rhythmus")
+        return parts.joined(separator: " · ")
     }
 
     /// Zeitpunkt des letzten Eintrags im Verlauf Privat.
@@ -117,77 +122,90 @@ struct DPrivateAreaView: View {
     }
 }
 
-/// Einnahmen und Tracker in Papier (Bereich Privat → Tracker verwalten, Alle Einnahmen), Funktionen wie `IntakesView`:
-/// Tippen erfasst, Wischen bearbeitet, blendet aus/ein oder löscht (nur ohne Einnahmen); alle Einnahmen mit Korrektur.
-struct DIntakesView: View {
+/// Eine Einnahme (Tracker) mit allem, was dazugehört: erfassen, Rhythmus (D11), Name/Einheit/Standardmenge,
+/// alle Einträge mit Korrektur, Ausblenden und Löschen (nur ohne Einträge).
+struct DTrackerView: View {
+    let trackerID: UUID
     @Environment(PrivateModel.self) private var personal
     @Environment(DNavigation.self) private var nav
-    @State private var deleting: PrivateTracker?
+    @Environment(\.dismiss) private var dismiss
+    @State private var deleting = false
     @State private var error: String?
 
     var body: some View {
-        let hidden = personal.trackers.filter { $0.archivedAt != nil }
-        List {
-            Section {
-                if personal.trackers.isEmpty { Text("Noch keine Tracker").foregroundStyle(Paper.secondary).paperRow() }
-                ForEach(personal.activeTrackers) { trackerRow($0) }
-            } header: {
-                Text("Tracker")
-            } footer: {
-                Text("Tippen erfasst eine Einnahme. Zum Bearbeiten oder Ausblenden nach links wischen.")
-            }
-            if !hidden.isEmpty {
-                Section("Ausgeblendet") { ForEach(hidden) { trackerRow($0) } }
-            }
-            if !personal.intakes.isEmpty {
-                Section("Einnahmen") {
-                    ForEach(personal.intakes) { intake in
-                        Button { nav.present(.intakeCorrection(intake)) } label: {
-                            DEntryLine(title: personal.tracker(intake.trackerID)?.title ?? "Entfernter Tracker",
-                                       detail: ["\(PrivateText.day(intake.day)), \(PrivateText.time(intake.takenAt))", intake.note]
-                                           .compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · "),
-                                       trailing: PrivateText.amount(intake.amount, unit: intake.unit) ?? "ohne Menge")
-                        }
-                        .buttonStyle(.plain)
-                        .paperRow()
+        if let tracker = personal.tracker(trackerID) {
+            content(tracker)
+        } else {
+            ContentUnavailableView("Einnahme nicht vorhanden", systemImage: "questionmark.circle")
+                .background(Paper.background)
+        }
+    }
+
+    private func content(_ tracker: PrivateTracker) -> some View {
+        let hidden = tracker.archivedAt != nil
+        let entries = personal.intakes(for: tracker.id)
+        let routine = personal.routine(for: .tracker(tracker.id))
+        return List {
+            if !hidden {
+                Section {
+                    Button { nav.present(.intake(tracker)) } label: {
+                        Label("Einnahme erfassen", systemImage: "plus").font(.body.weight(.semibold))
                     }
+                    .disabled(personal.store == nil)
+                    .paperRow()
                 }
+                Section {
+                    PaperLinkRow(title: "Rhythmus", value: routine.map { RhythmText.rule($0.rhythm) } ?? "ohne Rhythmus") {
+                        nav.push(.routine(.tracker(tracker.id)))
+                    }
+                    .listRowInsets(EdgeInsets())
+                    .paperRow()
+                } footer: {
+                    Text(routine == nil ? "Ohne Rhythmus steht die Einnahme in Heute, bis sie heute erfasst ist."
+                                        : "Steht in Heute, wenn sie fällig ist. Nur auf diesem iPhone gespeichert.")
+                }
+            }
+            Section {
+                PaperLinkRow(title: "Name und Menge", value: PrivateText.amount(tracker.defaultAmount, unit: tracker.unit) ?? tracker.unit) {
+                    nav.present(.tracker(tracker))
+                }
+                .listRowInsets(EdgeInsets())
+                .paperRow()
+            }
+            Section("Einträge") {
+                if entries.isEmpty { Text("Noch keine Einträge").foregroundStyle(Paper.secondary).paperRow() }
+                ForEach(entries) { intake in
+                    Button { nav.present(.intakeCorrection(intake)) } label: {
+                        DEntryLine(title: "\(PrivateText.day(intake.day)), \(PrivateText.time(intake.takenAt))",
+                                   detail: intake.note,
+                                   trailing: PrivateText.amount(intake.amount, unit: intake.unit) ?? "ohne Menge")
+                    }
+                    .buttonStyle(.plain)
+                    .paperRow()
+                }
+            }
+            Section {
+                Button(hidden ? "Einblenden" : "Ausblenden", systemImage: hidden ? "eye" : "eye.slash") {
+                    run { try personal.setArchived(tracker.id, archived: !hidden) }
+                }
+                .paperRow()
+                if entries.isEmpty {
+                    Button("Löschen", systemImage: "trash", role: .destructive) { deleting = true }.paperRow()
+                }
+            } footer: {
+                Text(hidden ? "Ausgeblendete Einnahmen erscheinen nicht in Heute und Erfassen; ihre Einträge bleiben erhalten."
+                            : "Ausblenden nimmt die Einnahme aus Heute und Erfassen; ihre Einträge bleiben erhalten.")
             }
         }
         .paperList()
-        .navigationTitle("Einnahmen")
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Button("Tracker anlegen", systemImage: "plus") { nav.present(.tracker(nil)) }.disabled(personal.store == nil)
+        .navigationTitle(tracker.title)
+        .confirmationDialog("„\(tracker.title)“ löschen?", isPresented: $deleting, titleVisibility: .visible) {
+            Button("Löschen", role: .destructive) {
+                run { try personal.deleteTracker(tracker.id) }
+                if personal.tracker(trackerID) == nil { dismiss() }
             }
-        }
-        .confirmationDialog("„\(deleting?.title ?? "")“ löschen?", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
-                            titleVisibility: .visible) {
-            Button("Löschen", role: .destructive) { if let tracker = deleting { run { try personal.deleteTracker(tracker.id) } } }
-        } message: { Text("Für diesen Tracker gibt es keine Einnahmen; er wird entfernt.") }
+        } message: { Text("Für diese Einnahme gibt es keine Einträge; sie wird entfernt.") }
         .privateAlert($error)
-    }
-
-    private func trackerRow(_ tracker: PrivateTracker) -> some View {
-        let hidden = tracker.archivedAt != nil
-        return Button { nav.present(hidden ? .tracker(tracker) : .intake(tracker)) } label: {
-            DEntryLine(title: tracker.title, detail: PrivateText.trackerDetail(tracker))
-                .opacity(hidden ? 0.6 : 1)
-        }
-        .buttonStyle(.plain)
-        .paperRow()
-        .swipeActions {
-            if personal.intakes(for: tracker.id).isEmpty {
-                Button("Löschen", systemImage: "trash", role: .destructive) { deleting = tracker }
-            }
-            Button(hidden ? "Einblenden" : "Ausblenden", systemImage: hidden ? "eye" : "eye.slash") {
-                run { try personal.setArchived(tracker.id, archived: !hidden) }
-            }
-            Button("Bearbeiten", systemImage: "pencil") { nav.present(.tracker(tracker)) }.tint(Paper.secondary)
-            if !hidden {
-                Button("Rhythmus", systemImage: "repeat") { nav.push(.routine(.tracker(tracker.id))) }.tint(PaperArea.privat.color)
-            }
-        }
     }
 
     private func run(_ action: () throws -> Void) {

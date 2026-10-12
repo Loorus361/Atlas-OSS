@@ -2,7 +2,7 @@
 import SwiftUI
 
 /// Nachsehen (D6): ohne Suchbegriff die letzten Verlaufseinträge, die letzten Notizen und vorhandene Tags als
-/// Vorschläge; mit Suchbegriff Treffer in Verlauf und Notizen (Text oder `#Tag`). Suchfeld unten über der Leiste.
+/// Vorschläge; mit Suchbegriff Treffer in Verlauf und Notizen (Text oder `#Tag`). Suchfeld unten anstelle der Leiste.
 struct DSearchView: View {
     @Environment(RosieModel.self) private var rosie
     @Environment(GassiModel.self) private var gassi
@@ -40,6 +40,7 @@ struct DSearchView: View {
         .toolbar { ToolbarItem(placement: .principal) { Color.clear.frame(width: 1, height: 1).accessibilityHidden(true) } }
         .safeAreaInset(edge: .bottom, spacing: 0) { searchField }
         .tint(Paper.ink)
+        .dHidesBottomBar()
     }
 
     // MARK: Ohne Suchbegriff

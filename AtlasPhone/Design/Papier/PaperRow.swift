@@ -105,7 +105,7 @@ struct PaperRow: View {
     }
 }
 
-/// Leise, einklappbare Zeile für „Später“ und „Erledigt“ am Ende einer Bereichskarte.
+/// Leise, einklappbare Zeile (z. B. „Später“) am Ende einer Bereichskarte; flach auf der Kartenfläche.
 struct PaperDisclosureRow: View {
     let title: String
     let summary: String
@@ -130,7 +130,6 @@ struct PaperDisclosureRow: View {
             }
             .padding(.leading, 8).padding(.trailing, 14).padding(.vertical, 8)
             .frame(minHeight: 52)
-            .background(Paper.quiet)
             .contentShape(.rect)
         }
         .buttonStyle(.plain)

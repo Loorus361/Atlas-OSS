@@ -4,7 +4,8 @@ import SwiftUI
 /// Bereichskarte Rosie in Heute (D1, D12): Stand-Band (Gassi, Fütterung, Futter), dann nur Fälliges – nächste
 /// Mahlzeit (wie bisher über `showsTodayFeeding`, mit Richtzeit erst ab dieser), vorgemerkte Automatengaben, jetzt
 /// anstehende Medikamente und fällige Pflege. „Später“ (Medikamente und eine Mahlzeit vor ihrer Richtzeit, „ab hh:mm“)
-/// und „Erledigt“ eingeklappt am Ende. Regeln wie in der bisherigen Heute-Ansicht.
+/// eingeklappt am Ende. Erledigtes verschwindet aus Heute und steht im Verlauf (Rückmeldung Carlos 08.10.); nur in
+/// diesem Besuch Abgehaktes bleibt mit Haken stehen, damit es sich zurücknehmen lässt.
 struct DRosieCard: View {
     @Environment(RosieModel.self) private var rosie
     @Environment(CareModel.self) private var care
@@ -13,7 +14,6 @@ struct DRosieCard: View {
     /// In diesem Besuch abgehakte Pflegeaufgaben bleiben sichtbar (wie Medikamente über `rosie.checkedHere`).
     @State private var careCheckedHere: Set<UUID> = []
     @State private var showsLater = false
-    @State private var showsDone = false
     @State private var careError: String?
 
     var body: some View {
@@ -44,7 +44,6 @@ struct DRosieCard: View {
             + dueMeds.filter { rosie.dose(for: $0) == nil }.count
             + dueCare.filter { care.doneToday($0.id) == nil }.count
         let later = laterSummary(meds: laterMeds, mealMinute: pendingMinute)
-        let done = DoneItems(rosie: rosie, care: care, gassi: gassi, checkedCare: careCheckedHere)
 
         PaperAreaCard(area: .rosie, summary: open > 0 ? "\(open) offen" : nil, openArea: { nav.push(.rosie) }) {
             PaperStandBand(area: .rosie, items: standItems(now: now))
@@ -63,12 +62,6 @@ struct DRosieCard: View {
                     if let pendingMinute { feedingRow(pendingMinute: pendingMinute) }
                     ForEach(laterMeds) { medRow($0) }
                 }
-            }
-            if !done.isEmpty {
-                PaperDivider()
-                PaperDisclosureRow(title: "Erledigt", summary: done.summary, count: done.count,
-                                   symbol: "checkmark.circle", expanded: $showsDone)
-                if showsDone { doneRows(done) }
             }
         }
     }
@@ -221,12 +214,6 @@ struct DRosieCard: View {
         } catch { careError = error.localizedDescription }
     }
 
-    private func mealSubtitle(_ meal: MealEntry) -> String {
-        var lines = ["\(RosieText.portions(meal.portions)) · \(RosieText.kcal(meal.record.kcal))"]
-        if rosie.duplicateMeals.contains(meal.id) { lines.append("Möglicher Doppeleintrag") }
-        return lines.joined(separator: "\n")
-    }
-
     private func warning(_ text: String) -> some View {
         VStack(spacing: 0) {
             PaperDivider()
@@ -234,64 +221,6 @@ struct DRosieCard: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 16).padding(.vertical, 10)
         }
-    }
-
-    // MARK: Erledigt
-
-    @ViewBuilder private func doneRows(_ done: DoneItems) -> some View {
-        ForEach(done.meals) { meal in
-            PaperDivider()
-            PaperRow(control: .doneMark, title: meal.name, subtitle: mealSubtitle(meal),
-                     trailing: DayKey.time(meal.recordedAt, on: meal.day), onOpen: { nav.present(.mealCorrection(meal)) })
-        }
-        ForEach(done.doses) { dose in
-            PaperDivider()
-            PaperRow(control: .doneMark, title: dose.name, subtitle: RosieText.dose(amount: dose.amount, unit: dose.unit),
-                     trailing: DayKey.time(dose.givenAt), onOpen: { nav.present(.doseCorrection(dose)) })
-        }
-        ForEach(done.care) { state in
-            PaperDivider()
-            PaperRow(control: .doneMark, title: state.task.title, subtitle: "Pflege · erledigt",
-                     trailing: care.doneToday(state.id).map { DayKey.time($0.doneAt) },
-                     onOpen: { nav.push(.careTask(state.id)) })
-        }
-        ForEach(done.walks) { walk in
-            let end = walk.endedAt ?? walk.startedAt
-            PaperDivider()
-            PaperRow(control: .doneMark, title: "Runde",
-                     subtitle: "\(GassiText.duration(walk.activeDuration(at: end))) · \(GassiText.distance(gassi.summary(walk).distanceMeters))",
-                     trailing: "\(DayKey.time(walk.startedAt))–\(DayKey.time(end))",
-                     onOpen: { nav.present(.walk(walk.id)) })
-        }
-    }
-}
-
-/// Heute Erledigtes im Bereich Rosie: Fütterungen des Futtertags, gültige Gaben, erledigte Pflege, beendete Runden.
-/// Was in diesem Besuch abgehakt wurde, steht schon oben und wird hier nicht doppelt gezeigt.
-private struct DoneItems {
-    let meals: [MealEntry]
-    let doses: [MedicationAdministration]
-    let care: [CareTaskState]
-    let walks: [GassiWalk]
-
-    @MainActor init(rosie: RosieModel, care model: CareModel, gassi: GassiModel, checkedCare: Set<UUID>) {
-        meals = rosie.feedingDayMeals
-        let shownSchedules = rosie.checkedHere
-        doses = rosie.todayDoses.filter { $0.scheduleID.map { !shownSchedules.contains($0) } ?? true }
-        care = model.tasks.filter { model.doneToday($0.id) != nil && !checkedCare.contains($0.id) }
-        walks = gassi.walks(on: rosie.today).filter { !$0.isRunning }.sorted { $0.startedAt < $1.startedAt }
-    }
-
-    var count: Int { meals.count + doses.count + care.count + walks.count }
-    var isEmpty: Bool { count == 0 }
-
-    var summary: String {
-        var parts: [String] = []
-        if !meals.isEmpty { parts.append(meals.count == 1 ? "1 Fütterung" : "\(meals.count) Fütterungen") }
-        if !doses.isEmpty { parts.append(doses.count == 1 ? "1 Medikament" : "\(doses.count) Medikamente") }
-        if !care.isEmpty { parts.append(care.count == 1 ? "1 Pflege" : "\(care.count) Pflege") }
-        if !walks.isEmpty { parts.append(walks.count == 1 ? "1 Runde" : "\(walks.count) Runden") }
-        return parts.joined(separator: " · ")
     }
 }
 #endif

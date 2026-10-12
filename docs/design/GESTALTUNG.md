@@ -1,6 +1,6 @@
 # Gestaltung
 
-Stand 8. Oktober 2026. Mac: abgenommener Stand. iPhone: Entwurf D „Heute mit Erfassen-Leiste“ in den Farben „Papier
+Stand 12. Oktober 2026. Mac: abgenommener Stand. iPhone: Entwurf D „Heute mit Erfassen-Leiste“ in den Farben „Papier
 mit Bereichsfarben“, gewählt in #66 und in **Atlas Beta** umgesetzt
 (#79). In Atlas gilt bis zur Abnahme von D die bisherige
 Tab-Oberfläche (unten beschrieben). App-Symbol: [APP-ICON.md](APP-ICON.md). Entwurfsquelle: `~/Projekte/Atlas-Design/`
@@ -46,11 +46,19 @@ geht.
 
 - Keine Tab-Leiste. Start ist **Heute** mit ein- und ausklappbaren Bereichskarten (Rosie, Privat; Arbeit nur mit
   Inhalt). Reihenfolge in den Einstellungen änderbar, Einklappen je Bereich gemerkt.
-- Leiste unten **Gassi · Erfassen · Suche**. Bei laufender Runde: Pause, Beenden, Zeit; Tippen öffnet die Runde.
+- Leiste unten **Gassi · Erfassen · Suche**; Gassi als runder Play-Knopf ohne Beschriftung, Erfassen breit. Bei
+  laufender Runde: Pause, Beenden, Zeit; Tippen öffnet die Runde. Seiten mit eigener Fläche unten (Suchfeld, „Sichern“,
+  Notiz bearbeiten) und eingeblendete Tastatur blenden die Leiste aus (`dHidesBottomBar`).
 - **Erfassen** ist eine reine Auswahl über alle Bereiche, danach das jeweilige Blatt.
 - Linker Daumen: Bedienelement links, Status rechts. Leerer Kreis = ein Tipp erledigt, Plus = öffnet ein Blatt.
-- **Stand-Zeile** oben in der Bereichskarte, höchstens drei Werte (Rosie: Gassi, Fütterung, Futter).
-- Heute zeigt nur Fälliges. „Später“ und „Erledigt“ stehen zurückhaltend eingeklappt am Ende der Karte.
+- **Stand-Zeile** oben in der Bereichskarte, höchstens drei Werte (Rosie: Gassi, Fütterung, Futter), flach mit
+  Haarlinien.
+- Bereichskarten sind innen flach: eine ruhige Fläche je Karte, Trennlinien statt eingelegter Kapseln oder Flächen.
+- Heute zeigt nur Fälliges; „Später“ steht eingeklappt am Ende der Karte. Erledigtes verschwindet aus Heute (nur in
+  diesem Besuch Abgehaktes bleibt zum Zurücknehmen stehen) und steht im Verlauf und im Bereich.
+- Erfassen: alle Kacheln gleich, keine hervorgehobene Kachel.
+- Bereich Privat: je Einnahme eine Zeile (Plus erfasst, Tippen öffnet die Einnahme mit Rhythmus, Name/Menge,
+  Einträgen, Ausblenden); Wiegen im selben Muster. Keine eigene Seite „Alle Einnahmen“.
 - Einstellungen für alle Bereiche hinter dem Knopf oben rechts in Heute, Einstellungen eines Bereichs hinter „…“ im
   Bereich. Futterplan, Medikamentenzeiten und Pflegeaufgaben bleiben am Mac.
 - Verlauf liegt im Bereich und hinter der Suche. Notizen gehören zu einem Bereich.
@@ -67,8 +75,8 @@ bricht um statt abzuschneiden. Blätter an der ganzen Ansicht anbringen, nicht i
 
 ### Farben „Papier mit Bereichsfarben“
 
-Warmes Papier, dunkle Tinte, kein gemeinsames Akzentblau. Bereichsfarbe nur am Symbol, am Stand-Band und am Plus
-(heller Ton). Kopfzeilen, Kreise und Zeilen neutral; „Erfassen“ und Hauptknöpfe in Tinte; Überfälliges Rostrot.
+Warmes Papier, dunkle Tinte, kein gemeinsames Akzentblau. Bereichsfarbe nur am Symbol, an den Beschriftungen
+der Stand-Zeile und am Plus (heller Ton). Kopfzeilen, Kreise und Zeilen neutral; „Erfassen“ und Hauptknöpfe in Tinte; Überfälliges Rostrot.
 Dunkel ist eine abgeleitete Papier-Fassung und **vorläufig** (im Entwurf nicht gezeichnet). Quelle: `Paper` in
 `AtlasPhone/Design/Papier/PaperColors.swift`.
 
@@ -83,22 +91,22 @@ Dunkel ist eine abgeleitete Papier-Fassung und **vorläufig** (im Entwurf nicht 
 | Spur (Umschalter, Balken) / gewählter Abschnitt | `#E3DCCD` / `#FBF9F4` | `#332F29` / `#4A443B` |
 | Kreisumriss | `#8C8475` | `#968E7F` |
 | Pfeil | `#B3AB9C` | `#6F685D` |
-| Leise (Später, Erledigt) | `#F7F3EB` | `#211E1B` |
+| Leise (Tastaturleiste) | `#F7F3EB` | `#211E1B` |
 | Überfällig | `#A23A1E` | `#E07B5C` |
 | Läuft, erledigt, Gassi | `#3E6B3A` | `#7DB074` |
-| Rosie: Farbe, hell, dunkel, Bandlinie | `#9C6B1C`, `#F1E3C6`, `#6B470B`, `#E2CFA6` | `#D3A55B`, `#3B2E1B`, `#F0D9AA`, `#55432A` |
-| Privat: Farbe, hell, dunkel, Bandlinie | `#3F6F68`, `#DCE8E3`, `#2B504B`, `#C3D6CF` | `#7FB2A9`, `#1E3431`, `#CFE5DE`, `#2F4A46` |
-| Arbeit: Farbe, hell, dunkel, Bandlinie | `#6B5A86`, `#E6E0EE`, `#4A3D5E`, `#D3C9E0` | `#A897C6`, `#2D2740`, `#DED4EE`, `#433A58` |
+| Rosie: Farbe, hell, dunkel | `#9C6B1C`, `#F1E3C6`, `#6B470B` | `#D3A55B`, `#3B2E1B`, `#F0D9AA` |
+| Privat: Farbe, hell, dunkel | `#3F6F68`, `#DCE8E3`, `#2B504B` | `#7FB2A9`, `#1E3431`, `#CFE5DE` |
+| Arbeit: Farbe, hell, dunkel | `#6B5A86`, `#E6E0EE`, `#4A3D5E` | `#A897C6`, `#2D2740`, `#DED4EE` |
 
-Hell aus dem Entwurf übernommen; Bandlinie Privat und Arbeit sowie hell/dunkel für Arbeit selbst abgeleitet.
+Hell aus dem Entwurf übernommen; hell/dunkel für Arbeit selbst abgeleitet.
 
 ### Bausteine (`AtlasPhone/Design/Papier/`)
 
 - `PaperRow`: Zeile mit Kreis (erledigen), Plus (Blatt) oder Symbol links, Titel/Untertitel, Status rechts; Zustände
   offen, erledigt (grüner Haken, Text grau), überfällig (Status Rostrot), läuft.
 - `PaperAreaCard`: Bereichskarte mit Symbol, Titel (öffnet den Bereich), „n offen“, Einklappknopf.
-- `PaperStandBand`: Stand-Band mit höchstens drei Werten in Bereichstönen; bei großer Schrift untereinander.
-- `PaperDisclosureRow`: leise einklappbare Zeile für „Später“ und „Erledigt“.
+- `PaperStandBand`: Stand-Zeile mit höchstens drei Werten, flach mit Haarlinien; bei großer Schrift untereinander.
+- `PaperDisclosureRow`: leise einklappbare Zeile, flach (z. B. „Später“, ausgeblendete Einnahmen).
 - `PaperStepperCapsule` („− | +“ als eine Kapsel), `PaperPrimaryButton` (Hauptknopf in Tinte).
 - Gassi (`AtlasPhone/DesignD/Gassi/`): Kartenkachel der laufenden Runde (D3), Detail (D18), Bewertungsblatt (D9),
   Rundenblatt, Zeitkorrektur, Gassi-Einstellungen. Karte (`WalkMap`), Notiz-Speicherung und Feldbindungen teilen sie
@@ -121,24 +129,24 @@ Oberfläche bleiben Kurve (`WeightCurve`), Zeitraumwahl, Bereichsmenü einer Not
 
 | Funktion (heutige App) | Ort in D | Beta |
 |---|---|---|
-| Gassi starten | Leiste „Gassi“ | Papier |
+| Gassi starten | Leiste, Play-Knopf | Papier |
 | Laufende Runde: Pause, Beenden, Zeit | Leiste (D3) und Kartenkachel in Heute; Tippen öffnet die Runde (D18) | Papier |
 | Beobachtungen während und nach der Runde | Detail der laufenden Runde (D18), Bewertungsblatt nach „Beenden“ (D9) | Papier |
-| Beendete Runde: Karte, Zeitkorrektur, Routenkorrektur, Verweilorte, Löschen | Rundenblatt aus Stand „Gassi“, Erledigt, Verlauf | Papier; Routenkorrektur bisheriger Vollbild-Editor |
+| Beendete Runde: Karte, Zeitkorrektur, Routenkorrektur, Verweilorte, Löschen | Rundenblatt aus Stand „Gassi“, Bereich Rosie, Verlauf | Papier; Routenkorrektur bisheriger Vollbild-Editor |
 | Route aufzeichnen, Startpunkt Zuhause | Bereich Rosie „…“ → Gassi-Aufzeichnung | Papier |
 | Nächste Mahlzeit mit Mengenvorschlag | Heute, Rosie-Karte, Plus-Zeile; mit Richtzeit erst ab dieser, vorher unter „Später“ | Papier |
 | Richtzeiten der Mahlzeiten (neu, nur dieses iPhone) | Routine `.routine(.mealTimes)`, Einstieg aus Bereich Rosie | Papier |
 | Fütterung für heute/gestern/Datum, Automatengabe vormerken | Erfassen → Fütterung (D17) | Papier |
 | Vorgemerkte Automatengabe ansehen, ändern, entfernen | Heute, Zeile „vorgemerkt“ (D12) | Papier |
-| Fütterung korrigieren, umordnen, entfernen | Heute „Erledigt“, Verlauf, Bereich Rosie → Fütterung | Papier |
+| Fütterung korrigieren, umordnen, entfernen | Bereich Rosie → Fütterung, Verlauf | Papier |
 | Medikamente abhaken und zurücknehmen | Heute, Kreis-Zeile; spätere unter „Später“ | Papier |
 | Gabe korrigieren (Uhrzeit, Menge), Einzelgaben | Tippen auf gegebene Gabe; Erfassen → Medikament; Bereich Rosie → Medikamente | Papier |
 | Pflege abhaken, Notiz, Nachtrag, Verlauf je Aufgabe | Heute (fällig); Bereich Rosie → Pflege → Aufgabe; Erfassen → Pflege | Papier |
 | Rosie wiegen, Gewichtsverlauf, Zielgewicht (nur Anzeige, festgelegt am Mac) | Erfassen → Gewicht (D14); Bereich Rosie → Gewicht | Papier |
 | Rosie-Erinnerungen (Uhrzeiten, Futter/Medikamente) | Bereich Rosie → Erinnerungen bzw. „…“ | Papier |
-| Privat: Einnahme erfassen und korrigieren | Heute, Privat-Karte; Erfassen → Tracker (D13) | Papier |
-| Privat: Tracker anlegen, bearbeiten, ausblenden | Bereich Privat (D5) „…“ bzw. Alle Einnahmen; ohne Tracker auch Erfassen; Rhythmus (D11) | Papier |
-| Privat: Rhythmus für Einnahme und Wiegen (neu, nur dieses iPhone) | Routine (D11) `.routine(.tracker(id))` bzw. `.routine(.privateWeight)`, Einstieg aus Bereich Privat | Papier |
+| Privat: Einnahme erfassen und korrigieren | Heute, Privat-Karte; Erfassen → Einnahme (D13); Bereich Privat → Einnahme → Einträge | Papier |
+| Privat: Einnahme (Tracker) anlegen, bearbeiten, ausblenden, löschen | Bereich Privat (D5): Zeile „Einnahme anlegen“ bzw. „…“; Einnahme öffnen → Name und Menge, Ausblenden; ohne Tracker auch Erfassen | Papier |
+| Privat: Rhythmus für Einnahme und Wiegen (neu, nur dieses iPhone) | Routine (D11) `.routine(.tracker(id))` bzw. `.routine(.privateWeight)`; Einstieg: Einnahme öffnen → Rhythmus bzw. Gewicht → Rhythmus | Papier |
 | Privat: Gewicht, Zielgewicht, Verlauf | Erfassen → Gewicht; Bereich Privat → Gewicht | Papier |
 | Verlauf mit Bereichsfilter und Kalender | Suche (D6) → Ganzer Verlauf; Bereichsseiten → Verlauf (fester Bereich). Zusätzlich Pflege, Gewichte, Einnahmen | Papier |
 | Notizen: Liste, Bereichsfilter, Tags, Suche, Bearbeiten | Bereich → Notizen (D8), umschaltbar auf alle; Suche (D6) nach Text oder `#Tag` | Papier |

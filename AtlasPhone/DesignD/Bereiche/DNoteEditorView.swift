@@ -39,6 +39,8 @@ struct DNoteEditorView: View {
                 .background(Paper.card)
             }
             .safeAreaInset(edge: .bottom, spacing: 0) { if focused { suggestionBar } }
+            // Beim Schreiben läge die Leiste über der Tastatur und den Tag-Vorschlägen.
+            .dHidesBottomBar()
             .tint(Paper.ink)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

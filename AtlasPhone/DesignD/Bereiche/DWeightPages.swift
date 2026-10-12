@@ -92,6 +92,15 @@ struct DPrivateWeightView: View {
                 }
             }
             Section {
+                PaperLinkRow(title: "Rhythmus", value: personal.routine(for: .weight).map { RhythmText.rule($0.rhythm) } ?? "ohne Rhythmus") {
+                    nav.push(.routine(.privateWeight))
+                }
+                .listRowInsets(EdgeInsets())
+                .paperRow()
+            } footer: {
+                Text("Mit Rhythmus steht „Wiegen“ in Heute, wenn es fällig ist. Nur auf diesem iPhone gespeichert.")
+            }
+            Section {
                 ForEach(personal.targets) { target in
                     LabeledContent {
                         Text(WeightText.kg(target.kg)).monospacedDigit()

@@ -70,7 +70,7 @@ struct DCaptureView: View {
     @ViewBuilder private var rosieSection: some View {
         let activeCare = care.tasks.filter { $0.status != .paused }
         section(.rosie) {
-            tile(.rosie, "Fütterung", feedingSubtitle, highlighted: rosie.showsTodayFeeding && rosie.reservationSnapshot != nil) {
+            tile(.rosie, "Fütterung", feedingSubtitle) {
                 nav.present(.feeding)
             }
             if !rosie.content.schedules.isEmpty || !rosie.todayDoses.isEmpty {
@@ -98,7 +98,7 @@ struct DCaptureView: View {
                 nav.present(.weighPrivate)
             }
             if personal.activeTrackers.isEmpty && personal.store != nil {
-                tile(.privat, "Tracker anlegen", "für Einnahmen") { nav.present(.tracker(nil)) }
+                tile(.privat, "Einnahme anlegen", "neue Einnahme verfolgen") { nav.present(.tracker(nil)) }
             }
         }
     }
@@ -152,20 +152,20 @@ struct DCaptureView: View {
             : [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)]
     }
 
-    private func tile(_ area: PaperArea, _ title: String, _ subtitle: String, highlighted: Bool = false, warning: Bool = false,
+    private func tile(_ area: PaperArea, _ title: String, _ subtitle: String, warning: Bool = false,
                       action: @escaping () -> Void) -> some View {
         Button(action: action) {
             VStack(alignment: .leading, spacing: 1) {
                 Text(title).font(.callout.weight(.semibold)).foregroundStyle(Paper.ink)
                     .fixedSize(horizontal: false, vertical: true)
                 Text(subtitle).font(.footnote.weight(warning ? .semibold : .regular))
-                    .foregroundStyle(warning ? Paper.overdue : highlighted ? area.dark : Paper.secondary)
+                    .foregroundStyle(warning ? Paper.overdue : Paper.secondary)
                     .monospacedDigit()
                     .fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: .infinity, minHeight: 60, alignment: .leading)
             .padding(.horizontal, 14).padding(.vertical, 8)
-            .background(highlighted ? area.light : Paper.card, in: .rect(cornerRadius: 20))
+            .background(Paper.card, in: .rect(cornerRadius: 20))
             .contentShape(.rect(cornerRadius: 20))
         }
         .buttonStyle(.plain)

@@ -1,13 +1,24 @@
 #if ATLAS_BETA
 import SwiftUI
 
-/// Leiste unten (Entscheidung 2): Gassi · Erfassen · Suche. Bei laufender Runde wie D3: Pause, Beenden, Zeit;
-/// Tippen auf die Zeit öffnet die Runde. Der Zustand liegt in `GassiModel`, nicht hier.
+/// Leiste unten (Entscheidung 2): Gassi · Erfassen · Suche. Seiten mit eigener Fläche unten blenden sie aus
+/// (`dHidesBottomBar`). Bei laufender Runde wie D3: Pause, Beenden, Zeit; Tippen auf die Zeit öffnet die Runde. Der Zustand liegt in `GassiModel`, nicht hier.
 struct DBottomBar: View {
     @Environment(GassiModel.self) private var gassi
     @Environment(DNavigation.self) private var nav
 
+    /// Bei eingeblendeter Tastatur (z. B. Suche in Notizen, Anmeldung) tritt die Leiste zurück, statt über ihr zu stehen.
+    @State private var keyboardShown = false
+
     var body: some View {
+        Group {
+            if !nav.hidesBottomBar && !keyboardShown { bar }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in keyboardShown = true }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in keyboardShown = false }
+    }
+
+    private var bar: some View {
         HStack(spacing: 10) {
             if let walk = gassi.running {
                 runningCapsule(walk)
@@ -25,19 +36,16 @@ struct DBottomBar: View {
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
     }
 
+    /// Gassi als runder Play-Knopf ohne Beschriftung, damit „Erfassen“ mehr Platz hat (Rückmeldung Carlos 08.10.).
     private var startButton: some View {
         Button { gassi.start() } label: {
-            HStack(spacing: 10) {
-                Image(systemName: "play.fill").font(.subheadline).foregroundStyle(.white)
-                    .frame(width: 42, height: 42).background(Paper.running, in: .circle)
-                Text("Gassi").font(.body.weight(.semibold)).foregroundStyle(Paper.ink).lineLimit(1)
-            }
-            .padding(.leading, 8).padding(.trailing, 20)
-            .frame(height: 58)
-            .contentShape(.capsule)
+            Image(systemName: "play.fill").font(.title3).foregroundStyle(.white)
+                .frame(width: 46, height: 46).background(Paper.running, in: .circle)
+                .frame(width: 58, height: 58)
+                .contentShape(.circle)
         }
         .buttonStyle(.plain)
-        .glassEffect(.regular.tint(Paper.card.opacity(0.6)).interactive(), in: .capsule)
+        .glassEffect(.regular.tint(Paper.card.opacity(0.6)).interactive(), in: .circle)
         .accessibilityLabel("Gassi starten")
     }
 

@@ -20,7 +20,7 @@ enum Paper {
     /// Umriss des leeren Kreises.
     static let outline = dynamic(0x8C8475, dark: 0x968E7F)
     static let arrow = dynamic(0xB3AB9C, dark: 0x6F685D)
-    /// Hintergrund leiser Zeilen („Später“, „Erledigt“).
+    /// Leise Fläche (z. B. Tastaturleiste im Notizblatt).
     static let quiet = dynamic(0xF7F3EB, dark: 0x211E1B)
     static let overdue = dynamic(0xA23A1E, dark: 0xE07B5C)
     /// Läuft, erledigt, Gassi.
@@ -31,7 +31,7 @@ enum Paper {
     }
 }
 
-/// Bereiche in Heute. Die Bereichsfarbe erscheint nur am Symbol, am Stand-Band und am Plus (heller Ton).
+/// Bereiche in Heute. Die Bereichsfarbe erscheint nur am Symbol, an den Beschriftungen des Stands und am Plus (heller Ton).
 enum PaperArea: String, CaseIterable, Identifiable {
     case rosie, privat, arbeit
     var id: Self { self }
@@ -57,12 +57,12 @@ enum PaperArea: String, CaseIterable, Identifiable {
         switch self {
         case .rosie: Paper.dynamic(0x9C6B1C, dark: 0xD3A55B)
         case .privat: Paper.dynamic(0x3F6F68, dark: 0x7FB2A9)
-        // Arbeit: nur die Farbe stammt aus dem Entwurf; hell/dunkel/Bandlinie selbst abgeleitet.
+        // Arbeit: nur die Farbe stammt aus dem Entwurf; hell/dunkel selbst abgeleitet.
         case .arbeit: Paper.dynamic(0x6B5A86, dark: 0xA897C6)
         }
     }
 
-    /// Heller Ton: Fläche des Plus und des Stand-Bands.
+    /// Heller Ton: Fläche des Plus.
     var light: Color {
         switch self {
         case .rosie: Paper.dynamic(0xF1E3C6, dark: 0x3B2E1B)
@@ -71,21 +71,12 @@ enum PaperArea: String, CaseIterable, Identifiable {
         }
     }
 
-    /// Dunkler Ton: Zeichen auf dem hellen Ton (Plus, Beschriftung im Stand-Band).
+    /// Dunkler Ton: Zeichen auf dem hellen Ton (Plus) und Beschriftung im Stand.
     var dark: Color {
         switch self {
         case .rosie: Paper.dynamic(0x6B470B, dark: 0xF0D9AA)
         case .privat: Paper.dynamic(0x2B504B, dark: 0xCFE5DE)
         case .arbeit: Paper.dynamic(0x4A3D5E, dark: 0xDED4EE)
-        }
-    }
-
-    /// Trennlinien im und um das Stand-Band (Rosie aus dem Entwurf, Privat/Arbeit abgeleitet).
-    var standLine: Color {
-        switch self {
-        case .rosie: Paper.dynamic(0xE2CFA6, dark: 0x55432A)
-        case .privat: Paper.dynamic(0xC3D6CF, dark: 0x2F4A46)
-        case .arbeit: Paper.dynamic(0xD3C9E0, dark: 0x433A58)
         }
     }
 }

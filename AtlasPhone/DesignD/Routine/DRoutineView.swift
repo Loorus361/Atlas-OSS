@@ -23,7 +23,7 @@ struct DRoutineView: View {
 }
 
 /// Seitenrahmen in Papier wie das Blatt in D11, aber als gepushte Seite: Kopf mit Bereich · Art und Titel, Karten,
-/// Hauptknopf in Tinte unten über der Leiste.
+/// Hauptknopf in Tinte unten anstelle der Leiste.
 struct DRoutinePage<Content: View, Bottom: View>: View {
     let kicker: String
     let title: String
@@ -56,6 +56,8 @@ struct DRoutinePage<Content: View, Bottom: View>: View {
         .foregroundStyle(Paper.ink)
         .tint(Paper.ink)
         .navigationBarTitleDisplayMode(.inline)
+        // „Sichern“ steht unten an der Stelle der Leiste.
+        .dHidesBottomBar()
     }
 }
 

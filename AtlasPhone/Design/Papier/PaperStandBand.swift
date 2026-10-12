@@ -1,8 +1,9 @@
 #if ATLAS_BETA
 import SwiftUI
 
-/// Stand-Band oben in der Bereichskarte (Entscheidung 5): höchstens drei Werte in den Tönen des Bereichs.
-/// Bei großer Schrift stehen die Werte untereinander statt abgeschnitten nebeneinander.
+/// Stand oben in der Bereichskarte (Entscheidung 5): höchstens drei Werte, flach auf der Kartenfläche und durch
+/// Haarlinien getrennt (keine eingelegten Flächen, Rückmeldung Carlos 08.10.). Bei großer Schrift stehen die Werte
+/// untereinander statt abgeschnitten nebeneinander.
 struct PaperStandBand: View {
     struct Item: Identifiable {
         let label: String
@@ -17,13 +18,22 @@ struct PaperStandBand: View {
     var body: some View {
         let shown = Array(items.prefix(3))
         VStack(spacing: 0) {
-            PaperDivider(color: area.standLine)
+            PaperDivider()
             ViewThatFits(in: .horizontal) {
-                HStack(spacing: 1) { ForEach(shown) { cell($0, singleLine: true).frame(maxWidth: .infinity, maxHeight: .infinity) } }
-                    .fixedSize(horizontal: false, vertical: true)
-                VStack(spacing: 1) { ForEach(shown) { cell($0, singleLine: false).frame(maxWidth: .infinity) } }
+                HStack(spacing: 0) {
+                    ForEach(Array(shown.enumerated()), id: \.element.id) { index, item in
+                        if index > 0 { Rectangle().fill(Paper.line).frame(width: 1).padding(.vertical, 12) }
+                        cell(item, singleLine: true).frame(maxWidth: .infinity, maxHeight: .infinity)
+                    }
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                VStack(spacing: 0) {
+                    ForEach(Array(shown.enumerated()), id: \.element.id) { index, item in
+                        if index > 0 { PaperDivider().padding(.leading, 16) }
+                        cell(item, singleLine: false).frame(maxWidth: .infinity)
+                    }
+                }
             }
-            .background(area.standLine)
         }
     }
 
@@ -35,9 +45,8 @@ struct PaperStandBand: View {
                 .fixedSize(horizontal: singleLine, vertical: !singleLine)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-        .padding(.leading, 12).padding(.trailing, 6).padding(.vertical, 8)
-        .frame(minHeight: 56)
-        .background(area.light)
+        .padding(.leading, 16).padding(.trailing, 6).padding(.vertical, 8)
+        .frame(minHeight: 52)
         if let action = item.action {
             Button(action: action) { label.contentShape(.rect) }.buttonStyle(.plain)
                 .accessibilityElement(children: .combine)
