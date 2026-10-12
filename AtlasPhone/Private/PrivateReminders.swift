@@ -49,6 +49,7 @@ final class PrivateReminders {
     /// `nil` schaltet die Erinnerung dieser Routine aus. Einschalten fragt einmalig nach der Mitteilungsberechtigung.
     func setTime(_ time: ReminderTime?, for subject: PrivateRoutineSubject) {
         let wasOff = settings.times[subject.key] == nil
+        guard time == nil || !wasOff || canEnableMore else { return }
         settings.times[subject.key] = time
         guard time != nil, wasOff else { return }
         Task {
@@ -57,13 +58,27 @@ final class PrivateReminders {
         }
     }
 
-    /// Aktive Erinnerungen: nur für vorhandene, nicht ausgeblendete Routinen.
-    var definitions: [ReminderDefinition] {
-        settings.times.compactMap { key, time in
-            guard let subject = PrivateRoutineSubject(key: key), isAvailable(subject) else { return nil }
-            return ReminderDefinition(id: "\(Self.area).\(key)", area: Self.area, source: key, rule: .daily(time), isEnabled: true)
+    /// Höchstzahl gleichzeitig eingeschalteter Routinen-Erinnerungen: Mit `ReminderPlanner.privateShare` (20) bleiben
+    /// so mindestens 2 Tage Vorlauf je Erinnerung, keine fällt beim Kürzen still heraus.
+    static let maximumCount = 10
+
+    /// Alle eingeschalteten Erinnerungen, unabhängig davon, ob ihre Routine im aktuellen Stand lesbar ist.
+    private var configured: [ReminderDefinition] {
+        settings.times.map { key, time in
+            ReminderDefinition(id: "\(Self.area).\(key)", area: Self.area, source: key, rule: .daily(time), isEnabled: true)
         }
         .sorted { $0.id < $1.id }
+    }
+
+    /// Weitere Erinnerung lässt sich einschalten (Grenze `maximumCount`).
+    var canEnableMore: Bool { settings.times.count < Self.maximumCount }
+
+    /// Gibt es eingeschaltete Erinnerungen (z. B. für die Hintergrundaktualisierung)?
+    var hasEnabled: Bool { !settings.times.isEmpty }
+
+    /// Aktive Erinnerungen: nur für vorhandene, nicht ausgeblendete Routinen (setzt einen lesbaren Stand voraus).
+    var definitions: [ReminderDefinition] {
+        configured.filter { PrivateRoutineSubject(key: $0.source).map(isAvailable) ?? false }
     }
 
     private func isAvailable(_ subject: PrivateRoutineSubject) -> Bool {
@@ -94,27 +109,29 @@ final class PrivateReminders {
 
     private func replan() async {
         await center.refreshPermission()
-        let definitions = definitions
+        let configured = configured
         let prefix = ReminderPlanner.areaPrefix(Self.area, namespace: store.namespace)
         let now = Date.now
         var ledger = (store.load(ReminderLedger.self, key: Self.ledgerKey) ?? ReminderLedger())
             .advanced(to: now, delivering: center.permission == .allowed)
-        guard !definitions.isEmpty else {
+        guard !configured.isEmpty else {
             await center.removeAll(prefix: prefix)
             store.save(ledger.replacingScheduled(with: []), key: Self.ledgerKey)
             return
         }
-        // Nicht lesbarer oder unvollständiger Stand ist unbekannt, nicht „nichts offen“: bisherige Planung aktiver
-        // Erinnerungen bleibt stehen; Meldungen entfernter oder ausgeschalteter Erinnerungen entfallen trotzdem.
+        // Nicht lesbarer oder unvollständiger Stand ist unbekannt, nicht „nichts offen“ und nicht „Routine entfernt“:
+        // die bisherige Planung aller eingeschalteten Erinnerungen bleibt stehen; nur ausgeschaltete entfallen.
         let unknown = personal.store == nil || personal.loadError != nil
-            || definitions.contains { PrivateRoutineSubject(key: $0.source).map(personal.historyIncomplete) ?? true }
+            || configured.contains { PrivateRoutineSubject(key: $0.source).map(personal.historyIncomplete) ?? true }
         guard !unknown else {
-            let active = definitions.map { ReminderPlanner.prefix($0, namespace: store.namespace) }
-            await center.removeAll(prefix: prefix, keeping: active)
-            ledger.scheduled = ledger.scheduled.filter { id, _ in active.contains { id.hasPrefix($0) } }
+            let kept = configured.map { ReminderPlanner.prefix($0, namespace: store.namespace) }
+            await center.removeAll(prefix: prefix, keeping: kept)
+            ledger.scheduled = ledger.scheduled.filter { id, _ in kept.contains { id.hasPrefix($0) } }
             store.save(ledger, key: Self.ledgerKey)
             return
         }
+        // Lesbarer Stand: Erinnerungen entfernter oder ausgeblendeter Routinen entfallen.
+        let definitions = definitions
         let title = isCheckInstance ? "Privat (Prüfdaten)" : "Privat"
         let intakes = personal.intakes, weights = personal.weights
         let budget = ReminderPlanner.budget(foreignPending: await center.pendingCount(outside: prefix),

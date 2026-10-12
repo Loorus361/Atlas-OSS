@@ -76,7 +76,7 @@ struct AtlasPhoneApp: App {
             // Nur echtes Verlassen pausiert. Eine laufende Gassirunde zeichnet im Hintergrund weiter auf.
             if phase == .background {
                 notes.sync.becameInactive(); gassi.sceneEnteredBackground()
-                reminders.requestBackgroundRefresh(alsoNeeded: !privateReminders.definitions.isEmpty)
+                reminders.requestBackgroundRefresh(alsoNeeded: privateReminders.hasEnabled)
             } else {
                 notes.sync.becameActive(); rosie.refreshDay(); care.refreshDay(); personal.refreshDay(); gassi.sceneBecameActive()
                 if phase == .active { reminders.scheduleUpdate(); privateReminders.scheduleUpdate() }
@@ -86,7 +86,7 @@ struct AtlasPhoneApp: App {
         .backgroundTask(.appRefresh(RosieReminders.refreshTask)) { [reminders, privateReminders] in
             await reminders.updateNow()
             await privateReminders.updateNow()
-            await reminders.requestBackgroundRefresh(alsoNeeded: !privateReminders.definitions.isEmpty)
+            await reminders.requestBackgroundRefresh(alsoNeeded: privateReminders.hasEnabled)
         }
     }
 }

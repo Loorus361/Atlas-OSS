@@ -89,8 +89,11 @@ Regeln (alle n Tage, Wochentage, Frist) kommen als Fälle von `ReminderRule` hin
 - **Offen** heißt: an diesem Tag fällig und an diesem Tag noch nichts eingetragen. Mit Rhythmus wie „Heute“ (fällig oder
   überfällig – eine überfällige Routine erinnert täglich weiter, bis sie eingetragen ist); ohne Rhythmus täglich, bis an
   dem Tag eingetragen ist. Künftige Tage nach heutigem Wissen; jede Änderung plant neu.
-- Unbekannt ist nicht „nichts offen“: Ist der Privat-Stand unlesbar oder unvollständig oder die Regel nicht berechenbar,
-  bleibt die bisherige Planung stehen.
+- Unbekannt ist nicht „nichts offen“ und nicht „Routine entfernt“: Ist der Privat-Stand unlesbar oder unvollständig
+  oder die Regel nicht berechenbar, bleibt die bisherige Planung aller eingeschalteten Erinnerungen stehen. Nur bei
+  lesbarem Stand entfallen Erinnerungen entfernter oder ausgeblendeter Routinen.
+- Höchstens 10 Routinen-Erinnerungen gleichzeitig (`PrivateReminders.maximumCount`); mit dem Anteil von 20 Plätzen
+  bleiben so mindestens 2 Tage Vorlauf je Erinnerung, keine fällt beim Kürzen still heraus.
 - Meldung: Titel „Privat“, Text z. B. „Flohsamenschalen: 2 TL, heute noch offen.“ Tage in Berliner Zeit (`PrivateDay`).
 
 ## Rosie: was gilt als offen

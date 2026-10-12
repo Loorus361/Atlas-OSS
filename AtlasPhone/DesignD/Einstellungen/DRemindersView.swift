@@ -101,7 +101,7 @@ struct DRoutineRemindersSection: View {
         } header: {
             Text("Routinen")
         } footer: {
-            Text("Meldung nur an Tagen, an denen die Routine fällig und zur Uhrzeit noch nicht eingetragen ist; ohne Rhythmus täglich. Nur auf diesem iPhone." + (reminders.isCheckInstance ? " Prüfdaten." : ""))
+            Text("Meldung nur an Tagen, an denen die Routine fällig und zur Uhrzeit noch nicht eingetragen ist; ohne Rhythmus täglich. Höchstens \(PrivateReminders.maximumCount) gleichzeitig. Nur auf diesem iPhone." + (reminders.isCheckInstance ? " Prüfdaten." : ""))
                 .font(.footnote).foregroundStyle(Paper.secondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -128,6 +128,8 @@ struct DRoutineRemindersSection: View {
             ))
             .labelsHidden()
             .tint(Paper.running)
+            // Weitere erst nach dem Ausschalten einer anderen (Grenze des Mitteilungslimits).
+            .disabled(time == nil && !reminders.canEnableMore)
         }
         .frame(minHeight: 52)
     }
