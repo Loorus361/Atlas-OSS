@@ -102,11 +102,13 @@ struct DPrivateCard: View {
     // MARK: Ohne Rhythmus (bei Bedarf)
 
     @ViewBuilder private func plainRow(_ tracker: PrivateTracker, logged: [PrivateIntake]?) -> some View {
-        let latest = logged?.max { $0.takenAt < $1.takenAt }
+        // Anzeige und Korrekturziel aus derselben Tagesliste, damit abgeglichene Einnahmen nicht die falsche öffnen.
+        let today = personal.todayIntakes(for: tracker.id)
+        let latest = logged == nil ? nil : today.max { $0.takenAt < $1.takenAt }
         PaperDivider()
         PaperRow(control: .plus(.privat, label: "\(tracker.title) jetzt eintragen", action: { record(tracker) }),
                  title: tracker.title, subtitle: PrivateText.amount(tracker.defaultAmount, unit: tracker.unit),
-                 trailing: logged == nil ? nil : PrivateText.today(personal.todayIntakes(for: tracker.id)),
+                 trailing: logged == nil ? nil : PrivateText.today(today),
                  onOpen: { nav.present(latest.map { .intakeCorrection($0) } ?? .intake(tracker)) })
     }
 
