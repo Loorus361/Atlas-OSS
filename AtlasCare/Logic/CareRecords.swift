@@ -1,7 +1,5 @@
 import Foundation
 
-enum CareIntervalUnit: String, Codable, CaseIterable, Sendable { case day, week, month }
-
 struct CareTask: Identifiable, Codable, Equatable, Sendable {
     var id = UUID()
     var title: String

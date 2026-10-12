@@ -82,6 +82,15 @@ struct PrivateDatabase: Sendable {
             seed.pending = false
             try seed.insert(db)
         }
+        m.registerMigration("v2-local-routines") { db in
+            // Nur auf diesem Gerät, wird nicht abgeglichen (keine Serverspalte): Rhythmus je Tracker bzw. für das
+            // eigene Gewicht. Ältere App-Stände übergehen diese Migration und lesen die übrigen Tabellen unverändert.
+            try db.create(table: "private_routine") { t in
+                t.primaryKey("subject", .text)
+                t.column("format", .integer).notNull()
+                t.column("payload", .blob).notNull()
+            }
+        }
         return m
     }
 }

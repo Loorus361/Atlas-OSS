@@ -21,7 +21,7 @@ Persönliche native App für Mac und iPhone für unabhängige Lebens- und Arbeit
 
 - **iPhone (`AtlasPhone`):** „Heute“, „Rosie“ und „Verlauf“ zeigen echte Fütterungen, Gaben und Notizen aus der lokalen Datenbank; Fütterung eintragen (vorbereitete Mengen bleiben lokal als Entwurf erhalten), korrigieren und entfernen, Einnahmezeiten abhaken und zurücknehmen, gegebene Medikamente in Uhrzeit und Menge korrigieren. Abgleich über denselben Server wie der Mac ([Plan](docs/FUETTERUNG-ABGLEICH.md), [Serververtrag](server/notes-pilot/ROSIE-CONTRACT.md)). Pläne und Einnahmezeiten richtet nur der Mac ein.
 
-Tierarzt und Versicherung sind noch nicht eingerichtet; Suche/Tierarzt/Versicherung sind auf dem iPhone noch Gestaltungsprototyp. Arbeit hat außer Notizen keine Fachfunktionen. KI-Zugriff ist zurückgestellt. Die Web-App wird seit dem Umstieg nur noch gelesen; kein Live-Abgleich.
+Tierarzt und Versicherung sind noch nicht eingerichtet. Arbeit hat außer Notizen keine Fachfunktionen. KI-Zugriff ist zurückgestellt. Die Web-App wird seit dem Umstieg nur noch gelesen; kein Live-Abgleich.
 
 ## Starten
 
@@ -56,10 +56,11 @@ Roadmap und Ideen werden als [GitHub-Issues](https://github.com/Loorus361/Atlas-
 | [docs/VPS-STAND.md](docs/VPS-STAND.md) | Serverzugang, letzter geprüfter Stand, Vorbereitung |
 | [docs/design/GESTALTUNG.md](docs/design/GESTALTUNG.md) | Abgenommene Gestaltung Mac und iPhone (Grundlage für #66) |
 | `Atlas/` | Mac-App: Code und verwendete Assets |
-| `AtlasPhone/` | iPhone-App: Heute (mit Privat), Verlauf, Rosie (mit Gassi, Pflege, Erinnerungen) und Notizen echt; Suche noch Prototyp |
+| `AtlasPhone/` | iPhone-App mit Oberfläche D (`DesignD/`, Bausteine `Design/Papier/`, #79): Heute mit Bereichskarten, Leiste Gassi · Erfassen · Suche, Bereiche Rosie und Privat (Routinen), Notizen, Verlauf, Erinnerungen |
 | `AtlasRosie/` | Gemeinsamer Fütterungs-/Medikamentenkern für Mac und iPhone: Regeln, lokale Datenbank, Abgleich |
 | `AtlasGassi/` | Gassi-Kern: Runden, GPS-Filter, Routenkorrektur (`Logic/Correction/`), lokale Datenbank, Abgleich, Anzeigeformate (iPhone und Mac) |
 | `AtlasCare/` | Pflege- und Gewichtskern: Fälligkeit, lokale Datenbank, Abgleich, Anzeigeformate (iPhone und Mac) |
+| `AtlasRhythm/` | Gemeinsamer Rhythmus (täglich, alle n Tage/Wochen/Monate, Wochentage) und Fälligkeit für Pflege und Privat |
 | `AtlasPrivate/` | Privat-Kern: Einnahmen-Tracker, eigenes Gewicht, lokale Datenbank, Abgleich (iPhone und Mac) |
 | `AtlasReminders/` | Gemeinsamer Erinnerungskern (Modell, Vorabplanung) und Zustellung über lokale Mitteilungen (nur iPhone) |
 | `AtlasPhoneWidgets/` | Live Activity und Gassi-Schalter (Extension) |
@@ -68,7 +69,8 @@ Roadmap und Ideen werden als [GitHub-Issues](https://github.com/Loorus361/Atlas-
 | `Tests/AtlasGassiLogicTests/` | Gassi: Zeiten, GPS, Speicher, Abgleich, Serververtrag |
 | `Tests/AtlasCareLogicTests/` | Pflege: Fälligkeit, Gewichtsverknüpfung, Speicher, Abgleich |
 | `Tests/AtlasRemindersLogicTests/` | Erinnerungen: stabile Kennungen, mehrere Erinnerungen, Ersetzen, Übernahme, Zeitumstellung |
-| `Tests/AtlasPrivateLogicTests/` | Privat: Speicher, Seed, Einheit, Konflikte, Serververtrag |
+| `Tests/AtlasPrivateLogicTests/` | Privat: Speicher, Seed, Einheit, Konflikte, Serververtrag, Rhythmus |
+| `Tests/AtlasRhythmLogicTests/` | Rhythmus: Fälligkeit, Kalender, Texte |
 | `Tests/AtlasNotesLogicTests/` | Abgleichs-, Konflikt- und Papierkorbregeln der Notizen |
 | `server/notes-pilot/` | Server-Einrichtung und Schnittstellenvertrag (ohne Schlüssel) |
 | `config/` | Serverzugang der Apps; echte Werte nur in `*.local.xcconfig`, nicht in Git |

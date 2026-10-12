@@ -19,6 +19,10 @@ enum ReminderPlanner {
     static let systemLimit = 64
     /// Anteil davon für die Erinnerungen eines Bereichs; Rest bleibt als Reserve.
     static let areaBudget = 56
+    /// Feste Anteile je Bereich (zusammen `areaBudget`), damit die Reihenfolge der Neuplanung keinen Bereich
+    /// verdrängt: Rosie bis 5 Erinnerungen, Routinen (Privat) bis 2 mit vollen 7 Tagen Vorlauf.
+    static let rosieShare = 36
+    static let privateShare = 20
 
     /// Vorlauf je Erinnerung, damit mehrere aktive Erinnerungen zusammen `budget` nicht überschreiten:
     /// bis 8 Erinnerungen 7 Tage, darüber entsprechend weniger, mindestens 1 Tag.
@@ -102,9 +106,10 @@ enum ReminderPlanner {
         return result
     }
 
-    /// Plätze für einen Bereich, wenn bereits `foreignPending` Meldungen anderer Bereiche oder Instanzen warten.
-    static func budget(foreignPending: Int) -> Int {
-        max(0, min(areaBudget, systemLimit - foreignPending))
+    /// Plätze für einen Bereich mit Anteil `share`, wenn bereits `foreignPending` Meldungen anderer Bereiche oder
+    /// Instanzen warten.
+    static func budget(foreignPending: Int, share: Int = areaBudget) -> Int {
+        max(0, min(share, systemLimit - foreignPending))
     }
 
     /// Wartende Meldungen dieser Erinnerung, die nicht mehr gewünscht sind. Fremde Kennungen (andere

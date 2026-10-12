@@ -61,7 +61,7 @@ Einmalig mit `swift run RosieWebImport <export> <ziel.sqlite> --summary <datei>`
 - Energieversionen gelten nach Datum. Fehlende oder uneindeutige Werte werden nicht geraten. Alte Gramm-Pläne bleiben lesbar, sind aber nicht vollständig nachgerechnet oder bearbeitbar.
 - Der Planeditor verteilt Anteile proportional auf 100 % mit Hundertstelprozent-Rundung. Entfernen einer Sorte erhält die übrigen Identitäten. Diese Funktion wurde für Atlas ergänzt.
 - Derselbe Mahlzeitabschluss darf nicht zweimal gespeichert werden. Zusätzliche Fütterungen sind nach den geplanten möglich. Am Mac neue Einträge nur für den laufenden Futtertag; am iPhone für jeden Tag bis heute (siehe Futtertag). Korrekturen bearbeiten einen bestehenden Eintrag.
-- iPhone „Heute“ zeigt nach allen geplanten Mahlzeiten die zusätzliche Fütterung samt „X von Y kcal gefüttert“ nur bei mehr als 10 % offenem Tagesziel (Issue #50). Der zentrale Schwellenwert liegt in `FeedingRemainder.threshold` (`AtlasRosie/Logic/FeedingRemainder.swift`) und gilt auch für die Futtererinnerung (#58); gerechnet wird mit ungerundeten Kalorien. Offene geplante Mahlzeiten und der Zugang im Rosie-Tab bleiben unabhängig davon erreichbar.
+- iPhone „Heute“ zeigt nach allen geplanten Mahlzeiten die zusätzliche Fütterung samt „X von Y kcal gefüttert“ nur bei mehr als 10 % offenem Tagesziel (Issue #50). Der zentrale Schwellenwert liegt in `FeedingRemainder.threshold` (`AtlasRosie/Logic/FeedingRemainder.swift`) und gilt auch für die Futtererinnerung (#58); gerechnet wird mit ungerundeten Kalorien. Offene geplante Mahlzeiten und der Zugang im Bereich Rosie bleiben unabhängig davon erreichbar.
 - Tageszuordnung `Europe/Berlin`. Uhrzeiteingabe prüft Wertebereiche und Sommerzeitlücken; unverändert eingegebene doppelte Herbst-Uhrzeiten behalten ihren ursprünglichen Zeitpunkt.
 
 ### Futtertag und Tageswechsel 04:00 (Issue #61)
@@ -106,6 +106,24 @@ Die Mengen lassen sich wie bisher ändern. Keine Wochentagsregeln, keine Verbind
 Zuständigkeiten: `AtlasRosie/Logic/ScheduledFeeding.swift` (Snapshot und Regeln),
 `AtlasRosie/Storage/ScheduledFeedingStore.swift` (reservieren/nachtragen), `AtlasPhone/Rosie/RosieModel.swift`
 (Aktivierung und Vorschläge), `ScheduledFeedingViews.swift` (Anzeige und Bearbeitung).
+
+### Richtzeiten (Entwurf D, Issue #79)
+
+- Je Mahlzeitnummer (1–8) optional eine Uhrzeit, planübergreifend (Planfassungen wechseln häufig). Fehlt sie, ist sie
+  unbekannt, nie 00:00; alle bisherigen Pläne haben keine. Uhrzeiten vor 04:00 gehören wie der Futtertag zur Nacht danach.
+- Heute (Atlas Beta, Entwurf D): Die nächste offene Mahlzeit steht erst ab ihrer Richtzeit oben, vorher unter „Später“
+  mit „ab hh:mm“ (dort weiter eintragbar). Ohne Richtzeit wie bisher (`showsTodayFeeding`). Vorschläge, Vormerkungen,
+  Erinnerungen und Mac bleiben unverändert.
+- **Vorläufig nur auf dem iPhone**, eingerichtet in Atlas Beta (Routine „Richtzeiten“), nicht abgeglichen und nicht im
+  Sicherungsexport: Der Serverplan (`feeding_plans`) hat kein Feld dafür, `foods` lässt keine Zusatzfelder zu. Lokale
+  Tabelle `meal_target_time` (Migration `v3-local-meal-target-times`, Spalten `meal_number`, `format`, `minute`);
+  unbekanntes Format gilt als ohne Richtzeit und wird nicht überschrieben. Ältere App-Stände übergehen die Migration.
+- Für Einrichten am Mac und Abgleich wäre eine Servermigration nötig, z. B. eine Tabelle `feeding_meal_times`
+  (`meal_number` 1–8 als Schlüssel neben `id`, `minute` 0–1439 oder null, übliche Abgleichsspalten, Basisversion wie
+  Pläne) mit `push_feeding_meal_time`, Realtime und Cursor; danach die lokale Tabelle übernehmen.
+
+Zuständigkeiten: `AtlasRosie/Logic/MealTargetTime.swift`, `AtlasRosie/Storage/MealTargetTimeStore.swift`,
+`AtlasPhone/Rosie/RosieMealTargetTimes.swift`.
 
 ## Medikamente
 

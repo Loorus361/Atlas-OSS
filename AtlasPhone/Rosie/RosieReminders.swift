@@ -8,6 +8,16 @@ struct RosieReminderTopics: Codable, Equatable, Sendable {
     var medication = true
 
     var isActive: Bool { feeding || medication }
+
+    /// „Futter und Medikamente“, „Futter“, „Medikamente“ oder „Aus“.
+    var summary: String {
+        switch (feeding, medication) {
+        case (true, true): "Futter und Medikamente"
+        case (true, false): "Futter"
+        case (false, true): "Medikamente"
+        case (false, false): "Aus"
+        }
+    }
 }
 
 /// Einstellungen der Rosie-Erinnerungen: gemeinsamer Schalter und Liste frei wählbarer Uhrzeiten
@@ -36,7 +46,7 @@ final class RosieReminders {
     static let area = "rosie"
     /// Kennung der früheren einzigen Erinnerung; die übernommene Erinnerung behält sie.
     nonisolated static let legacyID = "rosie.daily"
-    /// Höchstzahl der Erinnerungszeiten; mit `ReminderPlanner.horizon` bleiben alle unter dem iOS-Limit.
+    /// Höchstzahl der Erinnerungszeiten; mit `ReminderPlanner.horizon` und `rosieShare` bleiben alle unter dem iOS-Limit.
     static let maximumCount = 12
     private static let settingsKey = "rosie.reminders"
     private static let ledgerKey = "rosie.ledger"
@@ -154,7 +164,7 @@ final class RosieReminders {
         let title = isCheckInstance ? "Rosie (Prüfdaten)" : "Rosie"
         let meals = content.mealsWithReservations
         // Je Erinnerung eigene Auswahl: Medikamente bis zu ihrer Uhrzeit fällig, Futter alle offenen Mahlzeiten.
-        let budget = ReminderPlanner.budget(foreignPending: await center.pendingCount(outside: prefix))
+        let budget = ReminderPlanner.budget(foreignPending: await center.pendingCount(outside: prefix), share: ReminderPlanner.rosieShare)
         let plan = ReminderPlanner.plan(definitions, namespace: store.namespace, now: now, calendar: DayKey.calendar,
                                         ledger: ledger, budget: budget) { definition, date in
             guard let options = topics[definition.id] else { return nil }
@@ -169,8 +179,9 @@ final class RosieReminders {
 
     /// Bittet iOS um eine spätere Hintergrundaktualisierung, damit das Planungsfenster auch ohne Öffnen der App
     /// weiterläuft. iOS entscheidet selbst, ob und wann sie stattfindet; die Erinnerung hängt nicht davon ab.
-    func requestBackgroundRefresh() {
-        guard isActive else { return }
+    /// `alsoNeeded`: andere Bereiche (Routinen) haben aktive Erinnerungen; die Aufgabe plant alle Bereiche neu.
+    func requestBackgroundRefresh(alsoNeeded: Bool = false) {
+        guard isActive || alsoNeeded else { return }
         Task {
             let request = BGAppRefreshTaskRequest(identifier: Self.refreshTask)
             request.earliestBeginDate = .now.addingTimeInterval(6 * 3600)

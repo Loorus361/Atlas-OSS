@@ -24,14 +24,7 @@ enum CareDerivation {
         try CareValidation.task(task)
         if task.pausedAt != nil { return CareTaskState(task: task, dueDay: nil, status: .paused) }
         let last = completions.filter { $0.taskID == task.id }.map(\.day).max()
-        let due: String
-        switch task.schedule {
-        case .interval(let count, let unit):
-            due = max(task.startDay, try last.map { try CareDay.adding(count, unit: unit, to: $0) } ?? task.startDay)
-        case .weekdays(let weekdays):
-            let earliest = max(task.startDay, try last.map { try CareDay.adding(1, unit: .day, to: $0) } ?? task.startDay)
-            due = try CareDay.next(weekdays: weekdays, onOrAfter: earliest)
-        }
+        let due = try CareDay.dueDay(task.schedule, startDay: task.startDay, lastDone: last)
         let days = try CareDay.distance(from: today, to: due)
         let status: CareTaskStatus = days < 0 ? .overdue(days: -days) : days == 0 ? .today :
             days <= soonWindow(task) ? .soon(days: days) : .later(days: days)

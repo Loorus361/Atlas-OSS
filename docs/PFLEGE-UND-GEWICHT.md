@@ -26,6 +26,9 @@ Aufgaben). Tagesform ist vorerst nicht Teil des Umfangs (#7); Motivation/Lahmhei
 
 ## Fachregeln
 
+Die Regel ist der gemeinsame Rhythmus (`AtlasRhythm/`, auch für Einnahmen und Wiegen in Privat); `CareSchedule` ist
+derselbe Typ. Speicherung, Abgleich und Fälligkeit der Pflegeaufgaben sind dadurch unverändert.
+
 - Tage in `Europe/Berlin` wie die übrige App; Tage als `JJJJ-MM-TT`.
 - Fälligkeit (Intervall): ohne Erledigung der Starttag; sonst Tag der letzten nicht zurückgenommenen Erledigung
   + Intervall, frühestens der Starttag.
