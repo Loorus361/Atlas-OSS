@@ -44,7 +44,8 @@ struct DPaperCard<Content: View>: View {
     }
 }
 
-/// Bewertung 1–7 in halben Schritten, leer bis „Bewerten“ (setzt 4 wie bisher). Historische Zwischenwerte bleiben
+/// Bewertung 1–7 in halben Schritten. Leer wirken − und + direkt von der Mitte 4 aus (3,5 bzw. 4,5), „Bewerten“
+/// setzt 4 wie bisher (Rückmeldung Carlos 12.10.). Historische Zwischenwerte bleiben
 /// ungerundet stehen, bis − oder + sie auf die nächste halbe Stufe rasten lässt. Antippen des Werts: „Offen lassen“.
 struct DWalkScoreRow: View {
     enum Style {
@@ -138,10 +139,10 @@ struct DWalkScoreRow: View {
         .accessibilityLabel("\(title) bewerten")
     }
 
-    /// Halber Schritt; ohne Wert gesperrt (erst „Bewerten“), an den Grenzen ebenfalls.
+    /// Halber Schritt; ohne Wert von der Mitte 4 aus, an den Grenzen gesperrt.
     private func step(_ delta: Double, symbol: String, label: String) -> some View {
-        let next = value.map { min(7, max(1, (($0 + delta) * 2).rounded() / 2)) }
-        let enabled = next != nil && next != value
+        let next: Double? = min(7, max(1, (((value ?? 4) + delta) * 2).rounded() / 2))
+        let enabled = next != value
         return Button { if let next { value = next } } label: {
             Image(systemName: symbol).font(.body.weight(.semibold)).foregroundStyle(Paper.ink)
                 .frame(width: 44, height: 44).background(Paper.surface, in: .circle)
@@ -240,20 +241,13 @@ struct DCompanionChip: View {
 
     var body: some View {
         Button { value = !(value ?? false) } label: {
-            HStack(spacing: 6) {
-                if value == true { Image(systemName: "checkmark").font(.footnote.weight(.bold)) }
-                Text(title).font(.subheadline.weight(value == true ? .semibold : .regular))
+            // Breite des gewählten Zustands vorhalten: Der Chip wächst beim Haken nach rechts in diesen Platz, statt
+            // den Nachbarn wegzuschieben (Rückmeldung Carlos 12.10.).
+            ZStack(alignment: .leading) {
+                capsule(selected: true).hidden()
+                capsule(selected: value == true)
             }
-            .foregroundStyle(value == true ? Paper.onInk : (value == nil ? Paper.secondary : Paper.ink))
-            .padding(.leading, value == true ? 12 : 16).padding(.trailing, 16)
-            .frame(minHeight: 44)
-            .background(value == true ? Paper.ink : Paper.card, in: .capsule)
-            .overlay {
-                if value == nil {
-                    Capsule().strokeBorder(Paper.outline, style: StrokeStyle(lineWidth: 1.5, dash: [5, 4]))
-                }
-            }
-            .contentShape(.capsule)
+            .contentShape(.rect)
         }
         .buttonStyle(.plain)
         .contextMenu {
@@ -263,6 +257,22 @@ struct DCompanionChip: View {
         .accessibilityValue(GassiText.yesNo(value).replacingOccurrences(of: "–", with: "offen"))
         .accessibilityAddTraits(value == true ? .isSelected : [])
         .accessibilityAction(named: "Offen lassen") { value = nil }
+    }
+
+    private func capsule(selected: Bool) -> some View {
+        HStack(spacing: 6) {
+            if selected { Image(systemName: "checkmark").font(.footnote.weight(.bold)) }
+            Text(title).font(.subheadline.weight(selected ? .semibold : .regular))
+        }
+        .foregroundStyle(selected ? Paper.onInk : (value == nil ? Paper.secondary : Paper.ink))
+        .padding(.leading, selected ? 12 : 16).padding(.trailing, 16)
+        .frame(minHeight: 44)
+        .background(selected ? Paper.ink : Paper.card, in: .capsule)
+        .overlay {
+            if value == nil {
+                Capsule().strokeBorder(Paper.outline, style: StrokeStyle(lineWidth: 1.5, dash: [5, 4]))
+            }
+        }
     }
 }
 

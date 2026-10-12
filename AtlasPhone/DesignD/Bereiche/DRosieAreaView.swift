@@ -15,7 +15,6 @@ struct DRosieAreaView: View {
     var body: some View {
         DAreaPage(area: .rosie) {
             Button("Gassi-Aufzeichnung", systemImage: "location") { nav.push(.gassiSettings) }
-            Button("Erinnerungen", systemImage: "bell") { nav.push(.reminders) }
             Button("Richtzeiten der Mahlzeiten", systemImage: "clock") { nav.push(.routine(.mealTimes)) }
             Section("Am Mac einrichten") {
                 Text("Futterplan, Medikamentenzeiten und Pflegeaufgaben")

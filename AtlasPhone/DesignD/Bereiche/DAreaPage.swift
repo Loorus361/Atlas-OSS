@@ -33,12 +33,21 @@ struct DAreaPage<Content: View, MenuContent: View>: View {
         .toolbarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .principal) { Color.clear.frame(width: 1, height: 1).accessibilityHidden(true) }
-            ToolbarItem(placement: .topBarTrailing) {
-                Menu { menu } label: {
-                    Image(systemName: "ellipsis").accessibilityLabel("Einstellungen \(area.title)")
+            if MenuContent.self != EmptyView.self {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Menu { menu } label: {
+                        Image(systemName: "ellipsis").accessibilityLabel("Einstellungen \(area.title)")
+                    }
                 }
             }
         }
+    }
+}
+
+extension DAreaPage where MenuContent == EmptyView {
+    /// Bereich ohne eigene Einstellungen: kein „…“.
+    init(area: PaperArea, @ViewBuilder content: () -> Content) {
+        self.init(area: area, menu: { EmptyView() }, content: content)
     }
 }
 

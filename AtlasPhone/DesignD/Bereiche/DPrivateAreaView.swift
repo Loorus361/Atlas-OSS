@@ -11,12 +11,8 @@ struct DPrivateAreaView: View {
     @State private var showsHidden = false
 
     var body: some View {
+        // Kein „…“: Anlegen steht in der Liste, Zielgewicht und Rhythmus auf der Gewichtsseite (Rückmeldung 12.10.).
         DAreaPage(area: .privat) {
-            Button("Einnahme anlegen", systemImage: "plus") { nav.present(.tracker(nil)) }
-                .disabled(personal.store == nil)
-            Button("Zielgewicht", systemImage: "target") { nav.present(.privateTarget) }
-                .disabled(personal.store == nil)
-        } content: {
             if let error = personal.loadError { DWarningLine(text: "Private Daten nicht vollständig lesbar: \(error)") }
             section("Einnahmen") { intakes }
             section("Gewicht") {
