@@ -88,20 +88,35 @@ struct DFinishedWalkView: View {
         ])
     }
 
+    /// Erkannte Aufenthalte; Antippen markiert sie nachträglich als „Pause gemacht“ bzw. nimmt die Markierung zurück
+    /// (#67), etwa wenn der Pausenknopf unterwegs vergessen wurde. Speichert sofort wie die Beobachtungen.
     private func dwellCard(_ dwells: [GassiDwell]) -> some View {
         DPaperCard {
             ForEach(Array(dwells.enumerated()), id: \.element.id) { index, dwell in
                 if index > 0 { PaperDivider() }
-                HStack(spacing: 10) {
-                    Image(systemName: "mappin.circle").foregroundStyle(PaperArea.rosie.dark).accessibilityHidden(true)
-                    Text(GassiText.dwell(dwell.duration)).foregroundStyle(Paper.ink)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    Text("\(DayKey.time(dwell.startedAt))–\(DayKey.time(dwell.endedAt))")
-                        .font(.subheadline).foregroundStyle(Paper.secondary).monospacedDigit()
+                Button {
+                    _ = gassi.update(walk.id) { try $0.setRest(from: dwell.startedAt, to: dwell.endedAt, rested: !dwell.rested) }
+                } label: {
+                    HStack(spacing: 10) {
+                        Image(systemName: dwell.rested ? "pause.circle.fill" : "mappin.circle")
+                            .foregroundStyle(PaperArea.rosie.dark).accessibilityHidden(true)
+                        Text(GassiText.dwell(dwell.duration, rested: dwell.rested)).foregroundStyle(Paper.ink)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        Text("\(DayKey.time(dwell.startedAt))–\(DayKey.time(dwell.endedAt))")
+                            .font(.subheadline).foregroundStyle(Paper.secondary).monospacedDigit()
+                    }
+                    .frame(minHeight: 48)
+                    .contentShape(.rect)
                 }
-                .frame(minHeight: 48)
+                .buttonStyle(.plain)
                 .accessibilityElement(children: .combine)
+                .accessibilityHint(dwell.rested ? "Markierung als Pause entfernen" : "Als Pause gemacht markieren")
             }
+            PaperDivider()
+            Text("Antippen markiert einen Aufenthalt als Pause gemacht; die Gehzeit rechnet ihn dann heraus.")
+                .font(.footnote).foregroundStyle(Paper.secondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.vertical, 8)
         }
     }
 

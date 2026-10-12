@@ -28,10 +28,18 @@ anderes steht.
 
 ## Fachregeln
 
-- Eine manuelle Pause unterbricht die Runde: Die angezeigte Zeit („Dauer“, Uhr in Leiste und Live Activity) ist die
-  Zeit ohne Pausen und steht während einer Pause (Issue #13). Pausenzeit und Zeit ohne Pausen entstehen aus
-  Zeitstempeln; die Pausenzeit steht separat. Tempo (min/km) nutzt ebenfalls die Zeit ohne Pausen. Kein
-  Hintergrundtimer (Systemtimer mit Pausenzeitpunkt).
+- Pause ist seit Issue #67 eine **Markierung „Pause gemacht“**: Zeit und GPS laufen weiter, der Knopf (App, Leiste,
+  Live Activity) schaltet sie an und aus. Die angezeigte Zeit („Dauer“, Uhr in Leiste und Live Activity) ist die
+  Gehzeit ohne Pausen und steht während einer Pause. Pausenzeit und Gehzeit entstehen aus Zeitstempeln; die
+  Pausenzeit steht separat. Tempo (min/km) nutzt ebenfalls die Gehzeit. Kein Hintergrundtimer (Systemtimer mit
+  Pausenzeitpunkt). Markierungen liegen in `extra.rest_marks` (`GassiRest.swift`, Format wie `pauses`); ältere
+  App-Stände geben sie unverändert weiter und zeigen solche Runden ohne Pause.
+- Erkannte Aufenthalte lassen sich im iPhone-Rundenblatt nachträglich als „Pause gemacht“ markieren (Antippen, erneut
+  Antippen nimmt zurück), falls der Knopf vergessen wurde. Markierte Aufenthalte heißen „Pause gemacht: 8 min“,
+  nicht markierte bleiben „Verweilt: 8 min“ (z. B. Rosie wollte nicht weiter) und zählen zur Gehzeit.
+- Frühere harte Pausen (`pauses`, Issue #13, vor #67) behalten ihre Bedeutung: Zeit und GPS standen. Eine beim
+  Aktualisieren noch offene harte Pause beendet „Weiter“ wie bisher. Neue Runden legen keine harten Pausen mehr an.
+- Zeitkorrektur kürzt Markierungen auf die Runde; ganz außerhalb liegende entfallen.
 - Fehlende Bewertungen, Stationen und Ja/Nein-Werte bleiben leer, nie 0, „OK“ oder „Nein“. Vorbelegung nur für neue
   Runden: Stationen „OK“ (wie Rosie Gassi) und „mit Izzy“ und „mit anderem Hund“ „Nein“ (Carlos, 27.09.). Bewertungen
   mit Regler und Plus/Minus in halben Schritten. Historische Dezimalwerte werden nicht gerundet.
@@ -51,7 +59,8 @@ anderes steht.
 
 ## GPS
 
-- Aufzeichnung nur während einer gestarteten Runde und nicht in Pausen: Pause speichert ausstehende Proben und stoppt
+- Aufzeichnung nur während einer gestarteten Runde und nicht in harten Pausen älterer Runden („Pause gemacht“
+  zeichnet weiter auf): Harte Pause speicherte ausstehende Proben und stoppt
   den Sensor, Fortsetzen startet ihn mit neuem Segment; Ende stoppt. Der Store verwirft zusätzlich jeden Punkt, dessen
   Messzeit in einer Pause liegt, und beginnt nach einer Pause immer ein neues Segment. So entsteht über eine Pause
   hinweg weder Strecke noch Kartenlinie, auch wenn man sich währenddessen bewegt. Alte Routen mit Punkten aus Pausen

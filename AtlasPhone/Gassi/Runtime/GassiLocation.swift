@@ -39,8 +39,8 @@ final class GassiLocation: NSObject, @preconcurrency CLLocationManagerDelegate {
             stop(); publish(.off); return
         }
         if walkID != walk.id { stop(); walkID = walk.id }
-        if walk.isPaused {
-            // Proben von vor der Pause sichern (auch aus einer noch offenen Startphase); der Store verwirft alles ab
+        if walk.isHardPaused {
+            // Nur die frühere harte Pause hält GPS an; „Pause gemacht“ (#67) zeichnet weiter auf. Proben von vor der Pause sichern (auch aus einer noch offenen Startphase); der Store verwirft alles ab
             // Pausenbeginn.
             do { try flush(settlingStart: true) } catch { onError?(error.localizedDescription) }
             stopSensor(); publish(.off); return

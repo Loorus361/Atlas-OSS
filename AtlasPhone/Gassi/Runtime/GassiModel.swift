@@ -133,12 +133,15 @@ final class GassiModel {
     }
     func pause() { if let id = running?.id { _ = setPaused(id, true) } }
     func resume() { if let id = running?.id { _ = setPaused(id, false) } }
-    /// Pause hält Zeit und GPS an: erst ausstehende Proben speichern, dann die Pause. Den Sensor stoppt bzw. startet
-    /// `location.sync` nach dem Neuladen; Fortsetzen beginnt dort ein neues Routensegment.
+    /// Pause markiert „Pause gemacht“ (#67): Zeit und GPS laufen weiter, die Gehzeit rechnet sie heraus. Eine noch
+    /// offene harte Pause eines älteren App-Stands wird beim Fortsetzen wie bisher beendet (neues Routensegment).
     private func setPaused(_ id: UUID, _ paused: Bool) -> Bool {
         commit {
-            if paused, id == running?.id { try location?.flush(settlingStart: true) }
-            _ = try requireStore().updateWalk(id) { paused ? try $0.pause(at: Date()) : try $0.resume(at: Date()) }
+            _ = try requireStore().updateWalk(id) { walk in
+                if paused { try walk.startRest(at: Date()) }
+                else if walk.isHardPaused { try walk.resume(at: Date()) }
+                else { try walk.endRest(at: Date()) }
+            }
         }
     }
     func finish() {
@@ -263,14 +266,16 @@ final class GassiModel {
     func summary(_ walk: GassiWalk) -> GassiWalkSummary { geometry(walk.id).summary }
     func displaySegments(_ id: UUID) -> [[CLLocationCoordinate2D]] { geometry(id).segments }
     /// Erkannte Aufenthalte (Issue #49), nur zur Anzeige abgeleitet; Strecke und Dauer bleiben unberührt.
+    /// Markierte Pausen (#67) kennzeichnen sie beim Lesen, damit eine neue Markierung ohne Routenänderung sichtbar wird.
     func dwells(_ id: UUID) -> [GassiDwell] {
         _ = routeRevision
-        if let cached = cachedDwells[id] { return cached }
+        let walk = walks.first { $0.id == id }
+        if let cached = cachedDwells[id] { return walk?.applyingRest(to: cached) ?? cached }
         do {
-            let pauses = walks.first { $0.id == id }?.pauses ?? []
+            let pauses = walk?.pauses ?? []
             let value = try requireStore().route(id).map { GassiDwellDetection.dwells(in: $0, pauses: pauses) } ?? []
             cachedDwells[id] = value
-            return value
+            return walk?.applyingRest(to: value) ?? value
         } catch {
             reportLater(error)
             return []

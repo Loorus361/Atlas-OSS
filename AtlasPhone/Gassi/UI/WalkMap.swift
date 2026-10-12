@@ -58,7 +58,7 @@ struct DwellLabel: View {
     var body: some View {
         Button(action: toggle) {
             VStack(spacing: 1) {
-                Text(GassiText.dwell(dwell.duration))
+                Text(GassiText.dwell(dwell.duration, rested: dwell.rested))
                 if expanded {
                     Text("\(DayKey.time(dwell.startedAt))–\(DayKey.time(dwell.endedAt))")
                         .foregroundStyle(.secondary).monospacedDigit()
@@ -69,7 +69,7 @@ struct DwellLabel: View {
             .background(.regularMaterial, in: .rect(cornerRadius: 6))
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("\(GassiText.dwell(dwell.duration)), \(DayKey.time(dwell.startedAt)) bis \(DayKey.time(dwell.endedAt))")
+        .accessibilityLabel("\(GassiText.dwell(dwell.duration, rested: dwell.rested)), \(DayKey.time(dwell.startedAt)) bis \(DayKey.time(dwell.endedAt))")
     }
 }
 
