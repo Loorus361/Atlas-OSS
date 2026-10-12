@@ -84,3 +84,15 @@ struct WeightRangePicker: View {
         .pickerStyle(.segmented).labelsHidden()
     }
 }
+
+#Preview("Gewichtskurve – Beispieldaten") {
+    let days = [-80, -66, -52, -38, -24, -10, -2]
+    let kgs: [Decimal] = [11.8, 11.6, 11.7, 11.4, 11.3, 11.1, 11.2]
+    let points = zip(days, kgs).map { day, kg in
+        WeightCurve.Point(id: UUID(), at: CareDay.calendar.date(byAdding: .day, value: day, to: .now)!, kg: kg)
+    }
+    let start = CareDay.string(CareDay.calendar.date(byAdding: .day, value: -90, to: .now)!)
+    WeightCurve(points: points, targets: [.init(validFrom: start, kg: 11)])
+        .frame(width: 360, height: 220)
+        .padding()
+}
