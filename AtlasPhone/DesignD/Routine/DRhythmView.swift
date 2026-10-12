@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// Rhythmus einer Einnahme oder des eigenen Wiegens (D11): ohne Rhythmus, täglich, alle n Tage, Wochentage.
-/// Mit Rhythmus erscheint der Eintrag in Heute nur, wenn er fällig ist. Gespeichert nur auf diesem iPhone.
+/// Mit Rhythmus erscheint der Eintrag in Heute nur, wenn er fällig ist, und wird abgehakt; ohne Rhythmus („bei Bedarf“,
+/// #86) trägt Plus jede Einnahme einzeln ein. Gespeichert nur auf diesem iPhone.
 struct DRhythmView: View {
     @Environment(PrivateModel.self) private var personal
     @Environment(DNavigation.self) private var nav
@@ -56,7 +57,8 @@ struct DRhythmView: View {
             }
             DRoutineSectionTitle("Rhythmus")
             PaperGroup {
-                DRadioRow(title: "Ohne Rhythmus", detail: tracker == nil ? "nur über Erfassen" : "in Heute, bis heute erfasst",
+                DRadioRow(title: tracker == nil ? "Ohne Rhythmus" : "Bei Bedarf",
+                          detail: tracker == nil ? "nur über Erfassen" : "Einzelgaben mit Plus, auch mehrmals",
                           selected: choice == .none) { choice = .none }
                 PaperDivider().padding(.leading, 16)
                 DRadioRow(title: "Täglich", selected: choice == .daily) { choice = .daily }
@@ -92,7 +94,9 @@ struct DRhythmView: View {
                     }
                 }
             }
-            PaperFootnote("Nur auf diesem iPhone gespeichert, wird nicht abgeglichen.")
+            PaperFootnote(tracker == nil ? "Nur auf diesem iPhone gespeichert, wird nicht abgeglichen."
+                          : "Regelmäßig (täglich, alle … Tage, Wochentage): in Heute zum Abhaken, wenn fällig. Bei Bedarf: "
+                            + "Plus trägt jede Einnahme einzeln ein. Nur auf diesem iPhone gespeichert, wird nicht abgeglichen.")
         } bottom: {
             PaperPrimaryButton(title: "Sichern", disabled: !canSave) { save() }
         }

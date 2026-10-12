@@ -46,8 +46,11 @@ generische Tracker, Flohsamenschalen vorangelegt.
   zählt (auch ohne Menge oder vor der Einrichtung) und deckt alle zurückliegenden Termine ab.
 - Heute (Atlas Beta): Mit Rhythmus steht der Eintrag nur, wenn er fällig ist (Bauregel 1); Kreis = Standardmenge (oder
   ohne Menge) jetzt eintragen, erneutes Tippen im selben Besuch nimmt genau diese Einnahme zurück; Zeile = Einnahme mit
-  eigener Menge. Wiegen mit Rhythmus als Plus-Zeile. Ohne Rhythmus wie bisher (Tracker als Plus-Zeile, bis heute einmal
-  erfasst; Wiegen nur über Erfassen und den Bereich).
+  eigener Menge. Wiegen mit Rhythmus als Plus-Zeile. Ohne Rhythmus („Bei Bedarf“, #86): Tracker als Plus-Zeile, bis
+  heute einmal erfasst; Plus trägt die Standardmenge (oder ohne Menge) sofort ein, jede Betätigung eine neue Einnahme.
+  Im selben Besuch bleibt die Zeile mit „Heute n× · zuletzt hh:mm“ stehen, Tippen auf die Zeile korrigiert oder entfernt
+  die letzte Einnahme; vorher öffnet sie das Blatt mit eigener Menge. Im Bereich Privat trägt Plus ohne Rhythmus ebenso
+  sofort ein. Wiegen ohne Rhythmus nur über Erfassen und den Bereich.
 - **Vorläufig nur auf dem jeweiligen Gerät**, nicht abgeglichen: lokale Tabelle `private_routine` (Migration
   `v2-local-routines`, Schlüssel `tracker.<uuid>` bzw. `weight`, `format`, JSON mit ausdrücklichen Feldern). Unbekanntes
   Format wird gemeldet, nicht gezeigt und nicht überschrieben. Ältere App-Stände übergehen die Migration.

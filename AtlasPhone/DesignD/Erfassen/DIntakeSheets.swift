@@ -136,7 +136,8 @@ struct DTrackerSheet: View {
             if parsed == .invalid { PaperFootnote(PrivateText.amountRange, warning: true) }
             else if withAmount { PaperFootnote(editing == nil ? "Die Standardmenge wird beim Eintragen vorgeschlagen."
                                                                : "Bisherige Einträge behalten ihre Einheit.") }
-            else { PaperFootnote("Zum Abhaken ohne Menge, z. B. Haare schneiden. Rhythmus und Erinnerung danach in der Routine.") }
+            else { PaperFootnote("Ohne Menge, z. B. Haare schneiden. Rhythmus und Erinnerung danach in der Routine.") }
+            PaperFootnote("Ohne Rhythmus wird die Routine bei Bedarf mit Plus eingetragen, mit Rhythmus in Heute abgehakt.")
         } bottom: {
             PaperPrimaryButton(title: "Sichern", disabled: cleanTitle.isEmpty || parsed == .invalid || personal.store == nil) { save() }
         }
