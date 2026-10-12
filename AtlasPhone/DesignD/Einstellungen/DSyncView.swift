@@ -1,7 +1,6 @@
-#if ATLAS_BETA
 import SwiftUI
 
-/// Abgleich und Konto in Papier; verwendet dieselben Abläufe wie die bisherige Detailansicht.
+/// Abgleich und Konto in Papier.
 struct DSyncView: View {
     @Environment(NotesModel.self) private var notes
     @Environment(DNavigation.self) private var nav
@@ -192,4 +191,3 @@ private struct DSyncValueRow: View {
         .monospacedDigit()
     }
 }
-#endif

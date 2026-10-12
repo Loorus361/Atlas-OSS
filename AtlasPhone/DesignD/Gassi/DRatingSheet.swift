@@ -1,4 +1,3 @@
-#if ATLAS_BETA
 import SwiftUI
 
 /// Runde bewerten nach „Beenden“ (D9, Entscheidung 7): kurz, − und +, jede Änderung speichert sofort, ein Knopf
@@ -65,4 +64,3 @@ struct DRatingSheet: View {
         }
     }
 }
-#endif

@@ -1,4 +1,3 @@
-#if ATLAS_BETA
 import SwiftUI
 
 /// Bereich Privat (D5): je Routine (technisch Tracker) eine Zeile (Plus trägt ein, Tippen öffnet die Routine mit
@@ -214,4 +213,3 @@ struct DTrackerView: View {
         do { try action() } catch { self.error = error.localizedDescription }
     }
 }
-#endif

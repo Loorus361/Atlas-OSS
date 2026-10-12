@@ -1,4 +1,3 @@
-#if ATLAS_BETA
 import SwiftUI
 
 /// Laufende Runde in Heute (D3, Entscheidung 8): Kartenkachel mit Route; die Zeit steht nur in der Leiste.
@@ -97,4 +96,3 @@ struct DRunningWalkTile: View {
         return parts.joined(separator: ", ")
     }
 }
-#endif

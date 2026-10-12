@@ -1,4 +1,3 @@
-#if ATLAS_BETA
 import SwiftUI
 import UIKit
 
@@ -87,4 +86,3 @@ extension UIColor {
                   blue: CGFloat(hex & 0xFF) / 255, alpha: 1)
     }
 }
-#endif

@@ -1,8 +1,6 @@
-#if ATLAS_BETA
 import SwiftUI
 
-/// Einstellungen für alle Bereiche (D10): Bereiche in Heute, App (Gestaltung, Erinnerungen aller Bereiche, Zuletzt
-/// gelöscht), Abgleich. Nur, was es tatsächlich gibt; Einstellungen eines Bereichs (Gassi-Aufzeichnung, Richtzeiten)
+/// Einstellungen für alle Bereiche (D10): Bereiche in Heute, App (Erinnerungen aller Bereiche, Zuletzt gelöscht), Abgleich. Nur, was es tatsächlich gibt; Einstellungen eines Bereichs (Gassi-Aufzeichnung, Richtzeiten)
 /// liegen im Bereich hinter „…“.
 struct DSettingsView: View {
     @Environment(NotesModel.self) private var notes
@@ -39,7 +37,6 @@ struct DSettingsView: View {
             }
 
             Section("App") {
-                DesignSwitchRow()
                 NavigationLink(value: DRoute.reminders) {
                     LabeledContent("Erinnerungen", value: reminderSummary)
                 }
@@ -85,4 +82,3 @@ struct DSettingsView: View {
         .toolbar { EditButton() }
     }
 }
-#endif

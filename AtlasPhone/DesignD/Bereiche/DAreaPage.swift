@@ -1,4 +1,3 @@
-#if ATLAS_BETA
 import SwiftUI
 
 /// Rahmen einer Bereichsseite (D4, D5): Kopf mit Symbol in Bereichsfarbe und großem Titel, Inhalt auf Papier,
@@ -124,4 +123,3 @@ struct DWarningLine: View {
             .padding(.horizontal, 6)
     }
 }
-#endif

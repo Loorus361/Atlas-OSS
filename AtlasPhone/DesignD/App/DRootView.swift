@@ -1,9 +1,8 @@
-#if ATLAS_BETA
 import Combine
 import SwiftUI
 
 /// Oberfläche D (#79): keine Tab-Leiste, Start ist Heute, Leiste unten Gassi · Erfassen · Suche.
-/// Gemeinsames Verhalten wie in `RootView`: Alerts der Modelle, Tageswechsel, Erinnerungs-Route, Startargumente und
+/// Gemeinsames Verhalten: Alerts der Modelle, Tageswechsel, Erinnerungs-Route, Startargumente und
 /// `GassiPresentation` (Runde öffnen aus Verlauf und anderen vorhandenen Ansichten).
 struct DRootView: View {
     @Environment(GassiModel.self) private var gassi
@@ -40,7 +39,7 @@ struct DRootView: View {
         .task { applyLaunchArguments() }
     }
 
-    /// Prüfansichten wie in der bisherigen Oberfläche: -tab, -sheet feed|weigh, -gassi-sheet.
+    /// Prüfansichten: -tab, -sheet feed|weigh, -gassi-sheet.
     private func applyLaunchArguments() {
         switch Self.launchArg("tab") {
         case "history": nav.push(.history)
@@ -66,8 +65,7 @@ struct DRootView: View {
     }
 }
 
-/// Unabhängig von der Oberfläche: Meldungen der Modelle und Tageswechsel bei durchgehend geöffneter App
-/// (gleiches Verhalten wie `RootView`).
+/// Meldungen der Modelle und Tageswechsel bei durchgehend geöffneter App.
 struct DAppBehavior: ViewModifier {
     @Environment(RosieModel.self) private var rosie
     @Environment(CareModel.self) private var care
@@ -98,4 +96,3 @@ struct DAppBehavior: ViewModifier {
             }
     }
 }
-#endif

@@ -1,4 +1,3 @@
-#if ATLAS_BETA
 import SwiftUI
 
 /// Ein Eintrag im Verlauf von D (Suche D6, ganzer Verlauf, Verlauf eines Bereichs). Jede Quelle hat ihren eigenen Fall
@@ -312,4 +311,3 @@ enum DHistoryOpen {
         }
     }
 }
-#endif

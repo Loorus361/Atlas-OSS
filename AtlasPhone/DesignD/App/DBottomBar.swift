@@ -1,4 +1,3 @@
-#if ATLAS_BETA
 import SwiftUI
 
 /// Leiste unten (Entscheidung 2): Gassi · Erfassen · Suche. Seiten mit eigener Fläche unten blenden sie aus
@@ -118,4 +117,3 @@ struct DBottomBar: View {
         .glassEffect(.regular.tint(Paper.card.opacity(0.6)), in: .capsule)
     }
 }
-#endif

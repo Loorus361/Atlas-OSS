@@ -1,4 +1,3 @@
-#if ATLAS_BETA
 import SwiftUI
 
 /// Gelöschte Notizen mit Vorschau und Wiederherstellen in Papier.
@@ -95,4 +94,3 @@ struct DTrashPreview: View {
         }
     }
 }
-#endif

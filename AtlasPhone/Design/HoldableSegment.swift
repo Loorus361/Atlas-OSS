@@ -1,41 +1,5 @@
 import SwiftUI
-
-/// Minus/Plus-Paar im Aussehen des System-Steppers: Tippen ändert um `coarse`,
-/// Halten zählt in `fine`-Schritten langsam weiter (mit haptischem Signal je Schritt).
-/// Das Loslassen nach einem langen Druck löst keinen zusätzlichen groben Schritt aus.
-struct CoarseFineStepper: View {
-    let label: String
-    var coarse: Double = 5
-    var fine: Double = 1
-    let step: (Double) -> Void
-
-    var body: some View {
-        HStack(spacing: 0) {
-            segment("minus", tap: -coarse, hold: -fine)
-            Rectangle().fill(Color(uiColor: .separator)).frame(width: 1, height: 18)
-            segment("plus", tap: coarse, hold: fine)
-        }
-        .background(Color(uiColor: .tertiarySystemFill))
-        .clipShape(.capsule)
-        .fixedSize()
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(label)
-        .accessibilityAdjustableAction { direction in
-            switch direction {
-            case .increment: step(coarse)
-            case .decrement: step(-coarse)
-            @unknown default: break
-            }
-        }
-        .accessibilityAction(named: "Um \(fine.formatted()) erhöhen") { step(fine) }
-        .accessibilityAction(named: "Um \(fine.formatted()) verringern") { step(-fine) }
-    }
-
-    private func segment(_ symbol: String, tap: Double, hold: Double) -> some View {
-        HoldableSegment(symbol: symbol, tap: { step(tap) }, hold: { step(hold) })
-            .frame(width: 47, height: 32)
-    }
-}
+import UIKit
 
 /// Tippen löst `tap` aus. Langes Drücken (0,5 s) löst `hold` aus und wiederholt es alle 0,3 s, solange der
 /// Finger liegt; Loslassen, Wegziehen oder Abbruch stoppt das Zählen.

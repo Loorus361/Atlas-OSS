@@ -109,8 +109,6 @@ targets:
           ATLAS_APP_GROUP: group.org.example.Atlas.beta.gassi
           INFOPLIST_KEY_CFBundleDisplayName: Atlas Beta
           ASSETCATALOG_COMPILER_APPICON_NAME: AppIconBeta
-          # Entwurf D (#79) nur in Atlas Beta: AtlasPhone/DesignD/ und Design/Papier/ stehen in #if ATLAS_BETA.
-          SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) ATLAS_BETA"
     scheme:
       gatherCoverageData: false
   AtlasPhoneWidgets:

@@ -1,4 +1,3 @@
-#if ATLAS_BETA
 import SwiftUI
 
 /// Pflegeaufgabe abhaken mit Zeitpunkt (auch Nachtrag an einem früheren Tag) und Notiz, oder eine Erledigung
@@ -70,4 +69,3 @@ struct DCareCompletionSheet: View {
         do { try action(); dismiss() } catch { self.error = error.localizedDescription }
     }
 }
-#endif

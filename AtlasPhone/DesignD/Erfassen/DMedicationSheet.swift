@@ -1,4 +1,3 @@
-#if ATLAS_BETA
 import SwiftUI
 
 /// Medikament geben (kein Artboard; nach den Regeln von D): alle Einnahmezeiten des Tages mit Kreis links zum Abhaken
@@ -62,4 +61,3 @@ struct DMedicationSheet: View {
         return text
     }
 }
-#endif

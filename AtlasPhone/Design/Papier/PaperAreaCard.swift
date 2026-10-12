@@ -1,4 +1,3 @@
-#if ATLAS_BETA
 import SwiftUI
 
 /// Bereichskarte in Heute (D1): Kopf mit Symbol in Bereichsfarbe, Titel (öffnet den Bereich), „n offen“ und
@@ -59,4 +58,3 @@ struct PaperAreaCard<Content: View>: View {
         .padding(.leading, 16).padding(.trailing, hasContent ? 4 : 16)
     }
 }
-#endif

@@ -1,6 +1,6 @@
 import Foundation
 
-/// Gemeinsame Regeln der Fütterungsblätter (bisherige Oberfläche und Entwurf D, #79): vorgeschlagene Uhrzeit je
+/// Gemeinsame Regeln der Fütterungsblätter: vorgeschlagene Uhrzeit je
 /// Futtertag und Vormerkung, spätester Tag der Datumsauswahl. Reine Berechnung, kein Zustand.
 enum FeedingEntryRules {
     /// Jetzt, wenn das zum Futtertag passt (auch nach Mitternacht für gestern); sonst ein echter Nachtrag zur

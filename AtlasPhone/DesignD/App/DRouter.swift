@@ -1,4 +1,3 @@
-#if ATLAS_BETA
 import SwiftUI
 
 // Ziele der Oberfläche D. Alle Seiten und Blätter haben eine Papier-Fassung; Ausnahme ist der Vollbild-Editor der
@@ -202,4 +201,3 @@ extension PaperArea {
     /// Bereich der Notizen (gleiche Namen).
     var noteArea: NoteArea? { NoteArea(rawValue: rawValue) }
 }
-#endif

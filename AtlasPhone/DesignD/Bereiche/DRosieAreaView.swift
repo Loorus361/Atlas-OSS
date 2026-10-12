@@ -1,4 +1,3 @@
-#if ATLAS_BETA
 import SwiftUI
 
 /// Bereich Rosie (D4): je Modul eine Statuskachel aus echten Werten (Fütterung, Medikamente, Gassi, Pflege, Gewicht,
@@ -142,4 +141,3 @@ struct DRosieAreaView: View {
         return day == rosie.today ? "zuletzt \(DayKey.time(last))" : "zuletzt \(RosieText.dayTitle(day, today: rosie.today))"
     }
 }
-#endif

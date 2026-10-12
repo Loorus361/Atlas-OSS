@@ -1,4 +1,3 @@
-#if ATLAS_BETA
 import SwiftUI
 import UIKit
 
@@ -35,7 +34,7 @@ struct DRemindersView: View {
                         NavigationLink { DReminderEditorView(id: reminder.id) } label: {
                             VStack(alignment: .leading, spacing: 4) {
                                 Text("\(reminder.time.text) Uhr").monospacedDigit()
-                                Text(RosieReminderSection.topics(reminder.options))
+                                Text(reminder.options.summary)
                                     .font(.subheadline).foregroundStyle(Paper.secondary)
                             }
                             .fixedSize(horizontal: false, vertical: true)
@@ -212,5 +211,3 @@ struct DReminderEditorView: View {
         })
     }
 }
-
-#endif

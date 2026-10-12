@@ -1,4 +1,3 @@
-#if ATLAS_BETA
 import Foundation
 
 /// Reihenfolge der Bereichskarten in Heute (Einstellungen D10), auf diesem Gerät gemerkt.
@@ -29,4 +28,3 @@ enum DTodayText {
         return rest == 0 ? "vor \(hours) h" : "vor \(hours) h \(rest) min"
     }
 }
-#endif

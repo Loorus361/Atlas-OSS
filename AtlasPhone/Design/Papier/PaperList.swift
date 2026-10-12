@@ -1,4 +1,3 @@
-#if ATLAS_BETA
 import SwiftUI
 
 // Listen in Papier (Unterseiten von Entwurf D): Papier-Hintergrund, Zeilen auf Kartenfarbe, Tinte statt Akzentblau.
@@ -59,4 +58,3 @@ struct PaperLinkRow: View {
         .accessibilityElement(children: .combine)
     }
 }
-#endif

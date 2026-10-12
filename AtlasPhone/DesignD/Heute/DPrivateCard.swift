@@ -1,4 +1,3 @@
-#if ATLAS_BETA
 import SwiftUI
 
 /// Bereichskarte Privat in Heute (D1). Mit Rhythmus (D11, nur auf diesem iPhone) steht ein Tracker bzw. „Wiegen“ nur
@@ -103,4 +102,3 @@ struct DPrivateCard: View {
                  onOpen: { nav.present(.weighPrivate) })
     }
 }
-#endif

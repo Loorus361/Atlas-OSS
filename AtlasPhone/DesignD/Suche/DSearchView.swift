@@ -1,4 +1,3 @@
-#if ATLAS_BETA
 import SwiftUI
 
 /// Nachsehen (D6): ohne Suchbegriff zuerst die letzten Notizen und vorhandene Tags (schneller Weg zu den Notizen),
@@ -211,4 +210,3 @@ struct DFlowLayout: Layout {
         }
     }
 }
-#endif

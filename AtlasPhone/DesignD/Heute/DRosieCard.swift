@@ -1,4 +1,3 @@
-#if ATLAS_BETA
 import SwiftUI
 
 /// Bereichskarte Rosie in Heute (D1, D12): Stand-Band (Gassi, Fütterung, Futter), dann nur Fälliges – nächste
@@ -95,7 +94,7 @@ struct DRosieCard: View {
         if let walk = gassi.running {
             let state = walk.isPaused ? "Pause" : "läuft"
             guard walk.routeRequested else { return state }
-            // Wie die bisherige Leiste: ohne laufende Aufzeichnung den GPS-Zustand statt einer Strecke zeigen.
+            // Ohne laufende Aufzeichnung den GPS-Zustand statt einer Strecke zeigen.
             switch gassi.gps {
             case _ where walk.isPaused, .recording: return "\(state) · \(GassiText.distance(gassi.summary(walk).distanceMeters))"
             default: return "\(state) · \(gassi.gps.title)"
@@ -201,7 +200,7 @@ struct DRosieCard: View {
                  onOpen: { nav.push(.careTask(state.id)) })
     }
 
-    /// Wie `CareCheckRow`: Tag vorher auffrischen und die heutige Erledigung neu bestimmen.
+    /// Tag vorher auffrischen und die heutige Erledigung neu bestimmen.
     private func toggle(_ state: CareTaskState) {
         if CareDay.string(.now) != care.today { care.refreshDay() }
         do {
@@ -223,4 +222,3 @@ struct DRosieCard: View {
         }
     }
 }
-#endif

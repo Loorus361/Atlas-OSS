@@ -1,4 +1,3 @@
-#if ATLAS_BETA
 import SwiftUI
 
 /// Laufende Runde im Detail (D18): Karte mit Route, Strecke, Tempo, Pausen, Fütterung vor dem Start, Lahmheit und
@@ -99,4 +98,3 @@ extension String {
     /// Erster Buchstabe groß (Satzanfang), Rest unverändert.
     var capitalizedFirst: String { prefix(1).uppercased() + dropFirst() }
 }
-#endif

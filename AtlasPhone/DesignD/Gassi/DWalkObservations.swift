@@ -1,4 +1,3 @@
-#if ATLAS_BETA
 import SwiftUI
 
 // Beobachtungen einer Runde in Papier (D18, D9, Rundenblatt). Jede Änderung speichert sofort über `GassiModel`
@@ -115,7 +114,7 @@ struct DWalkScoreRow: View {
         .fixedSize(horizontal: true, vertical: false)
     }
 
-    /// Wert; Antippen bietet „Offen lassen“ an (wie das Kreuz der bisherigen Ansicht).
+    /// Wert; Antippen bietet „Offen lassen“ an.
     private func valueMenu(font: Font) -> some View {
         Menu {
             Button("Offen lassen", systemImage: "xmark.circle") { value = nil }
@@ -350,4 +349,3 @@ enum DWalkText {
         return walk.isPaused || gps == .recording ? nil : gps.title
     }
 }
-#endif

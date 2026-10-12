@@ -1,4 +1,3 @@
-#if ATLAS_BETA
 import SwiftUI
 
 /// Pflegeaufgaben (Bereich Rosie → Pflege): alle aktiven Aufgaben nach Fälligkeit, abhaken über den Kreis
@@ -48,7 +47,7 @@ struct DCareTasksView: View {
                         onOpen: { nav.push(.careTask(state.id)) })
     }
 
-    /// Wie `CareCheckRow`: Tag vorher auffrischen und die heutige Erledigung neu bestimmen.
+    /// Tag vorher auffrischen und die heutige Erledigung neu bestimmen.
     private func toggle(_ state: CareTaskState) {
         if CareDay.string(.now) != care.today { care.refreshDay() }
         do {
@@ -139,4 +138,3 @@ struct DCareTaskView: View {
         if case .overdue = state.status { true } else { false }
     }
 }
-#endif

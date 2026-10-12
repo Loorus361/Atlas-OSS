@@ -1,8 +1,6 @@
-#if ATLAS_BETA
 import SwiftUI
 
-// Korrekturen in Papier mit denselben Regeln wie die bisherigen Blätter (`MealCorrectionSheet`,
-// `DoseCorrectionSheet`, `ScheduledFeedingSheet`): Futtersorten und damalige Energiedichten bleiben erhalten,
+// Korrekturen von Fütterung, Gabe und Vormerkung in Papier: Futtersorten und damalige Energiedichten bleiben erhalten,
 // zurückgenommene Gaben bleiben als zurückgenommen gespeichert.
 
 /// Erfasste Fütterung korrigieren (Uhrzeit, Futtertag, Mengen) oder entfernen.
@@ -231,4 +229,3 @@ struct DScheduledFeedingSheet: View {
         .feedingErrorAlert($error)
     }
 }
-#endif

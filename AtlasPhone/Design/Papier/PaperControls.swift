@@ -1,4 +1,3 @@
-#if ATLAS_BETA
 import SwiftUI
 
 /// „− | +“ als eine Kapsel rechts neben der Menge (Entscheidung 14). Verhalten wie `CoarseFineStepper`:
@@ -47,4 +46,3 @@ struct PaperPrimaryButton: View {
         .disabled(disabled)
     }
 }
-#endif

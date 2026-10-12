@@ -1,4 +1,3 @@
-#if ATLAS_BETA
 import SwiftUI
 
 /// Gassi-Aufzeichnung dieses iPhones in Papier (bisher im Rosie-Tab unter „Gassi“): „Route aufzeichnen“ und der
@@ -46,4 +45,3 @@ struct DGassiSettingsView: View {
         .navigationTitle("Gassi")
     }
 }
-#endif

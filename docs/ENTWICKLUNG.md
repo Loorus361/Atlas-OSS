@@ -59,19 +59,7 @@ Zweite Bauvariante derselben iPhone-App für sichere Prüfungen auf iPhone (#12)
 ./script/beta_daten.sh leer            # Beta-Daten zurücksetzen
 ```
 
-**Design D (#79) nur in der Beta:** Kompilierbedingung `ATLAS_BETA`
-(nur Konfiguration `Beta` von `AtlasPhone`). Weiche `AtlasDesignRoot` oben in `AtlasPhoneApp.swift`, Oberfläche D in
-`AtlasPhone/DesignD/` (`App/` Rahmen, Leiste, Router, Übergangsansichten; `Heute/`; `Einstellungen/`), Papier-Bausteine
-in `AtlasPhone/Design/Papier/` ([GESTALTUNG.md](design/GESTALTUNG.md)). Debug und Release enthalten D nicht.
-
-**Rückweg Design D:** Normal über den Schalter „Gestaltung: Neu / Bisher“ in den Einstellungen der Beta. Startet die Beta mit D gar nicht, den Stand vor D installieren:
-
-```sh
-git worktree add /private/tmp/atlas-beta-vor-d beta-vor-design-d
-/private/tmp/atlas-beta-vor-d/script/install_iphone.sh beta
-```
-
-Datenfolge: D erweitert das Beta-Schema nur additiv um zwei gerätelokale Tabellen (`meal_target_time` in `rosie.sqlite`, `private_routine` in `privat.sqlite`). Der Stand `beta-vor-design-d` öffnet diese Datenbanken weiter (per Test mit dem alten Stand geprüft); Richtzeiten und Rhythmen bleiben dann nur ungenutzt liegen. Ein Zurückspielen ist deshalb nicht nötig. Wer trotzdem den Stand vor D will: `./script/beta_daten.sh kopie` (frische Kopie aus Atlas) oder die Sicherung `local-data/backups/beta-vor-design-d-20261008/` (im Hauptordner) mit `xcrun devicectl device copy to … --domain-identifier org.example.Atlas.iPhonePrototype.beta` zurückspielen.
+**Oberfläche:** Design D (#79) in `AtlasPhone/DesignD/` (`App/` Rahmen, Leiste, Router; `Heute/`, `Erfassen/`, `Gassi/`, `Bereiche/`, `Suche/`, `Einstellungen/`, `Routine/`), Papier-Bausteine in `AtlasPhone/Design/Papier/` ([GESTALTUNG.md](design/GESTALTUNG.md)); gilt für alle Konfigurationen. Die frühere Tab-Oberfläche liegt in Git (Tag `beta-vor-design-d`).
 
 `beta_daten.sh` liest Atlas nur (`devicectl copy from`), erzeugt saubere Kopien (`VACUUM INTO`, `integrity_check`) unter `/private/tmp`, beendet die Beta und ersetzt deren ganzen Ordner `Application Support`. Nicht übernommen: laufende Gassirunde (`gassi.sqlite.runtime`) und Einstellungen wie Erinnerungen. `beta-datenstand.txt` im Beta-Ordner nennt Art und Zeit des letzten Befüllens. Die Beta zählt mit ihrer Widget-Extension gegen die App-Grenzen des persönlichen Teams und läuft wie Atlas 7 Tage. Die Mac-App hat noch keine Beta; ein Mac-Build in `Beta` bricht absichtlich ab. Für Abgleichsprüfungen später einen eigenen Testserver vorsehen, nie den produktiven.
 

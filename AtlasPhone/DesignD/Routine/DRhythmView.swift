@@ -1,4 +1,3 @@
-#if ATLAS_BETA
 import SwiftUI
 
 /// Rhythmus einer Einnahme oder des eigenen Wiegens (D11): ohne Rhythmus, täglich, alle n Tage, Wochentage.
@@ -142,4 +141,3 @@ struct DRhythmView: View {
         } catch { self.error = error.localizedDescription }
     }
 }
-#endif

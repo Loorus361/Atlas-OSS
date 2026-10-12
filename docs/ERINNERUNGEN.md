@@ -11,7 +11,7 @@ Medikamente (Issue #58), mehrere frei wählbare Uhrzeiten (Carlos, 05.10.2026). 
 | Kern (bereichsunabhängig) | `AtlasReminders/Logic/`, `Storage/` | Modell (`ReminderDefinition`: Bereich, Quelle, Regel täglich/einmalig, Aktivierung, stabile ID), mehrere tägliche Erinnerungen eines Bereichs mit bereichseigenen Optionen (`DailyReminder`, `DailyReminderSettings`), Vorabplanung (`ReminderPlanner`), lokale Einstellungsablage samt Übernahme der früheren Einzel-Einstellung |
 | Zustellung | `AtlasReminders/Delivery/ReminderCenter.swift` | `UNUserNotificationCenter`: Berechtigung, Ersetzen wartender Meldungen, Antippen → Ziel (`route`) |
 | Rosie-Fachlogik | `AtlasRosie/Logic/RosieReminderCheck.swift`, `FeedingRemainder.swift` | Reine Funktion „was ist zum Zeitpunkt X offen?“ und Meldungstext |
-| Rosie-Anbindung | `AtlasPhone/Rosie/RosieReminders.swift`, `RosieReminderSection.swift` | Neuplanung bei Änderungen; Einstellungen im Rosie-Tab (bisherige Oberfläche) |
+| Rosie-Anbindung | `AtlasPhone/Rosie/RosieReminders.swift` | Einstellungen und Neuplanung bei Änderungen |
 | Routinen-Fachlogik | `AtlasPrivate/Logic/PrivateReminderCheck.swift` | Reine Funktion „ist die Routine zum Zeitpunkt X offen?“ und Meldungstext |
 | Routinen-Anbindung | `AtlasPhone/Private/PrivateReminders.swift` | Je Routine eine Uhrzeit, Neuplanung bei jeder Änderung des Privat-Stands |
 | Oberfläche D | `AtlasPhone/DesignD/Einstellungen/DRemindersView.swift` | Einstellungen → Erinnerungen: Abschnitte Rosie und Routinen |
@@ -70,10 +70,10 @@ Regeln (alle n Tage, Wochentage, Frist) kommen als Fälle von `ReminderRule` hin
 - **Einstellungen (Entwurf D):** Heute → Einstellungen → „Erinnerungen“ mit den Abschnitten Rosie (Schalter „Futter und
   Medikamente“ und Uhrzeiten wie unten) und Routinen (je Routine Schalter und Uhrzeit, Standard 20:00). Die Seite einer
   Routine und die Gewichtsseite zeigen die Uhrzeit und führen dorthin.
-- **Einstellungen im Rosie-Tab (bisherige Oberfläche), Abschnitt „Erinnerung“:** Schalter „Tägliche Erinnerungen“, darunter die Uhrzeiten
+- **Rosie-Abschnitt:** Schalter „Futter und Medikamente“, darunter die Uhrzeiten
   (nach Uhrzeit sortiert, mit Auswahl als Text), Wischen zum Löschen, „Erinnerung hinzufügen“ (erste freie Uhrzeit aus
   20:00, 14:00, 08:00). Antippen öffnet eine Seite mit Uhrzeit, Futter, Medikamente und „Erinnerung löschen“.
-- **Verweigerte Berechtigung:** Es wird nichts zugestellt. Der Rosie-Tab zeigt „Mitteilungen für Atlas sind
+- **Verweigerte Berechtigung:** Es wird nichts zugestellt. Die Seite Erinnerungen zeigt „Mitteilungen für Atlas sind
   ausgeschaltet“ und einen Link zu den Mitteilungseinstellungen. Die Abfrage erscheint einmalig beim Einschalten.
 - **Antippen:** öffnet Atlas auf „Heute“ (offene Fütterung, fällige Medikamente bzw. fällige Routinen).
 - **Tageswechsel, Zeitzone, Sommerzeit:** Uhrzeit und Tage gelten in Berliner Zeit wie alle Rosie-Regeln, auch wenn das

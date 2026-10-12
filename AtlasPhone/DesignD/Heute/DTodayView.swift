@@ -1,4 +1,3 @@
-#if ATLAS_BETA
 import SwiftUI
 
 /// Heute (D1): Datum, Einstellungen oben rechts, Zustandszeile des Abgleichs bei Problemen (D12) und die
@@ -122,4 +121,3 @@ struct DSyncStateRow: View {
         }
     }
 }
-#endif

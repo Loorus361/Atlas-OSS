@@ -1,4 +1,3 @@
-#if ATLAS_BETA
 import SwiftUI
 
 /// Ganzer Verlauf in Papier (aus Suche D6) bzw. Verlauf eines Bereichs (aus Bereich Rosie/Privat). Wie `HistoryView`:
@@ -13,7 +12,7 @@ struct DHistoryView: View {
     @Environment(PrivateModel.self) private var personal
     @Environment(NotesModel.self) private var notes
     @Environment(DNavigation.self) private var nav
-    /// Gewählter Bereich; leer = alle. Gleicher Schlüssel wie im bisherigen Verlauf.
+    /// Gewählter Bereich; leer = alle.
     @AppStorage("history.areaFilter") private var filterRaw = ""
     @State private var pickingDay = false
     @State private var jumpDate = Date.now
@@ -111,4 +110,3 @@ struct DHistoryView: View {
         return DHistorySources.grouped(entries)
     }
 }
-#endif

@@ -1,4 +1,3 @@
-#if ATLAS_BETA
 import SwiftUI
 
 // Bausteine für Blätter in Papier (Entwurf D, Erfassen D2/D7/D13/D14/D17): Rahmen mit Kopf und Hauptknopf, Karten-
@@ -217,4 +216,3 @@ struct PaperFootnote: View {
             .padding(.horizontal, 6)
     }
 }
-#endif

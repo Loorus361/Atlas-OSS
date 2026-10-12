@@ -1,4 +1,3 @@
-#if ATLAS_BETA
 import SwiftUI
 
 /// Richtzeiten der Mahlzeiten (Entscheidung 6): je Mahlzeitnummer eine Uhrzeit, ab der die Mahlzeit in Heute oben
@@ -95,4 +94,3 @@ struct DMealTimesView: View {
         if rosie.setMealTargetTimes(changes) { dismiss() }
     }
 }
-#endif

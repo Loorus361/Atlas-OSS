@@ -1,4 +1,3 @@
-#if ATLAS_BETA
 import SwiftUI
 
 /// Notizen (D8): Notizen eines Bereichs, umschaltbar auf alle Bereiche, darunter Tags zum Eingrenzen. Notizen ohne
@@ -69,7 +68,7 @@ struct DNotesView: View {
         .onChange(of: selected) { tag = nil }
     }
 
-    /// Suche innerhalb des gewählten Bereichs (Text oder `#Tag`, wie die bisherige Notizliste).
+    /// Suche innerhalb des gewählten Bereichs (Text oder `#Tag`).
     private var searchField: some View {
         HStack(spacing: 10) {
             Image(systemName: "magnifyingglass").foregroundStyle(Paper.secondary).accessibilityHidden(true)
@@ -176,4 +175,3 @@ struct DNoteRow: View {
         return parts.joined(separator: " · ")
     }
 }
-#endif

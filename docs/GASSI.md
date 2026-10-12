@@ -56,7 +56,7 @@ anderes steht.
   Messzeit in einer Pause liegt, und beginnt nach einer Pause immer ein neues Segment. So entsteht über eine Pause
   hinweg weder Strecke noch Kartenlinie, auch wenn man sich währenddessen bewegt. Alte Routen mit Punkten aus Pausen
   bleiben unverändert. Geräteeinstellung „Route aufzeichnen“
-  im Rosie-Tab (Standard an). Die Standortfreigabe fragt nur ein Start in der App ab; Start über Schalter/Live
+  im Bereich Rosie „…“ → Gassi-Aufzeichnung (Standard an). Die Standortfreigabe fragt nur ein Start in der App ab; Start über Schalter/Live
   Activity fragt nie und startet ohne GPS, wenn keine Freigabe besteht.
 - Startphase (Issue #44): Die Rundenzeit läuft ab Tastendruck, die Route übernimmt aber erst eine Position mit
   höchstens 20 m Genauigkeit. Ungenauere Positionen davor werden gepuffert; nach 15 s ohne solchen Fix beginnt die
@@ -65,7 +65,7 @@ anderes steht.
   Pause und Ende beenden eine offene Startphase mit ihrem besten Punkt, der Wechsel in den Hintergrund nicht. Anzeige
   währenddessen „GPS wird bestimmt …“ (Leiste, Rundenblatt, Live Activity). Logik `GassiStartFix`, Laufzeit
   `GassiLocation`. Core Location bleibt bei `.fitness` (kein eigener Genauigkeitsschalter je Strom).
-- Startpunkt zu Hause (Issue #48): Im Rosie-Tab unter „Gassi“ (nur bei „Route aufzeichnen“) „Aktuellen Standort als
+- Startpunkt zu Hause (Issue #48): Im Bereich Rosie „…“ → Gassi-Aufzeichnung (nur bei „Route aufzeichnen“) „Aktuellen Standort als
   Startpunkt übernehmen“ (nur mit höchstens 20 m Genauigkeit, sonst Hinweis mit erreichter Genauigkeit; Suche bis
   20 s) und „Startpunkt entfernen“. Nur auf dem Gerät (`UserDefaults`, Prüf-Store mit eigener Suite), kein Abgleich,
   keine Server- oder Schemaänderung. Regeln (`GassiStartPhase`/`GassiHomeStart`, Konstanten dort):

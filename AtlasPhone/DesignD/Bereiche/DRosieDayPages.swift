@@ -1,8 +1,7 @@
-#if ATLAS_BETA
 import SwiftUI
 
 /// Fütterungen des Futtertags (Bereich Rosie → Fütterung): Stand des Tages, erfasste Mahlzeiten (Tippen korrigiert,
-/// ordnet um oder entfernt), vorgemerkte Automatengaben, „Fütterung eintragen“. Regeln wie der bisherige Rosie-Tab.
+/// ordnet um oder entfernt), vorgemerkte Automatengaben, „Fütterung eintragen“.
 struct DFeedingDayView: View {
     @Environment(RosieModel.self) private var rosie
     @Environment(DNavigation.self) private var nav
@@ -167,4 +166,3 @@ struct DEntryLine: View {
         .contentShape(.rect)
     }
 }
-#endif

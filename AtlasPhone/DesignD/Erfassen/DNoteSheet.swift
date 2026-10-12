@@ -1,4 +1,3 @@
-#if ATLAS_BETA
 import SwiftUI
 
 /// Notiz oder Link schreiben (D7): ruhige Schreibfläche, darüber der Tastatur „Sichern“ und die Bereichswahl, darüber
@@ -259,4 +258,3 @@ struct DTagSuggestionBar: View {
             : "Tag \(suggestion.tag), \(suggestion.count ?? 0) Notizen")
     }
 }
-#endif

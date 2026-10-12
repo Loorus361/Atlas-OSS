@@ -1,4 +1,3 @@
-#if ATLAS_BETA
 import SwiftUI
 
 /// Stand oben in der Bereichskarte (Entscheidung 5): höchstens drei Werte, flach auf der Kartenfläche und durch
@@ -55,4 +54,3 @@ struct PaperStandBand: View {
         }
     }
 }
-#endif

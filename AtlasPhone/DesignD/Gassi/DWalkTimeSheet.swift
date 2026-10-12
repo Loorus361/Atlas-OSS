@@ -1,7 +1,6 @@
-#if ATLAS_BETA
 import SwiftUI
 
-/// Start und Ende einer Runde korrigieren, in Papier (Regeln wie das bisherige Blatt): Eine laufende Runde bleibt
+/// Start und Ende einer Runde korrigieren, in Papier: Eine laufende Runde bleibt
 /// offen (nur der Start ist änderbar); GPS-Punkte außerhalb der neuen Zeit entfernt der Speicher.
 struct DWalkTimeSheet: View {
     @Environment(GassiModel.self) private var gassi
@@ -54,4 +53,3 @@ struct DWalkTimeSheet: View {
         .tint(Paper.ink)
     }
 }
-#endif

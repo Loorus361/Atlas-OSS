@@ -1,4 +1,3 @@
-#if ATLAS_BETA
 import SwiftUI
 
 /// Rosies Gewicht in Papier (Bereich Rosie → Gewicht), Funktionen wie `WeightView`: letzter Wert mit Abstand zum
@@ -182,4 +181,3 @@ struct DWeightSummary: View {
         .padding(.vertical, 4)
     }
 }
-#endif

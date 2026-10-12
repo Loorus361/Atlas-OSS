@@ -1,4 +1,3 @@
-#if ATLAS_BETA
 import SwiftUI
 
 /// Zeile nach Entscheidung 4 von Entwurf D: Bedienelement links (linker Daumen), Titel und Untertitel, Status rechts.
@@ -142,4 +141,3 @@ struct PaperDivider: View {
     var color: Color = Paper.line
     var body: some View { Rectangle().fill(color).frame(height: 1) }
 }
-#endif

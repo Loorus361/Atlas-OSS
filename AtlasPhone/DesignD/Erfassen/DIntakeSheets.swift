@@ -1,7 +1,6 @@
-#if ATLAS_BETA
 import SwiftUI
 
-/// Routine eintragen (D13) oder korrigieren in Papier, Regeln wie `IntakeSheet`: Menge aus der Standardmenge
+/// Routine eintragen (D13) oder korrigieren in Papier: Menge aus der Standardmenge
 /// vorgeschlagen (leer = ohne Menge, nicht null), Zeitpunkt in Berlin, Notiz. Routinen ohne Einheit und Standardmenge
 /// (z. B. Haare schneiden) zeigen kein Mengenfeld. Die Einheit wird beim Öffnen festgehalten;
 /// ändert ein anderes Gerät sie währenddessen, weist das Speichern ab.
@@ -102,7 +101,7 @@ struct DIntakeCorrection: View {
     }
 }
 
-/// Routine (Tracker) anlegen oder bearbeiten (wie `TrackerSheet`): Name, Menge nur auf Wunsch (Einheit,
+/// Routine (Tracker) anlegen oder bearbeiten: Name, Menge nur auf Wunsch (Einheit,
 /// Standardmenge), damit auch Routinen wie „Haare schneiden“ passen. Bisherige Einträge behalten ihre Einheit.
 struct DTrackerSheet: View {
     @Environment(PrivateModel.self) private var personal
@@ -196,4 +195,3 @@ struct DTimeAndNote: View {
         }
     }
 }
-#endif

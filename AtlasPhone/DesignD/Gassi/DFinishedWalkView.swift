@@ -1,4 +1,3 @@
-#if ATLAS_BETA
 import SwiftUI
 
 /// Rundenblatt einer beendeten Runde in Papier: Karte mit Route und Verweilorten, Kennzahlen, Beobachtungen
@@ -59,7 +58,7 @@ struct DFinishedWalkView: View {
         }
     }
 
-    /// „Runde 17:10“, an anderen Tagen mit Tag davor (wie das bisherige Rundenblatt).
+    /// „Runde 17:10“, an anderen Tagen mit Tag davor.
     private var title: String {
         let day = DayKey.string(walk.startedAt)
         let prefix = day == DayKey.string(.now) ? "" : RosieText.dayTitle(day, today: DayKey.string(.now)) + ", "
@@ -159,4 +158,3 @@ struct DPaperLabeledContentStyle: LabeledContentStyle {
         .frame(minHeight: 48)
     }
 }
-#endif

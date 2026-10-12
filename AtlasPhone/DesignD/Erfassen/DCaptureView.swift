@@ -1,4 +1,3 @@
-#if ATLAS_BETA
 import SwiftUI
 
 /// Erfassen (D2): reine Auswahl über alle Bereiche (Bauregel 2), danach das jeweilige Blatt. Oben „Notiz oder Link“,
@@ -217,4 +216,3 @@ struct DCareChoiceView: View {
                         onOpen: open)
     }
 }
-#endif

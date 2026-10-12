@@ -1,9 +1,9 @@
 # Gestaltung
 
 Stand 12. Oktober 2026. Mac: abgenommener Stand. iPhone: Entwurf D „Heute mit Erfassen-Leiste“ in den Farben „Papier
-mit Bereichsfarben“, gewählt in #66 und in **Atlas Beta** umgesetzt
-(#79). In Atlas gilt bis zur Abnahme von D die bisherige
-Tab-Oberfläche (unten beschrieben). App-Symbol: [APP-ICON.md](APP-ICON.md). Entwurfsquelle: `~/Projekte/Atlas-Design/`
+mit Bereichsfarben“, gewählt in #66, umgesetzt in
+#79 und am 12. Oktober 2026 übernommen; die frühere Tab-Oberfläche ist
+entfernt (liegt in Git, Tag `beta-vor-design-d`). App-Symbol: [APP-ICON.md](APP-ICON.md). Entwurfsquelle: `~/Projekte/Atlas-Design/`
 (README mit Entscheidungen, Artboards D1–D18). Brief für den Neuentwurf: [claude-design/](claude-design/00-AUFTRAG.md).
 
 ## Grundsätze
@@ -35,12 +35,12 @@ Tab-Oberfläche (unten beschrieben). App-Symbol: [APP-ICON.md](APP-ICON.md). Ent
   nie darüber. Systemtextstile statt fester Schriftgrößen.
 - Notizen und „Zuletzt gelöscht“ oberhalb der Bereichsseiten, ⌘N, Suche.
 
-## iPhone: Entwurf D (Atlas Beta)
+## iPhone: Entwurf D
 
-Umgesetzt nur in der Konfiguration Beta (Kompilierbedingung `ATLAS_BETA`, Code in `AtlasPhone/DesignD/`, Bausteine in
-`AtlasPhone/Design/Papier/`). Schalter „Gestaltung: Neu / Bisher“ in den Einstellungen beider Oberflächen, sofort
-wirksam, Standard „Neu“. Bei der Abnahme wird die bisherige Oberfläche samt Schalter entfernt, bevor etwas nach `main`
-geht.
+Code in `AtlasPhone/DesignD/`, Bausteine in `AtlasPhone/Design/Papier/`; gilt für Atlas und Atlas Beta.
+Begleiter für alle Bereiche, kein verkleinerter Mac: erfassen, abhaken, starten/stoppen, nachsehen. Futterplan,
+Einnahmezeiten (#84) und Pflegeaufgaben richtet der Mac ein. Blätter an der ganzen Ansicht anbringen, nicht an
+Abschnitten innerhalb einer Liste (baut die Liste neu auf, schließt SwiftUI ein dort angebrachtes Blatt sofort).
 
 ### Entscheidungen
 
@@ -130,7 +130,7 @@ Hell aus dem Entwurf übernommen; hell/dunkel für Arbeit selbst abgeleitet.
 „Papier“ = eigene D-Fassung vorhanden; „alt“ = öffnet in Beta die bisherige Ansicht. Geteilt mit der bisherigen
 Oberfläche bleiben Kurve (`WeightCurve`), Zeitraumwahl, Bereichsmenü einer Notiz und der Routenkorrektur-Editor.
 
-| Funktion (heutige App) | Ort in D | Beta |
+| Funktion (frühere App) | Ort in D | Stand |
 |---|---|---|
 | Gassi starten | Leiste, Play-Knopf | Papier |
 | Laufende Runde: Pause, Beenden, Zeit | Leiste (D3) und Kartenkachel in Heute; Tippen öffnet die Runde (D18) | Papier |
@@ -159,26 +159,5 @@ Oberfläche bleiben Kurve (`WeightCurve`), Zeitraumwahl, Bereichsmenü einer Not
 | Abgleichsstatus | Heute, Zustandszeile bei Problemen (D12); Einstellungen → Abgleich | Papier |
 | Abgleich-Details, Anmeldung, Konflikte | Abgleich (D15, Seite), Konflikt (D16, Blatt) | Papier |
 | Doppeleintrag-Hinweis, Futtertag bis 04:00 | in den jeweiligen Zeilen | Papier |
-| Live Activity, Gassi-Schalter, Erinnerung antippen | öffnen die aktive Oberfläche | Papier |
+| Live Activity, Gassi-Schalter, Erinnerung antippen | öffnen Heute bzw. die Runde | Papier |
 | Suche (Prototyp), Tierarzt, Versicherung, Packliste, Finanzen (Platzhalter) | entfallen bis zur echten Funktion (#5, #8) | – |
-
-## iPhone: bisherige Oberfläche (Atlas bis zur Abnahme von D)
-
-- Begleiter für alle Bereiche, kein verkleinerter Mac: erfassen, abhaken, starten/stoppen, nachsehen. Planen und
-  Einrichten (z. B. Futterplan, Einnahmezeiten, Pflegeaufgaben) bleibt auf dem Mac. Einhandbedienung mit dem linken
-  Daumen mitdenken.
-- Leiste Heute · Verlauf · Rosie · Notizen, Suche als eigener Knopf rechts; klappt beim Scrollen ein. „Heute“ und
-  „Verlauf“ gelten bereichsübergreifend; Verlauf mit Bereichsfilter (pro Gerät gemerkt) und Kalender zum Springen.
-- Heute: ganz oben grüner Knopf „Gassi starten“ (nur ohne laufende Runde, #22), dann „Jetzt“ mit nächster Mahlzeit
-  (Zeit seit der letzten Fütterung, Mengenvorschlag) und jetzt anstehenden offenen Medikamenten, darunter
-  „Später: … ab … Uhr“; dann Gassi-Runden und der Abschnitt „Privat“. Erledigtes steht nur im Verlauf (#16).
-  Stift oben rechts für eine Schnellnotiz; Abgleichsstatus als Farbpunkt oben links, Text nur bei echten Problemen.
-- Medikamente: abhaken über den Kreis links; Abgehakte bleiben während des Besuchs sichtbar und lassen sich durch
-  erneutes Tippen zurücknehmen.
-- Fütterungsblatt: Mahlzeit und Uhrzeit vorausgefüllt, „Für heute/gestern/Datum“, Mengen per −/+ (Tippen ±5, Halten in
-  Einern), Kalorien danach; großer „Eintragen“-Knopf unten, oben nur Schließen. Tippen auf eine Fütterung oder Gabe
-  öffnet die Korrektur.
-- Gassi: im Rosie-Tab ruhiger grauer Startknopf; Runden als Zeile Start · dünne grüne Zeitlinie mit Dauer · Ende · km;
-  laufende Runde als Leiste über den Tabs, Tippen öffnet die Rundenseite mit Karte. Details in [GASSI.md](../GASSI.md).
-- Blätter (Sheets) an der ganzen Ansicht anbringen, nicht an Abschnitten innerhalb einer Liste: Baut die Liste neu auf
-  (z. B. nach dem ersten Abgleich), schließt SwiftUI ein dort angebrachtes Blatt sofort wieder (06.10.2026 auf iPhone).

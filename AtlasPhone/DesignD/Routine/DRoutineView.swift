@@ -1,4 +1,3 @@
-#if ATLAS_BETA
 import SwiftUI
 
 /// Ziele der Routine-Seiten: Rhythmus einer Einnahme bzw. des eigenen Wiegens (D11) und Richtzeiten der Mahlzeiten.
@@ -123,4 +122,3 @@ struct DRadioRow: View {
         }
     }
 }
-#endif

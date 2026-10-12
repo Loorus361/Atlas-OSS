@@ -1,4 +1,3 @@
-#if ATLAS_BETA
 import SwiftUI
 
 /// Blatt einer Runde in D (`DSheet.walk`): laufende Runde → Detail (D18), beendete → Rundenblatt. Wird die Runde
@@ -84,4 +83,3 @@ struct DWalkControlBar: View {
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
     }
 }
-#endif

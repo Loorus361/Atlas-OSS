@@ -1,4 +1,3 @@
-#if ATLAS_BETA
 import SwiftUI
 
 /// Notiz bearbeiten in Papier, Regeln wie `NoteEditorView`: erste Zeile ist der Titel, jeder Tastendruck wird sofort
@@ -205,4 +204,3 @@ struct DNoteFieldTags: View {
         error = saved ? nil : (model.loadError ?? "Tags konnten nicht gespeichert werden.")
     }
 }
-#endif

@@ -8,6 +8,16 @@ struct RosieReminderTopics: Codable, Equatable, Sendable {
     var medication = true
 
     var isActive: Bool { feeding || medication }
+
+    /// „Futter und Medikamente“, „Futter“, „Medikamente“ oder „Aus“.
+    var summary: String {
+        switch (feeding, medication) {
+        case (true, true): "Futter und Medikamente"
+        case (true, false): "Futter"
+        case (false, true): "Medikamente"
+        case (false, false): "Aus"
+        }
+    }
 }
 
 /// Einstellungen der Rosie-Erinnerungen: gemeinsamer Schalter und Liste frei wählbarer Uhrzeiten

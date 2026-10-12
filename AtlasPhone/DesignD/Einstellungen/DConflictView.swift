@@ -1,4 +1,3 @@
-#if ATLAS_BETA
 import SwiftUI
 
 /// Gegenüberstellung und Zusammenführen einer Notiz im selben Papier-Blatt.
@@ -132,4 +131,3 @@ private struct DConflictAction: View {
         .buttonStyle(.plain)
     }
 }
-#endif

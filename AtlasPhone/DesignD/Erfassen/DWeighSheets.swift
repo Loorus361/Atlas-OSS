@@ -1,4 +1,3 @@
-#if ATLAS_BETA
 import SwiftUI
 
 /// Rosie wiegen (D14) oder ein Gewicht korrigieren, Regeln wie `WeighSheet`: neue Einträge direkt oder „Auf dem Arm“
@@ -255,4 +254,3 @@ struct DPrivateTargetSheet: View {
         } catch { self.error = error.localizedDescription }
     }
 }
-#endif

@@ -1,4 +1,3 @@
-#if ATLAS_BETA
 import SwiftUI
 
 /// Fütterung eintragen in Papier (D17, Aufbau aus A2). Gleiche Regeln wie `FeedingSheet`: nächste offene Mahlzeit mit
@@ -208,7 +207,7 @@ struct DFeedingBalance: View {
     }
 }
 
-/// Mengenzeile wie in der bisherigen App (Entscheidung 14): Name links, Menge daneben, „− | +“ als eine Kapsel rechts;
+/// Mengenzeile (Entscheidung 14): Name links, Menge daneben, „− | +“ als eine Kapsel rechts;
 /// Tippen ±5 g, Halten in Einern. Bei großer Schrift stehen Menge und Kapsel unter dem Namen.
 struct DGramRow: View {
     let name: String
@@ -272,4 +271,3 @@ struct DGramRow: View {
         PaperStepperCapsule(label: "\(name) um 5 g ändern", step: step)
     }
 }
-#endif
