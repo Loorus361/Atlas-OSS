@@ -14,12 +14,16 @@ enum RosieAbfragen {
         return content.meals.map(\.recordedAt)
     }
 
+    /// Aktueller Futtertag: vor 04:00 noch der Vortag (Bezug für „letzte n Tage“ der Fütterung).
+    static var currentFeedingDay: String { FeedingDayBoundary.day(for: .now) }
+
     static func fuetterung(_ zeitraum: Zeitraum) throws -> JSON {
         let content = try content()
         let duplicates = DuplicateCheck.meals(content.meals)
         let days: [JSON] = zeitraum.days.reversed().compactMap { day in
             let meals = content.meals.filter { $0.day == day }.sorted { $0.recordedAt < $1.recordedAt }
-            let snapshot = FeedingDayDerivation.snapshot(on: day, plans: content.plans, meals: content.meals)
+            // Offen wie in „Heute“: Eine vorgemerkte Automatengabe deckt ihre Mahlzeit; gegeben zählen nur echte Fütterungen.
+            let snapshot = FeedingDayDerivation.snapshot(on: day, plans: content.plans, meals: content.mealsWithReservations)
             let scheduled = content.scheduledFeedings.filter { $0.day == day }
             guard snapshot != nil || !meals.isEmpty || !scheduled.isEmpty else { return nil }
             let kcal = meals.reduce(0) { $0 + $1.record.kcal }
@@ -32,14 +36,16 @@ enum RosieAbfragen {
                     "portionen": meal.portions.map { ["futter": $0.food.name, "gramm": $0.grams, "kcal": $0.kcal.rounded()] },
                     "doppelt_pruefen": duplicates.contains(meal.id),
                 ] as JSON },
-                "kcal_gegeben": kcal.rounded(),
+                // Fehlen unlesbare Fütterungen, sind Summe und offene Mahlzeiten unbekannt; unlesbare Pläne machen den Plan unsicher.
+                "kcal_gegeben": content.hasUnreadableMeals ? NSNull() : kcal.rounded(),
             ]
-            if let snapshot {
+            if let snapshot, !content.hasUnreadableRecords {
                 json["plan_kcal"] = snapshot.plan.targetKcal
                 json["plan_mahlzeiten"] = snapshot.plan.mealCount
-                json["offen"] = snapshot.open.map(\.name)
+                json["offen"] = content.hasUnreadableMeals ? NSNull() : snapshot.open.map(\.name)
             } else {
                 json["plan_kcal"] = NSNull()
+                json["offen"] = NSNull()
             }
             if !scheduled.isEmpty {
                 json["vorgemerkt"] = scheduled.map { ["uhrzeit": Berlin.time($0.scheduledAt), "mahlzeit": $0.entry.name] }
@@ -52,9 +58,10 @@ enum RosieAbfragen {
             "tage": days,
             "stand": orNull(Speicher.rosie.stand),
         ]
-        if content.hasUnreadableMeals {
-            result["warnung"] = "Einige Fütterungen stammen aus einer neueren Atlas-Version und fehlen hier."
-        }
+        var warnings: [String] = []
+        if content.hasUnreadableMeals { warnings.append("Einige Fütterungen stammen aus einer neueren Atlas-Version und fehlen hier; Summen und offene Mahlzeiten sind unbekannt.") }
+        if content.hasUnreadableRecords { warnings.append("Einige Pläne stammen aus einer neueren Atlas-Version; der Tagesplan ist unbekannt.") }
+        if !warnings.isEmpty { result["warnung"] = warnings }
         return result
     }
 
@@ -79,12 +86,13 @@ enum RosieAbfragen {
                         ?? "Einzelgabe"),
                     "doppelt_pruefen": duplicates.contains(dose.id),
                 ] as JSON },
-                "nicht_erfasst": missing.map { schedule in [
+                // Unlesbare Gaben könnten jede scheinbar fehlende Gabe sein: dann unbekannt statt „nicht erfasst“.
+                "nicht_erfasst": content.hasUnreadableRecords ? NSNull() : missing.map { schedule in [
                     "medikament": schedule.name,
                     "einnahmezeit": schedule.timeLabel,
                     "status": day < today ? "keine Gabe erfasst" :
                         day == today ? (schedule.isDue(at: now) ? "fällig, noch nicht erfasst" : "noch nicht fällig") : "künftig",
-                ] as JSON },
+                ] as JSON } as Any,
             ]
         }
         var result: JSON = [

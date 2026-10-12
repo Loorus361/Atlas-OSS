@@ -16,21 +16,40 @@ struct MCPServer {
         }
     }
 
+    /// Unterstützte MCP-Versionen, neueste zuerst; der Client erhält eine davon (Versionsaushandlung).
+    static let protocolVersions = ["2025-06-18", "2025-03-26", "2024-11-05"]
+
     /// Antwort auf eine Zeile oder `nil` bei Benachrichtigungen.
     func handle(_ line: String) -> [String: Any]? {
-        guard let data = line.data(using: .utf8),
-              let message = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+        guard let data = line.data(using: .utf8), let parsed = try? JSONSerialization.jsonObject(with: data) else {
             return error(id: NSNull(), code: -32700, message: "Ungültiges JSON")
         }
-        guard let id = message["id"], let method = message["method"] as? String else { return nil }
-        let params = message["params"] as? [String: Any] ?? [:]
+        guard let message = parsed as? [String: Any] else {
+            return error(id: NSNull(), code: -32600, message: "Ungültige Anfrage")
+        }
+        // Nur echte Benachrichtigungen (gültige Methode, keine ID) bleiben ohne Antwort.
+        guard let rawID = message["id"] else {
+            return message["method"] is String ? nil : error(id: NSNull(), code: -32600, message: "Ungültige Anfrage")
+        }
+        let validID = rawID is String || (rawID as? NSNumber).map { CFGetTypeID($0) != CFBooleanGetTypeID() } == true
+        let id: Any = validID ? rawID : NSNull()
+        guard validID, message["jsonrpc"] as? String == "2.0", let method = message["method"] as? String else {
+            return error(id: id, code: -32600, message: "Ungültige Anfrage")
+        }
+        let params: [String: Any]
+        switch message["params"] {
+        case nil, is NSNull: params = [:]
+        case let value as [String: Any]: params = value
+        default: return error(id: id, code: -32602, message: "„params“ muss ein Objekt sein")
+        }
         switch method {
         case "initialize":
-            let requested = params["protocolVersion"] as? String ?? "2025-06-18"
+            let requested = params["protocolVersion"] as? String
+            let version = requested.flatMap { Self.protocolVersions.contains($0) ? $0 : nil } ?? Self.protocolVersions[0]
             return result(id: id, [
-                "protocolVersion": requested,
+                "protocolVersion": version,
                 "capabilities": ["tools": [String: Any]()],
-                "serverInfo": ["name": name, "version": version],
+                "serverInfo": ["name": name, "version": self.version],
                 "instructions": instructions,
             ])
         case "ping":
@@ -41,7 +60,16 @@ struct MCPServer {
             guard let toolName = params["name"] as? String, let tool = tools.first(where: { $0.name == toolName }) else {
                 return error(id: id, code: -32602, message: "Unbekanntes Werkzeug")
             }
-            let arguments = params["arguments"] as? [String: Any] ?? [:]
+            let arguments: [String: Any]
+            switch params["arguments"] {
+            case nil, is NSNull: arguments = [:]
+            case let value as [String: Any]: arguments = value
+            default: return error(id: id, code: -32602, message: "„arguments“ muss ein Objekt sein")
+            }
+            // Unbekannte Parameter abweisen statt still den Standardzeitraum abzufragen.
+            if let unknown = arguments.keys.sorted().first(where: { tool.properties[$0] == nil }) {
+                return result(id: id, ["content": [["type": "text", "text": "Unbekannter Parameter „\(unknown)“."]], "isError": true])
+            }
             do {
                 let value = try tool.run(Args(arguments))
                 return result(id: id, ["content": [["type": "text", "text": JSONText.string(value)]]])

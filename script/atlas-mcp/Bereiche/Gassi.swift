@@ -34,7 +34,7 @@ enum GassiAbfragen {
         return [
             "zeitraum": zeitraum.json,
             "anzahl": walks.count,
-            "aktive_dauer_gesamt": GassiText.duration(finished.reduce(0) { $0 + $1.activeDuration(at: .now) }),
+            "aktive_dauer_gesamt": finished.isEmpty ? NSNull() : GassiText.duration(finished.reduce(0) { $0 + $1.activeDuration(at: .now) }),
             "strecke_gesamt": total,
             "runden": items,
             "stand": orNull(Speicher.gassi.stand),

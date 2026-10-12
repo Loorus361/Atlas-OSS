@@ -24,7 +24,7 @@ let tools: [Tool] = [
     Tool(name: "rosie_fuetterung",
          description: "Rosies Fütterungen je Futtertag (Standard: letzte 7 Tage): Mahlzeiten mit Uhrzeit, Futter, Gramm, kcal, Tagesplan und offene Mahlzeiten.",
          properties: Schema.zeitraum) { args in
-        try RosieAbfragen.fuetterung(try Zeitraum.from(args, standardTage: 7))
+        try RosieAbfragen.fuetterung(try Zeitraum.from(args, standardTage: 7, today: RosieAbfragen.currentFeedingDay))
     },
     Tool(name: "rosie_medikamente",
          description: "Rosies Medikamente: aktive Einnahmezeiten und je Tag gegebene sowie nicht erfasste Gaben (Standard: letzte 7 Tage).",

@@ -15,7 +15,7 @@ enum PrivatAbfragen {
                 "name": tracker.title,
                 "einheit": orNull(tracker.unit),
                 "archiviert": tracker.archivedAt != nil,
-                "einnahmen_im_zeitraum": intakes.filter { $0.trackerID == tracker.id }.count,
+                "einnahmen_im_zeitraum": snapshot.incompleteIntakes ? NSNull() : intakes.filter { $0.trackerID == tracker.id }.count,
             ] as JSON },
             "einnahmen": intakes.map { [
                 "tracker": titles[$0.trackerID] ?? "Tracker gelöscht",

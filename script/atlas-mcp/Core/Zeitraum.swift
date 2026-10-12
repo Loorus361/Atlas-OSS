@@ -41,12 +41,8 @@ struct Zeitraum: Equatable {
 
     /// Alle Tage von `von` bis `bis`.
     var days: [String] {
-        var result: [String] = []
-        var day = von
-        while day <= bis {
-            result.append(day)
-            day = Berlin.shifted(day, by: 1)
-        }
+        var result = [von]
+        while result.last! != bis { result.append(Berlin.shifted(result.last!, by: 1)) }
         return result
     }
 
@@ -60,7 +56,9 @@ struct Zeitraum: Equatable {
             throw ToolError("Entweder „tage“ oder „von“/„bis“ angeben, nicht beides.")
         }
         for (key, value) in [("von", von), ("bis", bis)] {
-            if let value, Berlin.date(value) == nil { throw ToolError("„\(key)“ muss ein Datum im Format YYYY-MM-DD sein.") }
+            if let value, Berlin.date(value) == nil || !("1900-01-01"..."9000-12-31").contains(value) {
+                throw ToolError("„\(key)“ muss ein Datum im Format YYYY-MM-DD sein.")
+            }
         }
         let end = bis ?? today
         let start = von ?? Berlin.shifted(end, by: -((tage ?? standardTage) - 1))
