@@ -64,6 +64,7 @@ struct DRosieWeightView: View {
 /// Zielgewichte (festlegen, ändern, entfernen; frühere Einträge behalten ihr damaliges Ziel), Einträge korrigieren.
 struct DPrivateWeightView: View {
     @Environment(PrivateModel.self) private var personal
+    @Environment(PrivateReminders.self) private var reminders
     @Environment(DNavigation.self) private var nav
     @State private var months: Int? = 3
     @State private var error: String?
@@ -94,6 +95,11 @@ struct DPrivateWeightView: View {
             Section {
                 PaperLinkRow(title: "Rhythmus", value: personal.routine(for: .weight).map { RhythmText.rule($0.rhythm) } ?? "ohne Rhythmus") {
                     nav.push(.routine(.privateWeight))
+                }
+                .listRowInsets(EdgeInsets())
+                .paperRow()
+                PaperLinkRow(title: "Erinnerung", value: reminders.time(for: .weight).map { "\($0.text) Uhr" } ?? "aus") {
+                    nav.push(.reminders)
                 }
                 .listRowInsets(EdgeInsets())
                 .paperRow()

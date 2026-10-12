@@ -202,14 +202,14 @@ enum DHistorySources {
 
     static func intakes(_ personal: PrivateModel) -> [DHistoryEntry] {
         personal.intakes.map { intake in
-            let title = personal.tracker(intake.trackerID)?.title ?? "Entfernter Tracker"
+            let title = personal.tracker(intake.trackerID)?.title ?? "Entfernte Routine"
             let note = intake.note.flatMap { $0.isEmpty ? nil : $0 }
             let amount = PrivateText.amount(intake.amount, unit: intake.unit) ?? "ohne Menge"
             return DHistoryEntry(
                 id: "intake-\(intake.id)", kind: .intake(intake), at: intake.takenAt, day: intake.day, area: .privat,
                 time: PrivateText.time(intake.takenAt), title: title,
                 detail: [amount, note].compactMap { $0 }.joined(separator: " · "), symbol: "pills.circle",
-                searchText: "Einnahme \(title) \(note ?? "")")
+                searchText: "Routine Einnahme \(title) \(note ?? "")")
         }
     }
 

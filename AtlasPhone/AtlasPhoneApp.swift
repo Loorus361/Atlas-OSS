@@ -16,6 +16,7 @@ struct AtlasPhoneApp: App {
     @State private var care: CareModel
     @State private var personal: PrivateModel
     @State private var reminders: RosieReminders
+    @State private var privateReminders: PrivateReminders
     @State private var presentation = GassiPresentation()
     @Environment(\.scenePhase) private var scenePhase
 
@@ -42,9 +43,14 @@ struct AtlasPhoneApp: App {
         personal.onCommit = { [notes] in notes.sync.localChange() }
         gassi.onCommit = { [notes] in notes.sync.localChange() }
         // Erinnerungen (Issue #57/#58): nur das iPhone plant lokale Mitteilungen; jede Änderung des Rosie-Stands plant neu.
-        let reminders = RosieReminders(rosie: rosie, center: ReminderCenter())
+        let center = ReminderCenter()
+        let reminders = RosieReminders(rosie: rosie, center: center)
         rosie.onStateChange = { [reminders] in reminders.scheduleUpdate() }
+        // Routinen in Privat teilen sich Zustellung und Mitteilungslimit mit Rosie (eigener fester Anteil).
+        let privateReminders = PrivateReminders(personal: personal, center: center)
+        personal.onStateChange = { [privateReminders] in privateReminders.scheduleUpdate() }
         _reminders = State(initialValue: reminders)
+        _privateReminders = State(initialValue: privateReminders)
         _notes = State(initialValue: notes)
         _rosie = State(initialValue: rosie)
         _gassi = State(initialValue: gassi)
@@ -57,29 +63,31 @@ struct AtlasPhoneApp: App {
             #if ATLAS_BETA
             // Atlas Beta (#79): Weiche zwischen Entwurf D und der bisherigen Oberfläche (Schalter „Gestaltung“).
             if ProcessInfo.processInfo.arguments.contains("-gassi-activity-preview") { GassiActivityPreview() } else {
-                AtlasDesignRoot().environment(notes).environment(rosie).environment(gassi).environment(care).environment(personal).environment(presentation).environment(reminders)
+                AtlasDesignRoot().environment(notes).environment(rosie).environment(gassi).environment(care).environment(personal).environment(presentation).environment(reminders).environment(privateReminders)
             }
             #elseif DEBUG
             if ProcessInfo.processInfo.arguments.contains("-gassi-activity-preview") { GassiActivityPreview() } else {
-                RootView().environment(notes).environment(rosie).environment(gassi).environment(care).environment(personal).environment(presentation).environment(reminders)
+                RootView().environment(notes).environment(rosie).environment(gassi).environment(care).environment(personal).environment(presentation).environment(reminders).environment(privateReminders)
             }
             #else
-            RootView().environment(notes).environment(rosie).environment(gassi).environment(care).environment(personal).environment(presentation).environment(reminders)
+            RootView().environment(notes).environment(rosie).environment(gassi).environment(care).environment(personal).environment(presentation).environment(reminders).environment(privateReminders)
             #endif
         }
         .onChange(of: scenePhase, initial: true) { _, phase in
             // Nur echtes Verlassen pausiert. Eine laufende Gassirunde zeichnet im Hintergrund weiter auf.
             if phase == .background {
-                notes.sync.becameInactive(); gassi.sceneEnteredBackground(); reminders.requestBackgroundRefresh()
+                notes.sync.becameInactive(); gassi.sceneEnteredBackground()
+                reminders.requestBackgroundRefresh(alsoNeeded: !privateReminders.definitions.isEmpty)
             } else {
                 notes.sync.becameActive(); rosie.refreshDay(); care.refreshDay(); personal.refreshDay(); gassi.sceneBecameActive()
-                if phase == .active { reminders.scheduleUpdate() }
+                if phase == .active { reminders.scheduleUpdate(); privateReminders.scheduleUpdate() }
             }
         }
         // Verlängert das Planungsfenster ohne Öffnen der App, liest nur den lokalen Stand (kein Abgleich).
-        .backgroundTask(.appRefresh(RosieReminders.refreshTask)) { [reminders] in
+        .backgroundTask(.appRefresh(RosieReminders.refreshTask)) { [reminders, privateReminders] in
             await reminders.updateNow()
-            await reminders.requestBackgroundRefresh()
+            await privateReminders.updateNow()
+            await reminders.requestBackgroundRefresh(alsoNeeded: !privateReminders.definitions.isEmpty)
         }
     }
 }
@@ -130,7 +138,7 @@ struct RootView: View {
         // Angetippte Rosie-Erinnerung öffnet „Heute“ mit den offenen Punkten.
         .onChange(of: reminders.center.openedRoute, initial: true) { _, route in
             guard let route else { return }
-            if route == RosieReminders.route { tab = .today }
+            if route == RosieReminders.route || route == PrivateReminders.route { tab = .today }
             reminders.center.openedRoute = nil
         }
         .onReceive(midnightCheck) { _ in

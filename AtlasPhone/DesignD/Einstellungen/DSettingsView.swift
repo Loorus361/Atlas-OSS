@@ -1,12 +1,21 @@
 #if ATLAS_BETA
 import SwiftUI
 
-/// Einstellungen für alle Bereiche (D10): Bereiche in Heute, App, Abgleich. Nur, was es tatsächlich gibt;
-/// Einstellungen eines Bereichs (Gassi-Aufzeichnung, Erinnerungen) liegen im Bereich hinter „…“.
+/// Einstellungen für alle Bereiche (D10): Bereiche in Heute, App (Gestaltung, Erinnerungen aller Bereiche, Zuletzt
+/// gelöscht), Abgleich. Nur, was es tatsächlich gibt; Einstellungen eines Bereichs (Gassi-Aufzeichnung, Richtzeiten)
+/// liegen im Bereich hinter „…“.
 struct DSettingsView: View {
     @Environment(NotesModel.self) private var notes
     @Environment(DNavigation.self) private var nav
+    @Environment(RosieReminders.self) private var rosieReminders
+    @Environment(PrivateReminders.self) private var privateReminders
     @AppStorage(DAreaOrder.storageKey) private var orderRaw = DAreaOrder.defaultValue
+
+    /// „Aus“ oder Anzahl aktiver Erinnerungen über alle Bereiche.
+    private var reminderSummary: String {
+        let count = rosieReminders.definitions.filter(\.isEnabled).count + privateReminders.definitions.count
+        return count == 0 ? "Aus" : "\(count) aktiv"
+    }
 
     var body: some View {
         List {
@@ -31,6 +40,9 @@ struct DSettingsView: View {
 
             Section("App") {
                 DesignSwitchRow()
+                NavigationLink(value: DRoute.reminders) {
+                    LabeledContent("Erinnerungen", value: reminderSummary)
+                }
                 NavigationLink(value: DRoute.trash) {
                     LabeledContent("Zuletzt gelöschte Notizen", value: "\(notes.trash.count)")
                 }

@@ -98,7 +98,7 @@ struct DCaptureView: View {
                 nav.present(.weighPrivate)
             }
             if personal.activeTrackers.isEmpty && personal.store != nil {
-                tile(.privat, "Einnahme anlegen", "neue Einnahme verfolgen") { nav.present(.tracker(nil)) }
+                tile(.privat, "Routine anlegen", "z. B. Flohsamenschalen") { nav.present(.tracker(nil)) }
             }
         }
     }

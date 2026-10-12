@@ -27,7 +27,7 @@ struct DIntakeSheet: View {
     private var parsed: PrivateText.ParsedAmount { PrivateText.parseAmount(amount) }
 
     var body: some View {
-        PaperSheet(kicker: intake == nil ? "Privat · Einnahme" : "Privat · Einnahme korrigieren", title: tracker.title,
+        PaperSheet(kicker: intake == nil ? "Privat · Routine" : "Privat · Eintrag korrigieren", title: tracker.title,
                    closeLabel: intake == nil ? "Schließen" : "Abbrechen") {
             PaperGroup {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
@@ -42,7 +42,7 @@ struct DIntakeSheet: View {
                           warning: parsed == .invalid)
             DTimeAndNote(at: $at, note: $note)
             if intake != nil {
-                PaperDestructiveButton(title: "Einnahme entfernen") { confirmDelete = true }
+                PaperDestructiveButton(title: "Eintrag entfernen") { confirmDelete = true }
             }
         } bottom: {
             PaperPrimaryButton(title: intake == nil ? "Eintragen" : "Sichern", disabled: parsed == .invalid) { save(store) }
@@ -50,7 +50,7 @@ struct DIntakeSheet: View {
         .presentationDetents([.large])
         // Zeitpunkte gelten in Berlin wie die gespeicherten Tage, auch bei anderer Gerätezeitzone.
         .environment(\.timeZone, PrivateDay.calendar.timeZone)
-        .confirmationDialog("Einnahme entfernen?", isPresented: $confirmDelete, titleVisibility: .visible) {
+        .confirmationDialog("Eintrag entfernen?", isPresented: $confirmDelete, titleVisibility: .visible) {
             Button("Entfernen", role: .destructive) { if let intake { save { try personal.deleteIntake(intake.id) } } }
         }
         .onAppear {
@@ -90,8 +90,8 @@ struct DIntakeCorrection: View {
         if let tracker = personal.tracker(intake.trackerID) {
             DIntakeSheet(tracker: tracker, intake: intake)
         } else {
-            PaperSheet(kicker: "Privat · Einnahme", title: "Tracker nicht vorhanden") {
-                PaperFootnote("Der Tracker dieser Einnahme ist nicht mehr vorhanden.")
+            PaperSheet(kicker: "Privat · Routine", title: "Routine nicht vorhanden") {
+                PaperFootnote("Die Routine dieses Eintrags ist nicht mehr vorhanden.")
             } bottom: { EmptyView() }
         }
     }
@@ -111,7 +111,7 @@ struct DTrackerSheet: View {
     private var cleanTitle: String { title.trimmingCharacters(in: .whitespacesAndNewlines) }
 
     var body: some View {
-        PaperSheet(kicker: "Privat · Einnahmen", title: editing == nil ? "Einnahme anlegen" : "Einnahme bearbeiten",
+        PaperSheet(kicker: "Privat · Routinen", title: editing == nil ? "Routine anlegen" : "Routine bearbeiten",
                    closeLabel: "Abbrechen") {
             PaperGroup {
                 field("Name", "z. B. Flohsamenschalen", text: $title)
@@ -121,7 +121,7 @@ struct DTrackerSheet: View {
                 field("Standardmenge", "optional", text: $amount).keyboardType(.decimalPad)
             }
             if parsed == .invalid { PaperFootnote(PrivateText.amountRange, warning: true) }
-            else if editing != nil { PaperFootnote("Bisherige Einnahmen behalten ihre Einheit.") }
+            else if editing != nil { PaperFootnote("Bisherige Einträge behalten ihre Einheit.") }
             else { PaperFootnote("Die Standardmenge wird beim Erfassen vorgeschlagen.") }
         } bottom: {
             PaperPrimaryButton(title: "Sichern", disabled: cleanTitle.isEmpty || parsed == .invalid || personal.store == nil) { save() }

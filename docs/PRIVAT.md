@@ -51,6 +51,9 @@ generische Tracker, Flohsamenschalen vorangelegt.
 - **Vorläufig nur auf dem jeweiligen Gerät**, nicht abgeglichen: lokale Tabelle `private_routine` (Migration
   `v2-local-routines`, Schlüssel `tracker.<uuid>` bzw. `weight`, `format`, JSON mit ausdrücklichen Feldern). Unbekanntes
   Format wird gemeldet, nicht gezeigt und nicht überschrieben. Ältere App-Stände übergehen die Migration.
+- In Entwurf D heißen Tracker „Routinen“ (Carlos, 12.10.2026): alles Wiederkehrende, Menge optional (z. B. auch
+  Haare schneiden). Die Daten bleiben unverändert (`private_trackers`). Je Routine optional eine Erinnerung um eine
+  Uhrzeit, wenn sie fällig und noch nicht eingetragen ist ([ERINNERUNGEN.md](ERINNERUNGEN.md#routinen-was-gilt-als-offen)).
 - Für den Abgleich wäre eine Servermigration nötig, z. B. Spalten `rhythm_kind`, `rhythm_count`, `rhythm_weekdays`,
   `rhythm_start` in `private_trackers` (samt `push_private_tracker`-Parametern und Prüfung wie `care_schedule_valid`)
   und eine kleine Tabelle für den Rhythmus des eigenen Wiegens.

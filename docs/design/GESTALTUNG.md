@@ -57,8 +57,11 @@ geht.
 - Heute zeigt nur Fälliges; „Später“ steht eingeklappt am Ende der Karte. Erledigtes verschwindet aus Heute (nur in
   diesem Besuch Abgehaktes bleibt zum Zurücknehmen stehen) und steht im Verlauf und im Bereich.
 - Erfassen: alle Kacheln gleich, keine hervorgehobene Kachel.
-- Bereich Privat: je Einnahme eine Zeile (Plus erfasst, Tippen öffnet die Einnahme mit Rhythmus, Name/Menge,
-  Einträgen, Ausblenden); Wiegen im selben Muster. Keine eigene Seite „Alle Einnahmen“.
+- Bereich Privat: „Routinen“ (technisch Tracker; Menge optional), je Routine eine Zeile (Plus trägt ein, Tippen öffnet
+  die Routine mit Rhythmus, Erinnerung, Name/Menge, Einträgen, Ausblenden); Wiegen im selben Muster. Kein „…“.
+- Erinnerungen aller Bereiche an einer Stelle: Einstellungen → Erinnerungen (Rosie, Routinen).
+- Lupe („Nachsehen“): zuerst Notizen und Tags, darunter der Verlauf.
+- Bewertung (Lahmheit, Motivation): − und + wirken auch ohne Wert (von 4 aus).
 - Einstellungen für alle Bereiche hinter dem Knopf oben rechts in Heute, Einstellungen eines Bereichs hinter „…“ im
   Bereich. Futterplan, Medikamentenzeiten und Pflegeaufgaben bleiben am Mac.
 - Verlauf liegt im Bereich und hinter der Suche. Notizen gehören zu einem Bereich.
@@ -143,10 +146,11 @@ Oberfläche bleiben Kurve (`WeightCurve`), Zeitraumwahl, Bereichsmenü einer Not
 | Gabe korrigieren (Uhrzeit, Menge), Einzelgaben | Tippen auf gegebene Gabe; Erfassen → Medikament; Bereich Rosie → Medikamente | Papier |
 | Pflege abhaken, Notiz, Nachtrag, Verlauf je Aufgabe | Heute (fällig); Bereich Rosie → Pflege → Aufgabe; Erfassen → Pflege | Papier |
 | Rosie wiegen, Gewichtsverlauf, Zielgewicht (nur Anzeige, festgelegt am Mac) | Erfassen → Gewicht (D14); Bereich Rosie → Gewicht | Papier |
-| Rosie-Erinnerungen (Uhrzeiten, Futter/Medikamente) | Bereich Rosie → Erinnerungen bzw. „…“ | Papier |
-| Privat: Einnahme erfassen und korrigieren | Heute, Privat-Karte; Erfassen → Einnahme (D13); Bereich Privat → Einnahme → Einträge | Papier |
-| Privat: Einnahme (Tracker) anlegen, bearbeiten, ausblenden, löschen | Bereich Privat (D5): Zeile „Einnahme anlegen“ bzw. „…“; Einnahme öffnen → Name und Menge, Ausblenden; ohne Tracker auch Erfassen | Papier |
-| Privat: Rhythmus für Einnahme und Wiegen (neu, nur dieses iPhone) | Routine (D11) `.routine(.tracker(id))` bzw. `.routine(.privateWeight)`; Einstieg: Einnahme öffnen → Rhythmus bzw. Gewicht → Rhythmus | Papier |
+| Rosie-Erinnerungen (Uhrzeiten, Futter/Medikamente) | Einstellungen → Erinnerungen | Papier |
+| Routinen-Erinnerungen (neu, nur dieses iPhone) | Einstellungen → Erinnerungen; Routine bzw. Gewicht → Erinnerung | Papier |
+| Privat: Einnahme erfassen und korrigieren | Heute, Privat-Karte; Erfassen → Routine (D13); Bereich Privat → Routine → Einträge | Papier |
+| Privat: Routine (Tracker) anlegen, bearbeiten, ausblenden, löschen | Bereich Privat (D5): Zeile „Routine anlegen“; Routine öffnen → Name und Menge, Ausblenden; ohne Tracker auch Erfassen | Papier |
+| Privat: Rhythmus für Einnahme und Wiegen (neu, nur dieses iPhone) | Routine (D11) `.routine(.tracker(id))` bzw. `.routine(.privateWeight)`; Einstieg: Routine öffnen → Rhythmus bzw. Gewicht → Rhythmus | Papier |
 | Privat: Gewicht, Zielgewicht, Verlauf | Erfassen → Gewicht; Bereich Privat → Gewicht | Papier |
 | Verlauf mit Bereichsfilter und Kalender | Suche (D6) → Ganzer Verlauf; Bereichsseiten → Verlauf (fester Bereich). Zusätzlich Pflege, Gewichte, Einnahmen | Papier |
 | Notizen: Liste, Bereichsfilter, Tags, Suche, Bearbeiten | Bereich → Notizen (D8), umschaltbar auf alle; Suche (D6) nach Text oder `#Tag` | Papier |

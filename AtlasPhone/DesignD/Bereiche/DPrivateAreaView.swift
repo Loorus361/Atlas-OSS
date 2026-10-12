@@ -1,8 +1,8 @@
 #if ATLAS_BETA
 import SwiftUI
 
-/// Bereich Privat (D5): je Einnahme eine Zeile (Plus erfasst, Tippen öffnet die Einnahme mit Rhythmus, Einstellungen
-/// und Einträgen), darunter Gewicht im selben Muster, dann Notizen und Verlauf des Bereichs. Ausgeblendete Einnahmen
+/// Bereich Privat (D5): je Routine (technisch Tracker) eine Zeile (Plus trägt ein, Tippen öffnet die Routine mit
+/// Rhythmus, Einstellungen und Einträgen), darunter Gewicht im selben Muster, dann Notizen und Verlauf des Bereichs. Ausgeblendete Einnahmen
 /// stehen eingeklappt am Ende der Gruppe. Ersetzt die frühere Kachel plus „Alle Einnahmen“/„Tracker verwalten“.
 struct DPrivateAreaView: View {
     @Environment(PrivateModel.self) private var personal
@@ -14,7 +14,7 @@ struct DPrivateAreaView: View {
         // Kein „…“: Anlegen steht in der Liste, Zielgewicht und Rhythmus auf der Gewichtsseite (Rückmeldung 12.10.).
         DAreaPage(area: .privat) {
             if let error = personal.loadError { DWarningLine(text: "Private Daten nicht vollständig lesbar: \(error)") }
-            section("Einnahmen") { intakes }
+            section("Routinen") { intakes }
             section("Gewicht") {
                 PaperGroup {
                     PaperRow(control: .plus(.privat, label: "Gewicht eintragen", action: { nav.present(.weighPrivate) }),
@@ -51,7 +51,7 @@ struct DPrivateAreaView: View {
                 PaperDivider().padding(.leading, 60)
             }
             Button { nav.present(.tracker(nil)) } label: {
-                Label("Einnahme anlegen", systemImage: "plus").font(.body).foregroundStyle(Paper.secondary)
+                Label("Routine anlegen", systemImage: "plus").font(.body).foregroundStyle(Paper.secondary)
                     .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
                     .padding(.horizontal, 16).contentShape(.rect)
             }
@@ -118,11 +118,12 @@ struct DPrivateAreaView: View {
     }
 }
 
-/// Eine Einnahme (Tracker) mit allem, was dazugehört: erfassen, Rhythmus (D11), Name/Einheit/Standardmenge,
+/// Eine Routine (Tracker) mit allem, was dazugehört: erfassen, Rhythmus (D11), Name/Einheit/Standardmenge,
 /// alle Einträge mit Korrektur, Ausblenden und Löschen (nur ohne Einträge).
 struct DTrackerView: View {
     let trackerID: UUID
     @Environment(PrivateModel.self) private var personal
+    @Environment(PrivateReminders.self) private var reminders
     @Environment(DNavigation.self) private var nav
     @Environment(\.dismiss) private var dismiss
     @State private var deleting = false
@@ -132,7 +133,7 @@ struct DTrackerView: View {
         if let tracker = personal.tracker(trackerID) {
             content(tracker)
         } else {
-            ContentUnavailableView("Einnahme nicht vorhanden", systemImage: "questionmark.circle")
+            ContentUnavailableView("Routine nicht vorhanden", systemImage: "questionmark.circle")
                 .background(Paper.background)
         }
     }
@@ -145,7 +146,7 @@ struct DTrackerView: View {
             if !hidden {
                 Section {
                     Button { nav.present(.intake(tracker)) } label: {
-                        Label("Einnahme erfassen", systemImage: "plus").font(.body.weight(.semibold))
+                        Label("Eintragen", systemImage: "plus").font(.body.weight(.semibold))
                     }
                     .disabled(personal.store == nil)
                     .paperRow()
@@ -156,8 +157,13 @@ struct DTrackerView: View {
                     }
                     .listRowInsets(EdgeInsets())
                     .paperRow()
+                    PaperLinkRow(title: "Erinnerung", value: reminders.time(for: .tracker(tracker.id)).map { "\($0.text) Uhr" } ?? "aus") {
+                        nav.push(.reminders)
+                    }
+                    .listRowInsets(EdgeInsets())
+                    .paperRow()
                 } footer: {
-                    Text(routine == nil ? "Ohne Rhythmus steht die Einnahme in Heute, bis sie heute erfasst ist."
+                    Text(routine == nil ? "Ohne Rhythmus steht die Routine in Heute, bis sie heute eingetragen ist."
                                         : "Steht in Heute, wenn sie fällig ist. Nur auf diesem iPhone gespeichert.")
                 }
             }
@@ -189,8 +195,8 @@ struct DTrackerView: View {
                     Button("Löschen", systemImage: "trash", role: .destructive) { deleting = true }.paperRow()
                 }
             } footer: {
-                Text(hidden ? "Ausgeblendete Einnahmen erscheinen nicht in Heute und Erfassen; ihre Einträge bleiben erhalten."
-                            : "Ausblenden nimmt die Einnahme aus Heute und Erfassen; ihre Einträge bleiben erhalten.")
+                Text(hidden ? "Ausgeblendete Routinen erscheinen nicht in Heute und Erfassen; ihre Einträge bleiben erhalten."
+                            : "Ausblenden nimmt die Routine aus Heute und Erfassen; ihre Einträge bleiben erhalten.")
             }
         }
         .paperList()
@@ -200,7 +206,7 @@ struct DTrackerView: View {
                 run { try personal.deleteTracker(tracker.id) }
                 if personal.tracker(trackerID) == nil { dismiss() }
             }
-        } message: { Text("Für diese Einnahme gibt es keine Einträge; sie wird entfernt.") }
+        } message: { Text("Für diese Routine gibt es keine Einträge; sie wird entfernt.") }
         .privateAlert($error)
     }
 

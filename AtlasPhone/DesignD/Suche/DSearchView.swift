@@ -1,8 +1,8 @@
 #if ATLAS_BETA
 import SwiftUI
 
-/// Nachsehen (D6): ohne Suchbegriff die letzten Verlaufseinträge, die letzten Notizen und vorhandene Tags als
-/// Vorschläge; mit Suchbegriff Treffer in Verlauf und Notizen (Text oder `#Tag`). Suchfeld unten anstelle der Leiste.
+/// Nachsehen (D6): ohne Suchbegriff zuerst die letzten Notizen und vorhandene Tags (schneller Weg zu den Notizen),
+/// darunter die letzten Verlaufseinträge; mit Suchbegriff Treffer in Verlauf und Notizen (Text oder `#Tag`). Suchfeld unten anstelle der Leiste.
 struct DSearchView: View {
     @Environment(RosieModel.self) private var rosie
     @Environment(GassiModel.self) private var gassi
@@ -46,18 +46,6 @@ struct DSearchView: View {
     // MARK: Ohne Suchbegriff
 
     @ViewBuilder private func overview(_ entries: [DHistoryEntry]) -> some View {
-        section("Verlauf") {
-            PaperGroup {
-                if entries.isEmpty {
-                    emptyLine("Noch keine Einträge")
-                }
-                ForEach(entries.prefix(Self.previewCount)) { entry in
-                    historyButton(entry, showsDay: entry.day != rosie.today)
-                    PaperDivider().padding(.leading, 16)
-                }
-                PaperLinkRow(title: "Ganzer Verlauf") { nav.push(.history) }
-            }
-        }
         section("Notizen") {
             PaperGroup {
                 let recent = notes.notes.sorted { $0.updatedAt > $1.updatedAt }.prefix(Self.previewCount)
@@ -74,6 +62,18 @@ struct DSearchView: View {
             section("Tags") {
                 // Vorschläge mit echter Funktion: vorhandene Tags, Tippen sucht danach.
                 FlowChips(tags: tags.map { ($0.tag, $0.count ?? 0) }) { query = "#" + $0 }
+            }
+        }
+        section("Verlauf") {
+            PaperGroup {
+                if entries.isEmpty {
+                    emptyLine("Noch keine Einträge")
+                }
+                ForEach(entries.prefix(Self.previewCount)) { entry in
+                    historyButton(entry, showsDay: entry.day != rosie.today)
+                    PaperDivider().padding(.leading, 16)
+                }
+                PaperLinkRow(title: "Ganzer Verlauf") { nav.push(.history) }
             }
         }
     }

@@ -26,10 +26,13 @@ struct DRootView: View {
             nav.present(.walk(id))
             presentation.walkID = nil
         }
-        // Angetippte Rosie-Erinnerung öffnet Heute mit den offenen Punkten.
+        // Angetippte Erinnerung (Rosie oder Routine) öffnet Heute mit den offenen Punkten.
         .onChange(of: reminders.center.openedRoute, initial: true) { _, route in
             guard let route else { return }
-            if route == RosieReminders.route { nav.path = NavigationPath() }
+            if route == RosieReminders.route || route == PrivateReminders.route {
+                nav.path = NavigationPath()
+                nav.sheet = nil
+            }
             reminders.center.openedRoute = nil
         }
         .modifier(DAppBehavior())

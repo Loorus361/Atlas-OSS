@@ -18,6 +18,8 @@ final class PrivateModel {
     private var incompleteIntakes = false
     private var incompleteWeights = false
     var onCommit: (() -> Void)?
+    /// Jede Änderung des lokalen Stands (eigene Einträge, Abgleich, Rhythmus, Tageswechsel), z. B. für Erinnerungen.
+    @ObservationIgnored var onStateChange: (() -> Void)?
     /// Sachlicher Hinweis für die Oberfläche, z. B. eine vom Server abgelehnte Änderung (iPhone-Meldung).
     var notice: String?
     @ObservationIgnored private var observation: Task<Void, Never>?
@@ -61,6 +63,7 @@ final class PrivateModel {
         incompleteWeights = snapshot.incompleteWeights
         targets = snapshot.targets.sorted { ($0.validFrom, $0.id.uuidString) > ($1.validFrom, $1.id.uuidString) }
         loadError = snapshot.errors.isEmpty ? nil : snapshot.errors.joined(separator: "\n")
+        onStateChange?()
     }
     func routine(for subject: PrivateRoutineSubject) -> PrivateRoutine? { routines[subject] }
     /// Fälligkeit eines Rhythmus gegenüber heute; `nil` ohne Rhythmus oder wenn sie unbekannt ist
@@ -75,7 +78,8 @@ final class PrivateModel {
     func routineDueUnknown(for subject: PrivateRoutineSubject) -> Bool {
         routines[subject] != nil && routineDue(for: subject) == nil
     }
-    private func historyIncomplete(_ subject: PrivateRoutineSubject) -> Bool {
+    /// Einträge fehlen in diesem Stand (unlesbar oder vom Server zurückgehalten): Fälligkeit nicht sicher bestimmbar.
+    func historyIncomplete(_ subject: PrivateRoutineSubject) -> Bool {
         switch subject {
         case .tracker: incompleteIntakes
         case .weight: incompleteWeights
@@ -89,6 +93,7 @@ final class PrivateModel {
     }
     func refreshDay(now: Date = .now) {
         today = PrivateDay.string(now)
+        onStateChange?()
         guard let store else { return }
         do { apply(try store.snapshot()) } catch { loadError = error.localizedDescription }
     }

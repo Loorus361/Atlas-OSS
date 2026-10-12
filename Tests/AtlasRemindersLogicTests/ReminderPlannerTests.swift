@@ -95,3 +95,18 @@ struct ReminderPlannerTests {
         #expect(spring.planned.count == 7 && Set(spring.planned.map(\.id)).count == 7)
     }
 }
+
+/// Feste Anteile je Bereich: Die Reihenfolge der Neuplanung verdrängt keinen Bereich, zusammen bleibt Reserve.
+struct ReminderShareTests {
+    @Test func sharesFitAreaBudgetAndDoNotDependOnOrder() {
+        #expect(ReminderPlanner.rosieShare + ReminderPlanner.privateShare <= ReminderPlanner.areaBudget)
+        // Rosie hat ihren Anteil voll verplant; Privat bekommt trotzdem seinen.
+        #expect(ReminderPlanner.budget(foreignPending: ReminderPlanner.rosieShare, share: ReminderPlanner.privateShare)
+                == ReminderPlanner.privateShare)
+        #expect(ReminderPlanner.budget(foreignPending: ReminderPlanner.privateShare, share: ReminderPlanner.rosieShare)
+                == ReminderPlanner.rosieShare)
+        // Viele fremde Meldungen (z. B. Prüfinstanz) verkleinern den Anteil bis auf 0.
+        #expect(ReminderPlanner.budget(foreignPending: 60, share: ReminderPlanner.rosieShare) == 4)
+        #expect(ReminderPlanner.budget(foreignPending: 70, share: ReminderPlanner.rosieShare) == 0)
+    }
+}

@@ -2,14 +2,13 @@
 import SwiftUI
 
 /// Bereich Rosie (D4): je Modul eine Statuskachel aus echten Werten (Fütterung, Medikamente, Gassi, Pflege, Gewicht,
-/// Notizen), darunter Verlauf des Bereichs und Erinnerungen. „…“: Gassi-Aufzeichnung, Erinnerungen und der Hinweis,
-/// was am Mac eingerichtet wird. Tierarzt und Versicherung erscheinen erst mit echter Funktion (#5, #8).
+/// Notizen), darunter Verlauf des Bereichs. „…“: Gassi-Aufzeichnung, Richtzeiten und der Hinweis, was am Mac
+/// eingerichtet wird. Erinnerungen aller Bereiche liegen in den Einstellungen (Rückmeldung Carlos 12.10.). Tierarzt und Versicherung erscheinen erst mit echter Funktion (#5, #8).
 struct DRosieAreaView: View {
     @Environment(RosieModel.self) private var rosie
     @Environment(CareModel.self) private var care
     @Environment(GassiModel.self) private var gassi
     @Environment(NotesModel.self) private var notes
-    @Environment(RosieReminders.self) private var reminders
     @Environment(DNavigation.self) private var nav
 
     var body: some View {
@@ -31,8 +30,6 @@ struct DRosieAreaView: View {
             if let error = care.loadError { DWarningLine(text: "Pflegedaten nicht vollständig lesbar: \(error)") }
             PaperGroup {
                 PaperLinkRow(title: "Verlauf", value: lastEntryText, symbol: "clock") { nav.push(.areaHistory(.rosie)) }
-                PaperDivider().padding(.leading, 16)
-                PaperLinkRow(title: "Erinnerungen", value: reminderText, symbol: "bell") { nav.push(.reminders) }
             }
         }
     }
@@ -143,14 +140,6 @@ struct DRosieAreaView: View {
         guard let last = candidates.max() else { return nil }
         let day = DayKey.string(last)
         return day == rosie.today ? "zuletzt \(DayKey.time(last))" : "zuletzt \(RosieText.dayTitle(day, today: rosie.today))"
-    }
-
-    private var reminderText: String {
-        let settings = reminders.settings
-        guard settings.isEnabled, !settings.reminders.isEmpty else { return "Aus" }
-        return settings.reminders.map(\.time)
-            .sorted { ($0.hour, $0.minute) < ($1.hour, $1.minute) }
-            .map(\.text).joined(separator: " · ")
     }
 }
 #endif

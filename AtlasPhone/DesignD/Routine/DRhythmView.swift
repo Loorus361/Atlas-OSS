@@ -36,10 +36,10 @@ struct DRhythmView: View {
     private var canSave: Bool { personal.store != nil && !(choice == .weekdays && weekdays.isEmpty) }
 
     var body: some View {
-        DRoutinePage(kicker: tracker == nil ? "Privat · Gewicht" : "Privat · Einnahme",
+        DRoutinePage(kicker: tracker == nil ? "Privat · Gewicht" : "Privat · Routine",
                      title: tracker?.title ?? "Wiegen") {
             if case .tracker = subject, tracker == nil {
-                PaperFootnote("Dieser Tracker ist nicht mehr vorhanden.", warning: true)
+                PaperFootnote("Diese Routine ist nicht mehr vorhanden.", warning: true)
             }
             if let tracker {
                 PaperGroup {
