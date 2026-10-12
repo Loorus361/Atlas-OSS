@@ -21,7 +21,7 @@ Persönliche native App für Mac und iPhone für unabhängige Lebens- und Arbeit
 
 - **iPhone (`AtlasPhone`):** „Heute“, „Rosie“ und „Verlauf“ zeigen echte Fütterungen, Gaben und Notizen aus der lokalen Datenbank; Fütterung eintragen (vorbereitete Mengen bleiben lokal als Entwurf erhalten), korrigieren und entfernen, Einnahmezeiten abhaken und zurücknehmen, gegebene Medikamente in Uhrzeit und Menge korrigieren. Abgleich über denselben Server wie der Mac ([Plan](docs/FUETTERUNG-ABGLEICH.md), [Serververtrag](server/notes-pilot/ROSIE-CONTRACT.md)). Pläne und Einnahmezeiten richtet nur der Mac ein.
 
-Tierarzt und Versicherung sind noch nicht eingerichtet. Arbeit hat außer Notizen keine Fachfunktionen. KI-Zugriff ist zurückgestellt. Die Web-App wird seit dem Umstieg nur noch gelesen; kein Live-Abgleich.
+Tierarzt und Versicherung sind noch nicht eingerichtet. Arbeit hat außer Notizen keine Fachfunktionen. KI-Zugriff: lokaler, rein lesender MCP-Server für Claude am Mac (#88, [Entwicklung](docs/ENTWICKLUNG.md#mcp-server-für-claude)); der Server-Weg (#6) bleibt zurückgestellt. Die Web-App wird seit dem Umstieg nur noch gelesen; kein Live-Abgleich.
 
 ## Starten
 
@@ -74,7 +74,7 @@ Roadmap und Ideen werden als [GitHub-Issues](https://github.com/Loorus361/Atlas-
 | `Tests/AtlasNotesLogicTests/` | Abgleichs-, Konflikt- und Papierkorbregeln der Notizen |
 | `server/notes-pilot/` | Server-Einrichtung und Schnittstellenvertrag (ohne Schlüssel) |
 | `config/` | Serverzugang der Apps; echte Werte nur in `*.local.xcconfig`, nicht in Git |
-| `script/` | Bauen und Starten, Übernahmen, Abholung der Serversicherung (`server-backup/`) |
+| `script/` | Bauen und Starten, Übernahmen, Abholung der Serversicherung (`server-backup/`), lesender MCP-Server für Claude (`atlas-mcp/`) |
 | `local-data/` | Private Importquelle, Sicherungen und getrennte Prüfexporte; nicht in Git |
 | `build/` | Lokal gebaute App; nicht in Git |
 

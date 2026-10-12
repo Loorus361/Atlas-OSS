@@ -1,0 +1,50 @@
+import Foundation
+
+/// Die fünf lokalen Datenbanken der Mac-App. Pfade wie in den Apps: `ATLAS_<…>_STORE` setzt eine einzelne Datei
+/// (z. B. eine Prüfkopie), sonst Application Support. Hier wird nie ein Ordner oder eine Datei angelegt.
+enum Speicher: String, CaseIterable {
+    case rosie, gassi, pflege, privat, notizen
+
+    private var environmentKey: String {
+        switch self {
+        case .rosie: "ATLAS_ROSIE_STORE"
+        case .gassi: "ATLAS_GASSI_STORE"
+        case .pflege: "ATLAS_CARE_STORE"
+        case .privat: "ATLAS_PRIVATE_STORE"
+        case .notizen: "ATLAS_NOTES_STORE"
+        }
+    }
+
+    private var defaultPath: String {
+        switch self {
+        case .rosie: "Rosie/rosie.sqlite"
+        case .gassi: "Gassi/gassi.sqlite"
+        case .pflege: "Pflege/pflege.sqlite"
+        case .privat: "Privat/privat.sqlite"
+        case .notizen: "Notes/notes.sqlite"
+        }
+    }
+
+    var url: URL {
+        if let custom = ProcessInfo.processInfo.environment[environmentKey], !custom.isEmpty {
+            return URL(fileURLWithPath: custom)
+        }
+        return FileManager.default.homeDirectoryForCurrentUser
+            .appending(path: "Library/Application Support/\(defaultPath)")
+    }
+
+    /// Vorhandene Datei, sonst ein verständlicher Fehler (statt eine leere Datenbank anzulegen).
+    func existingURL() throws -> URL {
+        guard FileManager.default.fileExists(atPath: url.path) else {
+            throw ToolError("Datenbank \(rawValue) nicht gefunden: \(url.path)")
+        }
+        return url
+    }
+
+    /// Letzte Änderung der Datei: so aktuell sind die Daten (letzter Abgleich bzw. Eintrag der Mac-App).
+    var stand: String? {
+        guard let date = (try? FileManager.default.attributesOfItem(atPath: url.path))?[.modificationDate] as? Date
+        else { return nil }
+        return Berlin.time(date)
+    }
+}

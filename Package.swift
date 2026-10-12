@@ -15,7 +15,7 @@ let package = Package(
                 path: "AtlasPrivate", sources: ["Logic", "Storage", "State", "Sync/PrivateServerTypes.swift"]),
         .testTarget(name: "AtlasPrivateLogicTests", dependencies: ["AtlasPrivateLogic", "AtlasRhythmLogic"], path: "Tests/AtlasPrivateLogicTests"),
         .target(name: "AtlasCareLogic", dependencies: ["AtlasRhythmLogic", .product(name: "GRDB", package: "GRDB.swift")],
-                path: "AtlasCare", sources: ["Logic", "Storage", "State", "Sync/CareServerTypes.swift"]),
+                path: "AtlasCare", sources: ["Logic", "Storage", "State", "Sync/CareServerTypes.swift", "Display/WeightText.swift"]),
         // Einmalige Übernahme von Gewicht und Zielgewicht (Issue #7); kein App-Bestandteil.
         .executableTarget(name: "CareImport", dependencies: ["AtlasCareLogic", .product(name: "GRDB", package: "GRDB.swift")],
                           path: "script/care-import"),
@@ -38,6 +38,11 @@ let package = Package(
         .testTarget(name: "AtlasRemindersLogicTests", dependencies: ["AtlasRemindersLogic"], path: "Tests/AtlasRemindersLogicTests"),
         // Abgleichsregeln der iPhone-Notizen; dieselben Dateien kompiliert Xcode in beide Apps.
         .target(name: "AtlasNotesLogic", dependencies: [.product(name: "GRDB", package: "GRDB.swift")], path: "AtlasNotes", sources: ["Logic", "Storage"]),
-        .testTarget(name: "AtlasNotesLogicTests", dependencies: ["AtlasNotesLogic"], path: "Tests/AtlasNotesLogicTests")
+        .testTarget(name: "AtlasNotesLogicTests", dependencies: ["AtlasNotesLogic"], path: "Tests/AtlasNotesLogicTests"),
+        // Lokaler, rein lesender MCP-Server für Claude (Issue #88); nutzt die Fachkerne über `@testable import`,
+        // deshalb nur als Debug-Build (`swift build --product AtlasMCP`). Kein App-Bestandteil.
+        .executableTarget(name: "AtlasMCP", dependencies: ["AtlasLogic", "AtlasGassiLogic", "AtlasCareLogic", "AtlasPrivateLogic",
+                                                          "AtlasNotesLogic", "AtlasRhythmLogic"],
+                          path: "script/atlas-mcp")
     ]
 )

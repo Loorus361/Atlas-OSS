@@ -30,6 +30,22 @@ struct PrivateDatabase: Sendable {
         try Self.migrator.migrate(writer)
     }
 
+    /// Nur lesend und ohne Migration, für Werkzeuge wie den MCP-Server (Issue #88). Eine Datenbank, der Migrationen
+    /// dieser Version fehlen, wird abgelehnt statt mit fehlenden Spalten gelesen.
+    static func openReadOnly(at url: URL) throws -> PrivateDatabase {
+        var configuration = Configuration()
+        configuration.readonly = true
+        configuration.busyMode = .timeout(5)
+        let queue = try DatabaseQueue(path: url.path, configuration: configuration)
+        guard try queue.read(migrator.hasCompletedMigrations) else {
+            throw DatabaseError(resultCode: .SQLITE_ERROR,
+                                message: "\(url.lastPathComponent) hat ein älteres Schema; die Mac-App einmal starten.")
+        }
+        return PrivateDatabase(unmigrated: queue)
+    }
+
+    private init(unmigrated writer: any DatabaseWriter) { self.writer = writer }
+
     private static var migrator: DatabaseMigrator {
         var m = DatabaseMigrator()
         m.registerMigration("v1-privat") { db in
