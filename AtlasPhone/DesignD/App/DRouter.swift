@@ -174,6 +174,19 @@ enum DSheet: Identifiable {
 extension View {
     /// Blendet die Leiste unten aus, solange diese Seite sichtbar ist (siehe `DNavigation.hidesBottomBar`).
     func dHidesBottomBar() -> some View { modifier(DHidesBottomBar()) }
+
+    /// Hält unter scrollbarem Inhalt Platz für die Leiste frei. Die Leiste liegt als Einschub an der NavigationStack;
+    /// Listen der Unterseiten berücksichtigen diesen Einschub nicht, ihr letzter Eintrag läge sonst darunter.
+    func dBottomBarClearance() -> some View { modifier(DBottomBarClearance()) }
+}
+
+private struct DBottomBarClearance: ViewModifier {
+    @Environment(DNavigation.self) private var nav
+    /// Höhe der Leiste über dem unteren Sicherheitsbereich (58 pt Knöpfe plus Abstand) und etwas Luft.
+    static let height: CGFloat = 76
+    func body(content: Content) -> some View {
+        content.contentMargins(.bottom, nav.hidesBottomBar ? 0 : Self.height, for: .scrollContent)
+    }
 }
 
 private struct DHidesBottomBar: ViewModifier {

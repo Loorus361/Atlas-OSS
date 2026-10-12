@@ -15,7 +15,8 @@ struct DRootView: View {
         @Bindable var nav = nav
         NavigationStack(path: $nav.path) {
             DTodayView()
-                .navigationDestination(for: DRoute.self) { $0.destination }
+                .dBottomBarClearance()
+                .navigationDestination(for: DRoute.self) { $0.destination.dBottomBarClearance() }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) { DBottomBar() }
         .sheet(item: $nav.sheet) { $0.content }

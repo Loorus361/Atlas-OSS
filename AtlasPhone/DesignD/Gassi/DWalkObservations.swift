@@ -227,6 +227,10 @@ struct DCompanionChips: View {
             HStack(spacing: 8) { chips; Spacer(minLength: 0) }
             VStack(alignment: .leading, spacing: 8) { chips }
         }
+        // Der Chip wächst mit dem Haken, der Nachbar gleitet mit, statt zu springen (Rückmeldung Carlos 12.10.).
+        // Am Wert statt an der Tipp-Handlung, weil die Runde erst nach dem Speichern neu gelesen wird.
+        .animation(.snappy, value: walk.withIzzy)
+        .animation(.snappy, value: walk.flag(.withOtherDog))
     }
 
     @ViewBuilder private var chips: some View {
@@ -241,13 +245,7 @@ struct DCompanionChip: View {
 
     var body: some View {
         Button { value = !(value ?? false) } label: {
-            // Breite des gewählten Zustands vorhalten: Der Chip wächst beim Haken nach rechts in diesen Platz, statt
-            // den Nachbarn wegzuschieben (Rückmeldung Carlos 12.10.).
-            ZStack(alignment: .leading) {
-                capsule(selected: true).hidden()
-                capsule(selected: value == true)
-            }
-            .contentShape(.rect)
+            capsule(selected: value == true).contentShape(.capsule)
         }
         .buttonStyle(.plain)
         .contextMenu {
