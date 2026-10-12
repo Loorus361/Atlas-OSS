@@ -125,6 +125,26 @@ Ein noch nicht vorhandener Pfad startet leer. Für historische Abläufe eine Kop
   [VPS-STAND.md](VPS-STAND.md#sicherung-auf-dem-mac).
 - Nach größeren Runden Build-Ordner (`/private/tmp/Atlas*-build`, `AtlasLogic-tests*`) löschen; die Platte ist knapp.
 
+## MCP-Server für Claude
+
+Lokaler, rein lesender MCP-Server (Issue #88), damit Claude am Mac
+Atlas-Daten abfragen kann. Quelle `script/atlas-mcp/` (Paketziel `AtlasMCP`), Einrichtung mit
+`./script/install_atlas_mcp.sh`: baut, legt `~/.local/bin/atlas-mcp` ab und meldet ihn einmalig als `atlas` in
+Claude Code an (Bereich „user“, alle Projekte). Nach Änderungen am Server das Skript erneut ausführen.
+
+- **Werkzeuge:** `atlas_ueberblick`, `gassi_letzte_runde`, `gassi_runden`, `rosie_fuetterung`, `rosie_medikamente`,
+  `rosie_pflege`, `rosie_gewicht`, `privat`, `notizen` (Suche Text oder `#Tag`). Zeiträume über `tage` (letzte n Tage
+  einschließlich heute) oder `von`/`bis`. Feste Abfragen statt freiem SQL.
+- **Fachlogik:** über die Kerne (`@testable import`, deshalb nur Debug-Build): Futtertag 04:00, maßgeblicher Plan,
+  aktive Gassidauer, Strecke aus der Route, Fälligkeit der Pflege, Notizsuche wie in der App.
+- **Nur lesend:** `<Bereich>Database.openReadOnly` öffnet je Abfrage mit SQLite-Lesemodus, migriert nicht, legt keine
+  Datei an und lehnt ein älteres Schema ab (Tests in `GassiReadOnlyTests`). Schreibende Werkzeuge bräuchten Carlos'
+  Freigabe.
+- **Stand:** Die Daten sind so aktuell wie die Mac-App (`stand` = letzte Änderung der Datei); iPhone-Einträge erst nach
+  deren Abgleich. Gerätelokale Einstellungen (Richtzeiten, Routinen) fehlen.
+- **Prüfen an Kopien:** `ATLAS_ROSIE_STORE`, `ATLAS_GASSI_STORE`, `ATLAS_CARE_STORE`, `ATLAS_PRIVATE_STORE`,
+  `ATLAS_NOTES_STORE` auf Kopien in `/private/tmp/` setzen (z. B. `claude mcp add … -e ATLAS_GASSI_STORE=…`).
+
 ## Quellen und Werkzeuge
 
 - Globale Skills: `swiftui-specialist` und `swiftui-whats-new-27` aus Xcode 27; `swiftui-expert-skill` aus [AvdLee/SwiftUI-Agent-Skill](https://github.com/AvdLee/SwiftUI-Agent-Skill). Kein Bestandteil der App, keine erneute Installation nötig.
