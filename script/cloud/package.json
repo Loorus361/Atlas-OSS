@@ -1,0 +1,9 @@
+{
+  "name": "atlas-cloud-checks",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Isolierte SQL-Prüfungen für Atlas, ohne Serverzugang",
+  "dependencies": {
+    "@electric-sql/pglite": "0.5.8"
+  }
+}
