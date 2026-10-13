@@ -15,7 +15,9 @@ struct FeedingBackfillForm: View {
                   primaryTitle: "Eintragen", primaryDisabled: feeding?.canFeed != true, primary: save) {
             Section {
                 DatePicker("Zählt für", selection: $date, in: ...Date.now, displayedComponents: .date)
-                DatePicker("Gefüttert am", selection: $time, in: ...Date.now)
+                if let range = FeedingEntryRules.range(dayKey: DayKey.string(date), scheduled: false, now: workspace.currentInstant) {
+                    DatePicker("Gefüttert am", selection: $time, in: range)
+                }
             }
             if let feeding {
                 Section(feeding.nextMeal?.name ?? "Fütterung") {
@@ -45,12 +47,7 @@ struct FeedingBackfillForm: View {
     private func select() {
         let key = DayKey.string(date)
         feeding = workspace.preparedFeeding(on: key)
-        let now = workspace.currentInstant
-        if FeedingDayBoundary.allows(day: key, for: now) { time = now }
-        else {
-            let parts = DayKey.calendar.dateComponents([.hour, .minute], from: now)
-            time = DayKey.calendar.date(bySettingHour: parts.hour ?? 12, minute: parts.minute ?? 0, second: 0, of: date) ?? date
-        }
+        time = FeedingEntryRules.defaultTime(for: key, now: workspace.currentInstant)
         error = nil
     }
 

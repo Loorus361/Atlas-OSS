@@ -164,9 +164,15 @@ struct CareStore: Sendable {
         }
     }
     @discardableResult
-    func setTarget(kg: Decimal, validFrom: String, note: String? = nil) throws -> UUID {
+    func setTarget(kg: Decimal, validFrom: String, note: String? = nil, expected: [WeightTarget]? = nil) throws -> UUID {
         try CareValidation.weight(kg); _ = try CareDay.date(validFrom)
         return try writer.write { db in
+            if let expected {
+                let current = try StoredWeightTargetRow.filter(sql: "deleted_at IS NULL").fetchAll(db).map { try $0.model() }
+                guard current.sorted(by: { $0.id.uuidString < $1.id.uuidString }) == expected.sorted(by: { $0.id.uuidString < $1.id.uuidString }) else {
+                    throw CareError.invalid("Das Ziel wurde inzwischen geändert. Bitte neu öffnen.")
+                }
+            }
             // Derselbe Gültigkeitstag behält seine Identität und Basisversion.
             let existing = try StoredWeightTargetRow.filter(sql: "valid_from = ? AND deleted_at IS NULL", arguments: [validFrom]).fetchOne(db)
             let id = try existing.map { try careUUID($0.id) } ?? UUID()

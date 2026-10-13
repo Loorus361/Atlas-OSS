@@ -6,6 +6,7 @@ struct NotesPage: View {
     @Binding var area: NoteArea?
     @State private var selection: UUID?
     @State private var query = ""
+    @State private var newArea: NoteArea?
 
     private var visible: [LocalNote] {
         let q = query.trimmingCharacters(in: .whitespaces)
@@ -40,7 +41,7 @@ struct NotesPage: View {
             Divider()
             Group {
                 if let selection {
-                    MacNoteEditor(id: selection).id(selection)
+                    MacNoteEditor(id: selection, newArea: newArea).id(selection)
                 } else {
                     ContentUnavailableView("Keine Notiz ausgewählt", systemImage: "note.text")
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -67,6 +68,7 @@ struct NotesPage: View {
 
     private func newNote() {
         query = ""
+        newArea = area
         selection = UUID()
     }
 

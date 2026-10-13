@@ -86,8 +86,8 @@ final class CareModel {
     }
     func deleteWeight(_ id: UUID) throws { try commit { try $0.deleteWeight(id) } }
     @discardableResult
-    func setTarget(kg: Decimal, validFrom: String, note: String? = nil) throws -> UUID {
-        try commit { try $0.setTarget(kg: kg, validFrom: validFrom, note: note) }
+    func setTarget(kg: Decimal, validFrom: String, note: String? = nil, expected: [WeightTarget]? = nil) throws -> UUID {
+        try commit { try $0.setTarget(kg: kg, validFrom: validFrom, note: note, expected: expected) }
     }
     func deleteTarget(_ id: UUID) throws { try commit { try $0.deleteTarget(id) } }
 }

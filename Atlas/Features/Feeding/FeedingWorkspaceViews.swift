@@ -171,7 +171,12 @@ private struct MealCorrectionForm: View {
                   primaryTitle: "Korrektur speichern", primaryDisabled: !timeValid, primary: save) {
             Section {
                 DatePicker("Zählt für", selection: $targetDate, in: ...Date.now, displayedComponents: .date)
-                DatePicker("Gefüttert am", selection: $time, in: ...Date.now)
+                if DayKey.string(targetDate) != dayKey,
+                   let range = FeedingEntryRules.range(dayKey: DayKey.string(targetDate), scheduled: false, now: workspace.currentInstant) {
+                    DatePicker("Gefüttert am", selection: $time, in: range)
+                } else {
+                    DatePicker("Gefüttert am", selection: $time, in: ...Date.now)
+                }
                 Text("Der Zeitpunkt bleibt erhalten. Die Fütterung darf für diesen Kalendertag oder dessen Vortag zählen.")
                     .font(.caption).foregroundStyle(Palette.muted)
             }

@@ -30,10 +30,11 @@ final class WeatherCaptureEngine {
     }
 
     func capture(_ id: UUID, recordRoute: Bool, home: WeatherCoordinate?) {
-        cancel()
-        walkID = id
+        guard walkID != id else { return }
         do { guard try claim(id) else { return } }
         catch { message = "Wetter nicht gespeichert · Runde läuft weiter"; return }
+        cancel()
+        walkID = id
         guard consent else { message = "Wetter deaktiviert · keine Koordinaten übertragen"; return }
         let request = token
         beganAt = now()

@@ -6,6 +6,7 @@ import SwiftUI
 struct MacNoteEditor: View {
     @Environment(NotesModel.self) private var model
     let id: UUID
+    var newArea: NoteArea? = nil
     @State private var text = ""
     @State private var loaded = false
     @State private var comparing = false
@@ -52,7 +53,7 @@ struct MacNoteEditor: View {
             loaded = true
             focused = true
         }
-        .onChange(of: text) { _, new in if loaded { model.edit(id, text: new) } }
+        .onChange(of: text) { _, new in if loaded { model.edit(id, text: new, newArea: newArea) } }
         .onChange(of: note?.body) {
             // Änderung von außen (Abgleich, Konfliktauflösung) anzeigen; eigene Eingaben sind bereits gespeichert.
             if let stored = model.externalBody(id, shown: text) { text = stored }

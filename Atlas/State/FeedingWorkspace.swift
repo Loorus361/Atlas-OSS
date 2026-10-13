@@ -196,7 +196,8 @@ final class FeedingWorkspace {
             let target = targetDay ?? key
             guard let snapshot = try snapshot(on: key), snapshot.completed.contains(where: { $0.id == meal.id }),
                   DayKey.date(target) != nil, target <= today,
-                  FeedingDayBoundary.allows(day: target, for: time), time <= now() else { throw FeedingFailure.invalid("Zeitpunkt und Tag der Korrektur prüfen.") }
+                  FeedingDayBoundary.allows(day: target, for: time), time <= now(),
+                  target == key || FeedingEntryRules.range(dayKey: target, scheduled: false, now: now())?.contains(time) == true else { throw FeedingFailure.invalid("Zeitpunkt und Tag der Korrektur prüfen.") }
             let portions = try meal.portions.map { portion in
                 guard let amount = FeedingMath.grams(grams[portion.food.id] ?? "") else { throw FeedingFailure.invalid("Alle Mengen müssen zwischen 0 und 2.000 g liegen.") }
                 return FoodPortion(food: portion.food, grams: amount)
@@ -238,7 +239,7 @@ final class FeedingWorkspace {
 
     @discardableResult func recordFeeding(_ feeding: FeedingDay, on key: String, at time: Date) -> Bool {
         perform {
-            guard feeding.canFeed, key <= today, FeedingDayBoundary.allows(day: key, for: time), time <= now() else {
+            guard feeding.canFeed, key <= today, FeedingEntryRules.range(dayKey: key, scheduled: false, now: now())?.contains(time) == true else {
                 throw FeedingFailure.invalid("Mengen, Futtertag und Zeitpunkt prüfen.")
             }
             if let sqlite = repository as? SQLiteFeedingRepository {

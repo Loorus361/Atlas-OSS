@@ -73,6 +73,29 @@ struct GassiWeatherTests {
         #expect(calls == 1)
     }
 
+    @Test func repeatedStartAndUnclaimedWalkKeepRunningRequest() async {
+        let id = UUID()
+        var claims = 0
+        var calls = 0
+        var attached: [UUID] = []
+        var response: CheckedContinuation<WeatherSnapshot, Never>?
+        let engine = WeatherCaptureEngine(claim: { candidate in
+            claims += 1; return candidate == id && claims == 1
+        }, active: { _, _ in true }, attach: { id, _ in attached.append(id) },
+           fetch: { _, _ in calls += 1; return await withCheckedContinuation { response = $0 } })
+        engine.consent = true
+        engine.capture(id, recordRoute: false, home: home)
+        while response == nil { await Task.yield() }
+        let message = engine.message
+        engine.capture(id, recordRoute: true, home: nil)
+        #expect(claims == 1 && engine.message == message)
+        engine.capture(UUID(), recordRoute: false, home: home)
+        #expect(engine.walkID == id && engine.message == message)
+        response?.resume(returning: snapshot())
+        await engine.wait()
+        #expect(calls == 1 && attached == [id])
+    }
+
     @Test func unreliableLocationDoesNotFallBackBlindly() {
         #expect(WeatherLocationResolver.resolve(recordRoute: true, gps: nil, home: home) == nil)
         let samples = (0..<5).map { WeatherLocationSample(coordinate: home, accuracy: 200,

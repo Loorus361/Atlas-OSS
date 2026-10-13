@@ -60,34 +60,39 @@ struct GassiWalkRow: View {
     let distance: Double?
 
     var body: some View {
-        HStack(spacing: 12) {
-            Text(DayKey.time(walk.startedAt)).monospacedDigit()
-            if walk.isRunning {
-                Label(walk.isPaused ? "Pause" : "läuft", systemImage: walk.isPaused ? "pause.fill" : "figure.walk")
-                    .foregroundStyle(Palette.green)
-                Spacer()
-            } else {
-                TimelineView(.everyMinute) { _ in
-                    VStack(spacing: 3) {
-                        Text(GassiText.duration(walk.activeDuration(at: walk.endedAt ?? .now)))
-                            .font(.caption.weight(.medium)).monospacedDigit().foregroundStyle(Palette.muted)
-                        HStack(spacing: 0) {
-                            Circle().fill(Palette.green).frame(width: 6, height: 6)
-                            Capsule().fill(LinearGradient(colors: [Palette.green, Palette.green.opacity(0.25)],
-                                                          startPoint: .leading, endPoint: .trailing))
-                                .frame(height: 2)
-                            Circle().fill(Palette.green.opacity(0.35)).frame(width: 6, height: 6)
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 12) {
+                Text(DayKey.time(walk.startedAt)).monospacedDigit()
+                if walk.isRunning {
+                    Label(walk.isPaused ? "Pause" : "läuft", systemImage: walk.isPaused ? "pause.fill" : "figure.walk")
+                        .foregroundStyle(Palette.green)
+                    Spacer()
+                } else {
+                    TimelineView(.everyMinute) { _ in
+                        VStack(spacing: 3) {
+                            Text(GassiText.duration(walk.activeDuration(at: walk.endedAt ?? .now)))
+                                .font(.caption.weight(.medium)).monospacedDigit().foregroundStyle(Palette.muted)
+                            HStack(spacing: 0) {
+                                Circle().fill(Palette.green).frame(width: 6, height: 6)
+                                Capsule().fill(LinearGradient(colors: [Palette.green, Palette.green.opacity(0.25)],
+                                                              startPoint: .leading, endPoint: .trailing))
+                                    .frame(height: 2)
+                                Circle().fill(Palette.green.opacity(0.35)).frame(width: 6, height: 6)
+                            }
                         }
+                        .frame(maxWidth: .infinity).padding(.bottom, 12)
                     }
-                    .frame(maxWidth: .infinity).padding(.bottom, 12)
+                    Text(walk.endedAt.map(DayKey.time) ?? "–").monospacedDigit()
                 }
-                Text(walk.endedAt.map(DayKey.time) ?? "–").monospacedDigit()
+                Text(walk.isRunning ? "–" : GassiText.distance(distance))
+                    .foregroundStyle(Palette.muted).monospacedDigit().lineLimit(1).fixedSize()
+                    .frame(minWidth: 62, alignment: .trailing)
             }
-            Text(walk.isRunning ? "–" : GassiText.distance(distance))
-                .foregroundStyle(Palette.muted).monospacedDigit().lineLimit(1).fixedSize()
-                .frame(minWidth: 62, alignment: .trailing)
+            .lineLimit(1)
+            if let weather = walk.weather {
+                Text(weather.compactSummary).font(.caption).foregroundStyle(Palette.muted)
+            }
         }
-        .lineLimit(1)
         .accessibilityElement(children: .combine)
     }
 }
