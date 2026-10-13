@@ -190,20 +190,72 @@ final class FeedingWorkspace {
         }
     }
     /// `key`: Futtertag der Fütterung (Standard: gewählter Tag; im Tagesverlauf zwischen 0 und 4 Uhr auch der Vortag).
-    @discardableResult func correct(_ meal: MealRecord, on key: String? = nil, grams: [String: String], time: Date) -> Bool {
+    @discardableResult func correct(_ meal: MealRecord, on key: String? = nil, to targetDay: String? = nil, grams: [String: String], time: Date) -> Bool {
         perform {
             let key = key ?? selectedDay
+            let target = targetDay ?? key
             guard let snapshot = try snapshot(on: key), snapshot.completed.contains(where: { $0.id == meal.id }),
-                  FeedingDayBoundary.allows(day: key, for: time), time <= now() else { throw FeedingFailure.invalid("Zeitpunkt und Tag der Korrektur prüfen.") }
+                  DayKey.date(target) != nil, target <= today,
+                  FeedingDayBoundary.allows(day: target, for: time), time <= now() else { throw FeedingFailure.invalid("Zeitpunkt und Tag der Korrektur prüfen.") }
             let portions = try meal.portions.map { portion in
                 guard let amount = FeedingMath.grams(grams[portion.food.id] ?? "") else { throw FeedingFailure.invalid("Alle Mengen müssen zwischen 0 und 2.000 g liegen.") }
                 return FoodPortion(food: portion.food, grams: amount)
             }
             guard portions.contains(where: { $0.grams > 0 }) else { throw FeedingFailure.invalid("Mindestens eine Menge muss größer als 0 sein.") }
+            if target != key {
+                if let sqlite = repository as? SQLiteFeedingRepository {
+                    try sqlite.moveMeal(meal, from: key, to: target, grams: portions.map(\.grams), at: time, now: now())
+                    reloadFromStore(); onCommit?()
+                } else {
+                    guard let destination = try self.snapshot(on: target) else { throw FeedingFailure.invalid("Für den Zieltag fehlt ein Futterplan.") }
+                    var next = document
+                    let remaining = snapshot.completed.filter { $0.id != meal.id }
+                    next.days[key] = FeedingSnapshot(plan: snapshot.plan, completed: remaining,
+                        open: remaining.contains(where: { $0.name == meal.name }) ? snapshot.open : [PlannedMeal(name: meal.name)] + snapshot.open)
+                    let moved = MealRecord(id: meal.id, name: destination.open.first?.name ?? "Zusätzliche Fütterung",
+                                           time: DayKey.time(time), portions: portions, recordedAt: time)
+                    next.days[target] = FeedingSnapshot(plan: destination.plan, completed: destination.completed + [moved],
+                                                        open: Array(destination.open.dropFirst()))
+                    try commit(next); select(selectedDay)
+                }
+                notice = "Fütterung einem anderen Tag zugeordnet."
+                return
+            }
             let updated = MealRecord(id: meal.id, name: meal.name, time: DayKey.time(time), portions: portions, recordedAt: time)
             var next = document
             next.days[key] = FeedingSnapshot(plan: snapshot.plan, completed: snapshot.completed.map { $0.id == meal.id ? updated : $0 }, open: snapshot.open)
             try commit(next); select(selectedDay); notice = "Korrektur lokal gespeichert."
+        }
+    }
+
+    func preparedFeeding(on key: String) -> FeedingDay? {
+        guard writable, DayKey.date(key) != nil, key <= today else { return nil }
+        if let sqlite = repository as? SQLiteFeedingRepository { return try? sqlite.preparedFeeding(on: key) }
+        guard let snapshot = try? snapshot(on: key) else { return nil }
+        return FeedingDay(targetKcal: snapshot.plan.targetKcal, foods: snapshot.plan.foods, completed: snapshot.completed,
+                          open: snapshot.open.isEmpty ? [PlannedMeal(name: "Zusätzliche Fütterung")] : snapshot.open)
+    }
+
+    @discardableResult func recordFeeding(_ feeding: FeedingDay, on key: String, at time: Date) -> Bool {
+        perform {
+            guard feeding.canFeed, key <= today, FeedingDayBoundary.allows(day: key, for: time), time <= now() else {
+                throw FeedingFailure.invalid("Mengen, Futtertag und Zeitpunkt prüfen.")
+            }
+            if let sqlite = repository as? SQLiteFeedingRepository {
+                try sqlite.recordMeal(day: key, feeding: feeding, at: time, now: now())
+                reloadFromStore(); onCommit?()
+            } else {
+                guard let snapshot = try snapshot(on: key),
+                      FeedingDraft(day: key, feeding: feeding).matches(day: key, snapshot: snapshot, additional: true) else {
+                    throw FeedingFailure.invalid("Der Fütterungsstand hat sich geändert. Bitte neu öffnen.")
+                }
+                let portions = feeding.foods.map { FoodPortion(food: $0, grams: FeedingMath.grams(feeding.drafts[$0.id] ?? "")!) }
+                let meal = MealRecord(id: UUID(), name: feeding.nextMeal!.name, time: DayKey.time(time), portions: portions, recordedAt: time)
+                var next = document
+                next.days[key] = FeedingSnapshot(plan: snapshot.plan, completed: snapshot.completed + [meal], open: Array(snapshot.open.dropFirst()))
+                try commit(next); select(selectedDay)
+            }
+            notice = "Fütterung lokal gespeichert."
         }
     }
     func extraMeal() {

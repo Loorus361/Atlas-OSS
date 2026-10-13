@@ -137,18 +137,55 @@ struct WeightForm: View {
     @Environment(\.dismiss) private var dismiss
     let entry: WeightEntry?
     @State private var text = ""
+    @AppStorage("care.weighMode") private var mode = "direct"
+    @State private var alone = ""
+    @State private var withRosie = ""
     @State private var at = Date.now
     @State private var note = ""
     @State private var validation: String?
-    private var value: Decimal? { WeightText.parse(text).flatMap { (try? CareValidation.weight($0)) != nil ? $0 : nil } }
+    private var onArm: Bool { entry == nil && mode == "arm" }
+    private var difference: WeighingDifference.Outcome? {
+        guard let alone = WeightText.parse(alone), let together = WeightText.parse(withRosie) else { return nil }
+        return WeighingDifference.rosie(withRosie: together, alone: alone)
+    }
+    private var value: Decimal? {
+        if onArm {
+            if case .weight(let kg) = difference { return kg }
+            return nil
+        }
+        return WeightText.parse(text).flatMap { (try? CareValidation.weight($0)) != nil ? $0 : nil }
+    }
+    private var hint: String? {
+        if onArm {
+            switch difference {
+            case .notHeavier: return "Mit Rosie muss mehr angezeigt werden als allein."
+            case .outOfRange: return "Rosies Gewicht muss höchstens 100 kg sein, bis zu zwei Nachkommastellen."
+            default: return nil
+            }
+        }
+        return !text.isEmpty && value == nil ? "Mehr als 0 und höchstens 100 kg, bis zu zwei Nachkommastellen" : nil
+    }
 
     var body: some View {
         FormSheet(title: entry == nil ? "Gewicht eintragen" : "Gewicht korrigieren",
                   subtitle: care.latestWeight.map { "Zuletzt \(WeightText.kg($0.kg)) am \(CareText.day($0.day))" },
-                  height: 330, validation: validation ?? (!text.isEmpty && value == nil ? "Mehr als 0 und höchstens 100 kg, bis zu zwei Nachkommastellen" : nil),
+                  height: onArm ? 470 : 380, validation: validation ?? hint,
                   primaryTitle: "Sichern", primaryDisabled: value == nil, primary: save) {
             Section {
-                UnitField(title: "Gewicht", text: $text, prompt: "z. B. 18,6", unit: "kg")
+                if entry == nil {
+                    Picker("Art", selection: $mode) {
+                        Text("Rosie allein").tag("direct")
+                        Text("Auf dem Arm").tag("arm")
+                    }.pickerStyle(.segmented)
+                }
+                if onArm {
+                    UnitField(title: "Ich allein", text: $alone, prompt: "kg", unit: "kg")
+                    UnitField(title: "Ich mit Rosie", text: $withRosie, prompt: "kg", unit: "kg")
+                    LabeledContent("Rosie", value: value.map(WeightText.kg) ?? "– kg")
+                    Text("Gespeichert wird nur Rosies Gewicht.").foregroundStyle(Palette.muted)
+                } else {
+                    UnitField(title: "Gewicht", text: $text, prompt: "z. B. 18,6", unit: "kg")
+                }
                 DatePicker("Zeitpunkt", selection: $at, in: ...Date.now).datePickerStyle(.field)
                 TextField("Notiz", text: $note, prompt: Text("Optional"))
             }

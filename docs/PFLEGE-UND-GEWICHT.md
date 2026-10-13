@@ -24,6 +24,12 @@ Aufgaben). Tagesform ist vorerst nicht Teil des Umfangs (#7); Motivation/Lahmhei
 - Einrichten (Aufgaben, Intervalle, Zielgewicht) am Mac; iPhone zum Abhaken, Wiegen und Nachsehen.
 - Nicht umgesetzt: Erinnerungen/Mitteilungen (Carlos, 27.09.: vorerst nicht), Tagesform.
 
+## Wiegen am Mac
+
+Neue Gewichtseinträge bieten wie am iPhone „Rosie allein“ und „Auf dem Arm“. Bei der zweiten Art wird nur
+die mit `WeighingDifference` validierte Differenz gespeichert; Korrekturen bearbeiten das gespeicherte
+Rosie-Gewicht direkt. Die gewählte Art bleibt auf dem jeweiligen Gerät.
+
 ## Fachregeln
 
 Die Regel ist der gemeinsame Rhythmus (`AtlasRhythm/`, auch für Einnahmen und Wiegen in Privat); `CareSchedule` ist

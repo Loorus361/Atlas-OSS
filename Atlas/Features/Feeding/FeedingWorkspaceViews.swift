@@ -57,9 +57,15 @@ struct FeedingDayHistory: View {
     let workspace: FeedingWorkspace
     @State private var correction: HistoryMeal?
     @State private var removal: HistoryMeal?
+    @State private var adding = false
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text(workspace.isToday ? "Mahlzeiten heute" : "Mahlzeiten").font(.title2.weight(.semibold))
+            HStack {
+                Text(workspace.isToday ? "Mahlzeiten heute" : "Mahlzeiten").font(.title2.weight(.semibold))
+                Spacer()
+                Button("Fütterung nachtragen", systemImage: "plus") { adding = true }
+                    .buttonStyle(AtlasButtonStyle(compact: true)).disabled(!workspace.writable)
+            }
             ForEach(workspace.historyFeedingDays, id: \.self) { key in
                 meals(on: key)
             }
@@ -73,6 +79,7 @@ struct FeedingDayHistory: View {
                  : "Die gespeicherten Mengen und die Uhrzeit dieser Fütterung werden entfernt. Die Mahlzeit wird wieder geöffnet. Medikamentengaben und andere Fütterungen bleiben erhalten.")
         }
         .sheet(item: $correction) { item in MealCorrectionForm(workspace: workspace, meal: item.meal, dayKey: item.day) }
+        .sheet(isPresented: $adding) { FeedingBackfillForm(workspace: workspace) }
     }
 
     /// Fütterungen eines Futtertags. Zwischen 0 und 4 Uhr steht für heute zuerst der laufende Futtertag
@@ -154,6 +161,7 @@ private struct MealCorrectionForm: View {
     let dayKey: String
     @State private var grams: [String: String] = [:]
     @State private var time = Date()
+    @State private var targetDate = Date()
     @State private var timeValid = true
     @State private var validation: String?
     @Environment(\.dismiss) private var dismiss
@@ -162,7 +170,10 @@ private struct MealCorrectionForm: View {
                   height: 330 + CGFloat(meal.portions.count) * 34, validation: validation,
                   primaryTitle: "Korrektur speichern", primaryDisabled: !timeValid, primary: save) {
             Section {
-                HStack { Text("Uhrzeit"); Spacer(); AtlasTimeInput(time: $time, valid: $timeValid) }
+                DatePicker("Zählt für", selection: $targetDate, in: ...Date.now, displayedComponents: .date)
+                DatePicker("Gefüttert am", selection: $time, in: ...Date.now)
+                Text("Der Zeitpunkt bleibt erhalten. Die Fütterung darf für diesen Kalendertag oder dessen Vortag zählen.")
+                    .font(.caption).foregroundStyle(Palette.muted)
             }
             Section {
                 ForEach(meal.portions, id: \.food.id) { portion in
@@ -184,10 +195,12 @@ private struct MealCorrectionForm: View {
         .onAppear {
             grams = Dictionary(uniqueKeysWithValues: meal.portions.map { ($0.food.id, String($0.grams).replacingOccurrences(of: ".", with: ",")) })
             time = meal.recordedAt ?? Date()
+            targetDate = DayKey.date(dayKey) ?? time
         }
+        .environment(\.timeZone, DayKey.calendar.timeZone)
     }
     private func save() {
-        if workspace.correct(meal, on: dayKey, grams: grams, time: time) { dismiss() }
+        if workspace.correct(meal, on: dayKey, to: DayKey.string(targetDate), grams: grams, time: time) { dismiss() }
         else { validation = workspace.error; workspace.clearError() }
     }
 }
