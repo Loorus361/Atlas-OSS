@@ -125,6 +125,14 @@ Zuständigkeiten: `AtlasRosie/Logic/ScheduledFeeding.swift` (Snapshot und Regeln
 Zuständigkeiten: `AtlasRosie/Logic/MealTargetTime.swift`, `AtlasRosie/Storage/MealTargetTimeStore.swift`,
 `AtlasPhone/Rosie/RosieMealTargetTimes.swift`.
 
+### Fütterungen am Mac nachtragen und umordnen
+
+Im Fütterungsverlauf öffnet „Fütterung nachtragen“ die Auswahl von Futtertag, tatsächlichem Zeitpunkt und
+Mengen. Der SQLite-Weg verwendet dieselben atomaren Regeln und Vormerkungen wie das iPhone; ein inzwischen
+veränderter Entwurf wird abgewiesen. „Korrigieren“ kann den Futtertag ändern: ID und damalige Futtersorten/
+Energiedichten bleiben erhalten, am Zieltag zählt die erste freie Mahlzeit, andernfalls eine zusätzliche.
+Zulässig bleiben der Kalendertag des Zeitpunkts oder sein Vortag; zukünftige Einträge werden abgewiesen.
+
 ## Medikamente
 
 - Einheiten aus fester Auswahl (`AtlasRosie/Logic/MedicationUnit.swift`): Tablette, Kapsel, Teelöffel, Esslöffel, Messlöffel (Packungslöffel), Tropfen, ml, g, Stück, Beutel; bei Löffeln Füllung ohne Angabe/gestrichen/gehäuft. Gespeichert als Text in der Einzahl (z. B. „gestrichener Messlöffel“), Plural nur in der Anzeige. Die Einheit gehört zum Medikament; Korrekturen ändern nur Uhrzeit und Menge. Ältere Freitexte bleiben lesbar. Am 26. September auf Carlos' Freigabe bereinigt: Magenschonpulver „Löffel“/„Löfflchen“ → „Messlöffel“ (5 Gaben), Phosphatbinder „gestrichene Löffel“ → „gestrichener Messlöffel“ (13 Gaben); Sicherung davor in `local-data/backups/2026-09-26-vor-einheiten-bereinigung/`.
@@ -139,11 +147,3 @@ Zuständigkeiten: `AtlasRosie/Logic/MealTargetTime.swift`, `AtlasRosie/Storage/M
 - Planung löschen nur ohne lokale Gabe-Referenzen, auch zurückgenommene Gaben schützen vor Löschen. Sonst „Beenden“ (ab morgen; eine erst künftig beginnende Einnahmezeit entfällt dabei ganz). Importkatalog und Originalquelle werden nie dadurch gelöscht.
 
 Offen bleiben historischer Planeditor, freie rückwirkende Neuanlage fehlender Einträge, direkte Wiederaufnahme beendeter Einnahmezeiten. Erinnerungen an offene Gaben: [ERINNERUNGEN.md](ERINNERUNGEN.md). Für künftige Versicherungsfunktionen Rechnung, Einreichung, Entscheidung und tatsächlichen Zahlungseingang getrennt halten. [Sync-Entscheidungen](SYNC.md) ersetzen diese fachlichen Regeln nicht.
-
-## Fütterungen am Mac nachtragen und umzuordnen
-
-Im Fütterungsverlauf öffnet „Fütterung nachtragen“ die Auswahl von Futtertag, tatsächlichem Zeitpunkt und
-Mengen. Der SQLite-Weg verwendet dieselben atomaren Regeln und Vormerkungen wie das iPhone; ein inzwischen
-veränderter Entwurf wird abgewiesen. „Korrigieren“ kann den Futtertag ändern: ID und damalige Futtersorten/
-Energiedichten bleiben erhalten, am Zieltag zählt die erste freie Mahlzeit, andernfalls eine zusätzliche.
-Zulässig bleiben der Kalendertag des Zeitpunkts oder sein Vortag; zukünftige Einträge werden abgewiesen.

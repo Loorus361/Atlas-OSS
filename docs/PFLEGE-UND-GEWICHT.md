@@ -24,6 +24,12 @@ Aufgaben). Tagesform ist vorerst nicht Teil des Umfangs (#7); Motivation/Lahmhei
 - Einrichten (Aufgaben, Intervalle, Zielgewicht) am Mac; iPhone zum Abhaken, Wiegen und Nachsehen.
 - Nicht umgesetzt: Erinnerungen/Mitteilungen (Carlos, 27.09.: vorerst nicht), Tagesform.
 
+## Wiegen am Mac
+
+Neue Gewichtseinträge bieten wie am iPhone „Rosie allein“ und „Auf dem Arm“. Bei der zweiten Art wird nur
+die mit `WeighingDifference` validierte Differenz gespeichert; Korrekturen bearbeiten das gespeicherte
+Rosie-Gewicht direkt. Die gewählte Art bleibt auf dem jeweiligen Gerät.
+
 ## Fachregeln
 
 Die Regel ist der gemeinsame Rhythmus (`AtlasRhythm/`, auch für Einnahmen und Wiegen in Privat); `CareSchedule` ist
@@ -64,9 +70,3 @@ derselbe Typ. Speicherung, Abgleich und Fälligkeit der Pflegeaufgaben sind dadu
   App meldet es); Erledigungen und Gewichtseinträge Last-Write-Wins (wie Gaben).
 - Server: Migration `server/notes-pilot/006-pflege.sql`, Vertrag
   [CARE-CONTRACT.md](../server/notes-pilot/CARE-CONTRACT.md). Am 27.09. nach Sicherung eingespielt ([VPS-STAND.md](VPS-STAND.md#pflege-und-gewicht)).
-
-## Wiegen am Mac
-
-Neue Gewichtseinträge bieten wie am iPhone „Rosie allein“ und „Auf dem Arm“. Bei der zweiten Art wird nur
-die mit `WeighingDifference` validierte Differenz gespeichert; Korrekturen bearbeiten das gespeicherte
-Rosie-Gewicht direkt. Die gewählte Art bleibt auf dem jeweiligen Gerät.
