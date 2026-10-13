@@ -139,3 +139,11 @@ Zuständigkeiten: `AtlasRosie/Logic/MealTargetTime.swift`, `AtlasRosie/Storage/M
 - Planung löschen nur ohne lokale Gabe-Referenzen, auch zurückgenommene Gaben schützen vor Löschen. Sonst „Beenden“ (ab morgen; eine erst künftig beginnende Einnahmezeit entfällt dabei ganz). Importkatalog und Originalquelle werden nie dadurch gelöscht.
 
 Offen bleiben historischer Planeditor, freie rückwirkende Neuanlage fehlender Einträge, direkte Wiederaufnahme beendeter Einnahmezeiten. Erinnerungen an offene Gaben: [ERINNERUNGEN.md](ERINNERUNGEN.md). Für künftige Versicherungsfunktionen Rechnung, Einreichung, Entscheidung und tatsächlichen Zahlungseingang getrennt halten. [Sync-Entscheidungen](SYNC.md) ersetzen diese fachlichen Regeln nicht.
+
+## Fütterungen am Mac nachtragen und umzuordnen
+
+Im Fütterungsverlauf öffnet „Fütterung nachtragen“ die Auswahl von Futtertag, tatsächlichem Zeitpunkt und
+Mengen. Der SQLite-Weg verwendet dieselben atomaren Regeln und Vormerkungen wie das iPhone; ein inzwischen
+veränderter Entwurf wird abgewiesen. „Korrigieren“ kann den Futtertag ändern: ID und damalige Futtersorten/
+Energiedichten bleiben erhalten, am Zieltag zählt die erste freie Mahlzeit, andernfalls eine zusätzliche.
+Zulässig bleiben der Kalendertag des Zeitpunkts oder sein Vortag; zukünftige Einträge werden abgewiesen.
