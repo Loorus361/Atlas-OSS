@@ -14,7 +14,7 @@ struct GassiWeatherStoreTests {
         let snapshot = WeatherSnapshot(fetchedAt: now, source: "open-meteo", locationSource: .home, location: nil,
                                        temperatureCelsius: 17, weatherCode: 3, precipitationMm: 0, windSpeedKmh: nil)
         try store.attachWeather(walk.id, snapshot: snapshot)
-        let saved = try #require(store.walk(walk.id))
+        let saved = try #require(try store.walk(walk.id))
         #expect(saved.notes == "Zwischenzeitlich ergänzt")
         #expect(saved.weather == snapshot)
         #expect(try store.pendingWalks().contains { $0.id == gassiKey(walk.id) })
