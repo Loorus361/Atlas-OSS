@@ -27,9 +27,11 @@ entfernt (liegt in Git, Tag `beta-vor-design-d`). App-Symbol: [APP-ICON.md](APP-
   Werkzeugleiste, Medikamentenaktionen in der Seite. Speicher- und Abgleichsstatus oben als Statusanzeige.
 - Deutsches App-Menü mit „Einstellungen …“ (⌘,) als eigenes Fenster, Menü „Gehe zu“ mit ⌘1–⌘7. Mindestfenster
   720 × 520.
-- Fokus-Übersicht, Monatskalender und direkte Uhrzeiteingabe sind abgenommen. Die Medikamentenkarte der Übersicht zeigt
-  bewusst den ganzen Tag (#18): nach Tageszeit, gegebene und Einzelgaben als ruhige Zeile mit Uhrzeit, spätere
-  Tageszeiten grau mit „ab …“.
+- Die globale Übersicht (#33) ordnet Bereichskarten nach Fensterbreite an. Stand-Zeilen zeigen höchstens drei
+  Werte; darunter stehen fällige Aufgaben, aktuelle Routen und Links zu vorhandenen Notizen. Leere Bereiche und
+  erledigte Aufgaben entfallen. Nachträge und Korrekturen liegen auf den Fachseiten bzw. im Verlauf.
+- Notizen lassen sich über den Bereichslink der Übersicht oder die Auswahl in der Werkzeugleiste filtern.
+- Monatskalender und direkte Uhrzeiteingabe bleiben erhalten. Die Medikamentenseite zeigt weiterhin den ganzen Tag.
 - Formulare nutzen die gemeinsame Vorlage `Atlas/Design/FormSheet.swift` (natives gruppiertes Formular, Eingabetaste
   speichert, Esc bricht ab). Zahlenfelder mit Einheit über `Atlas/Design/UnitField.swift`: Einheit neben dem Feld,
   nie darüber. Systemtextstile statt fester Schriftgrößen.

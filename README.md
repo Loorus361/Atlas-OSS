@@ -25,6 +25,12 @@ Persönliche native App für Mac und iPhone für unabhängige Lebens- und Arbeit
 
 Tierarzt (Rosie) ist noch nicht eingerichtet. Arbeit hat außer Notizen keine Fachfunktionen. KI-Zugriff: lokaler, rein lesender MCP-Server für Claude am Mac (#88, [Entwicklung](docs/ENTWICKLUNG.md#mcp-server-für-claude)); der Server-Weg (#6) bleibt zurückgestellt. Die Web-App wird seit dem Umstieg nur noch gelesen; kein Live-Abgleich.
 
+## Mac-Übersicht
+
+Die globale Übersicht zeigt vorhandene Bereiche in einem an die Fensterbreite angepassten Raster.
+Fällige Aufgaben und der Tagesstand stehen in den Bereichskarten; Fachseiten und Verlauf bleiben der Ort
+für Erfassung und Korrekturen. Bereichslinks öffnen gefilterte Notizen.
+
 ## Starten
 
 `build/Atlas.app` öffnen oder im Projektverzeichnis:
