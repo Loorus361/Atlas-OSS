@@ -17,6 +17,7 @@ struct DTodayView: View {
                     switch area {
                     case .rosie: DRosieCard()
                     case .privat: DPrivateCard()
+                    case .gesundheit: DHealthCard()
                     case .arbeit: DWorkCard()
                     }
                 }

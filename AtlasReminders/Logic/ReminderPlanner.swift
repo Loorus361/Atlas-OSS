@@ -23,6 +23,8 @@ enum ReminderPlanner {
     /// verdrängt: Rosie bis 5 Erinnerungen, Routinen (Privat) bis 2 mit vollen 7 Tagen Vorlauf.
     static let rosieShare = 36
     static let privateShare = 20
+    /// Gesundheit (#82): eine tägliche Erinnerung mit 7 Tagen Vorlauf, aus der Reserve über `areaBudget` hinaus.
+    static let healthShare = 7
 
     /// Vorlauf je Erinnerung, damit mehrere aktive Erinnerungen zusammen `budget` nicht überschreiten:
     /// bis 8 Erinnerungen 7 Tage, darüber entsprechend weniger, mindestens 1 Tag.

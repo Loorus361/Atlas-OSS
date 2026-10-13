@@ -74,7 +74,7 @@ struct DHistoryView: View {
                     Menu {
                         Picker("Bereich", selection: $filterRaw) {
                             Text("Alle Bereiche").tag("")
-                            ForEach(PaperArea.allCases) { Label($0.title, systemImage: $0.symbol).tag($0.rawValue) }
+                            ForEach(PaperArea.allCases.filter { $0.noteArea != nil }) { Label($0.title, systemImage: $0.symbol).tag($0.rawValue) }
                         }
                     } label: {
                         Label("Bereich", systemImage: filterRaw.isEmpty ? "line.3.horizontal.decrease" : "line.3.horizontal.decrease.circle.fill")

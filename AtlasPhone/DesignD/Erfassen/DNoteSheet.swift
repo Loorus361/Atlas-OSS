@@ -119,7 +119,8 @@ struct DNoteSheet: View {
 
     private var areaChips: some View {
         HStack(spacing: 6) {
-            ForEach(PaperArea.allCases) { candidate in
+            // Nur Bereiche, die Notizen kennen (Gesundheit noch nicht, #82).
+            ForEach(PaperArea.allCases.filter { $0.noteArea != nil }) { candidate in
                 PaperChip(title: candidate.title, selected: candidate == chosenArea, selectedFill: candidate.color,
                           selectedText: Paper.onInk) { area = candidate }
             }

@@ -2,13 +2,14 @@ import SwiftUI
 
 // App navigation owns no example records or storage.
 enum WorkspaceArea: String, CaseIterable, Identifiable {
-    case rosie = "Rosie", work = "Arbeit", personal = "Privat"
+    case rosie = "Rosie", work = "Arbeit", personal = "Privat", health = "Gesundheit"
     var id: Self { self }
     var symbol: String {
         switch self {
         case .rosie: "dog.fill"
         case .work: "briefcase"
         case .personal: "person"
+        case .health: "cross.case"
         }
     }
     var pages: [WorkspacePage] {
@@ -16,6 +17,8 @@ enum WorkspaceArea: String, CaseIterable, Identifiable {
         case .rosie: [.overview] + RosiePage.allCases.map(WorkspacePage.rosie)
         // Privat hat noch keine Übersicht; die Fachseiten genügen (Issue #47).
         case .personal: PersonalPage.allCases.map(WorkspacePage.personal)
+        // Gesundheit am Mac nur lesend; erfasst wird am iPhone (Issue #82).
+        case .health: HealthPage.allCases.map(WorkspacePage.health)
         case .work: [.overview]
         }
     }
@@ -32,8 +35,19 @@ enum PersonalPage: String, CaseIterable, Hashable {
     }
 }
 
+/// Seiten des Bereichs Gesundheit (docs/GESUNDHEIT.md).
+enum HealthPage: String, CaseIterable, Hashable {
+    case overview = "Erstattungen", invoices = "Rechnungen"
+    var symbol: String {
+        switch self {
+        case .overview: "chart.bar.xaxis"
+        case .invoices: "doc.text"
+        }
+    }
+}
+
 enum WorkspacePage: Hashable {
-    case overview, notes, trash, rosie(RosiePage), personal(PersonalPage)
+    case overview, notes, trash, rosie(RosiePage), personal(PersonalPage), health(HealthPage)
     /// Seiten, die in jedem Bereich gleich sind (bereichsübergreifend).
     static let global: [WorkspacePage] = [.notes, .trash]
     var title: String {
@@ -43,6 +57,7 @@ enum WorkspacePage: Hashable {
         case .trash: "Zuletzt gelöscht"
         case .rosie(let page): page.rawValue
         case .personal(let page): page.rawValue
+        case .health(let page): page.rawValue
         }
     }
     var symbol: String {
@@ -52,6 +67,7 @@ enum WorkspacePage: Hashable {
         case .trash: "trash"
         case .rosie(let page): page.symbol
         case .personal(let page): page.symbol
+        case .health(let page): page.symbol
         }
     }
 }

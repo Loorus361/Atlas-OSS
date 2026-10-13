@@ -32,13 +32,14 @@ enum Paper {
 
 /// Bereiche in Heute. Die Bereichsfarbe erscheint nur am Symbol, an den Beschriftungen des Stands und am Plus (heller Ton).
 enum PaperArea: String, CaseIterable, Identifiable {
-    case rosie, privat, arbeit
+    case rosie, privat, gesundheit, arbeit
     var id: Self { self }
 
     var title: String {
         switch self {
         case .rosie: "Rosie"
         case .privat: "Privat"
+        case .gesundheit: "Gesundheit"
         case .arbeit: "Arbeit"
         }
     }
@@ -47,6 +48,7 @@ enum PaperArea: String, CaseIterable, Identifiable {
         switch self {
         case .rosie: "pawprint.fill"
         case .privat: "person.fill"
+        case .gesundheit: "cross.case.fill"
         case .arbeit: "briefcase.fill"
         }
     }
@@ -56,6 +58,8 @@ enum PaperArea: String, CaseIterable, Identifiable {
         switch self {
         case .rosie: Paper.dynamic(0x9C6B1C, dark: 0xD3A55B)
         case .privat: Paper.dynamic(0x3F6F68, dark: 0x7FB2A9)
+        // Gesundheit (#82): gedämpftes Beerenrot, hell/dunkel selbst abgeleitet.
+        case .gesundheit: Paper.dynamic(0x8A4B5C, dark: 0xC98A9B)
         // Arbeit: nur die Farbe stammt aus dem Entwurf; hell/dunkel selbst abgeleitet.
         case .arbeit: Paper.dynamic(0x6B5A86, dark: 0xA897C6)
         }
@@ -66,6 +70,7 @@ enum PaperArea: String, CaseIterable, Identifiable {
         switch self {
         case .rosie: Paper.dynamic(0xF1E3C6, dark: 0x3B2E1B)
         case .privat: Paper.dynamic(0xDCE8E3, dark: 0x1E3431)
+        case .gesundheit: Paper.dynamic(0xF0DDE2, dark: 0x3A2229)
         case .arbeit: Paper.dynamic(0xE6E0EE, dark: 0x2D2740)
         }
     }
@@ -75,6 +80,7 @@ enum PaperArea: String, CaseIterable, Identifiable {
         switch self {
         case .rosie: Paper.dynamic(0x6B470B, dark: 0xF0D9AA)
         case .privat: Paper.dynamic(0x2B504B, dark: 0xCFE5DE)
+        case .gesundheit: Paper.dynamic(0x5E2F3C, dark: 0xF0D5DC)
         case .arbeit: Paper.dynamic(0x4A3D5E, dark: 0xDED4EE)
         }
     }

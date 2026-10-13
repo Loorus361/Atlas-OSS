@@ -58,6 +58,11 @@ enum DRoute: Hashable {
     case sync
     /// Rhythmus einer Einnahme oder des eigenen Wiegens (D11) bzw. Richtzeiten der Mahlzeiten (DesignD/Routine/).
     case routine(DRoutineTarget)
+    /// Bereich Gesundheit (#82) mit Rechnung, Einreichungen und Bescheiden sowie Beitragsrückerstattung.
+    case health
+    case healthInvoice(UUID)
+    case healthRecords
+    case healthBonus
 
     @MainActor @ViewBuilder var destination: some View {
         switch self {
@@ -81,6 +86,10 @@ enum DRoute: Hashable {
         case .note(let id): DNoteEditorView(id: id)
         case .sync: DSyncView()
         case .routine(let target): DRoutineView(target: target)
+        case .health: DHealthAreaView()
+        case .healthInvoice(let id): DHealthInvoiceView(invoiceID: id)
+        case .healthRecords: DHealthRecordsView()
+        case .healthBonus: DHealthBonusView()
         }
     }
 }
@@ -118,6 +127,12 @@ enum DSheet: Identifiable {
     case rating(UUID)
     /// Konflikt einer Notiz (D16).
     case conflict(UUID)
+    /// Rechnung erfassen (optional mit Scan) oder bearbeiten.
+    case healthInvoice(HealthInvoice?, scan: Bool)
+    /// Einreichung anlegen (Kostenträger und Rechnungen vorgewählt) oder bearbeiten.
+    case healthSubmission(payer: HealthPayer?, invoiceIDs: [UUID], editing: HealthSubmission? = nil)
+    /// Bescheid erfassen (alles wie erwartet vorbefüllt) oder bearbeiten.
+    case healthDecision(payer: HealthPayer?, invoiceIDs: [UUID], editing: HealthDecision?)
 
     var id: String {
         switch self {
@@ -141,6 +156,11 @@ enum DSheet: Identifiable {
         case .walk(let id): "walk-\(id)"
         case .rating(let id): "rating-\(id)"
         case .conflict(let id): "conflict-\(id)"
+        case .healthInvoice(let invoice, let scan): "health-invoice-\(invoice?.id.uuidString ?? "new")-\(scan)"
+        case .healthSubmission(let payer, let ids, let editing):
+            "health-submission-\(editing?.id.uuidString ?? "new")-\(payer?.rawValue ?? "")-\(ids.map(\.uuidString).joined())"
+        case .healthDecision(let payer, let ids, let editing):
+            "health-decision-\(editing?.id.uuidString ?? "new")-\(payer?.rawValue ?? "")-\(ids.map(\.uuidString).joined())"
         }
     }
 
@@ -166,6 +186,9 @@ enum DSheet: Identifiable {
         case .walk(let id): DWalkSheet(walkID: id)
         case .rating(let id): DRatingSheet(walkID: id)
         case .conflict(let id): DConflictView(noteID: id)
+        case .healthInvoice(let invoice, let scan): DHealthInvoiceSheet(editing: invoice, scan: scan)
+        case .healthSubmission(let payer, let ids, let editing): DHealthSubmissionSheet(payer: payer, invoiceIDs: ids, editing: editing)
+        case .healthDecision(let payer, let ids, let editing): DHealthDecisionSheet(payer: payer, invoiceIDs: ids, editing: editing)
         }
     }
 }

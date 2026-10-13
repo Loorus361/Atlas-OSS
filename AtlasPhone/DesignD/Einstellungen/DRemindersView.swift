@@ -65,6 +65,7 @@ struct DRemindersView: View {
             }
             .listRowBackground(Paper.card)
             DRoutineRemindersSection()
+            DHealthRemindersSection()
         }
         .listStyle(.insetGrouped)
         .scrollContentBackground(.hidden)
@@ -141,6 +142,42 @@ struct DRoutineRemindersSection: View {
             let parts = PrivateDay.calendar.dateComponents([.hour, .minute], from: date)
             reminders.setTime(ReminderTime(hour: parts.hour ?? 20, minute: parts.minute ?? 0), for: subject)
         })
+    }
+}
+
+/// Gesundheit: eine tägliche Uhrzeit; Meldung nur an Tagen mit Fälligem (#82).
+struct DHealthRemindersSection: View {
+    @Environment(HealthReminders.self) private var reminders
+
+    var body: some View {
+        Section {
+            HStack(spacing: 12) {
+                Text("Fälliges").frame(maxWidth: .infinity, alignment: .leading)
+                if let time = reminders.time {
+                    DatePicker("Uhrzeit Gesundheit", selection: Binding(get: {
+                        HealthDay.calendar.date(bySettingHour: time.hour, minute: time.minute, second: 0, of: .now) ?? .now
+                    }, set: { date in
+                        let parts = HealthDay.calendar.dateComponents([.hour, .minute], from: date)
+                        reminders.setTime(ReminderTime(hour: parts.hour ?? 9, minute: parts.minute ?? 0))
+                    }), displayedComponents: .hourAndMinute)
+                    .labelsHidden()
+                    .environment(\.timeZone, HealthDay.calendar.timeZone)
+                }
+                Toggle("Erinnerung Gesundheit", isOn: Binding(
+                    get: { reminders.time != nil },
+                    set: { reminders.setTime($0 ? ReminderTime(hour: 9, minute: 0) : nil) }
+                ))
+                .labelsHidden().tint(Paper.running)
+            }
+            .frame(minHeight: 52)
+        } header: {
+            Text("Gesundheit")
+        } footer: {
+            Text("Meldung nur an Tagen mit Fälligem: Zahlungsfrist, Ergänzung nachreichen, Antragsfrist, Bescheid seit 6 Wochen offen, Beitragsrückerstattung prüfen. Nur auf diesem iPhone." + (reminders.isCheckInstance ? " Prüfdaten." : ""))
+                .font(.footnote).foregroundStyle(Paper.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .listRowBackground(Paper.card)
     }
 }
 
