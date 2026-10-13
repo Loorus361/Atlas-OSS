@@ -46,6 +46,9 @@ struct DRosieCard: View {
 
         PaperAreaCard(area: .rosie, summary: open > 0 ? "\(open) offen" : nil, openArea: { nav.push(.rosie) }) {
             PaperStandBand(area: .rosie, items: standItems(now: now))
+            if let weather = gassi.weather, weather.consent {
+                DHomeWeatherRow(weather: weather, home: gassi.homePoint?.weatherCoordinate)
+            }
             if feedingOnTop { feedingRow(pendingMinute: nil) }
             ForEach(rosie.content.scheduledFeedings.sorted { $0.scheduledAt < $1.scheduledAt }) { scheduledRow($0) }
             ForEach(dueMeds) { medRow($0) }

@@ -25,6 +25,7 @@ struct DFinishedWalkView: View {
                             .clipShape(.rect(cornerRadius: 22))
                     }
                     stats
+                    if let weather = walk.weather { DPaperCard { GassiWeatherDetails(weather: weather).padding(.vertical, 8) } }
                     if !dwells.isEmpty { dwellCard(dwells) }
                     DWalkObservationCards(walk: walk)
                     DPaperCard {

@@ -25,6 +25,11 @@ struct DRunningWalkView: View {
                         ])
                     }
                     DWalkObservationCards(walk: walk)
+                    if let weather = walk.weather {
+                        DPaperCard { GassiWeatherDetails(weather: weather).padding(.vertical, 8) }
+                    } else if let engine = gassi.weather?.engine, engine.walkID == walk.id {
+                        Text(engine.message).font(.footnote).foregroundStyle(Paper.secondary)
+                    }
                     Button { correctingStart = true } label: {
                         Label("Startzeit korrigieren", systemImage: "clock.arrow.circlepath")
                             .foregroundStyle(Paper.ink)
