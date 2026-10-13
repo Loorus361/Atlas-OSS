@@ -28,8 +28,13 @@ final class GassiModel {
     }
     /// Startpunkt zu Hause (Issue #48): nur auf diesem Gerät gespeichert, nicht abgeglichen.
     private(set) var homePoint: GassiHomePoint? {
-        didSet { location?.homePoint = homePoint }
+        didSet {
+            location?.homePoint = homePoint
+            weather?.engine.cancel()
+            weather?.preview.refresh(home: homePoint?.weatherCoordinate)
+        }
     }
+    private(set) var weather: GassiWeather?
     private(set) var isLocatingHome = false
     /// Sachlicher Hinweis, wenn der Startpunkt nicht übernommen werden konnte.
     private(set) var homeMessage: String?
@@ -82,9 +87,13 @@ final class GassiModel {
             .flatMap { try? JSONDecoder().decode(GassiHomePoint.self, from: $0) }
             .flatMap { $0.isValid ? $0 : nil }
         guard let store else { return }
+        weather = GassiWeather(store: store, preferences: preferences)
         let location = GassiLocation(store: store)
         location.homePoint = homePoint
         self.location = location
+        location.onWeatherSample = { [weak self] id, sample in
+            self?.weather?.engine.noteLocalitySample(id, sample)
+        }
         location.onState = { [weak self] state in
             guard let self else { return }
             self.gps = state
@@ -128,6 +137,10 @@ final class GassiModel {
             let store = try requireStore()
             _ = try store.startWalk(at: Date(), recordRoute: recordRoute)
         } afterRefresh: {
+            if let running {
+                weather?.engine.capture(running.id, recordRoute: running.routeRequested,
+                                        home: homePoint?.weatherCoordinate)
+            }
             location?.sync(running, requestPermission: requestPermission)
         }
     }
@@ -233,6 +246,7 @@ final class GassiModel {
         let changed = running != next
         walks = current
         running = next
+        weather?.engine.invalidateUnlessActive(next?.id)
         try refreshRouteStamps()
         isRefreshing = true
         location?.sync(next)
@@ -311,6 +325,7 @@ final class GassiModel {
         do { try refresh() } catch { self.error = error.localizedDescription }
     }
     func sceneEnteredBackground() {
+        weather?.preview.setCardVisible(false)
         do { try location?.flush() } catch { self.error = error.localizedDescription }
         publish(immediate: true)
     }

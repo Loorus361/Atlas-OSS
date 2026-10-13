@@ -286,9 +286,11 @@ struct DHistoryRow: View {
 
     /// Angaben; bei Runden mit Route kommt die Strecke (laufend: bis jetzt) erst hier dazu.
     private var detail: String {
-        guard case .walk(let walk) = entry.kind, walk.routeRequested else { return entry.detail }
-        let distance = GassiText.distance(gassi.summary(walk).distanceMeters)
-        return entry.detail.isEmpty ? distance : "\(entry.detail) · \(distance)"
+        guard case .walk(let walk) = entry.kind else { return entry.detail }
+        var parts = [entry.detail]
+        if walk.routeRequested { parts.append(GassiText.distance(gassi.summary(walk).distanceMeters)) }
+        if let weather = walk.weather { parts.append(weather.compactSummary) }
+        return parts.filter { !$0.isEmpty }.joined(separator: " · ")
     }
 }
 
