@@ -179,8 +179,8 @@ struct WeightForm: View {
                     }.pickerStyle(.segmented)
                 }
                 if onArm {
-                    UnitField(title: "Ich allein", text: $alone, prompt: "kg", unit: "kg")
-                    UnitField(title: "Ich mit Rosie", text: $withRosie, prompt: "kg", unit: "kg")
+                    UnitField(title: "Ich allein", text: $alone, prompt: "z. B. 80,4", unit: "kg")
+                    UnitField(title: "Ich mit Rosie", text: $withRosie, prompt: "z. B. 99,2", unit: "kg")
                     LabeledContent("Rosie", value: value.map(WeightText.kg) ?? "– kg")
                     Text("Gespeichert wird nur Rosies Gewicht.").foregroundStyle(Palette.muted)
                 } else {

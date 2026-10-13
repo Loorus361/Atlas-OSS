@@ -4,11 +4,19 @@ import SwiftUI
 struct FeedingBackfillForm: View {
     let workspace: FeedingWorkspace
     @Environment(\.dismiss) private var dismiss
-    @State private var date = Date.now
-    @State private var time = Date.now
+    @State private var date: Date
+    @State private var time: Date
     @State private var feeding: FeedingDay?
     @State private var error: String?
     @State private var loaded = false
+
+    init(workspace: FeedingWorkspace) {
+        self.workspace = workspace
+        // Tag und Uhrzeit vor der ersten Anzeige festlegen; sonst begrenzt die Uhrzeitauswahl den alten Wert auf 23:59.
+        let day = workspace.selectedDay
+        _date = State(initialValue: DayKey.date(day) ?? .now)
+        _time = State(initialValue: FeedingEntryRules.defaultTime(for: day, now: workspace.currentInstant))
+    }
 
     var body: some View {
         FormSheet(title: "Fütterung nachtragen", height: 480, validation: error,
@@ -38,8 +46,7 @@ struct FeedingBackfillForm: View {
         .environment(\.timeZone, DayKey.calendar.timeZone)
         .onAppear {
             guard !loaded else { return }; loaded = true
-            date = DayKey.date(workspace.selectedDay) ?? .now
-            select()
+            feeding = workspace.preparedFeeding(on: DayKey.string(date))
         }
         .onChange(of: date) { select() }
     }

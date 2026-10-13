@@ -223,9 +223,19 @@ public struct WeatherSnapshot: Codable, Equatable, Sendable {
         if let weatherCode, !WeatherCode.supported.contains(weatherCode) { throw WeatherError.invalidSnapshot }
     }
 
-    private static func number(_ value: Double) -> String {
-        let string = String(value)
-        return string.hasSuffix(".0") ? String(string.dropLast(2)) : string
+    /// Deutsche Schreibweise mit höchstens einer Nachkommastelle („13,6“, „0“).
+    static func number(_ value: Double) -> String {
+        value.formatted(.number.precision(.fractionLength(0...1)).locale(Locale(identifier: "de_DE")))
+    }
+
+    /// Zweite Anzeigezeile: Niederschlag, Wind und Datenstand; fehlende Werte entfallen.
+    public var detailLine: String {
+        var parts: [String] = []
+        if let precipitationMm { parts.append("Niederschlag \(Self.number(precipitationMm)) mm") }
+        if let windSpeedKmh { parts.append("Wind \(Self.number(windSpeedKmh.rounded())) km/h") }
+        if let observedAt { parts.append("Stand \(observedAt.formatted(date: .omitted, time: .shortened))") }
+        if locationSource == .home { parts.append("gemessen zu Hause") }
+        return parts.joined(separator: " · ")
     }
 }
 

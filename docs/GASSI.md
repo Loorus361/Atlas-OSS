@@ -16,8 +16,9 @@ anderes steht.
   großes Heute-Widget, rundes Sperrbildschirm-Widget, Backup/CSV-Export der App (Server und Serverbackup ersetzen ihn),
   Bearbeitungsfreigabe fünf Minuten nach Rundenende (Atlas bearbeitet im eigenen Blatt; bewusste Handlung genügt).
   Historische Wetterdaten und eigene Felder bleiben unverändert in `extra` erhalten.
-- **Wetter (Issue #76):** historische und neue Snapshots aus `extra.weather` erscheinen in iPhone-Verlauf und
-  Rundendetails auf beiden Geräten. Das Modell, Open-Meteo-Parsing, Ortsregeln und der Zuhause-Cache stammen aus
+- **Wetter (Issue #76):** historische und neue Snapshots aus `extra.weather` erscheinen im Verlauf und in den
+  Rundendetails auf beiden Geräten (Temperatur, Wetterlage; darunter Niederschlag, Wind, Datenstand, Quelle; keine
+  Koordinaten). Das Modell, Open-Meteo-Parsing, Ortsregeln und der Zuhause-Cache stammen aus
   RosieGassi (`RosieCore/Weather.swift`, `WeatherHomePreview.swift`); die Start-Erfassung verwendet Atlas-Speicher
   und den vorhandenen GPS-Strom. Keine weitere Servermigration oder Wetterkopie.
   Unter Einstellungen → Gassi ist eine eigene ausdrückliche Wetterfreigabe nötig, unabhängig von GPS.
