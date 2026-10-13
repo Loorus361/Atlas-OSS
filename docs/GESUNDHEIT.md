@@ -1,7 +1,7 @@
 # Gesundheit: Arztrechnungen, Beihilfe und Barmenia
 
 Stand 13. Oktober 2026 (Issue #82). Eigener Bereich „Gesundheit“ neben Rosie, Privat und Arbeit. Erfasst wird am
-iPhone, der Mac zeigt nur an. Abgleich über den eigenen Server (Migration `011-gesundheit.sql`).
+iPhone, der Mac zeigt nur an. Abgleich über den eigenen Server (Migration `011-gesundheit.sql`, live seit 13. Oktober 2026).
 
 ## Entscheidungen (Carlos, 13.10.2026)
 
