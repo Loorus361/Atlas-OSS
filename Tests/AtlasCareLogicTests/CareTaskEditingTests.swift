@@ -13,7 +13,7 @@ struct CareTaskEditingTests {
         try store.setPaused(task.id, paused: true)
         var edited = task; edited.title = "Geändert"
         #expect(throws: (any Error).self) { try store.saveTask(edited, expected: task) }
-        let current = try #require(store.snapshot().tasks.first)
+        let current = try #require(try store.snapshot().tasks.first)
         #expect(current.pausedAt != nil && current.title == task.title)
         #expect(try store.snapshot().completions.first?.id == completion)
     }
