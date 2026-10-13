@@ -22,9 +22,11 @@ struct HealthPositionStatus: Equatable, Sendable {
     /// Erwarteter Anteil je Kostenträger; bei der Ergänzung der weitergegebene Fehlbetrag der Beihilfe.
     let expected: [HealthPayer: Decimal]
     let claims: [HealthPayer: HealthClaim]
+    /// Schon erhalten, obwohl der Kostenträger erneut eingereicht bzw. nachzureichen ist (frühere Bescheide).
+    var prior: [HealthPayer: Decimal] = [:]
 
     func reimbursed(_ payer: HealthPayer) -> Decimal {
-        if case .settled(let value, _, _) = claims[payer] { value } else { 0 }
+        if case .settled(let value, _, _) = claims[payer] { value } else { prior[payer] ?? 0 }
     }
     var reimbursedTotal: Decimal { HealthPayer.allCases.reduce(0) { $0 + reimbursed($1) } }
 }
@@ -150,30 +152,47 @@ struct HealthLedger: Sendable {
     func status(_ invoice: HealthInvoice) -> HealthInvoiceStatus {
         let subs = submissions.filter { $0.invoiceIDs.contains(invoice.id) }
         let decs = decisions.filter { $0.results.contains { $0.invoiceID == invoice.id } }
+        // Die Ergänzung zahlt nur bei fristgerechter Beihilfe-Einreichung (GfS Ergänzung Plus S. 3).
+        let beihilfeDeadline = try? HealthRules.deadline(.beihilfe, invoiceDay: invoice.invoiceDay)
+        let firstBeihilfe = subs.filter { $0.payer == .beihilfe }.map(\.day).min()
         var amounts: [HealthPayer: HealthAmounts] = [:]
         let positions = invoice.positions.map { position in
             let beihilfe = HealthRules.beihilfeShare(position.amount, percent: invoice.beihilfePercent)
             var expected: [HealthPayer: Decimal] = [.beihilfe: beihilfe, .insurer: position.amount - beihilfe]
             var claims: [HealthPayer: HealthClaim] = [:]
+            var prior: [HealthPayer: Decimal] = [:]
             for payer in [HealthPayer.beihilfe, .insurer] {
-                claims[payer] = Self.claim(payer, position: position.id, subs: subs, decs: decs)
-                    ?? (payer == .insurer && invoice.insurerHeld ? .held : .notSubmitted)
+                if let found = Self.claim(payer, position: position.id, subs: subs, decs: decs) {
+                    claims[payer] = found.claim; prior[payer] = found.prior
+                } else {
+                    claims[payer] = payer == .insurer && invoice.insurerHeld ? .held : .notSubmitted
+                }
             }
-            // Ergänzung: nur der weitergegebene Fehlbetrag der Beihilfe.
+            // Ergänzung: nur der weitergegebene Fehlbetrag eines fristgerecht beantragten Beihilfebescheids.
             var shortfall: Decimal = 0
-            if case .settled(let value, _, let day)? = claims[.beihilfe],
-               let decision = Self.latestDecision(.beihilfe, position: position.id, decs: decs), decision.day == day,
-               decision.forwardsShortfall, value < beihilfe {
+            let beihilfeDecision = Self.latestDecision(.beihilfe, position: position.id, decs: decs)
+            if case .settled(let value, _, let day)? = claims[.beihilfe], let decision = beihilfeDecision, decision.day == day,
+               decision.forwardsShortfall, value < beihilfe,
+               let deadline = beihilfeDeadline, (firstBeihilfe ?? decision.day) <= deadline {
                 shortfall = beihilfe - value
             }
             expected[.supplement] = shortfall
-            claims[.supplement] = Self.claim(.supplement, position: position.id, subs: subs, decs: decs)
-                ?? (shortfall > 0 ? .due : .notNeeded)
+            if let found = Self.claim(.supplement, position: position.id, subs: subs, decs: decs) {
+                claims[.supplement] = found.claim; prior[.supplement] = found.prior
+                // Später gekürzter Beihilfebescheid: zusätzlicher Fehlbetrag ist erneut nachzureichen.
+                if case .settled(let value, _, let day) = found.claim, value < shortfall,
+                   let decision = beihilfeDecision, decision.day > day {
+                    claims[.supplement] = .due; prior[.supplement] = value
+                }
+            } else {
+                claims[.supplement] = shortfall > 0 ? .due : .notNeeded
+            }
             for payer in HealthPayer.allCases {
                 amounts[payer, default: HealthAmounts()] = amounts[payer, default: HealthAmounts()]
-                    + Self.amounts(claims[payer]!, expected: expected[payer]!, forwarded: payer == .beihilfe ? shortfall : 0)
+                    + Self.amounts(claims[payer]!, expected: expected[payer]!, prior: prior[payer] ?? 0,
+                                   forwarded: payer == .beihilfe ? shortfall : 0)
             }
-            return HealthPositionStatus(position: position, expected: expected, claims: claims)
+            return HealthPositionStatus(position: position, expected: expected, claims: claims, prior: prior.filter { $0.value != 0 })
         }
         return HealthInvoiceStatus(invoice: invoice, positions: positions, amounts: amounts)
     }
@@ -185,25 +204,27 @@ struct HealthLedger: Sendable {
             .max { ($0.day, $0.id.uuidString) < ($1.day, $1.id.uuidString) }
     }
 
-    /// Letzter Bescheid gilt, außer die Rechnung wurde danach erneut eingereicht (späterer Tag).
-    private static func claim(_ payer: HealthPayer, position: UUID, subs: [HealthSubmission], decs: [HealthDecision]) -> HealthClaim? {
+    /// Letzter Bescheid gilt, außer die Rechnung wurde danach erneut eingereicht (späterer Tag); dann bleibt das
+    /// bereits Erhaltene als `prior` erhalten und nur der Rest ist ausstehend.
+    private static func claim(_ payer: HealthPayer, position: UUID, subs: [HealthSubmission],
+                              decs: [HealthDecision]) -> (claim: HealthClaim, prior: Decimal)? {
         let lastSub = subs.filter { $0.payer == payer }.max { ($0.day, $0.id.uuidString) < ($1.day, $1.id.uuidString) }
         if let decision = latestDecision(payer, position: position, decs: decs),
            let result = decision.results.first(where: { $0.positionID == position }) {
-            if let lastSub, lastSub.day > decision.day { return .submitted(day: lastSub.day) }
-            return .settled(reimbursed: result.reimbursed, reason: result.reason, day: decision.day)
+            if let lastSub, lastSub.day > decision.day { return (.submitted(day: lastSub.day), result.reimbursed) }
+            return (.settled(reimbursed: result.reimbursed, reason: result.reason, day: decision.day), 0)
         }
-        return lastSub.map { .submitted(day: $0.day) }
+        return lastSub.map { (.submitted(day: $0.day), 0) }
     }
 
-    private static func amounts(_ claim: HealthClaim, expected: Decimal, forwarded: Decimal) -> HealthAmounts {
+    private static func amounts(_ claim: HealthClaim, expected: Decimal, prior: Decimal, forwarded: Decimal) -> HealthAmounts {
         var a = HealthAmounts()
         switch claim {
         case .notSubmitted: a.notSubmitted = expected
         case .held: a.held = expected
         case .notNeeded: break
-        case .due: a.due = expected
-        case .submitted: a.pending = expected
+        case .due: a.reimbursed = prior; a.due = max(0, expected - prior)
+        case .submitted: a.reimbursed = prior; a.pending = max(0, expected - prior)
         case .settled(let value, _, _):
             a.reimbursed = value
             // Was an die Ergänzung weitergeht, ist kein endgültiger Fehlbetrag der Beihilfe.
@@ -257,6 +278,8 @@ struct HealthBonusVerdict: Equatable, Sendable {
     enum Kind: Equatable, Sendable {
         /// Nichts zurückgehalten.
         case nothingHeld
+        /// Nur Rechnungen zurückgehalten, die der Rückerstattung nicht schaden: einreichen.
+        case onlyNeutralHeld
         /// Eine Rechnung des Jahres (nicht unschädlich) wurde schon bei der Versicherung eingereicht.
         case alreadyLost
         /// Möglicher Betrag fehlt noch.
@@ -272,7 +295,9 @@ struct HealthBonusVerdict: Equatable, Sendable {
 
     static func evaluate(year: Int, ledger: HealthLedger, bonus: HealthBonusYear?) -> HealthBonusVerdict {
         let statuses = ledger.statuses.filter { $0.invoice.serviceYear == year }
-        let heldStatuses = statuses.filter { ($0.amounts[.insurer]?.held ?? 0) != 0 }
+        let allHeld = statuses.filter { ($0.amounts[.insurer]?.held ?? 0) != 0 }
+        // Nur bonusgefährdende Anteile gegen die Rückerstattung rechnen; Unschädliches kann ohnehin eingereicht werden.
+        let heldStatuses = allHeld.filter { !$0.invoice.bonusNeutral }
         let held = heldStatuses.reduce(Decimal(0)) { $0 + ($1.amounts[.insurer]?.held ?? 0) }
         // Ergänzung zählt als eigener Tarif nicht mit (Annahme, docs/GESUNDHEIT.md).
         let lost = statuses.contains { status in
@@ -280,7 +305,7 @@ struct HealthBonusVerdict: Equatable, Sendable {
                 switch claim { case .submitted, .settled: true; default: false }
             }
         }
-        let kind: Kind = if heldStatuses.isEmpty { .nothingHeld }
+        let kind: Kind = if heldStatuses.isEmpty { allHeld.isEmpty ? .nothingHeld : .onlyNeutralHeld }
             else if lost { .alreadyLost }
             else if let bonus { held > bonus.amount ? .submitPays : .holdPays }
             else { .amountMissing }

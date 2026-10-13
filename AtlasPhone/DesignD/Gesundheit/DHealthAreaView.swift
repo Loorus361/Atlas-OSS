@@ -70,7 +70,7 @@ struct DHealthAreaView: View {
     }
 
     private var overview: some View {
-        section("Noch nicht zurück · \(HealthText.money(health.outstanding))") {
+        section("Noch nicht zurück · \(HealthText.money(health.outstanding))\(health.loadError == nil ? "" : " (unvollständig)")") {
             PaperGroup {
                 DHealthPayerSummary(payer: .beihilfe, amounts: health.amounts(.beihilfe))
                 PaperDivider().padding(.leading, 16)

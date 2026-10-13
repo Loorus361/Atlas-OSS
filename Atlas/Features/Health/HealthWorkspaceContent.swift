@@ -34,7 +34,7 @@ private struct HealthOverviewPage: View {
                 HStack(alignment: .firstTextBaseline) {
                     Label("Erstattungen", systemImage: "chart.bar.xaxis").font(.title2.weight(.semibold))
                     Spacer()
-                    Text("Noch nicht zurück: \(HealthText.money(health.outstanding))").font(.title3).monospacedDigit()
+                    Text("Noch nicht zurück: \(HealthText.money(health.outstanding))\(health.loadError == nil ? "" : " (unvollständig)")").font(.title3).monospacedDigit()
                 }
                 if let error = health.loadError { HealthLoadError(text: error) }
                 if health.invoices.isEmpty && health.loadError == nil {

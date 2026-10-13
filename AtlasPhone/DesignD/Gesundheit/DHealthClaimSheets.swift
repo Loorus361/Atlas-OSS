@@ -1,5 +1,17 @@
 import SwiftUI
 
+enum DHealthClaims {
+    /// Beschieden, aber weniger erstattet als erwartet und nicht an die Ergänzung weitergegeben: erneut einreichbar
+    /// (z. B. nach Rückfrage der Beihilfe).
+    static func resubmittable(_ status: HealthInvoiceStatus, payer: HealthPayer) -> Bool {
+        status.positions.contains { line in
+            guard case .settled(let value, _, _)? = line.claims[payer] else { return false }
+            let forwarded = payer == .beihilfe ? (line.expected[.supplement] ?? 0) : 0
+            return value + forwarded < (line.expected[payer] ?? 0)
+        }
+    }
+}
+
 /// Kostenträger-Auswahl der Einreichung: „Beide“ legt je eine Einreichung bei Beihilfe und Barmenia an.
 private enum DSubmissionTarget: Hashable {
     case one(HealthPayer), both
@@ -71,7 +83,7 @@ struct DHealthSubmissionSheet: View {
                     case .notSubmitted, .held, .due: true
                     default: false
                     }
-                }
+                } || DHealthClaims.resubmittable(status, payer: payer)
             }
         }
     }
@@ -158,6 +170,9 @@ struct DHealthDecisionSheet: View {
     /// Betrag laut Bescheid je Position (Text) und Grund.
     @State private var amounts: [UUID: String] = [:]
     @State private var reasons: [UUID: String] = [:]
+    /// Beim Bearbeiten nur die Positionen des Bescheids; später hinzugekommene Positionen erst nach ausdrücklicher
+    /// Aufnahme (sonst entstünden Erstattungen, die nicht im Bescheid stehen). `nil`: neuer Bescheid, alle Positionen.
+    @State private var included: Set<UUID>?
     @State private var forwards = true
     @State private var note = ""
     @State private var loaded = false
@@ -212,7 +227,11 @@ struct DHealthDecisionSheet: View {
             }
         }
         .onAppear(perform: load)
-        .onChange(of: chosenPayer) { if editing == nil { selected = waitingInvoices.map(\.id).filter { invoiceIDs.contains($0) || invoiceIDs.isEmpty } } }
+        .onChange(of: chosenPayer) {
+            // Beträge gelten je Kostenträger; beim Wechsel neu aus dem Erwarteten vorbefüllen.
+            amounts = [:]; reasons = [:]
+            if editing == nil { selected = waitingInvoices.map(\.id).filter { invoiceIDs.contains($0) || invoiceIDs.isEmpty } }
+        }
         .privateAlert($error)
     }
 
@@ -231,7 +250,10 @@ struct DHealthDecisionSheet: View {
         Menu {
             ForEach(others) { status in
                 Button("\(status.invoice.practice) · \(HealthText.day(status.invoice.invoiceDay))\(waitingIDs.contains(status.id) ? " · eingereicht" : "")") {
-                    withAnimation(.snappy) { selected.append(status.id) }
+                    withAnimation(.snappy) {
+                        selected.append(status.id)
+                        included?.formUnion(status.positions.map(\.position.id))
+                    }
                 }
             }
         } label: {
@@ -257,11 +279,22 @@ struct DHealthDecisionSheet: View {
             PaperGroup {
                 ForEach(Array(status.positions.enumerated()), id: \.element.position.id) { index, line in
                     if index > 0 { PaperDivider().padding(.leading, 16) }
-                    positionRow(line)
+                    if isIncluded(line.position.id) {
+                        positionRow(line)
+                    } else {
+                        Button { included?.insert(line.position.id) } label: {
+                            Label("\(line.position.text) · nicht im Bescheid, aufnehmen", systemImage: "plus.circle")
+                                .font(.footnote).foregroundStyle(Paper.secondary)
+                                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).padding(.horizontal, 16)
+                        }
+                        .buttonStyle(.plain)
+                    }
                 }
             }
         }
     }
+
+    private func isIncluded(_ id: UUID) -> Bool { included?.contains(id) ?? true }
 
     private func positionRow(_ line: HealthPositionStatus) -> some View {
         let id = line.position.id
@@ -303,7 +336,7 @@ struct DHealthDecisionSheet: View {
         var list: [HealthResult] = []
         for id in selected {
             guard let status = health.status(id) else { continue }
-            for line in status.positions {
+            for line in status.positions where isIncluded(line.position.id) {
                 let expected = line.expected[chosenPayer] ?? 0
                 guard let value = HealthText.parseMoney(amounts[line.position.id] ?? HealthText.moneyInput(expected)) else { return nil }
                 list.append(HealthResult(invoiceID: id, positionID: line.position.id, reimbursed: value,
@@ -327,6 +360,7 @@ struct DHealthDecisionSheet: View {
                 reasons[result.positionID] = result.reason
             }
             selected = order
+            included = Set(editing.results.map(\.positionID))
         } else {
             if let payer { chosenPayer = payer }
             selected = invoiceIDs.isEmpty ? waitingInvoices.map(\.id) : invoiceIDs

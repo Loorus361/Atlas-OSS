@@ -2,9 +2,12 @@ import Foundation
 import GRDB
 
 extension HealthStore {
-    /// Nur eine unverändert gebliebene Sendefassung darf durch die Antwort ersetzt werden.
+    /// Nur eine unverändert gebliebene Sendefassung darf durch die Antwort ersetzt werden. `accepted`: Der Server hat
+    /// die Sendefassung übernommen („ok“). Sonst (Konflikt, überholt) gilt die Serverfassung auch dann, wenn lokal
+    /// inzwischen weiter geändert wurde: Ein bloßes Anheben der Basisversion würde den neueren Serverstand beim
+    /// nächsten Hochladen überschreiben (Codex-Review #82). Rückgabe: lokal ersetzt.
     @discardableResult
-    static func settle<R: HealthRow>(_ sent: R, with server: R, in db: Database) throws -> Bool {
+    static func settle<R: HealthRow>(_ sent: R, with server: R, accepted: Bool = true, in db: Database) throws -> Bool {
         try server.validate()
         guard var current = try R.fetchOne(db, key: sent.id) else { return false }
         if server.id != sent.id {
@@ -19,6 +22,12 @@ extension HealthStore {
             return true
         }
         guard current == sent else {
+            guard accepted else {
+                var adopted = server
+                adopted.pending = false
+                try adopted.update(db)
+                return true
+            }
             current.server_version = server.server_version
             try current.update(db)
             return false
@@ -27,6 +36,26 @@ extension HealthStore {
         confirmed.pending = false
         try confirmed.update(db)
         return true
+    }
+
+    /// Vor dem Hochladen einer Rechnungslöschung: Verweist inzwischen (z. B. nach einem Konflikt) wieder eine aktive
+    /// Einreichung oder ein Bescheid auf die Rechnung, wird die Löschung lokal zurückgenommen statt hochgeladen.
+    /// Rückgabe: Kennungen der zurückgenommenen Rechnungen.
+    static func restoreReferencedInvoices(in db: Database) throws -> [String] {
+        let deleted = try HealthInvoiceRow.filter(sql: "pending = 1 AND deleted_at IS NOT NULL").fetchAll(db)
+        guard !deleted.isEmpty else { return [] }
+        let submissions = try HealthSubmissionRow.filter(sql: "deleted_at IS NULL").fetchAll(db).compactMap { try? $0.model() }
+        let decisions = try HealthDecisionRow.filter(sql: "deleted_at IS NULL").fetchAll(db).compactMap { try? $0.model() }
+        var referenced = Set(submissions.flatMap(\.invoiceIDs).map(healthKey))
+        referenced.formUnion(decisions.flatMap(\.results).map { healthKey($0.invoiceID) })
+        var restored: [String] = []
+        for var row in deleted where referenced.contains(row.id) {
+            row.deleted_at = nil
+            row.edited_at = max(Date.now.timeIntervalSince1970, row.edited_at + 0.000001)
+            try row.update(db)
+            restored.append(row.id)
+        }
+        return restored
     }
 
     struct HealthRejectedRecord<S: HealthServerRecord>: Encodable {

@@ -82,6 +82,48 @@ final class HealthLedgerTests: XCTestCase {
         XCTAssertTrue(lost.tasks(today: "2027-01-02").contains { $0.kind == .bonusReview(year: 2026) })
     }
 
+    /// Codex-Review #82: verspätete Beihilfe-Einreichung, erneute Einreichung behält Erhaltenes, nachträglich
+    /// gekürzter Beihilfebescheid macht Ergänzung erneut fällig, Bonus zählt nur Bonusschädliches.
+    func testReviewFindings() {
+        let invoice = HealthInvoice(practice: "A", invoiceDay: "2022-01-10", positions: [HealthPosition(text: "x", amount: 100)])
+        let p = invoice.positions[0].id
+        let late = HealthLedger(invoices: [invoice],
+            submissions: [HealthSubmission(payer: .beihilfe, day: "2025-02-01", invoiceIDs: [invoice.id])],
+            decisions: [HealthDecision(payer: .beihilfe, day: "2025-03-01", results: [HealthResult(invoiceID: invoice.id, positionID: p, reimbursed: 0)])])
+        XCTAssertEqual(late.status(invoice).amounts[.supplement]?.due, 0)
+        XCTAssertEqual(late.status(invoice).ownShare, 50)
+
+        let fresh = HealthInvoice(practice: "B", invoiceDay: "2026-01-10", positions: [HealthPosition(text: "x", amount: 100)])
+        let q = fresh.positions[0].id
+        var subs = [HealthSubmission(payer: .beihilfe, day: "2026-01-20", invoiceIDs: [fresh.id]),
+                    HealthSubmission(payer: .insurer, day: "2026-01-20", invoiceIDs: [fresh.id])]
+        var decs = [HealthDecision(payer: .insurer, day: "2026-02-01", results: [HealthResult(invoiceID: fresh.id, positionID: q, reimbursed: 50)]),
+                    HealthDecision(payer: .beihilfe, day: "2026-02-02", results: [HealthResult(invoiceID: fresh.id, positionID: q, reimbursed: 40)],
+                                   forwardsShortfall: false)]
+        subs.append(HealthSubmission(payer: .beihilfe, day: "2026-02-10", invoiceIDs: [fresh.id]))
+        var status = HealthLedger(invoices: [fresh], submissions: subs, decisions: decs).status(fresh)
+        XCTAssertEqual(status.total.reimbursed, 90)
+        XCTAssertEqual(status.total.pending, 10)
+
+        subs.removeLast()
+        decs[1].forwardsShortfall = true
+        decs.append(HealthDecision(payer: .supplement, day: "2026-02-20", results: [HealthResult(invoiceID: fresh.id, positionID: q, reimbursed: 10)]))
+        decs.append(HealthDecision(payer: .beihilfe, day: "2026-03-01", results: [HealthResult(invoiceID: fresh.id, positionID: q, reimbursed: 20)]))
+        status = HealthLedger(invoices: [fresh], submissions: subs, decisions: decs).status(fresh)
+        XCTAssertEqual(status.positions[0].claims[.supplement], .due)
+        XCTAssertEqual(status.amounts[.supplement]?.due, 20)
+        XCTAssertEqual(status.total.reimbursed, 80)
+        XCTAssertEqual(status.ownShare, 0)
+
+        let risky = glasses(held: true, day: "2026-03-01")
+        var neutral = glasses(held: true, neutral: true, day: "2026-03-02")
+        neutral.positions[0].amount = 1200
+        let bonus = HealthBonusVerdict.evaluate(year: 2026, ledger: HealthLedger(invoices: [risky, neutral], submissions: [], decisions: []),
+                                                bonus: HealthBonusYear(year: 2026, amount: 500))
+        XCTAssertEqual(bonus.held, Decimal(string: "139.41"))
+        XCTAssertEqual(bonus.kind, .holdPays)
+    }
+
     func testMoneyParsing() {
         XCTAssertEqual(HealthText.parseMoney("1.234,56 €"), Decimal(string: "1234.56"))
         XCTAssertEqual(HealthText.parseMoney("278.82"), Decimal(string: "278.82"))
@@ -133,6 +175,34 @@ final class HealthStoreTests: XCTestCase {
         let snapshot = try store.snapshot()
         XCTAssertTrue(snapshot.invoices.isEmpty)
         XCTAssertEqual(snapshot.errors.count, 1)
+    }
+
+    /// Codex-Review #82: Konflikt mit lokaler Zwischenänderung übernimmt die Serverfassung statt sie später zu
+    /// überschreiben; eine Rechnungslöschung mit wieder aktivem Verweis wird zurückgenommen.
+    func testConflictAdoptsServerAndReferencedDeletionIsRestored() throws {
+        let store = try store()
+        let invoice = HealthInvoice(practice: "A", invoiceDay: "2026-09-01", positions: [HealthPosition(text: "x", amount: 10)])
+        try store.saveInvoice(invoice)
+        let sent = try store.writer.read { try XCTUnwrap(HealthInvoiceRow.fetchOne($0, key: healthKey(invoice.id))) }
+        try store.setPaid(invoice.id, day: "2026-09-02")
+        var server = sent
+        server.practice = "Server"; server.server_version = 2; server.pending = false
+        try store.writer.write { db in
+            XCTAssertTrue(try HealthStore.settle(sent, with: server, accepted: false, in: db))
+        }
+        let local = try XCTUnwrap(store.snapshot().invoices.first)
+        XCTAssertEqual(local.practice, "Server")
+        XCTAssertNil(local.paidDay)
+
+        let other = HealthInvoice(practice: "B", invoiceDay: "2026-09-01", positions: [HealthPosition(text: "x", amount: 10)])
+        try store.saveInvoice(other)
+        try store.writer.write { db in
+            var row = try XCTUnwrap(HealthInvoiceRow.fetchOne(db, key: healthKey(other.id)))
+            row.deleted_at = Date.now.timeIntervalSince1970; try row.update(db)
+            try HealthSubmissionRow(HealthSubmission(payer: .beihilfe, day: "2026-09-03", invoiceIDs: [other.id])).insert(db)
+            XCTAssertEqual(try HealthStore.restoreReferencedInvoices(in: db), [healthKey(other.id)])
+        }
+        XCTAssertTrue(try store.snapshot().invoices.contains { $0.id == other.id })
     }
 
     func testBonusYearKeepsIdentity() throws {

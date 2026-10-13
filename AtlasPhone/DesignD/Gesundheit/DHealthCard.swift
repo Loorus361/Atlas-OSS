@@ -27,6 +27,7 @@ struct DHealthCard: View {
     }
 
     private func summary(_ tasks: [HealthTask]) -> String? {
+        if health.loadError != nil { return "unvollständig" }
         if !tasks.isEmpty { return "\(tasks.count) offen" }
         let outstanding = health.outstanding
         return outstanding == 0 ? nil : "\(HealthText.money(outstanding)) ausstehend"

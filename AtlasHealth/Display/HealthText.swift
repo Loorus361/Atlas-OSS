@@ -94,6 +94,7 @@ enum HealthText {
     static func bonus(_ verdict: HealthBonusVerdict) -> String {
         switch verdict.kind {
         case .nothingHeld: "Nichts zurückgehalten."
+        case .onlyNeutralHeld: "Zurückgehalten sind nur Rechnungen, die der Rückerstattung nicht schaden. Sie können eingereicht werden."
         case .alreadyLost: "Für \(verdict.year) wurde schon eine Rechnung bei der Barmenia eingereicht; die Rückerstattung entfällt. Zurückgehaltene Rechnungen jetzt einreichen."
         case .amountMissing: "Mögliche Rückerstattung für \(verdict.year) eintragen, um zu vergleichen."
         case .submitPays: "Einreichen lohnt sich: zurückgehalten \(money(verdict.held)), Rückerstattung \(money(verdict.possible))."

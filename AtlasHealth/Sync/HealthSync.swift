@@ -56,7 +56,14 @@ final class HealthSync: SyncParticipant {
         }
         do {
             for table in HealthTable.allCases { try await push(table, client) }
-            // Einreichungen und Bescheide einschließlich Löschungen kommen vor Rechnungslöschungen an.
+            // Einreichungen und Bescheide einschließlich Löschungen kommen vor Rechnungslöschungen an. Wurde eine
+            // Verweislöschung inzwischen durch einen Konflikt zurückgenommen, bleibt die Rechnung erhalten.
+            let restored = try await store.writer.write { try HealthStore.restoreReferencedInvoices(in: $0) }
+            if !restored.isEmpty {
+                serverChanges = true
+                onRejectedChange?(.invoices)
+                try await push(.invoices, client)
+            }
             try await push(HealthServerInvoice.self, .invoices, client, deletedInvoices: true) { try HealthInvoiceParams(row: $0) }
             for table in HealthTable.allCases { try await pull(table, client) }
             if let rejected { throw rejected }
@@ -105,7 +112,7 @@ final class HealthSync: SyncParticipant {
                 switch status {
                 case "ok", "stale", "conflict":
                     // ok: bestätigt. stale/conflict: Die Serverfassung ist maßgeblich (neuer bzw. andere Grundlage).
-                    if let record { return try HealthStore.settle(sent, with: record, in: db) }
+                    if let record { return try HealthStore.settle(sent, with: record, accepted: status == "ok", in: db) }
                     guard status == "conflict" else { throw HealthError.invalid("Serverantwort ohne Datensatz") }
                     if var current = try S.Row.fetchOne(db, key: sent.id) {
                         current.server_version = 0; try current.update(db)
@@ -116,7 +123,7 @@ final class HealthSync: SyncParticipant {
                 }
             }
             if status != "ok" { serverChanges = true }
-            if status == "conflict", replaced { onRejectedChange?(table) }
+            if status != "ok", replaced { onRejectedChange?(table) }
         }
     }
 
