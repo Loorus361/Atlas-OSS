@@ -14,6 +14,10 @@ let package = Package(
         .target(name: "AtlasPrivateLogic", dependencies: ["AtlasRhythmLogic", .product(name: "GRDB", package: "GRDB.swift")],
                 path: "AtlasPrivate", sources: ["Logic", "Storage", "State", "Sync/PrivateServerTypes.swift"]),
         .testTarget(name: "AtlasPrivateLogicTests", dependencies: ["AtlasPrivateLogic", "AtlasRhythmLogic"], path: "Tests/AtlasPrivateLogicTests"),
+        // Bereich Gesundheit: Rechnungen, Einreichungen, Bescheide (Issue #82, docs/GESUNDHEIT.md).
+        .target(name: "AtlasHealthLogic", dependencies: [.product(name: "GRDB", package: "GRDB.swift")],
+                path: "AtlasHealth", sources: ["Logic", "Storage", "State", "Sync/HealthServerTypes.swift", "Display"]),
+        .testTarget(name: "AtlasHealthLogicTests", dependencies: ["AtlasHealthLogic"], path: "Tests/AtlasHealthLogicTests"),
         .target(name: "AtlasCareLogic", dependencies: ["AtlasRhythmLogic", .product(name: "GRDB", package: "GRDB.swift")],
                 path: "AtlasCare", sources: ["Logic", "Storage", "State", "Sync/CareServerTypes.swift", "Display/WeightText.swift"]),
         // Einmalige Übernahme von Gewicht und Zielgewicht (Issue #7); kein App-Bestandteil.

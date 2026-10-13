@@ -8,6 +8,7 @@ struct DCaptureView: View {
     @Environment(RosieModel.self) private var rosie
     @Environment(CareModel.self) private var care
     @Environment(PrivateModel.self) private var personal
+    @Environment(HealthModel.self) private var health
     @Environment(NotesModel.self) private var notes
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -24,6 +25,7 @@ struct DCaptureView: View {
                         switch area {
                         case .rosie: rosieSection
                         case .privat: privatSection
+                        case .gesundheit: healthSection
                         case .arbeit: arbeitSection
                         }
                     }
@@ -98,6 +100,24 @@ struct DCaptureView: View {
             }
             if personal.activeTrackers.isEmpty && personal.store != nil {
                 tile(.privat, "Routine anlegen", "z. B. Flohsamenschalen") { nav.present(.tracker(nil)) }
+            }
+        }
+    }
+
+    /// Gesundheit (#82): Rechnung (auch gescannt), Einreichung und Bescheid.
+    @ViewBuilder private var healthSection: some View {
+        section(.gesundheit) {
+            tile(.gesundheit, "Rechnung scannen", "Kamera oder PDF") { nav.present(.healthInvoice(nil, scan: true)) }
+            tile(.gesundheit, "Rechnung", "von Hand erfassen") { nav.present(.healthInvoice(nil, scan: false)) }
+            if !health.invoices.isEmpty {
+                let open = health.statuses.filter { $0.phase == .open }.count
+                tile(.gesundheit, "Einreichen", open == 0 ? "nichts offen" : "\(open) nicht eingereicht") {
+                    nav.present(.healthSubmission(payer: nil, invoiceIDs: []))
+                }
+                let pending = health.statuses.filter { $0.total.pending != 0 }.count
+                tile(.gesundheit, "Bescheid", pending == 0 ? "nichts ausstehend" : "\(pending) ausstehend") {
+                    nav.present(.healthDecision(payer: nil, invoiceIDs: [], editing: nil))
+                }
             }
         }
     }

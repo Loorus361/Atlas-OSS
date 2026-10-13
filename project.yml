@@ -29,7 +29,7 @@ targets:
   Atlas:
     type: application
     platform: macOS
-    sources: [Atlas, AtlasNotes, AtlasCare, AtlasRhythm, AtlasRosie, AtlasGassi, AtlasPrivate]
+    sources: [Atlas, AtlasNotes, AtlasCare, AtlasRhythm, AtlasRosie, AtlasGassi, AtlasPrivate, AtlasHealth]
     configFiles:
       Debug: config/AtlasServer.xcconfig
       Release: config/AtlasServer.xcconfig
@@ -68,7 +68,7 @@ targets:
     # lokal + Abgleich; Suche noch Designprototyp. Gassi-Steuerung auf dem Sperrbildschirm über AtlasPhoneWidgets.
     type: application
     platform: iOS
-    sources: [AtlasPhone, AtlasNotes, AtlasCare, AtlasRhythm, AtlasRosie, AtlasGassi, AtlasPrivate, AtlasReminders, AtlasPhoneWidgets/Shared]
+    sources: [AtlasPhone, AtlasNotes, AtlasCare, AtlasRhythm, AtlasRosie, AtlasGassi, AtlasPrivate, AtlasHealth, AtlasReminders, AtlasPhoneWidgets/Shared]
     configFiles:
       Debug: config/AtlasServer.xcconfig
       Release: config/AtlasServer.xcconfig
@@ -83,6 +83,8 @@ targets:
         # fetch: Hintergrundaktualisierung der Erinnerungen (Issue #57, docs/ERINNERUNGEN.md); keine Entitlement-Änderung.
         UIBackgroundModes: [location, fetch]
         BGTaskSchedulerPermittedIdentifiers: [org.example.Atlas.reminders.refresh]
+        # Belege scannen (Gesundheit, #82); Fotos werden nur ausgelesen, nicht gespeichert.
+        NSCameraUsageDescription: Atlas fotografiert Arztrechnungen, um Praxis, Datum und Positionen auszulesen. Die Fotos werden nicht gespeichert.
         NSLocationWhenInUseUsageDescription: Atlas zeichnet während einer gestarteten Gassirunde die Route auf. Die Punkte bleiben auf deinen Geräten und deinem eigenen Server.
     dependencies:
       - package: GRDB

@@ -29,7 +29,7 @@ struct DRootView: View {
         // Angetippte Erinnerung (Rosie oder Routine) öffnet Heute mit den offenen Punkten.
         .onChange(of: reminders.center.openedRoute, initial: true) { _, route in
             guard let route else { return }
-            if route == RosieReminders.route || route == PrivateReminders.route {
+            if route == RosieReminders.route || route == PrivateReminders.route || route == HealthReminders.route {
                 nav.path = NavigationPath()
                 nav.sheet = nil
             }
@@ -70,6 +70,7 @@ struct DAppBehavior: ViewModifier {
     @Environment(RosieModel.self) private var rosie
     @Environment(CareModel.self) private var care
     @Environment(PrivateModel.self) private var personal
+    @Environment(HealthModel.self) private var health
     @Environment(GassiModel.self) private var gassi
     private let midnightCheck = Timer.publish(every: 60, on: .main, in: .common).autoconnect()
 
@@ -78,6 +79,7 @@ struct DAppBehavior: ViewModifier {
             .onReceive(midnightCheck) { _ in
                 if CareDay.string(.now) != care.today { care.refreshDay() }
                 if PrivateDay.string(.now) != personal.today { personal.refreshDay() }
+                health.refreshDay()
             }
             .alert("Nicht gespeichert", isPresented: Binding(get: { rosie.error != nil }, set: { if !$0 { rosie.error = nil } })) {
                 Button("OK") { rosie.error = nil }
@@ -88,6 +90,11 @@ struct DAppBehavior: ViewModifier {
                 Button("OK") { personal.notice = nil }
             } message: {
                 Text(personal.notice ?? "")
+            }
+            .alert("Gesundheit", isPresented: Binding(get: { health.notice != nil }, set: { if !$0 { health.notice = nil } })) {
+                Button("OK") { health.notice = nil }
+            } message: {
+                Text(health.notice ?? "")
             }
             .alert("Gassi", isPresented: Binding(get: { gassi.error != nil }, set: { if !$0 { gassi.error = nil } })) {
                 Button("OK") { gassi.error = nil }

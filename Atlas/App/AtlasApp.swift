@@ -11,6 +11,8 @@ struct AtlasApp: App {
     @State private var careSync: CareSync?
     @State private var personal = PrivateModel.makeDefault()
     @State private var privateSync: PrivateSync?
+    @State private var health = HealthModel.makeDefault()
+    @State private var healthSync: HealthSync?
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some Scene {
@@ -21,7 +23,8 @@ struct AtlasApp: App {
                 .environment(gassi)
                 .environment(care)
                 .environment(personal)
-                .task { connectRosie(); connectGassi(); connectCare(); connectPrivate() }
+                .environment(health)
+                .task { connectRosie(); connectGassi(); connectCare(); connectPrivate(); connectHealth() }
         }
         .onChange(of: scenePhase, initial: true) { _, phase in
             // Nur echtes Verlassen pausiert; auf dem Mac ist „inactive“ schon ein anderes Fenster vorne.
@@ -74,6 +77,15 @@ struct AtlasApp: App {
         personal.onCommit = { [notes] in notes.sync.localChange() }
         notes.sync.add(sync)
         privateSync = sync
+    }
+
+    /// Gesundheit nur empfangen: Der Mac zeigt Rechnungen und Erstattungen an, erfasst wird am iPhone (docs/GESUNDHEIT.md).
+    private func connectHealth() {
+        guard healthSync == nil, let store = health.store else { return }
+        let sync = HealthSync(store: store)
+        sync.onRejectedChange = { [workspace] table in workspace.showNotice(HealthSync.rejectionText(table)) }
+        notes.sync.add(sync)
+        healthSync = sync
     }
 
     /// Gassi nur empfangen: Der Mac legt keine Runden an und ändert keine (docs/GASSI.md, „Mac“).

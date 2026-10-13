@@ -3,7 +3,7 @@ import Combine
 
 // iPhone-App (Oberfläche D in DesignD/, Bausteine in Design/Papier/). Echt: Notizen (AtlasNotes/), Fütterung und
 // Medikamente (AtlasRosie/), Gassi (AtlasGassi/, Laufzeit in Gassi/Runtime/), Pflege und Gewicht (AtlasCare/), Privat mit
-// Routinen (AtlasPrivate/) und der Verlauf daraus, alles lokal gespeichert und über den eigenen Server abgeglichen
+// Routinen (AtlasPrivate/), Gesundheit (AtlasHealth/, Scan in Health/) und der Verlauf daraus, alles lokal gespeichert und über den eigenen Server abgeglichen
 // (Atlas Beta ohne Server). Erinnerungen: Rosie/RosieReminders, Private/PrivateReminders. Startargumente für
 // Prüfansichten: -tab history|rosie|personal|search, -sheet feed|weigh, -gassi-sheet 1,
 // -gassi-intent start|pause|resume|finish|stale-finish (nur DEBUG)
@@ -15,8 +15,10 @@ struct AtlasPhoneApp: App {
     @State private var gassi: GassiModel
     @State private var care: CareModel
     @State private var personal: PrivateModel
+    @State private var health: HealthModel
     @State private var reminders: RosieReminders
     @State private var privateReminders: PrivateReminders
+    @State private var healthReminders: HealthReminders
     @State private var presentation = GassiPresentation()
     @Environment(\.scenePhase) private var scenePhase
 
@@ -26,6 +28,7 @@ struct AtlasPhoneApp: App {
         let gassi = GassiModel.makeDefault()
         let care = CareModel.makeDefault()
         let personal = PrivateModel.makeDefault()
+        let health = HealthModel.makeDefault()
         // Fütterung und Medikamente laufen im selben Abgleich wie die Notizen (docs/FUETTERUNG-ABGLEICH.md).
         if let store = rosie.store { notes.sync.add(RosieSync(store: store)) }
         // Gassi ebenso; die Oberfläche folgt Serveränderungen über die Datenbankbeobachtung in GassiModel.
@@ -38,9 +41,16 @@ struct AtlasPhoneApp: App {
             sync.onRejectedChange = { [personal] table in personal.notice = PrivateSync.rejectionText(table) }
             notes.sync.add(sync)
         }
+        // Gesundheit (docs/GESUNDHEIT.md) nach Privat, aus demselben Grund.
+        if let store = health.store {
+            let sync = HealthSync(store: store)
+            sync.onRejectedChange = { [health] table in health.notice = HealthSync.rejectionText(table) }
+            notes.sync.add(sync)
+        }
         rosie.onCommit = { [notes] in notes.sync.localChange() }
         care.onCommit = { [notes] in notes.sync.localChange() }
         personal.onCommit = { [notes] in notes.sync.localChange() }
+        health.onCommit = { [notes] in notes.sync.localChange() }
         gassi.onCommit = { [notes] in notes.sync.localChange() }
         // Erinnerungen (Issue #57/#58): nur das iPhone plant lokale Mitteilungen; jede Änderung des Rosie-Stands plant neu.
         let center = ReminderCenter()
@@ -49,6 +59,9 @@ struct AtlasPhoneApp: App {
         // Routinen in Privat teilen sich Zustellung und Mitteilungslimit mit Rosie (eigener fester Anteil).
         let privateReminders = PrivateReminders(personal: personal, center: center)
         personal.onStateChange = { [privateReminders] in privateReminders.scheduleUpdate() }
+        let healthReminders = HealthReminders(health: health, center: center)
+        health.onStateChange = { [healthReminders] in healthReminders.scheduleUpdate() }
+        _healthReminders = State(initialValue: healthReminders)
         _reminders = State(initialValue: reminders)
         _privateReminders = State(initialValue: privateReminders)
         _notes = State(initialValue: notes)
@@ -56,12 +69,13 @@ struct AtlasPhoneApp: App {
         _gassi = State(initialValue: gassi)
         _care = State(initialValue: care)
         _personal = State(initialValue: personal)
+        _health = State(initialValue: health)
     }
 
     /// Oberfläche D „Heute mit Erfassen-Leiste“ (#79, docs/design/GESTALTUNG.md).
     private var root: some View {
-        DRootView().environment(notes).environment(rosie).environment(gassi).environment(care).environment(personal)
-            .environment(presentation).environment(reminders).environment(privateReminders)
+        DRootView().environment(notes).environment(rosie).environment(gassi).environment(care).environment(personal).environment(health)
+            .environment(presentation).environment(reminders).environment(privateReminders).environment(healthReminders)
     }
 
     var body: some Scene {
@@ -76,17 +90,18 @@ struct AtlasPhoneApp: App {
             // Nur echtes Verlassen pausiert. Eine laufende Gassirunde zeichnet im Hintergrund weiter auf.
             if phase == .background {
                 notes.sync.becameInactive(); gassi.sceneEnteredBackground()
-                reminders.requestBackgroundRefresh(alsoNeeded: privateReminders.hasEnabled)
+                reminders.requestBackgroundRefresh(alsoNeeded: privateReminders.hasEnabled || healthReminders.hasEnabled)
             } else {
-                notes.sync.becameActive(); rosie.refreshDay(); care.refreshDay(); personal.refreshDay(); gassi.sceneBecameActive()
-                if phase == .active { reminders.scheduleUpdate(); privateReminders.scheduleUpdate() }
+                notes.sync.becameActive(); rosie.refreshDay(); care.refreshDay(); personal.refreshDay(); health.refreshDay(); gassi.sceneBecameActive()
+                if phase == .active { reminders.scheduleUpdate(); privateReminders.scheduleUpdate(); healthReminders.scheduleUpdate() }
             }
         }
         // Verlängert das Planungsfenster ohne Öffnen der App, liest nur den lokalen Stand (kein Abgleich).
-        .backgroundTask(.appRefresh(RosieReminders.refreshTask)) { [reminders, privateReminders] in
+        .backgroundTask(.appRefresh(RosieReminders.refreshTask)) { [reminders, privateReminders, healthReminders] in
             await reminders.updateNow()
             await privateReminders.updateNow()
-            await reminders.requestBackgroundRefresh(alsoNeeded: privateReminders.hasEnabled)
+            await healthReminders.updateNow()
+            await reminders.requestBackgroundRefresh(alsoNeeded: privateReminders.hasEnabled || healthReminders.hasEnabled)
         }
     }
 }
