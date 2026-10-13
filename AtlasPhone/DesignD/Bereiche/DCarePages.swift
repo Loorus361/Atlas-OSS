@@ -1,10 +1,11 @@
 import SwiftUI
 
 /// Pflegeaufgaben (Bereich Rosie → Pflege): alle aktiven Aufgaben nach Fälligkeit, abhaken über den Kreis
-/// (Wiegen-Aufgaben öffnen das Wiegen), Tippen öffnet die Aufgabe. Einrichten bleibt am Mac.
+/// (Wiegen-Aufgaben öffnen das Wiegen), Tippen öffnet die Aufgabe; Plus legt eine neue Aufgabe an.
 struct DCareTasksView: View {
     @Environment(CareModel.self) private var care
     @Environment(DNavigation.self) private var nav
+    @State private var creating = false
     @State private var error: String?
 
     var body: some View {
@@ -20,12 +21,22 @@ struct DCareTasksView: View {
                 ForEach(active) { state in
                     row(state).listRowInsets(EdgeInsets()).paperRow()
                 }
-            } footer: {
-                Text("Pflegeaufgaben werden am Mac eingerichtet.")
+            }
+            let paused = care.tasks.filter { $0.status == .paused }
+            if !paused.isEmpty {
+                Section("Pausiert") {
+                    ForEach(paused) { state in
+                        Button(state.task.title) { nav.push(.careTask(state.id)) }.paperRow()
+                    }
+                }
             }
         }
         .paperList()
         .navigationTitle("Pflege")
+        .toolbar { ToolbarItem(placement: .topBarTrailing) {
+            Button("Aufgabe anlegen", systemImage: "plus") { creating = true }.disabled(care.store == nil)
+        } }
+        .sheet(isPresented: $creating) { DCareTaskForm(original: nil) }
         .careAlert($error)
     }
 
@@ -66,6 +77,7 @@ struct DCareTaskView: View {
     @Environment(CareModel.self) private var care
     @Environment(DNavigation.self) private var nav
     let taskID: UUID
+    @State private var editing: CareTask?
     @State private var error: String?
 
     var body: some View {
@@ -122,6 +134,10 @@ struct DCareTaskView: View {
         }
         .paperList()
         .navigationTitle(state.task.title)
+        .toolbar { ToolbarItem(placement: .topBarTrailing) {
+            Button("Bearbeiten", systemImage: "pencil") { editing = state.task }
+        } }
+        .sheet(item: $editing) { DCareTaskForm(original: $0) }
         .safeAreaInset(edge: .bottom) {
             if state.status != .paused {
                 PaperPrimaryButton(title: state.task.recordsWeight ? "Gewicht eintragen" : "Erledigt") {

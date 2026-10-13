@@ -26,7 +26,7 @@ struct DFeedingSheet: View {
                 PaperGroup {
                     PaperFieldRow("Kein Futterplan", labelColor: Paper.secondary) { EmptyView() }
                 }
-                PaperFootnote("Futterplan am Mac einrichten.")
+                PaperFootnote("Futterplan im Bereich Rosie über „…“ einrichten.")
             }
         } bottom: {
             if let day {

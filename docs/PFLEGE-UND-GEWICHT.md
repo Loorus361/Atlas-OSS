@@ -64,3 +64,10 @@ derselbe Typ. Speicherung, Abgleich und Fälligkeit der Pflegeaufgaben sind dadu
   App meldet es); Erledigungen und Gewichtseinträge Last-Write-Wins (wie Gaben).
 - Server: Migration `server/notes-pilot/006-pflege.sql`, Vertrag
   [CARE-CONTRACT.md](../server/notes-pilot/CARE-CONTRACT.md). Am 27.09. nach Sicherung eingespielt ([VPS-STAND.md](VPS-STAND.md#pflege-und-gewicht)).
+
+## Einrichten am iPhone (#87)
+
+Rosie → Pflege bietet Anlegen, Bearbeiten und Pausieren, einschließlich Intervallen, Wochentagen, Starttag und
+Wiegen-Aufgaben. Pausierte Aufgaben bleiben auffindbar. Vor dem Speichern prüft der Speicher atomar den
+beim Öffnen gelesenen Stand. IDs und Erledigungen bleiben erhalten. Rosie → Gewicht bietet Zielgewicht ab
+einem Gültigkeitstag. Die vorhandenen Pflege-/Gewichtstabellen und der bestehende Abgleich werden verwendet.

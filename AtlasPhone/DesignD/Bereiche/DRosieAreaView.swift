@@ -9,15 +9,15 @@ struct DRosieAreaView: View {
     @Environment(GassiModel.self) private var gassi
     @Environment(NotesModel.self) private var notes
     @Environment(DNavigation.self) private var nav
+    @State private var editingPlan = false
 
     var body: some View {
         DAreaPage(area: .rosie) {
             Button("Gassi-Aufzeichnung", systemImage: "location") { nav.push(.gassiSettings) }
             Button("Richtzeiten der Mahlzeiten", systemImage: "clock") { nav.push(.routine(.mealTimes)) }
             Button("Einnahmezeiten der Medikamente", systemImage: "pills") { nav.push(.routine(.medicationSchedules)) }
-            Section("Am Mac einrichten") {
-                Text("Futterplan und Pflegeaufgaben")
-            }
+            Button("Futterplan", systemImage: "fork.knife") { editingPlan = true }
+            Button("Pflegeaufgaben", systemImage: "sparkles") { nav.push(.careTasks) }
         } content: {
             DTileGrid(count: 6) {
                 feedingTile
@@ -32,6 +32,7 @@ struct DRosieAreaView: View {
                 PaperLinkRow(title: "Verlauf", value: lastEntryText, symbol: "clock") { nav.push(.areaHistory(.rosie)) }
             }
         }
+        .sheet(isPresented: $editingPlan) { DFeedingPlanView() }
     }
 
     // MARK: Kacheln
@@ -44,7 +45,7 @@ struct DRosieAreaView: View {
             value = "\(RosieText.number(rosie.feedingDayKcal.rounded())) / \(RosieText.number(snapshot.plan.targetKcal.rounded()))"
             detail = snapshot.open.isEmpty ? "alle erfasst" : "\(snapshot.open.count) von \(snapshot.plan.mealCount) offen"
         } else {
-            value = "kein Plan"; detail = "am Mac einrichten"
+            value = "kein Plan"; detail = "einrichten"
         }
         return DStatusTile(label: "Fütterung", value: value, detail: detail) { nav.push(.feedingDay) }
     }
@@ -100,7 +101,7 @@ struct DRosieAreaView: View {
         if care.loadError != nil && active.isEmpty {
             value = "unbekannt"; detail = nil
         } else if active.isEmpty {
-            value = "keine Aufgaben"; detail = "am Mac einrichten"
+            value = "keine Aufgaben"; detail = "einrichten"
         } else if due.isEmpty {
             value = "nichts fällig"; detail = nil
         } else {
