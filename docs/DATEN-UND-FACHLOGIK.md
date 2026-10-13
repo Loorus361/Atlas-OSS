@@ -64,6 +64,14 @@ Einmalig mit `swift run RosieWebImport <export> <ziel.sqlite> --summary <datei>`
 - iPhone „Heute“ zeigt nach allen geplanten Mahlzeiten die zusätzliche Fütterung samt „X von Y kcal gefüttert“ nur bei mehr als 10 % offenem Tagesziel (Issue #50). Der zentrale Schwellenwert liegt in `FeedingRemainder.threshold` (`AtlasRosie/Logic/FeedingRemainder.swift`) und gilt auch für die Futtererinnerung (#58); gerechnet wird mit ungerundeten Kalorien. Offene geplante Mahlzeiten und der Zugang im Bereich Rosie bleiben unabhängig davon erreichbar.
 - Tageszuordnung `Europe/Berlin`. Uhrzeiteingabe prüft Wertebereiche und Sommerzeitlücken; unverändert eingegebene doppelte Herbst-Uhrzeiten behalten ihren ursprünglichen Zeitpunkt.
 
+### Futterplan am iPhone (#87)
+
+Rosie → „…“ → Futterplan erlaubt Tagesziel, Mahlzeitenzahl, Futtersorten, Energie und Anteile sowie
+Gültigkeit ab heute oder einem späteren Datum. Geplante zukünftige Stände sind auswählbar. Der gleiche
+Entwurfsbaustein wie am Mac berechnet Anteile und Vorschläge. Ein Plan desselben Datums behält seine ID;
+abgeschlossene Fütterungen behalten ihre Portionen und Energiewerte. Ein seit dem Öffnen veränderter
+Planbestand wird atomar abgewiesen. Richtzeiten bleiben in ihrer bisherigen, gerätelokalen Einstellung.
+
 ### Futtertag und Tageswechsel 04:00 (Issue #61)
 
 - Jede Fütterung speichert ihren Futtertag (`feeding_meal.day`) getrennt vom tatsächlichen Zeitpunkt (`recorded_at`). Zulässig ist der Kalendertag des Zeitpunkts oder dessen Vortag; der Zeitpunkt wird nie zurückdatiert. Server und Schema blieben unverändert (der Server prüft keinen Zusammenhang).
@@ -139,11 +147,3 @@ Zuständigkeiten: `AtlasRosie/Logic/MealTargetTime.swift`, `AtlasRosie/Storage/M
 - Planung löschen nur ohne lokale Gabe-Referenzen, auch zurückgenommene Gaben schützen vor Löschen. Sonst „Beenden“ (ab morgen; eine erst künftig beginnende Einnahmezeit entfällt dabei ganz). Importkatalog und Originalquelle werden nie dadurch gelöscht.
 
 Offen bleiben historischer Planeditor, freie rückwirkende Neuanlage fehlender Einträge, direkte Wiederaufnahme beendeter Einnahmezeiten. Erinnerungen an offene Gaben: [ERINNERUNGEN.md](ERINNERUNGEN.md). Für künftige Versicherungsfunktionen Rechnung, Einreichung, Entscheidung und tatsächlichen Zahlungseingang getrennt halten. [Sync-Entscheidungen](SYNC.md) ersetzen diese fachlichen Regeln nicht.
-
-## Futterplan am iPhone (#87)
-
-Rosie → „…“ → Futterplan erlaubt Tagesziel, Mahlzeitenzahl, Futtersorten, Energie und Anteile sowie
-Gültigkeit ab heute oder einem späteren Datum. Geplante zukünftige Stände sind auswählbar. Der gleiche
-Entwurfsbaustein wie am Mac berechnet Anteile und Vorschläge. Ein Plan desselben Datums behält seine ID;
-abgeschlossene Fütterungen behalten ihre Portionen und Energiewerte. Ein seit dem Öffnen veränderter
-Planbestand wird atomar abgewiesen. Richtzeiten bleiben in ihrer bisherigen, gerätelokalen Einstellung.
