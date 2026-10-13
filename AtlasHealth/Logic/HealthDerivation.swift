@@ -223,8 +223,9 @@ struct HealthLedger: Sendable {
         case .notSubmitted: a.notSubmitted = expected
         case .held: a.held = expected
         case .notNeeded: break
-        case .due: a.reimbursed = prior; a.due = max(0, expected - prior)
-        case .submitted: a.reimbursed = prior; a.pending = max(0, expected - prior)
+        // Ohne Begrenzung auf 0: Minderungspositionen sind negativ und müssen ihr Vorzeichen behalten.
+        case .due: a.reimbursed = prior; a.due = expected - prior
+        case .submitted: a.reimbursed = prior; a.pending = expected - prior
         case .settled(let value, _, _):
             a.reimbursed = value
             // Was an die Ergänzung weitergeht, ist kein endgültiger Fehlbetrag der Beihilfe.

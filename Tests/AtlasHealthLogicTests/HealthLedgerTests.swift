@@ -124,6 +124,17 @@ final class HealthLedgerTests: XCTestCase {
         XCTAssertEqual(bonus.kind, .holdPays)
     }
 
+    /// Codex-Nachprüfung #82: Minderungen behalten bei eingereichten Positionen ihr Vorzeichen.
+    func testNegativePositionWhileSubmitted() {
+        let invoice = HealthInvoice(practice: "A", invoiceDay: "2026-09-01",
+                                    positions: [HealthPosition(text: "x", amount: 100), HealthPosition(text: "Minderung", amount: -20)])
+        let subs = [HealthSubmission(payer: .beihilfe, day: "2026-09-02", invoiceIDs: [invoice.id]),
+                    HealthSubmission(payer: .insurer, day: "2026-09-02", invoiceIDs: [invoice.id])]
+        let status = HealthLedger(invoices: [invoice], submissions: subs, decisions: []).status(invoice)
+        XCTAssertEqual(status.total.pending, 80)
+        XCTAssertEqual(status.ownShare, 0)
+    }
+
     func testMoneyParsing() {
         XCTAssertEqual(HealthText.parseMoney("1.234,56 €"), Decimal(string: "1234.56"))
         XCTAssertEqual(HealthText.parseMoney("278.82"), Decimal(string: "278.82"))

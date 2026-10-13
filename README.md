@@ -21,7 +21,9 @@ Persönliche native App für Mac und iPhone für unabhängige Lebens- und Arbeit
 
 - **iPhone (`AtlasPhone`):** „Heute“, „Rosie“ und „Verlauf“ zeigen echte Fütterungen, Gaben und Notizen aus der lokalen Datenbank; Fütterung eintragen (vorbereitete Mengen bleiben lokal als Entwurf erhalten), korrigieren und entfernen, Einnahmezeiten abhaken und zurücknehmen, gegebene Medikamente in Uhrzeit und Menge korrigieren. Abgleich über denselben Server wie der Mac ([Plan](docs/FUETTERUNG-ABGLEICH.md), [Serververtrag](server/notes-pilot/ROSIE-CONTRACT.md)). Pläne und Einnahmezeiten richtet nur der Mac ein.
 
-Tierarzt und Versicherung sind noch nicht eingerichtet. Arbeit hat außer Notizen keine Fachfunktionen. KI-Zugriff: lokaler, rein lesender MCP-Server für Claude am Mac (#88, [Entwicklung](docs/ENTWICKLUNG.md#mcp-server-für-claude)); der Server-Weg (#6) bleibt zurückgestellt. Die Web-App wird seit dem Umstieg nur noch gelesen; kein Live-Abgleich.
+- **Gesundheit (Issue #82):** eigener Bereich für Arztrechnungen mit Positionen, Einreichungen bei Beihilfe, Barmenia und Ergänzungstarif, Bescheiden je Position, Fristen, Beitragsrückerstattung und einer täglichen Erinnerung. iPhone erfasst (auch per Scan von Foto oder PDF), Mac zeigt nur an. Eigene Datenbank, Serverabgleich ([GESUNDHEIT.md](docs/GESUNDHEIT.md)).
+
+Tierarzt (Rosie) ist noch nicht eingerichtet. Arbeit hat außer Notizen keine Fachfunktionen. KI-Zugriff: lokaler, rein lesender MCP-Server für Claude am Mac (#88, [Entwicklung](docs/ENTWICKLUNG.md#mcp-server-für-claude)); der Server-Weg (#6) bleibt zurückgestellt. Die Web-App wird seit dem Umstieg nur noch gelesen; kein Live-Abgleich.
 
 ## Starten
 
@@ -53,6 +55,7 @@ Roadmap und Ideen werden als [GitHub-Issues](https://github.com/Loorus361/Atlas-
 | [docs/PFLEGE-UND-GEWICHT.md](docs/PFLEGE-UND-GEWICHT.md) | Pflegeaufgaben und Gewicht: Regeln, Speicher, Abgleich |
 | [docs/ERINNERUNGEN.md](docs/ERINNERUNGEN.md) | Erinnerungen: gemeinsamer Kern, Zustellung, Rosie-Regeln, Grenzen |
 | [docs/PRIVAT.md](docs/PRIVAT.md) | Privat: Einnahmen-Tracker und eigenes Gewicht, Regeln, Speicher, Abgleich, Server |
+| [docs/GESUNDHEIT.md](docs/GESUNDHEIT.md) | Gesundheit: Rechnungen, Beihilfe, Barmenia, Ergänzung, Fristen, Scan, Abgleich |
 | [docs/VPS-STAND.md](docs/VPS-STAND.md) | Serverzugang, letzter geprüfter Stand, Vorbereitung |
 | [docs/design/GESTALTUNG.md](docs/design/GESTALTUNG.md) | Abgenommene Gestaltung Mac und iPhone (Grundlage für #66) |
 | `Atlas/` | Mac-App: Code und verwendete Assets |
@@ -62,6 +65,7 @@ Roadmap und Ideen werden als [GitHub-Issues](https://github.com/Loorus361/Atlas-
 | `AtlasCare/` | Pflege- und Gewichtskern: Fälligkeit, lokale Datenbank, Abgleich, Anzeigeformate (iPhone und Mac) |
 | `AtlasRhythm/` | Gemeinsamer Rhythmus (täglich, alle n Tage/Wochen/Monate, Wochentage) und Fälligkeit für Pflege und Privat |
 | `AtlasPrivate/` | Privat-Kern: Einnahmen-Tracker, eigenes Gewicht, lokale Datenbank, Abgleich (iPhone und Mac) |
+| `AtlasHealth/` | Gesundheit-Kern: Rechnungen, Einreichungen, Bescheide, Ableitung, Beleg-Auslesen, Abgleich (iPhone und Mac) |
 | `AtlasReminders/` | Gemeinsamer Erinnerungskern (Modell, Vorabplanung) und Zustellung über lokale Mitteilungen (nur iPhone) |
 | `AtlasPhoneWidgets/` | Live Activity und Gassi-Schalter (Extension) |
 | `AtlasNotes/` | Gemeinsamer Notizkern für Mac und iPhone: Regeln, lokale Datenbank, Abgleich; `UI/` enthält die gemeinsame Tags-Eingabe |

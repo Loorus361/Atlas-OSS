@@ -228,9 +228,12 @@ struct DHealthDecisionSheet: View {
         }
         .onAppear(perform: load)
         .onChange(of: chosenPayer) {
-            // Beträge gelten je Kostenträger; beim Wechsel neu aus dem Erwarteten vorbefüllen.
+            // Nur bei neuen Bescheiden (dort ist der Kostenträger wählbar): Beträge gelten je Kostenträger und werden
+            // neu aus dem Erwarteten vorbefüllt. Beim Bearbeiten setzt `load()` den Kostenträger; die geladenen
+            // Beträge und Gründe bleiben (Codex-Nachprüfung #82).
+            guard editing == nil else { return }
             amounts = [:]; reasons = [:]
-            if editing == nil { selected = waitingInvoices.map(\.id).filter { invoiceIDs.contains($0) || invoiceIDs.isEmpty } }
+            selected = waitingInvoices.map(\.id).filter { invoiceIDs.contains($0) || invoiceIDs.isEmpty }
         }
         .privateAlert($error)
     }
