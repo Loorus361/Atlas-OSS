@@ -354,4 +354,3 @@ public enum OpenMeteoWeatherParser {
         return snapshot
     }
 }
-
