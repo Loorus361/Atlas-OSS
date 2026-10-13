@@ -6,6 +6,7 @@ struct AtlasRoot: View {
     let workspace: FeedingWorkspace
     @State private var area = WorkspaceArea.rosie
     @State private var page = WorkspacePage.overview
+    @State private var noteArea: NoteArea?
     @Environment(\.scenePhase) private var phase
     @Environment(CareModel.self) private var care
     @Environment(PrivateModel.self) private var personal
@@ -15,8 +16,12 @@ struct AtlasRoot: View {
     var body: some View {
         WorkspaceLayout(area: area, page: page, subtitle: subtitle, selectPage: navigate, selectArea: selectArea) {
             Group {
-                if page == .notes {
-                    NotesPage()
+                if page == .overview {
+                    AtlasDashboard(workspace: workspace, navigate: navigate, openNotes: { selected in
+                        noteArea = selected; page = .notes
+                    })
+                } else if page == .notes {
+                    NotesPage(area: $noteArea)
                 } else if page == .trash {
                     TrashPage()
                 } else if area == .rosie {
@@ -54,7 +59,8 @@ struct AtlasRoot: View {
     }
     private var subtitle: String {
         switch page {
-        case .notes: "Alle Bereiche"
+        case .overview: DayKey.display(workspace.today)
+        case .notes: noteArea?.title ?? "Alle Bereiche"
         case .trash: "Nach \(NoteTrash.retentionDays) Tagen endgültig entfernt"
         case .rosie(.history), .rosie(.medications), .rosie(.walks): "\(area.rawValue) · \(DayKey.display(workspace.selectedDay))"
         default: "\(area.rawValue) · \(DayKey.display(workspace.today))"
@@ -62,6 +68,13 @@ struct AtlasRoot: View {
     }
     private func navigate(_ destination: WorkspacePage) {
         page = destination
+        switch destination {
+        case .rosie: area = .rosie
+        case .personal: area = .personal
+        case .health: area = .health
+        case .notes: noteArea = nil
+        default: break
+        }
         if [.overview, .rosie(.feeding), .rosie(.medications)].contains(destination), !workspace.isToday {
             workspace.select(workspace.today)
         }

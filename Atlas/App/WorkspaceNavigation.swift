@@ -14,12 +14,12 @@ enum WorkspaceArea: String, CaseIterable, Identifiable {
     }
     var pages: [WorkspacePage] {
         switch self {
-        case .rosie: [.overview] + RosiePage.allCases.map(WorkspacePage.rosie)
+        case .rosie: RosiePage.allCases.map(WorkspacePage.rosie)
         // Privat hat noch keine Übersicht; die Fachseiten genügen (Issue #47).
         case .personal: PersonalPage.allCases.map(WorkspacePage.personal)
         // Gesundheit am Mac nur lesend; erfasst wird am iPhone (Issue #82).
         case .health: HealthPage.allCases.map(WorkspacePage.health)
-        case .work: [.overview]
+        case .work: []
         }
     }
 }
@@ -49,7 +49,7 @@ enum HealthPage: String, CaseIterable, Hashable {
 enum WorkspacePage: Hashable {
     case overview, notes, trash, rosie(RosiePage), personal(PersonalPage), health(HealthPage)
     /// Seiten, die in jedem Bereich gleich sind (bereichsübergreifend).
-    static let global: [WorkspacePage] = [.notes, .trash]
+    static let global: [WorkspacePage] = [.overview, .notes, .trash]
     var title: String {
         switch self {
         case .overview: "Übersicht"

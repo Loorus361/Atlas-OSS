@@ -3,13 +3,15 @@ import SwiftUI
 /// Bereichsübergreifende Notizen: Liste mit Suche links, ruhige Schreibfläche rechts.
 struct NotesPage: View {
     @Environment(NotesModel.self) private var model
+    @Binding var area: NoteArea?
     @State private var selection: UUID?
     @State private var query = ""
 
     private var visible: [LocalNote] {
         let q = query.trimmingCharacters(in: .whitespaces)
-        guard !q.isEmpty else { return model.notes }
-        return model.notes.filter { $0.matches(q) }
+        return model.notes.filter { note in
+            (area == nil || note.knownArea == area) && (q.isEmpty || note.matches(q))
+        }
     }
 
     var body: some View {
@@ -31,7 +33,7 @@ struct NotesPage: View {
                 if model.notes.isEmpty {
                     ContentUnavailableView("Keine Notizen", systemImage: "note.text")
                 } else if visible.isEmpty {
-                    ContentUnavailableView.search(text: query)
+                    ContentUnavailableView(query.isEmpty ? "Keine Notizen in diesem Bereich" : "Keine passenden Notizen", systemImage: "note.text")
                 }
             }
             .onDeleteCommand { if let selection { delete(selection) } }
@@ -47,7 +49,14 @@ struct NotesPage: View {
             .background(Color(nsColor: .textBackgroundColor))
         }
         .searchable(text: $query, placement: .toolbar, prompt: "Text oder #Tag suchen")
+        .onChange(of: area) { selection = nil }
         .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                Picker("Bereich", selection: $area) {
+                    Text("Alle Bereiche").tag(Optional<NoteArea>.none)
+                    ForEach(NoteArea.allCases) { Text($0.title).tag(Optional($0)) }
+                }
+            }
             ToolbarItem(placement: .primaryAction) {
                 Button("Neue Notiz", systemImage: "square.and.pencil", action: newNote)
                     .keyboardShortcut("n", modifiers: .command)
