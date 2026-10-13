@@ -1,11 +1,12 @@
 import SwiftUI
 
 /// Rosies Gewicht in Papier (Bereich Rosie → Gewicht), Funktionen wie `WeightView`: letzter Wert mit Abstand zum
-/// damals gültigen Ziel, Kurve mit Zielgewicht, Einträge (Tippen korrigiert). Das Zielgewicht legt der Mac fest.
+/// damals gültigen Ziel, Kurve mit Zielgewicht, Einträge (Tippen korrigiert). Zielgewichte lassen sich hier ebenfalls festlegen.
 struct DRosieWeightView: View {
     @Environment(CareModel.self) private var care
     @Environment(DNavigation.self) private var nav
     @State private var months: Int? = 3
+    @State private var settingTarget = false
 
     var body: some View {
         List {
@@ -26,9 +27,15 @@ struct DRosieWeightView: View {
                         .paperRow()
                 } footer: {
                     if let target = care.currentTarget {
-                        Text("Gestrichelt: Zielgewicht, aktuell \(WeightText.kg(target.kg)) seit \(CareText.day(target.validFrom)). Das Zielgewicht wird am Mac festgelegt.")
+                        Text("Gestrichelt: Zielgewicht, aktuell \(WeightText.kg(target.kg)) seit \(CareText.day(target.validFrom)).")
                     }
                 }
+            }
+            Section("Zielgewicht") {
+                ForEach(care.targets) { target in
+                    LabeledContent("Ab \(CareText.day(target.validFrom))", value: WeightText.kg(target.kg)).paperRow()
+                }
+                Button("Zielgewicht festlegen") { settingTarget = true }.paperRow().disabled(care.store == nil)
             }
             Section("Einträge") {
                 // Unlesbarer Speicher ist nicht „noch kein Gewicht“.
@@ -51,6 +58,7 @@ struct DRosieWeightView: View {
         }
         .paperList()
         .navigationTitle("Gewicht")
+        .sheet(isPresented: $settingTarget) { DRosieTargetForm() }
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button("Gewicht eintragen", systemImage: "plus") { nav.present(.weighRosie) }

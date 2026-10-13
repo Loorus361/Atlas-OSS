@@ -58,6 +58,13 @@ derselbe Typ. Speicherung, Abgleich und Fälligkeit der Pflegeaufgaben sind dadu
   gespeicherte Genauigkeit hinaus. Fehlendes Ziel ist „kein Ziel“, nicht 0. Abstand zum Ziel eines Eintrags nutzt
   das an dessen Tag gültige Ziel.
 
+## Einrichten am iPhone (#87)
+
+Rosie → Pflege bietet Anlegen, Bearbeiten und Pausieren, einschließlich Intervallen, Wochentagen, Starttag und
+Wiegen-Aufgaben. Pausierte Aufgaben bleiben auffindbar. Vor dem Speichern prüft der Speicher atomar den
+beim Öffnen gelesenen Stand. IDs und Erledigungen bleiben erhalten. Rosie → Gewicht bietet Zielgewicht ab
+einem Gültigkeitstag. Die vorhandenen Pflege-/Gewichtstabellen und der bestehende Abgleich werden verwendet.
+
 ## Speicher und Abgleich
 
 - Eigener Kern `AtlasCare/` (Logic, Storage, State, Sync) für Mac und iPhone, eigene Datenbank
