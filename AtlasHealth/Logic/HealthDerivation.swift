@@ -289,8 +289,12 @@ struct HealthBonusVerdict: Equatable, Sendable {
         case holdPays
     }
     let year: Int
+    /// Zurückgehaltene, bonusschädliche Barmenia-Anteile (Grundlage des Vergleichs).
     let held: Decimal
     let heldCount: Int
+    /// Alles Zurückgehaltene einschließlich unschädlicher Rechnungen (Anzeige).
+    var allHeld: Decimal = 0
+    var allHeldCount = 0
     let possible: Decimal?
     let kind: Kind
 
@@ -310,6 +314,8 @@ struct HealthBonusVerdict: Equatable, Sendable {
             else if lost { .alreadyLost }
             else if let bonus { held > bonus.amount ? .submitPays : .holdPays }
             else { .amountMissing }
-        return HealthBonusVerdict(year: year, held: held, heldCount: heldStatuses.count, possible: bonus?.amount, kind: kind)
+        return HealthBonusVerdict(year: year, held: held, heldCount: heldStatuses.count,
+                                  allHeld: allHeld.reduce(Decimal(0)) { $0 + ($1.amounts[.insurer]?.held ?? 0) },
+                                  allHeldCount: allHeld.count, possible: bonus?.amount, kind: kind)
     }
 }

@@ -120,7 +120,7 @@ struct DHealthAreaView: View {
     private var bonusValue: String {
         let year = Int(health.today.prefix(4)) ?? 0
         let verdict = health.bonusVerdict(year: year)
-        return verdict.heldCount == 0 ? "nichts zurückgehalten" : "\(verdict.heldCount) zurückgehalten"
+        return verdict.allHeldCount == 0 ? "nichts zurückgehalten" : "\(verdict.allHeldCount) zurückgehalten"
     }
 }
 
@@ -233,9 +233,13 @@ struct DHealthBonusView: View {
                     }
                     .listRowInsets(EdgeInsets()).paperRow()
                     PaperFieldRow("Zurückgehalten") {
-                        PaperValueText(text: verdict.heldCount == 0 ? "—" : "\(HealthText.money(verdict.held)) · \(verdict.heldCount)")
+                        PaperValueText(text: verdict.allHeldCount == 0 ? "—" : "\(HealthText.money(verdict.allHeld)) · \(verdict.allHeldCount)")
                     }
                     .listRowInsets(EdgeInsets()).paperRow()
+                    if verdict.allHeld != verdict.held {
+                        PaperFieldRow("davon schadet nicht") { PaperValueText(text: HealthText.money(verdict.allHeld - verdict.held)) }
+                            .listRowInsets(EdgeInsets()).paperRow()
+                    }
                     Text(HealthText.bonus(verdict)).font(.footnote)
                         .foregroundStyle(verdict.kind == .alreadyLost || verdict.kind == .submitPays ? Paper.overdue : Paper.secondary)
                         .paperRow()
