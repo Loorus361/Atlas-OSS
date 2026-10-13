@@ -1,8 +1,8 @@
 import SwiftUI
 
 /// Bereich Rosie (D4): je Modul eine Statuskachel aus echten Werten (Fütterung, Medikamente, Gassi, Pflege, Gewicht,
-/// Notizen), darunter Verlauf des Bereichs. „…“: Gassi-Aufzeichnung, Richtzeiten, Einnahmezeiten und der Hinweis, was am Mac
-/// eingerichtet wird. Erinnerungen aller Bereiche liegen in den Einstellungen (Rückmeldung Carlos 12.10.). Tierarzt und Versicherung erscheinen erst mit echter Funktion (#5, #8).
+/// Notizen), darunter Verlauf des Bereichs. „…“: Gassi-Aufzeichnung, Futterplan, Richtzeiten und Einnahmezeiten.
+/// Erinnerungen aller Bereiche liegen in den Einstellungen (Rückmeldung Carlos 12.10.). Tierarzt und Versicherung erscheinen erst mit echter Funktion (#5, #8).
 struct DRosieAreaView: View {
     @Environment(RosieModel.self) private var rosie
     @Environment(CareModel.self) private var care

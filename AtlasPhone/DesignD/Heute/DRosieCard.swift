@@ -134,7 +134,8 @@ struct DRosieCard: View {
             PaperRow(control: .plus(.rosie, label: "\(name) eintragen", action: { nav.present(.feeding) }),
                      title: name, subtitle: feedingSubtitle(snapshot), trailing: trailing, onOpen: { nav.present(.feeding) })
         } else {
-            PaperRow(control: .symbol("fork.knife", .rosie), title: "Kein Futterplan", subtitle: "Am Mac einrichten")
+            PaperRow(control: .symbol("fork.knife", .rosie), title: "Kein Futterplan", subtitle: "Im Rosie-Menü einrichten",
+                     onOpen: { nav.push(.rosie) })
         }
     }
 
