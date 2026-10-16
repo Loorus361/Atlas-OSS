@@ -40,15 +40,16 @@ final class GassiSync: SyncParticipant {
         if let rejected { throw rejected }
     }
 
-    /// Runden mit Herkunftskennzeichen (Issue #62) gehen über `push_gassi_walk_v2` hoch. Fehlt die Funktion (Server
-    /// ohne Migration 008), gehen aufgezeichnete Runden ohne Kennzeichen über den bisherigen Weg hoch; nachgetragene,
+    /// Runden gehen über `push_gassi_walk_v2` hoch (Issue #62), auch ohne Herkunft: Nur so kommt ein Zurücksetzen der
+    /// Routenherkunft (Original wiederherstellen) beim Server an. Fehlt die Funktion (Server ohne Migration 008), gehen
+    /// aufgezeichnete Runden über den bisherigen Weg hoch; nachgetragene,
     /// nachgezeichnete und korrigierte bleiben lokal ausstehend, bis der Server sie annimmt. Andere Runden laufen weiter.
     private func pushWalks(_ client: PostgrestClient) async throws {
         var serverLacksV2 = false
         for sent in try store.pendingWalks() {
             let response: GassiWalkResponse
             do {
-                if sent.hasKinds && !serverLacksV2 {
+                if !serverLacksV2 {
                     do {
                         response = try await client.rpc("push_gassi_walk_v2", params: GassiWalkParamsV2(sent)).execute().value
                     } catch let error as PostgrestError where Self.isMissingFunction(error) {

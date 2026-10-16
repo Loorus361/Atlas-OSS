@@ -38,8 +38,6 @@ struct StoredGassiWalkRow: GassiRow {
     var entry_kind: String?
     var route_source: String?
 
-    /// Kennzeichen, die nur `push_gassi_walk_v2` (Servermigration 008) überträgt.
-    var hasKinds: Bool { entry_kind != nil || route_source != nil }
     /// Kennzeichen mit eigener Bedeutung (nachgetragen, nachgezeichnet, korrigiert): Ohne 008 bleibt die Runde lokal
     /// ausstehend, statt sie ohne Kennzeichen hochzuladen.
     var hasMarkedKinds: Bool {
