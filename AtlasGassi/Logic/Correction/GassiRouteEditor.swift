@@ -2,7 +2,13 @@ import Foundation
 
 /// Bearbeitung einer Route mit Wegpunkten (Issue #70): ziehen, löschen, ergänzen, an Wege ausrichten und mehrstufiges
 /// Rückgängig/Wiederholen. Reiner Wert ohne MapKit und Speicher; jede Aktion ist genau ein Rückgängig-Schritt.
+///
+/// Zeichenmodus (Issue #62): derselbe Editor mit leerer Route statt GPS-Linie. Antippen der Karte hängt einen Punkt an
+/// (auf der Linie: fügt ihn dort ein), alle Punkte lassen sich ziehen und löschen, „An Wege ausrichten“ wirkt gleich.
+/// Es gibt keine Messzeiten: keine Tempogrenze, die Zeiten verteilt erst der Speicher (`GassiDrawnRoute`).
 public struct GassiRouteEditor: Sendable {
+    public enum Mode: Sendable { case correction, drawing }
+    public let mode: Mode
     /// Unveränderte Route beim Öffnen; Grundlage jeder Berechnung und Prüfstand beim Sichern.
     public let base: GassiRoute
     public private(set) var state: GassiRouteEditState
@@ -13,9 +19,36 @@ public struct GassiRouteEditor: Sendable {
     private var accuracyStepOpen = false
 
     public init(route: GassiRoute, maxAccuracyMeters: Double = GassiRouteAccuracy.standard) {
+        mode = .correction
         base = route
         state = Self.suggestion(for: route, maxAccuracyMeters: maxAccuracyMeters)
         initial = state
+    }
+
+    /// Zeichnen auf leerer Karte bzw. Weiterzeichnen einer gezeichneten Route (`points`, gerade Abschnitte).
+    public init(drawing points: [GassiCoordinate]) {
+        mode = .drawing
+        base = GassiRoute()
+        let waypoints = points.map { GassiRouteWaypoint(time: Self.drawingTime, coordinate: $0) }
+        state = GassiRouteEditState(chains: waypoints.isEmpty ? [] : [
+            GassiWaypointChain(segmentID: UUID(), waypoints: waypoints,
+                               sections: Array(repeating: .straight, count: waypoints.count - 1))
+        ], addedPoints: [])
+        initial = state
+    }
+
+    /// Wegpunkte im Zeichenmodus haben keine Messzeit.
+    static let drawingTime = Date(timeIntervalSince1970: 0)
+
+    /// Gezeichnete Linie (Wegpunkte und Ecken ausgerichteter Wege) in Reihenfolge.
+    public var drawnCoordinates: [GassiCoordinate] {
+        guard let chain = state.chains.first, let first = chain.waypoints.first else { return [] }
+        var result = [first.coordinate]
+        for (k, section) in chain.sections.enumerated() {
+            if case .path(let line) = section { result += line.dropFirst().dropLast() }
+            result.append(chain.waypoints[k + 1].coordinate)
+        }
+        return result
     }
 
     private static func suggestion(for route: GassiRoute, maxAccuracyMeters: Double) -> GassiRouteEditState {
@@ -72,6 +105,7 @@ public struct GassiRouteEditor: Sendable {
     /// Reglerbewegungen bilden einen Rückgängig-Schritt.
     @discardableResult
     public mutating func setMaxAccuracy(_ meters: Double) -> Bool {
+        guard mode == .correction else { return false }
         let value = GassiRouteAccuracy.clamped(meters)
         guard value != state.maxAccuracyMeters else { return false }
         let next = Self.suggestion(for: base, maxAccuracyMeters: value)
@@ -119,6 +153,7 @@ public struct GassiRouteEditor: Sendable {
     /// Ob die angrenzenden Abschnitte nach dem Verschieben in ihrer gemessenen Zeit noch zu Fuß erreichbar sind.
     public func canMove(_ id: UUID, to coordinate: GassiCoordinate) -> Bool {
         guard let (c, i) = locate(id) else { return false }
+        if mode == .drawing { return true }
         let points = state.chains[c].waypoints
         let neighbors = [i > 0 ? points[i - 1] : nil, i + 1 < points.count ? points[i + 1] : nil].compactMap { $0 }
         return neighbors.allSatisfy { other in
@@ -133,6 +168,7 @@ public struct GassiRouteEditor: Sendable {
     /// Anfang und Ende einer Linie bleiben (sonst gäbe es dort keine Linie, auf die Rohpunkte gelegt werden können).
     public func canDelete(_ id: UUID) -> Bool {
         guard let (c, i) = locate(id) else { return false }
+        if mode == .drawing { return true }
         return i > 0 && i < state.chains[c].waypoints.count - 1
     }
 
@@ -140,6 +176,17 @@ public struct GassiRouteEditor: Sendable {
     @discardableResult
     public mutating func delete(_ id: UUID) -> Bool {
         guard canDelete(id), let (c, i) = locate(id) else { return false }
+        if mode == .drawing {
+            return record { state in
+                let count = state.chains[c].waypoints.count
+                state.chains[c].waypoints.remove(at: i)
+                if count == 1 { state.chains.remove(at: c); return true }
+                if i == 0 { state.chains[c].sections.removeFirst() }
+                else if i == count - 1 { state.chains[c].sections.removeLast() }
+                else { state.chains[c].sections.replaceSubrange((i - 1)...i, with: [.straight]) }
+                return true
+            }
+        }
         return record { state in
             let removed = state.chains[c].waypoints.remove(at: i)
             state.chains[c].sections.replaceSubrange((i - 1)...i, with: [.straight])
@@ -153,6 +200,7 @@ public struct GassiRouteEditor: Sendable {
     /// neuer Rohpunkt mit interpolierter Zeit; die Linie selbst ändert sich nicht. Gibt die neue Kennung zurück.
     @discardableResult
     public mutating func insert(near coordinate: GassiCoordinate, maximumMeters: Double) -> UUID? {
+        if mode == .drawing { return insertDrawn(near: coordinate, maximumMeters: maximumMeters) }
         let route = correctedRoute
         let corrected = route.points
         // Getroffen wird die gezeichnete Linie: nur Punkte, die auch die Vorschau verwendet.
@@ -199,6 +247,56 @@ public struct GassiRouteEditor: Sendable {
             state.addedPoints.append(GassiRoutePoint(timestamp: best.time, latitude: best.coordinate.latitude,
                 longitude: best.coordinate.longitude, horizontalAccuracy: GassiRouteCorrection.correctedAccuracyMeters,
                 segmentID: chain.segmentID))
+            return true
+        }
+        return added ? waypoint.id : nil
+    }
+
+    /// Wie viele Punkte eine gezeichnete Route noch aufnehmen kann.
+    private var drawingBudget: Int { GassiDrawnRoute.maximumPoints - drawnCoordinates.count }
+
+    /// Zeichenmodus: Punkt auf dem nächsten Abschnitt einfügen, wenn die Linie höchstens `maximumMeters` entfernt ist.
+    private mutating func insertDrawn(near coordinate: GassiCoordinate, maximumMeters: Double) -> UUID? {
+        guard drawingBudget > 0, let chain = state.chains.first else { return nil }
+        var best: (section: Int, meters: Double, coordinate: GassiCoordinate)?
+        for k in chain.sections.indices {
+            let a = chain.waypoints[k].coordinate, b = chain.waypoints[k + 1].coordinate
+            let line: [GassiCoordinate]
+            if case .path(let path) = chain.sections[k] { line = path } else { line = [a, b] }
+            guard let hit = GassiPolyline.nearest(to: coordinate, on: line), hit.meters <= maximumMeters,
+                  best.map({ hit.meters < $0.meters }) ?? true else { continue }
+            best = (k, hit.meters, hit.coordinate)
+        }
+        guard let best else { return nil }
+        let waypoint = GassiRouteWaypoint(time: Self.drawingTime, coordinate: best.coordinate)
+        let added = record { state in
+            let shape = state.chains[0].sections[best.section]
+            let halves: [GassiSectionShape]
+            if case .path(let line) = shape {
+                let (first, second) = GassiPolyline.split(line, at: best.coordinate)
+                halves = [.path(first), .path(second)]
+            } else {
+                halves = [.straight, .straight]
+            }
+            state.chains[0].waypoints.insert(waypoint, at: best.section + 1)
+            state.chains[0].sections.replaceSubrange(best.section...best.section, with: halves)
+            return true
+        }
+        return added ? waypoint.id : nil
+    }
+
+    /// Zeichenmodus: neuen Punkt ans Ende hängen (der erste Punkt ist der Start).
+    @discardableResult
+    public mutating func append(_ coordinate: GassiCoordinate) -> UUID? {
+        guard mode == .drawing, drawingBudget > 0 else { return nil }
+        let waypoint = GassiRouteWaypoint(time: Self.drawingTime, coordinate: coordinate)
+        let added = record { state in
+            if state.chains.isEmpty {
+                state.chains = [GassiWaypointChain(segmentID: UUID(), waypoints: [waypoint], sections: [])]
+            } else {
+                state.chains[0].waypoints.append(waypoint)
+                state.chains[0].sections.append(.straight)
+            }
             return true
         }
         return added ? waypoint.id : nil
@@ -257,8 +355,10 @@ public struct GassiRouteEditor: Sendable {
     @discardableResult
     public mutating func applyAlignment(_ paths: [AlignmentRequest: [GassiCoordinate]]) -> Int {
         var aligned = 0
-        var budget = GassiRoute.maximumPoints - base.points.count - state.addedPoints.count
-            - state.chains.flatMap(\.sections).reduce(0) { $0 + Self.corners(of: $1) }
+        var budget = mode == .drawing ? drawingBudget
+            : GassiRoute.maximumPoints - base.points.count - state.addedPoints.count
+                - state.chains.flatMap(\.sections).reduce(0) { $0 + Self.corners(of: $1) }
+        let drawing = mode == .drawing
         _ = record { state in
             for c in state.chains.indices {
                 let chain = state.chains[c]
@@ -269,7 +369,7 @@ public struct GassiRouteEditor: Sendable {
                     // Ecken brauchen neue Punkte: nur so viele Wege, wie in die Punktgrenze passen.
                     let corners = (path?.count ?? 0) - Self.corners(of: chain.sections[k])
                     guard let path, Self.acceptable(path, from: a.coordinate, to: b.coordinate),
-                          Self.walkable(GassiPolyline.length(path), seconds: seconds), corners <= budget else {
+                          drawing || Self.walkable(GassiPolyline.length(path), seconds: seconds), corners <= budget else {
                         found.append(nil); continue
                     }
                     budget -= max(0, corners)

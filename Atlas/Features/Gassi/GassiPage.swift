@@ -67,10 +67,16 @@ private struct GassiWalkDetails: View {
         TimelineView(.everyMinute) { context in
             let now = walk.endedAt ?? context.date
             VStack(alignment: .leading, spacing: 16) {
-                Text(period).font(.title3.weight(.semibold)).monospacedDigit()
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(period).font(.title3.weight(.semibold)).monospacedDigit()
+                    // Issue #62: nachgetragen, Route nachgezeichnet bzw. korrigiert.
+                    if let origin = walk.originDescription, let badge = walk.originBadge {
+                        Label(origin, systemImage: badge.symbol).font(.callout).foregroundStyle(Palette.muted)
+                    }
+                }
                 HStack(alignment: .top, spacing: 26) {
                     stat("Dauer", GassiText.duration(walk.activeDuration(at: now)))
-                    stat("Strecke", walk.isRunning ? "–" : GassiText.distance(distance))
+                    stat("Strecke", walk.isRunning ? "–" : GassiText.distance(distance, of: walk))
                     stat("Tempo", walk.isRunning ? "–" : GassiText.pace(seconds: walk.activeDuration(at: now), meters: distance))
                     if walk.hasPauses { stat("Pausen", GassiText.duration(walk.pauseDuration(at: now))) }
                 }

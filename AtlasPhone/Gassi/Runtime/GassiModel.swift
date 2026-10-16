@@ -15,6 +15,8 @@ struct GassiDisplayGeometry {
     var segments: [[CLLocationCoordinate2D]]
     /// Genauigkeitsgrenze der Runde bei der Berechnung; ändert sie sich (nur `extra`), wird neu berechnet.
     var maxAccuracyMeters = GassiRouteAccuracy.standard
+    /// Gezeichnete Route (Issue #62): ohne GPS-Filter berechnet.
+    var drawn = false
 }
 
 @MainActor @Observable
@@ -286,8 +288,8 @@ final class GassiModel {
         let walk = walks.first { $0.id == id }
         if let cached = cachedDwells[id] { return walk?.applyingRest(to: cached) ?? cached }
         do {
-            let pauses = walk?.pauses ?? []
-            let value = try requireStore().route(id).map { GassiDwellDetection.dwells(in: $0, pauses: pauses) } ?? []
+            let route = try requireStore().route(id)
+            let value = route.map { route in walk?.dwells(in: route) ?? GassiDwellDetection.dwells(in: route, pauses: []) } ?? []
             cachedDwells[id] = value
             return walk?.applyingRest(to: value) ?? value
         } catch {
@@ -297,15 +299,19 @@ final class GassiModel {
     }
     private func geometry(_ id: UUID) -> GassiDisplayGeometry {
         _ = routeRevision
-        let accuracy = walks.first { $0.id == id }?.effectiveRouteMaxAccuracyMeters ?? GassiRouteAccuracy.standard
-        if let cached = cachedGeometry[id], cached.maxAccuracyMeters == accuracy { return cached }
+        let walk = walks.first { $0.id == id }
+        let accuracy = walk?.effectiveRouteMaxAccuracyMeters ?? GassiRouteAccuracy.standard
+        // Gezeichnete Routen (Issue #62) ohne GPS-Filter; ein Wechsel der Herkunft rechnet neu.
+        let drawn = walk?.hasDrawnRoute ?? false
+        if let cached = cachedGeometry[id], cached.maxAccuracyMeters == accuracy, cached.drawn == drawn { return cached }
         do {
             let route = try requireStore().route(id)
-            let derived = route?.estimatedGeometry(maxAccuracyMeters: accuracy)
+            let derived = walk.flatMap { walk in route?.estimatedGeometry(for: walk) }
+                ?? route?.estimatedGeometry(maxAccuracyMeters: accuracy)
             let value = GassiDisplayGeometry(
                 summary: GassiWalkSummary(distanceMeters: derived?.distanceMeters, pointCount: route?.points.count ?? 0),
                 segments: derived?.segments.map { $0.map { CLLocationCoordinate2D(latitude: $0.latitude, longitude: $0.longitude) } } ?? [],
-                maxAccuracyMeters: accuracy)
+                maxAccuracyMeters: accuracy, drawn: drawn)
             cachedGeometry[id] = value
             return value
         } catch {

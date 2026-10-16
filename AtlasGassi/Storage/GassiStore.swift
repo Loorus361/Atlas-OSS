@@ -22,7 +22,7 @@ final class GassiStore: Sendable {
         }
     }
     func runningWalk() throws -> GassiWalk? { try writer.read(Self.runningWalk) }
-    private static func runningWalk(_ db: Database) throws -> GassiWalk? {
+    static func runningWalk(_ db: Database) throws -> GassiWalk? {
         try StoredGassiWalkRow.filter(sql: "deleted_at IS NULL AND format <= ? AND ended_at IS NULL",
                                       arguments: [GassiFormat.current])
             .order(Column("started_at").desc).fetchOne(db)?.walk()
@@ -57,6 +57,7 @@ final class GassiStore: Sendable {
             var walk = GassiWalk(startedAt: date, timeZoneID: timeZoneID, recordRoute: recordRoute)
             // Vorbelegung nur für neue Runden (Carlos, 27.09.); historische bleiben, wie sie sind.
             // „Futter vor Gassi“ bleibt leer: Die Fütterung wird aus den Futtergaben abgeleitet (Issue #15).
+            walk.entryKind = .live; walk.routeSource = recordRoute ? .gps : nil
             walk.withIzzy = false
             try walk.setFlag(.withOtherDog, to: false)
             try walk.normalizeLocalTimes()
@@ -79,6 +80,10 @@ final class GassiStore: Sendable {
             var walk = original
             try mutate(&walk)
             guard walk.id == original.id else { throw GassiWalkError.missing }
+            // Herkunft ändern nur die eigenen Wege (Nachtragen, Nachzeichnen, Korrigieren).
+            guard walk.entryKind == original.entryKind, walk.routeSource == original.routeSource else {
+                throw GassiWalkError.newerFormat
+            }
             try walk.normalizeLocalTimes(comparedTo: original)
             guard walk != original else { return walk }
             guard now.timeIntervalSince1970.isFinite else { throw GassiWalkError.invalidTime }
@@ -86,7 +91,11 @@ final class GassiStore: Sendable {
             updated.server_version = row.server_version
             updated.edited_at = now.timeIntervalSince1970
             if walk.startedAt != original.startedAt || walk.endedAt != original.endedAt {
-                try Self.trimRoute(row.id, walk: walk, now: now, in: db)
+                if walk.hasDrawnRoute {
+                    try Self.retimeDrawnRoute(row.id, walk: walk, now: now, in: db)
+                } else {
+                    try Self.trimRoute(row.id, walk: walk, now: now, in: db)
+                }
             }
             try updated.update(db)
             return walk
@@ -120,6 +129,21 @@ final class GassiStore: Sendable {
         guard row.format <= GassiFormat.current else { throw GassiWalkError.newerFormat }
         guard row.deleted_at == nil else { throw GassiRouteError.captureDisabled }
         return row
+    }
+
+    /// Gezeichnete Routen haben keine gemessenen Zeiten: Nach einer Zeitkorrektur werden ihre Punkte über die neue
+    /// Rundenzeit verteilt, statt Punkte außerhalb zu verlieren.
+    private static func retimeDrawnRoute(_ id: String, walk: GassiWalk, now: Date, in db: Database) throws {
+        guard var row = try StoredGassiRouteRow.fetchOne(db, key: id), row.deleted_at == nil else { return }
+        guard row.format <= GassiFormat.current else { throw GassiWalkError.newerFormat }
+        guard let route = try route(id, in: db), !route.points.isEmpty, let end = walk.endedAt else { return }
+        var retimed = GassiRoute()
+        retimed.currentSegmentID = route.currentSegmentID
+        retimed.points = try GassiDrawnRoute.timedPoints(GassiDrawnRoute.coordinates(of: route), startedAt: walk.startedAt,
+                                                         endedAt: end, segmentID: route.currentSegmentID)
+        try replacePoints(id, route: retimed, in: db)
+        row.point_count = retimed.points.count; row.pending = true; row.edited_at = now.timeIntervalSince1970
+        try row.update(db)
     }
 
     private static func trimRoute(_ id: String, walk: GassiWalk, now: Date, in db: Database) throws {

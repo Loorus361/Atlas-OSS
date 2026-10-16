@@ -29,6 +29,12 @@ enum GassiText {
         return (meters / 1000).formatted(.number.locale(german).precision(.fractionLength(2))) + " km"
     }
 
+    /// Strecke einer nachgezeichneten Route (Issue #62): geschätzt, deshalb mit „ca.“; ohne Strecke „–“.
+    static func distance(_ meters: Double?, approximate: Bool) -> String {
+        let text = distance(meters)
+        return approximate && text != "–" ? "ca. " + text : text
+    }
+
     /// Beschriftung eines erkannten Aufenthalts auf der Karte (Issue #49): „Verweilt: 8 min“; überlappt er eine
     /// markierte Pause (#67) „Pause gemacht: 8 min“.
     static func dwell(_ seconds: TimeInterval, rested: Bool = false) -> String {

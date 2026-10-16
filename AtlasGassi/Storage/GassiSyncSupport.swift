@@ -23,6 +23,9 @@ extension GassiStore {
                 SELECT r.* FROM gassi_route r JOIN gassi_walk w ON w.id = r.id
                 WHERE r.pending = 1 AND r.format <= ? AND w.format <= ?
                   AND (w.ended_at IS NOT NULL OR w.deleted_at IS NOT NULL)
+                  -- Gezeichnete Route bzw. Route einer nachgetragenen Runde erst, wenn die Runde samt Kennzeichen
+                  -- angenommen ist (Issue #62); sonst sähe ein anderes Gerät sie als GPS-Route.
+                  AND NOT (w.pending = 1 AND (w.entry_kind IS 'manual' OR w.route_source IS 'drawn'))
                 """, arguments: [GassiFormat.current, GassiFormat.current])
             return try rows.map { try Self.upload($0, in: db) }
         }

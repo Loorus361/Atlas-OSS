@@ -40,11 +40,28 @@ final class GassiSync: SyncParticipant {
         if let rejected { throw rejected }
     }
 
+    /// Runden mit Herkunftskennzeichen (Issue #62) gehen über `push_gassi_walk_v2` hoch. Fehlt die Funktion (Server
+    /// ohne Migration 008), gehen aufgezeichnete Runden ohne Kennzeichen über den bisherigen Weg hoch; nachgetragene,
+    /// nachgezeichnete und korrigierte bleiben lokal ausstehend, bis der Server sie annimmt. Andere Runden laufen weiter.
     private func pushWalks(_ client: PostgrestClient) async throws {
+        var serverLacksV2 = false
         for sent in try store.pendingWalks() {
             let response: GassiWalkResponse
             do {
-                response = try await client.rpc("push_gassi_walk", params: GassiWalkParams(sent)).execute().value
+                if sent.hasKinds && !serverLacksV2 {
+                    do {
+                        response = try await client.rpc("push_gassi_walk_v2", params: GassiWalkParamsV2(sent)).execute().value
+                    } catch let error as PostgrestError where Self.isMissingFunction(error) {
+                        serverLacksV2 = true
+                        guard !sent.hasMarkedKinds else { rejected = GassiSyncError.serverLacksKinds; continue }
+                        response = try await client.rpc("push_gassi_walk", params: GassiWalkParams(sent)).execute().value
+                    }
+                } else if sent.hasMarkedKinds {
+                    rejected = GassiSyncError.serverLacksKinds
+                    continue
+                } else {
+                    response = try await client.rpc("push_gassi_walk", params: GassiWalkParams(sent)).execute().value
+                }
             } catch let error as PostgrestError where error.code == "22023" {
                 rejected = error
                 continue
@@ -101,7 +118,21 @@ final class GassiSync: SyncParticipant {
     }
 }
 
+extension GassiSync {
+    /// PostgREST kennt die Funktion nicht (PGRST202) bzw. Postgres findet sie nicht (42883).
+    nonisolated static func isMissingFunction(_ error: PostgrestError) -> Bool {
+        ["PGRST202", "42883"].contains(error.code ?? "")
+    }
+}
+
 enum GassiSyncError: LocalizedError {
+    case serverLacksKinds
     case unexpected(String)
-    var errorDescription: String? { switch self { case .unexpected(let message): message } }
+    var errorDescription: String? {
+        switch self {
+        case .serverLacksKinds:
+            "Nachgetragene oder korrigierte Gassirunden warten auf ein Serverupdate und bleiben bis dahin auf diesem Gerät."
+        case .unexpected(let message): message
+        }
+    }
 }

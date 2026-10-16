@@ -1,5 +1,24 @@
 import Foundation
 
+/// Herkunft einer Runde (Issue #62). `nil` heißt nicht erfasst: Runden von vor diesem Kennzeichen oder von älteren
+/// App-Ständen. Fehlend wird nie als „aufgezeichnet“ gedeutet.
+public enum GassiEntryKind: String, Codable, Sendable {
+    /// In Atlas gestartet und beendet.
+    case live
+    /// Nachträglich erfasst.
+    case manual
+}
+
+/// Herkunft der Routenpunkte (Issue #62). `nil` heißt nicht erfasst (ältere Runden) oder keine Route.
+public enum GassiRouteSource: String, Codable, Sendable {
+    /// GPS-Aufzeichnung, unverändert.
+    case gps
+    /// Auf der Karte nachgezeichnet; Zeiten der Punkte gleichmäßig über die Runde verteilt, keine Messung.
+    case drawn
+    /// GPS-Aufzeichnung, auf der Karte korrigiert (#70).
+    case corrected
+}
+
 public enum GassiCheckpoint: String, Codable, CaseIterable, Sendable {
     case ok
     case hesitant = "zögerlich"
@@ -43,6 +62,11 @@ public struct GassiWalk: Identifiable, Codable, Equatable, Sendable {
     public private(set) var startedAt: Date
     public private(set) var endedAt: Date?
     public let timeZoneID: String
+    public internal(set) var entryKind: GassiEntryKind?
+    public internal(set) var routeSource: GassiRouteSource?
+    public var isManualEntry: Bool { entryKind == .manual }
+    public var hasDrawnRoute: Bool { routeSource == .drawn }
+    public var hasCorrectedRoute: Bool { routeSource == .corrected }
     public var routeRequested: Bool
     public var foodBefore: Bool?
     public var withIzzy: Bool?
@@ -155,6 +179,8 @@ public struct GassiWalk: Identifiable, Codable, Equatable, Sendable {
     }
 
     public func validate() throws {
+        // Nachgetragene Runden sind immer abgeschlossen.
+        guard entryKind != .manual || endedAt != nil else { throw GassiWalkError.invalidTime }
         guard let data = extra.data(using: .utf8),
               (try? JSONSerialization.jsonObject(with: data)) is [String: Any] else {
             throw GassiWalkError.invalidExtra

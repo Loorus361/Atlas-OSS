@@ -11,6 +11,7 @@ struct DFinishedWalkView: View {
     @State private var confirmingDelete = false
     @State private var confirmingRestore = false
     @State private var correction: DRouteCorrectionSession?
+    @State private var drawingRoute: DRouteCorrectionSession?
 
     var body: some View {
         let segments = gassi.displaySegments(walk.id)
@@ -45,7 +46,15 @@ struct DFinishedWalkView: View {
             }
         }
         .sheet(isPresented: $correctingTimes) { DWalkTimeSheet(walk: walk) }
-        .fullScreenCover(item: $correction) { RouteCorrectionView(walk: walk, route: $0.route) }
+        .fullScreenCover(item: $correction) { RouteCorrectionView(walk: $0.walk, route: $0.route) }
+        .fullScreenCover(item: $drawingRoute) { session in
+            // Issue #62: Route nachzeichnen bzw. gezeichnete Route bearbeiten, mit dem Stand beim Öffnen als Prüfstand.
+            RouteCorrectionView(drawing: GassiDrawnRoute.coordinates(of: session.route), walk: session.walk,
+                                duration: session.walk.activeDuration(at: session.walk.endedAt ?? .now)) { points in
+                gassi.saveDrawnRoute(session.walk.id, baseWalk: session.walk,
+                                     baseRoute: session.route.points.isEmpty ? nil : session.route, points: points)
+            }
+        }
         .confirmationDialog("Original wiederherstellen?", isPresented: $confirmingRestore, titleVisibility: .visible) {
             Button("Wiederherstellen") { gassi.restoreCorrectionOriginal(walk.id) }
         } message: {
@@ -71,9 +80,13 @@ struct DFinishedWalkView: View {
         return VStack(alignment: .leading, spacing: 2) {
             Text("\(DayKey.time(walk.startedAt))–\(DayKey.time(end))")
                 .font(.footnote.weight(.semibold)).foregroundStyle(Paper.secondary).monospacedDigit()
-            Text("\(GassiText.duration(walk.activeDuration(at: end))) · \(GassiText.distance(gassi.summary(walk).distanceMeters))")
+            Text("\(GassiText.duration(walk.activeDuration(at: end))) · \(GassiText.distance(gassi.summary(walk).distanceMeters, of: walk))")
                 .font(.title2.weight(.bold)).foregroundStyle(Paper.ink).monospacedDigit()
                 .accessibilityAddTraits(.isHeader)
+            if let origin = walk.originDescription, let badge = walk.originBadge {
+                Label(origin, systemImage: badge.symbol)
+                    .font(.footnote).foregroundStyle(Paper.secondary)
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 4).padding(.top, 8)
@@ -83,7 +96,7 @@ struct DFinishedWalkView: View {
         let end = walk.endedAt ?? walk.startedAt
         let distance = gassi.summary(walk).distanceMeters
         return DWalkStatGrid(items: [
-            .init(label: "Strecke", value: walk.routeRequested ? GassiText.distance(distance) : "–"),
+            .init(label: "Strecke", value: walk.routeRequested ? GassiText.distance(distance, of: walk) : "–"),
             .init(label: "Tempo", value: GassiText.pace(seconds: walk.activeDuration(at: end), meters: distance)),
             .init(label: "Pausen", value: DWalkText.pauses(walk, at: end)),
         ])
@@ -124,11 +137,22 @@ struct DFinishedWalkView: View {
     private var actions: some View {
         DPaperCard {
             actionRow("Zeiten korrigieren", "clock.arrow.circlepath") { correctingTimes = true }
-            if gassi.summary(walk).pointCount > 1 {
+            let points = gassi.summary(walk).pointCount
+            if walk.hasDrawnRoute || points == 0 {
+                // Issue #62: gezeichnete Route bearbeiten bzw. eine Route nachzeichnen, wenn keine GPS-Punkte da sind.
+                PaperDivider()
+                actionRow(walk.hasDrawnRoute ? "Route bearbeiten" : "Route nachzeichnen", "scribble.variable") {
+                    if points == 0 {
+                        drawingRoute = DRouteCorrectionSession(walk: walk, route: GassiRoute())
+                    } else if let route = gassi.routeForCorrection(walk.id) {
+                        drawingRoute = DRouteCorrectionSession(walk: walk, route: route)
+                    }
+                }
+            } else if points > 1 {
                 // Issue #70: Route auf großer Karte ausbessern; auch ohne Kartenlinie (Genauigkeitsregler, #77).
                 PaperDivider()
                 actionRow("Route korrigieren", "point.bottomleft.forward.to.point.topright.scurvepath") {
-                    if let route = gassi.routeForCorrection(walk.id) { correction = DRouteCorrectionSession(route: route) }
+                    if let route = gassi.routeForCorrection(walk.id) { correction = DRouteCorrectionSession(walk: walk, route: route) }
                 }
                 if gassi.correctionOriginalExpiry(walk.id) != nil {
                     PaperDivider()
@@ -151,9 +175,10 @@ struct DFinishedWalkView: View {
     }
 }
 
-/// Geöffnete Routenkorrektur mit der beim Öffnen gelesenen Route.
+/// Geöffnete Routenkorrektur bzw. Zeichnung mit der beim Öffnen gelesenen Runde und Route (Prüfstand beim Sichern).
 private struct DRouteCorrectionSession: Identifiable {
     let id = UUID()
+    let walk: GassiWalk
     let route: GassiRoute
 }
 

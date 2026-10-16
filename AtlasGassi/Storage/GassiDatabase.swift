@@ -45,7 +45,7 @@ struct GassiDatabase: Sendable {
 
     private init(unmigrated writer: any DatabaseWriter) { self.writer = writer }
 
-    private static var migrator: DatabaseMigrator {
+    static var migrator: DatabaseMigrator {
         var m = DatabaseMigrator()
         m.registerMigration("v1-gassi") { db in
             /// Gemeinsame Abgleichsspalten: Formatversion, bestätigte Serverversion, Bearbeitungszeit auf dem Gerät,
@@ -93,6 +93,11 @@ struct GassiDatabase: Sendable {
         }
         // 27.09.2026: Derselbe Messpunkt konnte doppelt gespeichert werden; der Server lehnt die Route dann ab.
         m.registerMigration("v2-doppelte-routenpunkte") { db in try removeDuplicateRoutePoints(in: db) }
+        // Issue #62: Herkunft der Runde und der Route. Bestehende Runden bleiben NULL (nicht erfasst), nicht ausstehend.
+        m.registerMigration("v3-gassi-herkunft") { db in
+            try db.execute(sql: "ALTER TABLE gassi_walk ADD COLUMN entry_kind TEXT")
+            try db.execute(sql: "ALTER TABLE gassi_walk ADD COLUMN route_source TEXT")
+        }
         return m
     }
 

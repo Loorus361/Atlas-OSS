@@ -63,7 +63,9 @@ extension GassiWalk {
 
 extension GassiRoute {
     /// Kartenlinie und Strecke mit der Grenze der Runde.
+    /// Gezeichnete Routen (Issue #62) ohne GPS-Filter: Ihre Punkte sind keine Messungen, ihre Zeiten verteilt.
     public func estimatedGeometry(for walk: GassiWalk) -> GassiEstimatedGeometry {
-        estimatedGeometry(maxAccuracyMeters: walk.effectiveRouteMaxAccuracyMeters)
+        if walk.hasDrawnRoute { return unfilteredGeometry }
+        return estimatedGeometry(maxAccuracyMeters: walk.effectiveRouteMaxAccuracyMeters)
     }
 }

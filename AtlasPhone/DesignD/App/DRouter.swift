@@ -125,6 +125,8 @@ enum DSheet: Identifiable {
     case walk(UUID)
     /// Runde bewerten nach dem Beenden (D9).
     case rating(UUID)
+    /// Runde nachtragen (Issue #62).
+    case manualWalk
     /// Konflikt einer Notiz (D16).
     case conflict(UUID)
     /// Rechnung erfassen (optional mit Scan) oder bearbeiten.
@@ -155,6 +157,7 @@ enum DSheet: Identifiable {
         case .careCompletionEdit(_, let completion): "care-edit-\(completion.id)"
         case .walk(let id): "walk-\(id)"
         case .rating(let id): "rating-\(id)"
+        case .manualWalk: "manual-walk"
         case .conflict(let id): "conflict-\(id)"
         case .healthInvoice(let invoice, let scan): "health-invoice-\(invoice?.id.uuidString ?? "new")-\(scan)"
         case .healthSubmission(let payer, let ids, let editing):
@@ -185,6 +188,7 @@ enum DSheet: Identifiable {
         case .careCompletionEdit(let taskID, let completion): DCareCompletionSheet(taskID: taskID, completion: completion)
         case .walk(let id): DWalkSheet(walkID: id)
         case .rating(let id): DRatingSheet(walkID: id)
+        case .manualWalk: DManualWalkSheet()
         case .conflict(let id): DConflictView(noteID: id)
         case .healthInvoice(let invoice, let scan): DHealthInvoiceSheet(editing: invoice, scan: scan)
         case .healthSubmission(let payer, let ids, let editing): DHealthSubmissionSheet(payer: payer, invoiceIDs: ids, editing: editing)
