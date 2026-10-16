@@ -59,7 +59,7 @@ Mac und iPhone können unabhängig vom Netz speichern. Beim nächsten Kontakt we
 
 ## Noch zu entscheiden
 
-Geräteentzug, dauerhafte iPhone-Bereitstellung (persönliches Team: 7 Tage; Entwickler-Mitgliedschaft offen), externes Backupziel und Wiederherstellung (später regelmäßiger `pg_dump` auf ein zweites Ziel, z. B. Hetzner Storage Box; nicht derselbe VPS), Statusfristen. Serverumfang, öffentlicher Zugang und Rollen sind oben eingegrenzt; ihre Serverimplementierung und öffentliche API-Prüfung sind erfolgt; der Mac-/iPhone-Abgleich der Notizen ist umgesetzt. Versionen im Client: GRDB 7.11.1, supabase-swift 2.55.2 (`project.yml`). ChatGPT-Anbindung zurückgestellt, Custom-GPT-Weg verworfen. Bestehende Repository-Grenzen und IDs helfen, sind aber kein fertiges Sync-System. VPS-Inventur und Bereinigung sind erledigt; siehe [VPS-STAND.md](VPS-STAND.md).
+Geräteentzug, dauerhafte iPhone-Bereitstellung (seit 16.10.2026 bezahlter Entwickler-Account, Profile ein Jahr), externes Backupziel und Wiederherstellung (später regelmäßiger `pg_dump` auf ein zweites Ziel, z. B. Hetzner Storage Box; nicht derselbe VPS), Statusfristen. Serverumfang, öffentlicher Zugang und Rollen sind oben eingegrenzt; ihre Serverimplementierung und öffentliche API-Prüfung sind erfolgt; der Mac-/iPhone-Abgleich der Notizen ist umgesetzt. Versionen im Client: GRDB 7.11.1, supabase-swift 2.55.2 (`project.yml`). ChatGPT-Anbindung zurückgestellt, Custom-GPT-Weg verworfen. Bestehende Repository-Grenzen und IDs helfen, sind aber kein fertiges Sync-System. VPS-Inventur und Bereinigung sind erledigt; siehe [VPS-STAND.md](VPS-STAND.md).
 
 ## Erster Pilot vor echter Datenübernahme
 
