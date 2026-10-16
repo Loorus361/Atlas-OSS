@@ -138,6 +138,7 @@ Oberfläche bleiben Kurve (`WeightCurve`), Zeitraumwahl, Bereichsmenü einer Not
 | Laufende Runde: Pause, Beenden, Zeit | Leiste (D3) und Kartenkachel in Heute; Tippen öffnet die Runde (D18) | Papier |
 | Beobachtungen während und nach der Runde | Detail der laufenden Runde (D18), Bewertungsblatt nach „Beenden“ (D9) | Papier |
 | Beendete Runde: Karte, Zeitkorrektur, Routenkorrektur, Verweilorte, Löschen | Rundenblatt aus Stand „Gassi“, Bereich Rosie, Verlauf | Papier; Routenkorrektur bisheriger Vollbild-Editor |
+| Gassi nachtragen, Route nachzeichnen (#62) | Erfassen → Gassi nachtragen; Zeichnen im Vollbild-Editor der Routenkorrektur | Papier; Editor bisheriger Vollbild-Editor |
 | Route aufzeichnen, Startpunkt Zuhause | Bereich Rosie „…“ → Gassi-Aufzeichnung | Papier |
 | Nächste Mahlzeit mit Mengenvorschlag | Heute, Rosie-Karte, Plus-Zeile; mit Richtzeit erst ab dieser, vorher unter „Später“ | Papier |
 | Richtzeiten der Mahlzeiten (neu, nur dieses iPhone) | Routine `.routine(.mealTimes)`, Einstieg aus Bereich Rosie | Papier |

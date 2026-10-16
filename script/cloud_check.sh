@@ -27,12 +27,13 @@ for name in subprocess.check_output(["git", "ls-files", "-z"]).decode().split("\
         json.loads(path.read_text())
 PY
 
-echo "SQL: Notizen, Migration und Rollenrechte in flüchtiger PGlite-Datenbank"
+echo "SQL: Notizen, Gassi-Herkunft (008), Migration und Rollenrechte in flüchtiger PGlite-Datenbank"
 ATLAS_PGLITE="$ATLAS_ROOT/script/cloud/node_modules/@electric-sql/pglite"
 if [[ ! -d "$ATLAS_PGLITE" ]]; then
   echo "SQL-Testabhängigkeit fehlt. Zuerst ./script/cloud_setup.sh ausführen." >&2
   exit 1
 fi
 node server/notes-pilot/verify-note-tags.mjs "$ATLAS_PGLITE"
+node server/notes-pilot/verify-gassi-nachtrag.mjs "$ATLAS_PGLITE"
 git diff --check
 echo "Cloud-Prüfungen bestanden. UNGEBAUT: kein Xcode-/SwiftUI-Build, kein Geräteabgleich."
