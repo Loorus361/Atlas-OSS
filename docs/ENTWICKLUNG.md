@@ -22,6 +22,9 @@ App-Rahmen und Seitenleiste besitzen keine Demo-Datensätze. Fütterung und Medi
 
 ## Bauen und starten
 
+Linux-/Cloud-Arbeit: [Einrichtung und isolierte Prüfungen](CLOUD.md) mit `script/cloud_setup.sh` und
+`script/cloud_check.sh`; App-Builds bleiben auf dem Mac.
+
 ```sh
 ./script/build_and_run.sh              # bauen, vorhandene App beenden, bereitstellen, starten
 ./script/build_and_run.sh --build-only # bauen und bereitstellen, kein Start
