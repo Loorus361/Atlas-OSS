@@ -49,7 +49,10 @@ final class GassiSync: SyncParticipant {
         for sent in try store.pendingWalks() {
             let response: GassiWalkResponse
             do {
-                if !serverLacksV2 {
+                // Herkunft unbekannt (Änderung einer älteren Version): alter Weg, er erhält die Serverherkunft.
+                if try store.hasUnknownOrigin(sent.id) && sent.entry_kind == nil && sent.route_source == nil {
+                    response = try await client.rpc("push_gassi_walk", params: GassiWalkParams(sent)).execute().value
+                } else if !serverLacksV2 {
                     do {
                         response = try await client.rpc("push_gassi_walk_v2", params: GassiWalkParamsV2(sent)).execute().value
                     } catch let error as PostgrestError where Self.isMissingFunction(error) {

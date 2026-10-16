@@ -286,6 +286,8 @@ final class GassiModel {
     func dwells(_ id: UUID) -> [GassiDwell] {
         _ = routeRevision
         let walk = walks.first { $0.id == id }
+        // Gezeichnete Routen haben keine Verweilorte, auch wenn ihre Herkunft erst nach dem Zwischenspeichern ankam.
+        if walk?.hasDrawnRoute == true { return [] }
         if let cached = cachedDwells[id] { return walk?.applyingRest(to: cached) ?? cached }
         do {
             let route = try requireStore().route(id)

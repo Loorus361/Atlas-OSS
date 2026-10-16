@@ -45,6 +45,20 @@ extension GassiStore {
         return GassiRouteUpload(row: row, wire: GassiRouteWire(route))
     }
 
+    /// Ausstehende Runden aus einer älteren App-Version (Migration v3), deren Herkunft lokal unbekannt ist.
+    func hasUnknownOrigin(_ id: String) throws -> Bool {
+        try writer.read { db in
+            try Self.hasUnknownOrigin(id, in: db)
+        }
+    }
+    static func hasUnknownOrigin(_ id: String, in db: Database) throws -> Bool {
+        try Data.fetchOne(db, sql: "SELECT value FROM local_meta WHERE key = ?", arguments: ["origin-unknown." + id]) != nil
+    }
+    /// Die Herkunft ist (wieder) bekannt: bestätigte Serverfassung oder bewusste Änderung auf diesem Gerät.
+    static func forgetUnknownOrigin(_ id: String, in db: Database) throws {
+        try db.execute(sql: "DELETE FROM local_meta WHERE key = ?", arguments: ["origin-unknown." + id])
+    }
+
     /// Ein Server ohne Migration 008 liefert keine Herkunft: Die lokal bekannte bleibt (statt NULL). Nach 008 gehen
     /// solche Werte mit der nächsten Änderung der Runde hoch; der Server füllt ein NULL einmal.
     static func keepingLocalOrigin(_ row: StoredGassiWalkRow, from local: StoredGassiWalkRow?) -> StoredGassiWalkRow {
@@ -86,6 +100,7 @@ extension GassiStore {
                 server.pending = false
                 try server.update(db)
             } else { current.pending = false; try current.update(db) }
+            try Self.forgetUnknownOrigin(sent.id, in: db)
             return true
         }
     }

@@ -35,6 +35,29 @@ final class GassiManualEntryTests: XCTestCase {
         XCTAssertEqual(try store.cursor(.routes), 43, "Routen nicht")
     }
 
+    func testPendingRowsFromOlderVersionHaveUnknownOrigin() throws {
+        let db = try DatabaseQueue()
+        try GassiDatabase.migrator.migrate(db, upTo: "v2-doppelte-routenpunkte")
+        let pending = UUID(), confirmed = UUID()
+        try db.write { db in
+            for (id, isPending) in [(pending, 1), (confirmed, 0)] {
+                try db.execute(sql: """
+                    INSERT INTO gassi_walk (id, format, server_version, edited_at, pending, started_at, ended_at, time_zone,
+                        pauses, notes, route_requested, extra) VALUES (?, 1, 2, 20, ?, 10, 20, 'Europe/Berlin', '[]', '', 0, '{}')
+                    """, arguments: [gassiKey(id), isPending])
+            }
+        }
+        let store = GassiStore(try GassiDatabase(writer: db))
+        XCTAssertTrue(try store.hasUnknownOrigin(gassiKey(pending)), "Alte Änderung: Herkunft unbekannt, nicht zurückgesetzt")
+        XCTAssertFalse(try store.hasUnknownOrigin(gassiKey(confirmed)))
+        // Bestätigt der Server die Runde, ist die Herkunft wieder bekannt.
+        let sent = try XCTUnwrap(store.pendingWalks().first)
+        var server = sent; server.server_version = 3; server.pending = false; server.route_source = "drawn"
+        XCTAssertTrue(try store.settle(sent, with: server))
+        XCTAssertFalse(try store.hasUnknownOrigin(gassiKey(pending)))
+        XCTAssertEqual(try store.walk(pending)?.routeSource, .drawn, "Serverherkunft bleibt erhalten")
+    }
+
     func testNewLiveWalkIsMarkedLive() throws {
         let store = try store()
         let withRoute = try store.startWalk(at: date(0), recordRoute: true)

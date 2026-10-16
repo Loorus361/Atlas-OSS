@@ -82,6 +82,7 @@ extension GassiStore {
         var walk = original
         try change(&walk)
         guard walk != original else { return }
+        if walk.routeSource != original.routeSource { try GassiStore.forgetUnknownOrigin(row.id, in: db) }
         var updated = try StoredGassiWalkRow(walk)
         updated.server_version = row.server_version
         updated.edited_at = now.timeIntervalSince1970
