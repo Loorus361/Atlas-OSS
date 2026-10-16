@@ -51,7 +51,10 @@ final class GassiCorrectionStoreTests: XCTestCase {
         let saved = start.addingTimeInterval(1_000)
         try store.saveCorrectedRoute(walkID: walk.id, base: base, corrected: fixed, now: saved)
         XCTAssertEqual(try store.route(walk.id)?.points, fixed.points)
-        XCTAssertEqual(try store.walk(walk.id), walk, "Runde (Dauer, Zeiten) bleibt unverändert")
+        // Issue #62: Die Runde bleibt (Dauer, Zeiten), nur die Herkunft der Route wird „korrigiert“.
+        var marked = walk
+        marked.routeSource = .corrected
+        XCTAssertEqual(try store.walk(walk.id), marked, "Runde (Dauer, Zeiten) bleibt unverändert")
         let expiry = try XCTUnwrap(store.correctionOriginalExpiry(walkID: walk.id, now: saved))
         XCTAssertEqual(expiry.timeIntervalSince(saved), 7 * 24 * 3600, accuracy: 0.001)
 
@@ -64,6 +67,7 @@ final class GassiCorrectionStoreTests: XCTestCase {
 
         try store.restoreCorrectionOriginal(walkID: walk.id, now: saved.addingTimeInterval(2 * 86_400))
         XCTAssertEqual(try store.route(walk.id)?.points, base.points)
+        XCTAssertEqual(try store.walk(walk.id), walk, "Original zurück: Herkunft wieder wie vorher (nicht erfasst)")
         XCTAssertNil(try store.correctionOriginalExpiry(walkID: walk.id, now: saved.addingTimeInterval(2 * 86_400)))
         XCTAssertThrowsError(try store.restoreCorrectionOriginal(walkID: walk.id)) {
             XCTAssertEqual($0 as? GassiCorrectionError, .noOriginal)
@@ -120,7 +124,8 @@ final class GassiCorrectionStoreTests: XCTestCase {
         let fixed = try corrected(base)
         let now = start.addingTimeInterval(5_000)
         try store.saveCorrectedRoute(walkID: walk.id, base: base, corrected: fixed, now: now)
-        XCTAssertTrue(try store.pendingWalks().isEmpty, "Nur die Route wird neu hochgeladen")
+        // Die Runde geht mit dem Kennzeichen „korrigiert“ hoch (Issue #62), sonst nichts an ihr.
+        XCTAssertEqual(try store.pendingWalks().map(\.route_source), ["corrected"])
         let upload = try XCTUnwrap(store.pendingRoutes().first)
         XCTAssertEqual(upload.row.edited_at, now.timeIntervalSince1970)
         XCTAssertEqual(upload.row.server_version, 2, "Konfliktprüfung gegen die bestätigte Serverfassung")

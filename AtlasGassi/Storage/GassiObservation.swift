@@ -8,7 +8,8 @@ extension GassiStore {
         ValueObservation.tracking { db in
             try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM gassi_walk")! +
                 Int.fetchOne(db, sql: "SELECT COUNT(*) FROM gassi_route")! +
-                Int.fetchOne(db, sql: "SELECT COUNT(*) FROM gassi_route_point")!
+                Int.fetchOne(db, sql: "SELECT COUNT(*) FROM gassi_route_point")! +
+                Int.fetchOne(db, sql: "SELECT COUNT(*) FROM local_meta")!
         }.values(in: writer)
     }
 }

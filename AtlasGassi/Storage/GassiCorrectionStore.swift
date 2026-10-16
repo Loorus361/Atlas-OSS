@@ -2,12 +2,13 @@ import Foundation
 import GRDB
 
 public enum GassiCorrectionError: LocalizedError, Equatable {
-    case running, changedMeanwhile, noOriginal
+    case running, changedMeanwhile, noOriginal, originNotLoaded
     public var errorDescription: String? {
         switch self {
         case .running: "Eine laufende Runde lässt sich erst nach dem Beenden korrigieren."
         case .changedMeanwhile: "Die Route wurde inzwischen geändert. Bitte die Korrektur neu öffnen."
         case .noOriginal: "Das Original ist nicht mehr vorhanden."
+        case .originNotLoaded: "Die Herkunft dieser Runde ist noch nicht abgeglichen. Bitte nach dem nächsten Abgleich erneut versuchen."
         }
     }
 }
@@ -20,6 +21,8 @@ struct GassiCorrectionOriginal: Codable {
     /// Genauigkeitsgrenze der Runde vor der Korrektur (Issue #77), roh wie in `extra`, auch unbekannte Werte;
     /// fehlt = kein Schlüssel.
     var max_accuracy_m: GassiJSONValue?
+    /// Herkunft der Route vor der Korrektur (Issue #62); fehlt bei Originalen älterer Versionen = nicht erfasst.
+    var route_source: String?
 }
 
 /// Routenkorrektur (Issue #70): korrigierte Fassung sichern, Original 7 Tage aufbewahren und wiederherstellen.
@@ -32,13 +35,18 @@ extension GassiStore {
     /// `baseMaxAccuracy` sind der beim Öffnen gelesene Stand; hat sich einer davon seitdem geändert (z. B. Abgleich),
     /// wird nichts überschrieben. Das Original bleibt beim ersten Sichern erhalten und wird bei weiteren Korrekturen
     /// innerhalb der 7 Tage nicht ersetzt.
+    /// `baseWalk` (Issue #62): die beim Öffnen gelesene Runde; hat sie sich seitdem geändert, wird nichts gesichert.
+    /// Eine korrigierte GPS-Route wird als `route_source = corrected` gekennzeichnet.
     func saveCorrectedRoute(walkID: UUID, base: GassiRoute, corrected: GassiRoute,
                             baseMaxAccuracy: Double = GassiRouteAccuracy.standard,
-                            maxAccuracy: Double = GassiRouteAccuracy.standard, now: Date = Date()) throws {
+                            maxAccuracy: Double = GassiRouteAccuracy.standard, baseWalk: GassiWalk? = nil,
+                            now: Date = Date()) throws {
         try writer.write { db in
             let id = gassiKey(walkID)
             let walkRow = try Self.editableWalk(id, in: db)
+            try Self.requireKnownOrigin(id, in: db)
             let walk = try walkRow.walk()
+            if let baseWalk, baseWalk != walk { throw GassiCorrectionError.changedMeanwhile }
             guard let end = walk.endedAt else { throw GassiCorrectionError.running }
             var row = try Self.editableRoute(id, in: db)
             guard let current = try Self.route(id, in: db), current.points == base.points,
@@ -51,7 +59,8 @@ extension GassiStore {
             if pointsChanged { try Self.validateCorrected(corrected, base: base, startedAt: walk.startedAt, endedAt: end) }
             if try Self.original(id, now: now, in: db) == nil {
                 let original = GassiCorrectionOriginal(saved_at: now.timeIntervalSince1970, route: GassiRouteWire(base),
-                                                       max_accuracy_m: walk.routeMaxAccuracyRawValue)
+                                                       max_accuracy_m: walk.routeMaxAccuracyRawValue,
+                                                       route_source: walk.routeSource?.rawValue)
                 try db.execute(sql: "INSERT OR REPLACE INTO local_meta (key, value) VALUES (?, ?)",
                                arguments: [Self.originalPrefix + id, try JSONEncoder().encode(original)])
             }
@@ -60,19 +69,22 @@ extension GassiStore {
                 row.point_count = corrected.points.count; row.pending = true; row.edited_at = now.timeIntervalSince1970
                 try row.update(db)
             }
-            if accuracyChanged {
-                try Self.updateWalk(row: walkRow, now: now, in: db) { try $0.setRouteMaxAccuracy(maxAccuracy) }
+            try Self.updateWalk(row: walkRow, now: now, in: db) {
+                if accuracyChanged { try $0.setRouteMaxAccuracy(maxAccuracy) }
+                // Gezeichnete Routen bleiben gezeichnet; ihre Bearbeitung läuft über `saveDrawnRoute`.
+                if pointsChanged && $0.routeSource != .drawn { $0.routeSource = .corrected }
             }
         }
     }
 
-    /// Ändert nur die Genauigkeitsgrenze der Runde; die Runde wird dadurch zum Hochladen vorgemerkt.
-    private static func updateWalk(row: StoredGassiWalkRow, now: Date, in db: Database,
+    /// Ändert Genauigkeitsgrenze bzw. Herkunft der Route; die Runde wird dadurch zum Hochladen vorgemerkt.
+    static func updateWalk(row: StoredGassiWalkRow, now: Date, in db: Database,
                                    _ change: (inout GassiWalk) throws -> Void) throws {
         let original = try row.walk()
         var walk = original
         try change(&walk)
         guard walk != original else { return }
+        if walk.routeSource != original.routeSource { try GassiStore.forgetUnknownOrigin(row.id, in: db) }
         var updated = try StoredGassiWalkRow(walk)
         updated.server_version = row.server_version
         updated.edited_at = now.timeIntervalSince1970
@@ -94,6 +106,7 @@ extension GassiStore {
         try writer.write { db in
             let id = gassiKey(walkID)
             let walkRow = try Self.editableWalk(id, in: db)
+            try Self.requireKnownOrigin(id, in: db)
             let walk = try walkRow.walk()
             var row = try Self.editableRoute(id, in: db)
             guard let original = try Self.original(id, now: now, in: db) else { throw GassiCorrectionError.noOriginal }
@@ -104,6 +117,7 @@ extension GassiStore {
             try row.update(db)
             try Self.updateWalk(row: walkRow, now: now, in: db) {
                 try $0.restoreRouteMaxAccuracy(rawValue: original.max_accuracy_m)
+                $0.routeSource = original.route_source.flatMap(GassiRouteSource.init(rawValue:))
             }
             try db.execute(sql: "DELETE FROM local_meta WHERE key = ?", arguments: [Self.originalPrefix + id])
         }

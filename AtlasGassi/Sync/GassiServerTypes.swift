@@ -32,6 +32,40 @@ struct GassiServerWalk: Decodable, Sendable {
     let motivation: Double?, lameness: Double?, elevator: String?, hallway: String?, courtyard: String?
     let notes: String, food_before: Bool?, with_izzy: Bool?, route_requested: Bool
     let extra: [String: GassiJSONValue]
+    /// Issue #62, erst mit Servermigration 008 vorhanden (NULL = nicht erfasst).
+    let entry_kind: String?, route_source: String?
+    /// Ob der Server die Herkunftsfelder überhaupt kennt. Ein Server ohne 008 sagt nichts über die Herkunft; dann
+    /// bleibt die lokal bekannte erhalten (`GassiStore.keepingLocalOrigin`).
+    let hasOriginFields: Bool
+
+    private enum CodingKeys: String, CodingKey {
+        case id, format, version, edited_at, deleted_at, change_seq, started_at, ended_at, time_zone, pauses
+        case motivation, lameness, elevator, hallway, courtyard, notes, food_before, with_izzy, route_requested, extra
+        case entry_kind, route_source
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(String.self, forKey: .id); format = try c.decode(Int.self, forKey: .format)
+        version = try c.decode(Int.self, forKey: .version); edited_at = try c.decode(Date.self, forKey: .edited_at)
+        deleted_at = try c.decodeIfPresent(Date.self, forKey: .deleted_at)
+        change_seq = try c.decode(Int64.self, forKey: .change_seq)
+        started_at = try c.decode(Date.self, forKey: .started_at); ended_at = try c.decodeIfPresent(Date.self, forKey: .ended_at)
+        time_zone = try c.decode(String.self, forKey: .time_zone); pauses = try c.decode([GassiJSONValue].self, forKey: .pauses)
+        motivation = try c.decodeIfPresent(Double.self, forKey: .motivation)
+        lameness = try c.decodeIfPresent(Double.self, forKey: .lameness)
+        elevator = try c.decodeIfPresent(String.self, forKey: .elevator)
+        hallway = try c.decodeIfPresent(String.self, forKey: .hallway)
+        courtyard = try c.decodeIfPresent(String.self, forKey: .courtyard)
+        notes = try c.decode(String.self, forKey: .notes)
+        food_before = try c.decodeIfPresent(Bool.self, forKey: .food_before)
+        with_izzy = try c.decodeIfPresent(Bool.self, forKey: .with_izzy)
+        route_requested = try c.decode(Bool.self, forKey: .route_requested)
+        extra = try c.decode([String: GassiJSONValue].self, forKey: .extra)
+        hasOriginFields = c.contains(.entry_kind) && c.contains(.route_source)
+        entry_kind = try c.decodeIfPresent(String.self, forKey: .entry_kind)
+        route_source = try c.decodeIfPresent(String.self, forKey: .route_source)
+    }
 
     func row() throws -> StoredGassiWalkRow {
         try StoredGassiWalkRow(id: id, format: format, server_version: version,
@@ -39,7 +73,8 @@ struct GassiServerWalk: Decodable, Sendable {
             started_at: started_at.timeIntervalSince1970, ended_at: ended_at?.timeIntervalSince1970,
             time_zone: time_zone, pauses: gassiJSON(pauses), motivation: motivation, lameness: lameness,
             elevator: elevator, hallway: hallway, courtyard: courtyard, notes: notes,
-            food_before: food_before, with_izzy: with_izzy, route_requested: route_requested, extra: gassiJSON(extra))
+            food_before: food_before, with_izzy: with_izzy, route_requested: route_requested, extra: gassiJSON(extra),
+            entry_kind: entry_kind, route_source: route_source)
     }
 }
 
@@ -97,6 +132,23 @@ struct GassiWalkParams: Encodable, Sendable {
         try c.encode(p_extra, forKey: .p_extra); try c.encode(p_deleted, forKey: .p_deleted)
         try c.encode(p_edited_at, forKey: .p_edited_at); try c.encode(p_format, forKey: .p_format)
         try c.encode(p_base_version, forKey: .p_base_version)
+    }
+}
+
+/// `push_gassi_walk_v2` (Servermigration 008): alle Felder von `push_gassi_walk` plus Herkunft der Runde und der Route.
+struct GassiWalkParamsV2: Encodable, Sendable {
+    let base: GassiWalkParams
+    let p_entry_kind: String?, p_route_source: String?
+
+    init(_ r: StoredGassiWalkRow) throws {
+        base = try GassiWalkParams(r)
+        p_entry_kind = r.entry_kind; p_route_source = r.route_source
+    }
+    enum CodingKeys: String, CodingKey { case p_entry_kind, p_route_source }
+    func encode(to encoder: Encoder) throws {
+        try base.encode(to: encoder)
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(p_entry_kind, forKey: .p_entry_kind); try c.encode(p_route_source, forKey: .p_route_source)
     }
 }
 

@@ -39,9 +39,9 @@ struct DRatingSheet: View {
     private func header(_ walk: GassiWalk) -> some View {
         let end = walk.endedAt ?? walk.startedAt
         let text = VStack(alignment: .leading, spacing: 2) {
-            Text("Runde beendet · \(DayKey.time(walk.startedAt))–\(DayKey.time(end))")
+            Text("\(walk.isManualEntry ? "Runde nachgetragen" : "Runde beendet") · \(DayKey.time(walk.startedAt))–\(DayKey.time(end))")
                 .font(.footnote.weight(.semibold)).foregroundStyle(Paper.secondary).monospacedDigit()
-            Text("\(GassiText.duration(walk.activeDuration(at: end))) · \(GassiText.distance(gassi.summary(walk).distanceMeters))")
+            Text("\(GassiText.duration(walk.activeDuration(at: end))) · \(GassiText.distance(gassi.summary(walk).distanceMeters, of: walk))")
                 .font(.title.weight(.bold)).foregroundStyle(Paper.ink).monospacedDigit()
                 .accessibilityAddTraits(.isHeader)
         }

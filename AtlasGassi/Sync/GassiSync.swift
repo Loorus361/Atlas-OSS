@@ -36,15 +36,38 @@ final class GassiSync: SyncParticipant {
         try await pushWalks(transport)
         try await pushRoutes(transport)
         try await pullWalks(transport)
+        try await resolveUnknownOrigins(transport)
         try await pullRoutes(transport)
+        try await resolveMissingRoutes(transport)
         if let rejected { throw rejected }
     }
 
+    /// Runden gehen über `push_gassi_walk_v2` hoch (Issue #62), auch ohne Herkunft: Nur so kommt ein Zurücksetzen der
+    /// Routenherkunft (Original wiederherstellen) beim Server an. Fehlt die Funktion (Server ohne Migration 008), gehen
+    /// aufgezeichnete Runden über den bisherigen Weg hoch; nachgetragene,
+    /// nachgezeichnete und korrigierte bleiben lokal ausstehend, bis der Server sie annimmt. Andere Runden laufen weiter.
     private func pushWalks(_ client: PostgrestClient) async throws {
+        var serverLacksV2 = false
         for sent in try store.pendingWalks() {
             let response: GassiWalkResponse
             do {
-                response = try await client.rpc("push_gassi_walk", params: GassiWalkParams(sent)).execute().value
+                // Herkunft unbekannt (Änderung einer älteren Version): alter Weg, er erhält die Serverherkunft.
+                if try store.hasUnknownOrigin(sent.id) && sent.entry_kind == nil && sent.route_source == nil {
+                    response = try await client.rpc("push_gassi_walk", params: GassiWalkParams(sent)).execute().value
+                } else if !serverLacksV2 {
+                    do {
+                        response = try await client.rpc("push_gassi_walk_v2", params: GassiWalkParamsV2(sent)).execute().value
+                    } catch let error as PostgrestError where Self.isMissingFunction(error) {
+                        serverLacksV2 = true
+                        guard !sent.hasMarkedKinds else { rejected = GassiSyncError.serverLacksKinds; continue }
+                        response = try await client.rpc("push_gassi_walk", params: GassiWalkParams(sent)).execute().value
+                    }
+                } else if sent.hasMarkedKinds {
+                    rejected = GassiSyncError.serverLacksKinds
+                    continue
+                } else {
+                    response = try await client.rpc("push_gassi_walk", params: GassiWalkParams(sent)).execute().value
+                }
             } catch let error as PostgrestError where error.code == "22023" {
                 rejected = error
                 continue
@@ -52,7 +75,7 @@ final class GassiSync: SyncParticipant {
             guard ["ok", "stale"].contains(response.status), let server = response.gassi_walk else {
                 throw GassiSyncError.unexpected("push_gassi_walk: \(response.status), Serverfassung erforderlich")
             }
-            if try store.settle(sent, with: server.row()) { serverChanges = true }
+            if try store.settle(sent, with: server.row(), serverKnowsOrigin: server.hasOriginFields) { serverChanges = true }
         }
     }
 
@@ -79,7 +102,8 @@ final class GassiSync: SyncParticipant {
                 .gt("change_seq", value: String(cursor)).order("change_seq", ascending: true)
                 .limit(Self.pageSize).execute().value
             if let last = page.last {
-                try store.applyServerWalks(page.map { try $0.row() }, cursor: last.change_seq)
+                try store.applyServerWalks(page.map { try $0.row() }, cursor: last.change_seq,
+                                           serverKnowsOrigin: page.allSatisfy(\.hasOriginFields))
                 serverChanges = true
             }
             if page.count < Self.pageSize { return }
@@ -99,9 +123,49 @@ final class GassiSync: SyncParticipant {
             if page.count < Self.pageSize { return }
         }
     }
+
+    private func resolveUnknownOrigins(_ client: PostgrestClient) async throws {
+        for walk in try store.walksWithUnknownOrigin() {
+            let rows: [GassiServerWalk] = try await client.from("gassi_walks").select()
+                .eq("id", value: walk.id).limit(1).execute().value
+            guard let server = rows.first else { continue }
+            // Alle Antworten derselben Tabelle haben dieselben Spalten. Ohne 008 genügt eine Probe pro Abgleich.
+            guard server.hasOriginFields else { return }
+            if try store.resolveOrigin(of: walk, with: server.row(), serverKnowsOrigin: server.hasOriginFields) {
+                serverChanges = true
+            }
+        }
+    }
+
+    private func resolveMissingRoutes(_ client: PostgrestClient) async throws {
+        for walk in try store.walksWithUnresolvedRoute() {
+            let rows: [GassiServerRoute] = try await client.from("gassi_routes").select()
+                .eq("id", value: walk.id).limit(1).execute().value
+            if let route = rows.first {
+                _ = try store.applyServerRoute(route.upload())
+            } else {
+                try store.confirmMissingRoute(for: walk)
+            }
+            serverChanges = true
+        }
+    }
+}
+
+extension GassiSync {
+    /// PostgREST kennt die Funktion nicht (PGRST202) bzw. Postgres findet sie nicht (42883).
+    nonisolated static func isMissingFunction(_ error: PostgrestError) -> Bool {
+        ["PGRST202", "42883"].contains(error.code ?? "")
+    }
 }
 
 enum GassiSyncError: LocalizedError {
+    case serverLacksKinds
     case unexpected(String)
-    var errorDescription: String? { switch self { case .unexpected(let message): message } }
+    var errorDescription: String? {
+        switch self {
+        case .serverLacksKinds:
+            "Nachgetragene oder korrigierte Gassirunden warten auf ein Serverupdate und bleiben bis dahin auf diesem Gerät."
+        case .unexpected(let message): message
+        }
+    }
 }

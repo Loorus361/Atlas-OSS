@@ -82,6 +82,8 @@ struct DCaptureView: View {
                 let overdue = due.contains { if case .overdue = $0.status { true } else { false } }
                 tile(.rosie, "Pflege", due.isEmpty ? "nichts fällig" : "\(due.count) fällig", warning: overdue) { choosingCare = true }
             }
+            // Issue #62: vergessene Runde nachträglich erfassen.
+            tile(.rosie, "Gassi nachtragen", "vergessene Runde") { nav.present(.manualWalk) }
             tile(.rosie, "Gewicht", care.latestWeight.map { "zuletzt \(WeightText.kg($0.kg))" } ?? "noch kein Eintrag") {
                 nav.present(.weighRosie)
             }

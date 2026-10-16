@@ -34,9 +34,20 @@ struct StoredGassiWalkRow: GassiRow {
     var with_izzy: Bool?
     var route_requested: Bool
     var extra: String
+    /// Issue #62: `live`/`manual` bzw. `gps`/`drawn`/`corrected`; NULL = nicht erfasst (Migration v3).
+    var entry_kind: String?
+    var route_source: String?
+
+    /// Kennzeichen mit eigener Bedeutung (nachgetragen, nachgezeichnet, korrigiert): Ohne 008 bleibt die Runde lokal
+    /// ausstehend, statt sie ohne Kennzeichen hochzuladen.
+    var hasMarkedKinds: Bool {
+        entry_kind.map { $0 != GassiEntryKind.live.rawValue } ?? false
+            || route_source.map { $0 != GassiRouteSource.gps.rawValue } ?? false
+    }
 
     init(_ walk: GassiWalk) throws {
         try walk.validate()
+        entry_kind = walk.entryKind?.rawValue; route_source = walk.routeSource?.rawValue
         id = gassiKey(walk.id); started_at = walk.startedAt.timeIntervalSince1970
         ended_at = walk.endedAt?.timeIntervalSince1970; time_zone = walk.timeZoneID
         pauses = try GassiPauseWire.encode(walk.pauses)
@@ -57,6 +68,15 @@ struct StoredGassiWalkRow: GassiRow {
                             endedAt: ended_at.map(Date.init(timeIntervalSince1970:)),
                             timeZoneID: time_zone, recordRoute: route_requested,
                             pauses: try GassiPauseWire.decode(pauses))
+        // Unbekannte Kennzeichen stammen aus einer neueren Version: nicht lesen, nicht überschreiben.
+        if let entry_kind {
+            guard let kind = GassiEntryKind(rawValue: entry_kind) else { throw GassiWalkError.newerFormat }
+            walk.entryKind = kind
+        }
+        if let route_source {
+            guard let source = GassiRouteSource(rawValue: route_source) else { throw GassiWalkError.newerFormat }
+            walk.routeSource = source
+        }
         walk.motivation = motivation; walk.lameness = lameness
         walk.elevator = try checkpoint(elevator); walk.hallway = try checkpoint(hallway)
         walk.courtyard = try checkpoint(courtyard)
@@ -105,7 +125,9 @@ extension StoredGassiWalkRow {
     init(id: String, format: Int, server_version: Int, edited_at: Double, deleted_at: Double?,
          started_at: Double, ended_at: Double?, time_zone: String, pauses: String,
          motivation: Double?, lameness: Double?, elevator: String?, hallway: String?, courtyard: String?,
-         notes: String, food_before: Bool?, with_izzy: Bool?, route_requested: Bool, extra: String) {
+         notes: String, food_before: Bool?, with_izzy: Bool?, route_requested: Bool, extra: String,
+         entry_kind: String? = nil, route_source: String? = nil) {
+        self.entry_kind = entry_kind; self.route_source = route_source
         self.id = id; self.format = format; self.server_version = server_version
         self.edited_at = edited_at; self.deleted_at = deleted_at; pending = false
         self.started_at = started_at; self.ended_at = ended_at; self.time_zone = time_zone; self.pauses = pauses

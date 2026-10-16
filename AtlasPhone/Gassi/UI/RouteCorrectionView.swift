@@ -6,10 +6,17 @@ import SwiftUI
 /// „An Wege ausrichten“ legt die ganze Route auf Apple-Karten-Fußwege. Kartenstil umschaltbar (Issue #75), die
 /// GPS-Genauigkeitsgrenze der Runde per Regler (Issue #77). Gesichert wird erst mit „Sichern“; die Regeln (Rohpunkte
 /// nur umlegen, Zeiten unverändert) liegen in `GassiRouteEditor`.
+///
+/// Nachzeichnen (Issue #62): derselbe Editor im Zeichenmodus auf leerer Karte. Antippen setzt den nächsten Punkt (auf
+/// der Linie: fügt ihn dort ein), Punkte lassen sich ziehen und löschen, „An Wege ausrichten“ wie oben. „Sichern“ gibt
+/// die Punkte an `onDrawingSave` (Formular „Runde nachtragen“ bzw. Speichern an einer vorhandenen Runde).
 struct RouteCorrectionView: View {
     @Environment(GassiModel.self) private var gassi
     @Environment(\.dismiss) private var dismiss
-    let walk: GassiWalk
+    /// Korrektur: die beim Öffnen gelesene Runde (Prüfstand beim Sichern). Zeichnen im Formular: nil.
+    let walk: GassiWalk?
+    private let duration: TimeInterval?
+    private let onDrawingSave: (([GassiCoordinate]) -> Bool)?
     @State private var editor: GassiRouteEditor
     @State private var derived: Derived
     private let originalDistance: Double?
@@ -35,6 +42,14 @@ struct RouteCorrectionView: View {
         var kept: Int
 
         init(_ editor: GassiRouteEditor) {
+            if editor.mode == .drawing {
+                let line = editor.drawnCoordinates
+                segments = line.count > 1 ? [line.map(\.clCoordinate)] : []
+                distance = GassiDrawnRoute.distanceMeters(line)
+                excluded = []
+                kept = 0
+                return
+            }
             let route = editor.correctedRoute
             let accuracy = editor.state.maxAccuracyMeters
             segments = GassiRouteEditor.previewGeometry(of: route, maxAccuracyMeters: accuracy)
@@ -60,6 +75,8 @@ struct RouteCorrectionView: View {
 
     init(walk: GassiWalk, route: GassiRoute) {
         self.walk = walk
+        duration = walk.activeDuration(at: walk.endedAt ?? .now)
+        onDrawingSave = nil
         let editor = GassiRouteEditor(route: route, maxAccuracyMeters: walk.effectiveRouteMaxAccuracyMeters)
         _editor = State(initialValue: editor)
         let derived = Derived(editor)
@@ -68,18 +85,37 @@ struct RouteCorrectionView: View {
         originalDistance = derived.distance
     }
 
+    /// Zeichnen (Issue #62): `points` = bisher gezeichnete Route (leer = neue), `duration` = Dauer der Runde.
+    init(drawing points: [GassiCoordinate], walk: GassiWalk?, duration: TimeInterval?,
+         onSave: @escaping ([GassiCoordinate]) -> Bool) {
+        self.walk = walk
+        self.duration = duration
+        onDrawingSave = onSave
+        let editor = GassiRouteEditor(drawing: points)
+        _editor = State(initialValue: editor)
+        let derived = Derived(editor)
+        _derived = State(initialValue: derived)
+        _showsFilter = State(initialValue: false)
+        originalDistance = derived.distance
+    }
+
+    private var isDrawing: Bool { editor.mode == .drawing }
+    private var canSave: Bool {
+        editor.hasChanges && alignment == nil && (!isDrawing || editor.drawnCoordinates.count >= 2)
+    }
+
     var body: some View {
         NavigationStack {
             Group {
-                if editor.base.points.isEmpty {
+                if editor.base.points.isEmpty && !isDrawing {
                     ContentUnavailableView("Keine Linie zum Korrigieren", systemImage: "map",
                         description: Text("Für diese Runde sind keine GPS-Punkte gespeichert."))
                 } else {
                     map
                 }
             }
-            .safeAreaInset(edge: .bottom) { if !editor.base.points.isEmpty { bar } }
-            .navigationTitle("Route korrigieren").navigationBarTitleDisplayMode(.inline)
+            .safeAreaInset(edge: .bottom) { if !editor.base.points.isEmpty || isDrawing { bar } }
+            .navigationTitle(isDrawing ? "Route nachzeichnen" : "Route korrigieren").navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Abbrechen", systemImage: "xmark") {
@@ -88,7 +124,7 @@ struct RouteCorrectionView: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Sichern", systemImage: "checkmark") { save() }
-                        .disabled(!editor.hasChanges || alignment != nil)
+                        .disabled(!canSave)
                 }
             }
             .confirmationDialog("Änderungen verwerfen?", isPresented: $confirmingDiscard, titleVisibility: .visible) {
@@ -115,6 +151,7 @@ struct RouteCorrectionView: View {
             }
         }
         .interactiveDismissDisabled(editor.hasChanges)
+        .onAppear(perform: placeDrawingCamera)
         .onChange(of: editor.state) {
             derived = Derived(editor)
             if let selected, !editor.waypoints.contains(where: { $0.id == selected }) { self.selected = nil }
@@ -131,6 +168,7 @@ struct RouteCorrectionView: View {
     private var map: some View {
         MapReader { proxy in
             Map(position: $position) {
+                if isDrawing { UserAnnotation() }
                 if showsFilter {
                     ForEach(derived.excluded.prefix(Self.excludedMarkerLimit), id: \.timestamp) { point in
                         Annotation("", coordinate: point.coordinate, anchor: .center) {
@@ -243,7 +281,22 @@ struct RouteCorrectionView: View {
         let tapped = GassiCoordinate(latitude: c.latitude, longitude: c.longitude)
         let tolerance = tapped.meters(to: GassiCoordinate(latitude: edge.latitude, longitude: edge.longitude))
         message = nil
-        selected = editor.insert(near: tapped, maximumMeters: tolerance)
+        selected = editor.insert(near: tapped, maximumMeters: tolerance) ?? (isDrawing ? editor.append(tapped) : nil)
+        if isDrawing && selected == nil {
+            message = "Höchstens \(GassiDrawnRoute.maximumPoints.formatted()) Punkte."
+        }
+    }
+
+    /// Zeichnen ohne Punkte: Karte am Startpunkt zu Hause, sonst am eigenen Standort (falls freigegeben).
+    private func placeDrawingCamera() {
+        guard isDrawing, editor.waypoints.isEmpty else { return }
+        if let home = gassi.homePoint {
+            position = .region(MKCoordinateRegion(
+                center: CLLocationCoordinate2D(latitude: home.latitude, longitude: home.longitude),
+                latitudinalMeters: 800, longitudinalMeters: 800))
+        } else {
+            position = .userLocation(fallback: .automatic)
+        }
     }
 
     // MARK: Leiste
@@ -264,17 +317,22 @@ struct RouteCorrectionView: View {
             }
             if showsFilter { filter }
             HStack(spacing: 0) {
-                stat("Strecke", GassiText.distance(derived.distance))
-                stat("Vorher", GassiText.distance(originalDistance))
-                stat("Dauer", GassiText.duration(walk.activeDuration(at: walk.endedAt ?? .now)))
+                stat("Strecke", isDrawing ? GassiText.distance(derived.distance, approximate: true)
+                                          : GassiText.distance(derived.distance))
+                if !isDrawing || originalDistance != nil {
+                    stat("Vorher", GassiText.distance(originalDistance, approximate: isDrawing))
+                }
+                stat("Dauer", duration.map(GassiText.duration) ?? "–")
             }
             HStack(spacing: 12) {
                 Button("Rückgängig", systemImage: "arrow.uturn.backward") { message = nil; editor.undo() }
                     .disabled(!editor.canUndo || alignment != nil)
                 Button("Wiederholen", systemImage: "arrow.uturn.forward") { message = nil; editor.redo() }
                     .disabled(!editor.canRedo || alignment != nil)
-                Button("GPS-Filter", systemImage: "slider.horizontal.3") { withAnimation { showsFilter.toggle() } }
-                    .tint(showsFilter ? .accentColor : nil)
+                if !isDrawing {
+                    Button("GPS-Filter", systemImage: "slider.horizontal.3") { withAnimation { showsFilter.toggle() } }
+                        .tint(showsFilter ? .accentColor : nil)
+                }
                 Spacer()
                 if let selected {
                     Button("Punkt löschen", systemImage: "trash", role: .destructive) {
@@ -285,7 +343,7 @@ struct RouteCorrectionView: View {
                 }
                 Button("An Wege ausrichten", systemImage: "point.topleft.down.to.point.bottomright.curvepath") { align() }
                     .labelStyle(.titleAndIcon)
-                    .disabled(alignment != nil || editor.waypoints.isEmpty)
+                    .disabled(alignment != nil || editor.waypoints.count < 2)
             }
             .labelStyle(.iconOnly)
             .buttonStyle(.bordered)
@@ -321,6 +379,13 @@ struct RouteCorrectionView: View {
     }
 
     private var hint: String {
+        if isDrawing {
+            if editor.waypoints.isEmpty { return "Karte antippen, um den Startpunkt zu setzen." }
+            if let selected, editor.waypoints.contains(where: { $0.id == selected }) {
+                return "Punkt ziehen zum Verschieben oder löschen."
+            }
+            return "Antippen setzt den nächsten Punkt, auf der Linie einen Zwischenpunkt. Punkte lassen sich ziehen."
+        }
         if editor.waypoints.isEmpty {
             return "Bei \(Int(editor.state.maxAccuracyMeters)) m bleibt keine Linie. Grenze erhöhen, um ungenauere Punkte einzubeziehen."
         }
@@ -387,7 +452,16 @@ struct RouteCorrectionView: View {
     }
 
     private func save() {
-        if gassi.saveCorrection(walk.id, editor: editor) {
+        if let onDrawingSave {
+            if onDrawingSave(editor.drawnCoordinates) { close() }
+            else {
+                error = gassi.error ?? "Die Route konnte nicht gespeichert werden."
+                gassi.error = nil
+            }
+            return
+        }
+        guard let walk else { return }
+        if gassi.saveCorrection(walk.id, editor: editor, baseWalk: walk) {
             close()
         } else {
             error = gassi.error ?? "Die Korrektur konnte nicht gespeichert werden."

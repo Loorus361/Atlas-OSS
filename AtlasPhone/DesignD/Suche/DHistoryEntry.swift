@@ -288,7 +288,8 @@ struct DHistoryRow: View {
     private var detail: String {
         guard case .walk(let walk) = entry.kind else { return entry.detail }
         var parts = [entry.detail]
-        if walk.routeRequested { parts.append(GassiText.distance(gassi.summary(walk).distanceMeters)) }
+        if walk.routeRequested { parts.append(GassiText.distance(gassi.summary(walk).distanceMeters, of: walk)) }
+        if let badge = walk.originBadge { parts.append(badge.title) }
         if let weather = walk.weather { parts.append(weather.compactSummary) }
         return parts.filter { !$0.isEmpty }.joined(separator: " · ")
     }

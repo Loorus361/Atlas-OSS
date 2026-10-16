@@ -14,7 +14,7 @@ enum GassiAbfragen {
         guard let walk = try store.walks().first else { return ["runde": NSNull(), "stand": orNull(Speicher.gassi.stand)] }
         var details = try json(walk, store: store, feedings: feedings)
         if walk.routeRequested, let route = try store.route(walk.id) {
-            details["verweilorte"] = GassiDwellDetection.dwells(in: route, pauses: walk.pauses).map {
+            details["verweilorte"] = walk.dwells(in: route).map {
                 ["ab": Berlin.time($0.startedAt), "dauer": GassiText.duration($0.duration)]
             }
         }
@@ -61,7 +61,16 @@ enum GassiAbfragen {
             "pausen": walk.pauses.count,
             "pausendauer": walk.pauses.isEmpty ? NSNull() : GassiText.duration(walk.pauseDuration(at: now)),
             "route_aufgezeichnet": walk.routeRequested,
-            "strecke": walk.routeRequested && !walk.isRunning ? GassiText.distance(distance) : NSNull(),
+            // Issue #62: null = nicht erfasst (ältere Runden), nicht „aufgezeichnet“.
+            "herkunft": orNull(walk.entryKind.map { $0 == .manual ? "nachgetragen" : "aufgezeichnet" }),
+            "route_herkunft": orNull(walk.routeSource.map { source -> String in
+                switch source {
+                case .gps: "gps"
+                case .drawn: "nachgezeichnet (Strecke geschätzt)"
+                case .corrected: "gps, korrigiert"
+                }
+            }),
+            "strecke": walk.routeRequested && !walk.isRunning ? GassiText.distance(distance, of: walk) : NSNull(),
             "strecke_m": orNull(distance.map { $0.rounded() }),
             "tempo": orNull(distance.map { GassiText.pace(seconds: walk.activeDuration(at: now), meters: $0) }),
             "lahmheit_1_7": orNull(walk.lameness),

@@ -23,6 +23,9 @@ extension GassiStore {
                 SELECT r.* FROM gassi_route r JOIN gassi_walk w ON w.id = r.id
                 WHERE r.pending = 1 AND r.format <= ? AND w.format <= ?
                   AND (w.ended_at IS NOT NULL OR w.deleted_at IS NOT NULL)
+                  -- Gezeichnete Route bzw. Route einer nachgetragenen Runde erst, wenn die Runde samt Kennzeichen
+                  -- angenommen ist (Issue #62); sonst sähe ein anderes Gerät sie als GPS-Route.
+                  AND NOT (w.pending = 1 AND (w.entry_kind IS 'manual' OR w.route_source IS 'drawn'))
                 """, arguments: [GassiFormat.current, GassiFormat.current])
             return try rows.map { try Self.upload($0, in: db) }
         }
@@ -42,10 +45,65 @@ extension GassiStore {
         return GassiRouteUpload(row: row, wire: GassiRouteWire(route))
     }
 
+    /// Ausstehende Runden aus einer älteren App-Version (Migration v3), deren Herkunft lokal unbekannt ist.
+    func hasUnknownOrigin(_ id: String) throws -> Bool {
+        try writer.read { db in
+            try Self.hasUnknownOrigin(id, in: db)
+        }
+    }
+    static func hasUnknownOrigin(_ id: String, in db: Database) throws -> Bool {
+        try Data.fetchOne(db, sql: "SELECT value FROM local_meta WHERE key = ?", arguments: ["origin-unknown." + id]) != nil
+    }
+    static func requireKnownOrigin(_ id: String, in db: Database) throws {
+        if try hasUnknownOrigin(id, in: db) { throw GassiCorrectionError.originNotLoaded }
+    }
+    /// Die Herkunft ist (wieder) bekannt: bestätigte Serverfassung oder bewusste Änderung auf diesem Gerät.
+    static func forgetUnknownOrigin(_ id: String, in db: Database) throws {
+        try db.execute(sql: "DELETE FROM local_meta WHERE key = ?", arguments: ["origin-unknown." + id])
+    }
+
+    /// Ungeklärte Bestandsrunden bleiben unabhängig vom Änderungscursor nachzuladen: Eine spätere
+    /// Servermigration ergänzt die Herkunftsspalten, erhöht aber keine Änderungsnummern.
+    func walksWithUnknownOrigin() throws -> [StoredGassiWalkRow] {
+        try writer.read { db in
+            try StoredGassiWalkRow.fetchAll(db, sql: """
+                SELECT w.* FROM gassi_walk w
+                JOIN local_meta m ON m.key = 'origin-unknown.' || w.id
+                WHERE w.pending = 0 AND w.format <= ?
+                ORDER BY w.id
+                """, arguments: [GassiFormat.current])
+        }
+    }
+
+    /// Eine gezielte Antwort darf weder inzwischen bearbeitete Runden noch den Änderungscursor überschreiben.
     @discardableResult
-    func settle(_ sent: StoredGassiWalkRow, with server: StoredGassiWalkRow?) throws -> Bool {
+    func resolveOrigin(of expected: StoredGassiWalkRow, with server: StoredGassiWalkRow,
+                       serverKnowsOrigin: Bool) throws -> Bool {
+        try writer.write { db in
+            guard serverKnowsOrigin, server.id == expected.id,
+                  try Self.hasUnknownOrigin(expected.id, in: db),
+                  try StoredGassiWalkRow.fetchOne(db, key: expected.id) == expected,
+                  !expected.pending else { return false }
+            guard try Self.applyServerWalk(server, in: db) else { return false }
+            try Self.forgetUnknownOrigin(expected.id, in: db)
+            return true
+        }
+    }
+
+    /// Ein Server ohne Migration 008 liefert keine Herkunft: Die lokal bekannte bleibt (statt NULL). Nach 008 gehen
+    /// solche Werte mit der nächsten Änderung der Runde hoch; der Server füllt ein NULL einmal.
+    static func keepingLocalOrigin(_ row: StoredGassiWalkRow, from local: StoredGassiWalkRow?) -> StoredGassiWalkRow {
+        guard let local else { return row }
+        var row = row
+        row.entry_kind = local.entry_kind; row.route_source = local.route_source
+        return row
+    }
+
+    @discardableResult
+    func settle(_ sent: StoredGassiWalkRow, with server: StoredGassiWalkRow?, serverKnowsOrigin: Bool = true) throws -> Bool {
         try writer.write { db in
             guard var current = try StoredGassiWalkRow.fetchOne(db, key: sent.id) else { return false }
+            let server = serverKnowsOrigin ? server : server.map { Self.keepingLocalOrigin($0, from: current) }
             guard current.format <= GassiFormat.current else { throw GassiWalkError.newerFormat }
             if let server { try Self.validateServer(server, matching: sent.id) }
             guard current == sent else {
@@ -73,6 +131,7 @@ extension GassiStore {
                 server.pending = false
                 try server.update(db)
             } else { current.pending = false; try current.update(db) }
+            if serverKnowsOrigin { try Self.forgetUnknownOrigin(sent.id, in: db) }
             return true
         }
     }
@@ -110,9 +169,13 @@ extension GassiStore {
     }
 
     /// Übernahme und Cursorfortschritt sind atomar; Fehler lassen die ganze Seite unangetastet.
-    func applyServerWalks(_ rows: [StoredGassiWalkRow], cursor: Int64) throws {
+    func applyServerWalks(_ rows: [StoredGassiWalkRow], cursor: Int64, serverKnowsOrigin: Bool = true) throws {
         try writer.write { db in
-            for row in rows { _ = try Self.applyServerWalk(row, in: db) }
+            for row in rows {
+                let row = serverKnowsOrigin ? row
+                    : Self.keepingLocalOrigin(row, from: try StoredGassiWalkRow.fetchOne(db, key: row.id))
+                if try Self.applyServerWalk(row, in: db), serverKnowsOrigin { try Self.forgetUnknownOrigin(row.id, in: db) }
+            }
             try Self.setCursor(cursor, table: .walks, in: db)
         }
     }

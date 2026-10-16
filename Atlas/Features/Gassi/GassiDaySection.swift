@@ -84,9 +84,15 @@ struct GassiWalkRow: View {
                     }
                     Text(walk.endedAt.map(DayKey.time) ?? "–").monospacedDigit()
                 }
-                Text(walk.isRunning ? "–" : GassiText.distance(distance))
+                Text(walk.isRunning ? "–" : GassiText.distance(distance, of: walk))
                     .foregroundStyle(Palette.muted).monospacedDigit().lineLimit(1).fixedSize()
                     .frame(minWidth: 62, alignment: .trailing)
+                // Issue #62: nachgetragen, Route nachgezeichnet bzw. korrigiert.
+                if let badge = walk.originBadge {
+                    Image(systemName: badge.symbol).foregroundStyle(Palette.muted)
+                        .help(walk.originDescription ?? badge.title)
+                        .accessibilityLabel(walk.originDescription ?? badge.title)
+                }
             }
             .lineLimit(1)
             if let weather = walk.weather {
@@ -110,7 +116,9 @@ struct GassiDaySummary {
         parts.append(GassiText.duration(finished.reduce(0) { $0 + $1.activeDuration(at: .now) }))
         let distances = finished.map { gassi.geometry($0).distanceMeters }
         if distances.allSatisfy({ $0 != nil }) {
-            parts.append(GassiText.distance(distances.reduce(0) { $0 + $1! }))
+            // Mit einer gezeichneten Route ist auch die Summe geschätzt („ca.“, Issue #62).
+            parts.append(GassiText.distance(distances.reduce(0) { $0 + $1! },
+                                            approximate: finished.contains(where: \.hasDrawnRoute)))
         }
         return parts.joined(separator: " · ")
     }

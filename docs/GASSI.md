@@ -1,6 +1,6 @@
 # Gassi
 
-Stand 7. Oktober 2026. Gassirunden mit Rosie auf dem iPhone: starten, pausieren, beenden, GPS-Route,
+Stand 16. Oktober 2026. Gassirunden mit Rosie auf dem iPhone: starten, pausieren, beenden, nachtragen, GPS-Route,
 Beobachtungen, Live Activity und Start/Stopp-Schalter auf Sperrbildschirm und Kontrollzentrum. Abgleich über den
 eigenen Server; der Mac empfängt die Runden und zeigt sie nur an (siehe „Mac“). Übernommen aus der eigenständigen App
 Rosie Gassi (`~/Projekte/RosieGassi`), deren Regeln hier weitergelten, soweit unten nichts
@@ -186,9 +186,41 @@ der Mac zeigt korrigierte Routen unverändert an, die Mac-Korrektur folgt in #72
   Rundenblatt (nur solange vorhanden) legt es als neue Fassung zurück (Punkte außerhalb heutiger Rundenzeiten entfallen)
   und entfernt die Aufbewahrung. Abgelaufene Originale löscht der Start der Gassi-Laufzeit. Spätere Korrekturen älterer
   Runden bleiben möglich (dann mit neuem Original).
-- **Grenzen:** Routen ohne Kartenlinie (nur ungenaue Punkte) lassen sich nicht korrigieren; das Nachzeichnen bringt #62
-  (der Editor ist dafür wiederverwendbar). Ziehen auf der Karte ist eigene Umsetzung (`MapReader`, Gesten an den
+- **Grenzen:** Runden ganz ohne GPS-Punkte lassen sich nachzeichnen (#62, oben), Routen mit Punkten nur korrigieren.
+  Ziehen auf der Karte ist eigene Umsetzung (`MapReader`, Gesten an den
   Wegpunkten).
+
+## Runde nachtragen und Route nachzeichnen (Issue #62)
+
+- **Nachtragen (iPhone):** Erfassen → „Gassi nachtragen“: Start, Ende, optional „Route nachzeichnen“. „Eintragen“ legt
+  eine beendete Runde an (keine Pausen, „Futter vor Gassi“ leer) und öffnet das Bewertungsblatt wie nach einer
+  aufgezeichneten Runde. Beobachtungen starten leer, nicht mit „OK“/„Nein“ (ein Nachtrag soll nichts unterstellen).
+  Ende nach Start, nichts in der Zukunft, keine Überschneidung mit der laufenden Runde.
+- **Nachzeichnen:** derselbe Vollbild-Editor wie die Routenkorrektur, im Zeichenmodus auf leerer Karte (Start am
+  Startpunkt zu Hause bzw. am eigenen Standort): Antippen setzt den nächsten Punkt, auf der Linie einen Zwischenpunkt;
+  Punkte ziehen und löschen (auch Anfang/Ende), Rückgängig/Wiederholen, Kartenstil, „An Wege ausrichten“. Keine
+  3-m/s-Grenze und kein GPS-Filter (keine Messzeiten), höchstens 1.000 Punkte, mindestens zwei.
+- **Gezeichnete Route** (`GassiDrawnRoute`): Punkte mit Genauigkeit 0, Zeiten nach Strecke gleichmäßig über die Runde
+  verteilt. Kartenlinie und Strecke ohne GPS-Filter und Glättung, Strecke mit „ca.“, keine Verweilorte. Eine
+  Zeitkorrektur verteilt die Punkte neu, statt welche zu verlieren. Rundenblatt: „Route bearbeiten“; Runden ohne
+  GPS-Punkte (Aufzeichnung aus, geladene Route ohne Punkte oder vom Server ausdrücklich bestätigte fehlende Route)
+  bekommen „Route nachzeichnen“. Ohne lokale Routenzeile prüft der Abgleich gezielt deren Abwesenheit auf dem Server;
+  die Bestätigung gilt nur für die gelesene Rundenversion. Bis dahin wartet das Nachzeichnen. GPS-Routen werden nie
+  ersetzt, nur korrigiert.
+- **Kennzeichen:** `entry_kind` (live/manual) und `route_source` (gps/drawn/corrected) an der Runde, lokal Migration
+  `v3-gassi-herkunft`, Server `008-gassi-nachtrag.sql` ([Vertrag](../server/notes-pilot/GASSI-CONTRACT.md)). Neue
+  Runden: `live`, mit Aufzeichnung `gps`. Korrektur (#70) setzt `corrected`, „Original wiederherstellen“ die Herkunft
+  von vorher. Ältere Runden bleiben NULL = nicht erfasst, ohne Symbol, nie als „aufgezeichnet“ gedeutet. Symbol an
+  der Runde (iPhone: Verlauf und Rundenblatt; Mac: Tageszeile und Gassi-Seite): nachgetragen, Route nachgezeichnet
+  oder Route korrigiert; je Runde höchstens eins.
+- **Nicht still überschreiben:** Nachzeichnen und Korrigieren sichern nur, wenn Runde und Route noch dem Stand beim
+  Öffnen entsprechen (sonst „inzwischen geändert“). Zwischen Geräten gilt weiter Last-Write-Wins nach Bearbeitungszeit
+  (siehe Bekannte Grenzen).
+- **Ungeklärte Herkunft nach App-Update:** Bis ein Server mit 008 die Herkunft geliefert hat, sind Zeitkorrekturen
+  abgeschlossener Runden und Routenbearbeitungen gesperrt. Notizen bleiben bearbeitbar, laufende Aufnahmen lassen sich
+  weiter beenden. So werden Zeichnungen nicht versehentlich als GPS beschnitten.
+- **Server ohne 008:** siehe Vertrag; aufgezeichnete Runden laufen weiter, markierte warten lokal. Zeitkorrekturen
+  nachgetragener Runden prüfen dieselben Regeln wie das Nachtragen.
 
 ## Speicher und Abgleich
 
