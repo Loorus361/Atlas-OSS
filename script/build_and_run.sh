@@ -31,7 +31,7 @@ fi
 ditto "$ATLAS_BUILD/Build/Products/Debug/Atlas.app" "$ATLAS_ROOT/build/Atlas.app"
 if [[ "$ATLAS_MODE" == --build-only ]]; then exit 0; fi
 if [[ -n "${ATLAS_TEST_STORE:-}" ]]; then
-  open -n "$ATLAS_ROOT/build/Atlas.app" --env "ATLAS_TEST_STORE=$ATLAS_TEST_STORE"
+  open -n "$ATLAS_ROOT/build/Atlas.app" --env "ATLAS_TEST_STORE=$ATLAS_TEST_STORE" --env "ATLAS_NOTES_OFFLINE=1"
 else
   open -n "$ATLAS_ROOT/build/Atlas.app"
 fi
