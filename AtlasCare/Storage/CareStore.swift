@@ -62,9 +62,17 @@ struct CareStore: Sendable {
         row.deleted_at = Date.now.timeIntervalSince1970
         try save(row, in: db)
     }
-    func saveTask(_ task: CareTask) throws {
+    func saveTask(_ task: CareTask, expected: CareTask? = nil) throws {
         try CareValidation.task(task)
-        try writer.write { try Self.save(StoredCareTaskRow(task), in: $0) }
+        try writer.write { db in
+            if let expected {
+                let current = try Self.require(StoredCareTaskRow.self, expected.id, in: db).model()
+                guard task.id == expected.id, current == expected else {
+                    throw CareError.invalid("Die Aufgabe wurde inzwischen geändert. Bitte neu öffnen.")
+                }
+            }
+            try Self.save(StoredCareTaskRow(task), in: db)
+        }
     }
     func setPaused(_ id: UUID, paused: Bool) throws {
         try writer.write { db in
@@ -156,9 +164,15 @@ struct CareStore: Sendable {
         }
     }
     @discardableResult
-    func setTarget(kg: Decimal, validFrom: String, note: String? = nil) throws -> UUID {
+    func setTarget(kg: Decimal, validFrom: String, note: String? = nil, expected: [WeightTarget]? = nil) throws -> UUID {
         try CareValidation.weight(kg); _ = try CareDay.date(validFrom)
         return try writer.write { db in
+            if let expected {
+                let current = try StoredWeightTargetRow.filter(sql: "deleted_at IS NULL").fetchAll(db).map { try $0.model() }
+                guard current.sorted(by: { $0.id.uuidString < $1.id.uuidString }) == expected.sorted(by: { $0.id.uuidString < $1.id.uuidString }) else {
+                    throw CareError.invalid("Das Ziel wurde inzwischen geändert. Bitte neu öffnen.")
+                }
+            }
             // Derselbe Gültigkeitstag behält seine Identität und Basisversion.
             let existing = try StoredWeightTargetRow.filter(sql: "valid_from = ? AND deleted_at IS NULL", arguments: [validFrom]).fetchOne(db)
             let id = try existing.map { try careUUID($0.id) } ?? UUID()

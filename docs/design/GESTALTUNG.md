@@ -27,9 +27,11 @@ entfernt (liegt in Git, Tag `beta-vor-design-d`). App-Symbol: [APP-ICON.md](APP-
   Werkzeugleiste, Medikamentenaktionen in der Seite. Speicher- und Abgleichsstatus oben als Statusanzeige.
 - Deutsches App-Menü mit „Einstellungen …“ (⌘,) als eigenes Fenster, Menü „Gehe zu“ mit ⌘1–⌘7. Mindestfenster
   720 × 520.
-- Fokus-Übersicht, Monatskalender und direkte Uhrzeiteingabe sind abgenommen. Die Medikamentenkarte der Übersicht zeigt
-  bewusst den ganzen Tag (#18): nach Tageszeit, gegebene und Einzelgaben als ruhige Zeile mit Uhrzeit, spätere
-  Tageszeiten grau mit „ab …“.
+- Die globale Übersicht (#33) ordnet Bereichskarten nach Fensterbreite an. Stand-Zeilen zeigen höchstens drei
+  Werte; darunter stehen fällige Aufgaben, aktuelle Routen und Links zu vorhandenen Notizen. Leere Bereiche und
+  erledigte Aufgaben entfallen. Nachträge und Korrekturen liegen auf den Fachseiten bzw. im Verlauf.
+- Notizen lassen sich über den Bereichslink der Übersicht oder die Auswahl in der Werkzeugleiste filtern.
+- Monatskalender und direkte Uhrzeiteingabe bleiben erhalten. Die Medikamentenseite zeigt weiterhin den ganzen Tag.
 - Formulare nutzen die gemeinsame Vorlage `Atlas/Design/FormSheet.swift` (natives gruppiertes Formular, Eingabetaste
   speichert, Esc bricht ab). Zahlenfelder mit Einheit über `Atlas/Design/UnitField.swift`: Einheit neben dem Feld,
   nie darüber. Systemtextstile statt fester Schriftgrößen.
@@ -39,7 +41,7 @@ entfernt (liegt in Git, Tag `beta-vor-design-d`). App-Symbol: [APP-ICON.md](APP-
 
 Code in `AtlasPhone/DesignD/`, Bausteine in `AtlasPhone/Design/Papier/`; gilt für Atlas und Atlas Beta.
 Begleiter für alle Bereiche, kein verkleinerter Mac: erfassen, abhaken, starten/stoppen, nachsehen. Futterplan,
-Einnahmezeiten (#84) und Pflegeaufgaben richtet der Mac ein. Blätter an der ganzen Ansicht anbringen, nicht an
+Einnahmezeiten (#84) und Pflegeaufgaben (#87) lassen sich auf beiden Geräten einrichten. Blätter an der ganzen Ansicht anbringen, nicht an
 Abschnitten innerhalb einer Liste (baut die Liste neu auf, schließt SwiftUI ein dort angebrachtes Blatt sofort).
 
 ### Entscheidungen
@@ -63,7 +65,7 @@ Abschnitten innerhalb einer Liste (baut die Liste neu auf, schließt SwiftUI ein
 - Lupe („Nachsehen“): zuerst Notizen und Tags, darunter der Verlauf.
 - Bewertung (Lahmheit, Motivation): − und + wirken auch ohne Wert (von 4 aus).
 - Einstellungen für alle Bereiche hinter dem Knopf oben rechts in Heute, Einstellungen eines Bereichs hinter „…“ im
-  Bereich. Futterplan, Medikamentenzeiten und Pflegeaufgaben bleiben am Mac.
+  Bereich. Futterplan, Medikamentenzeiten und Pflegeaufgaben sind auch im iPhone-Bereich Rosie erreichbar.
 - Verlauf liegt im Bereich und hinter der Suche. Notizen gehören zu einem Bereich.
 - Übernommen: Medikamente fällig ab 10:30/13:30/17:30, Distanzformat, Bewertung 1–7 in halben Schritten, Stationen
   mit „OK“, Wiegen „Auf dem Arm“, vorgemerkte Automatengabe, Futtertag mit Wechsel 04:00, Abgleichstatus.

@@ -3,7 +3,7 @@ import GRDB
 
 /// Einzelne Erfassungen direkt auf den Datensätzen (iPhone). Jede Aktion prüft ihre Fachregeln selbst,
 /// schreibt über `upsert`/`delete` und wird damit wie jede lokale Änderung abgeglichen.
-/// Futterpläne werden hier bewusst nicht geändert; das bleibt dem Mac vorbehalten. Einnahmezeiten (Issue #84)
+/// Futterpläne werden über `RosiePlanEdits` geändert. Einnahmezeiten (Issue #84)
 /// folgen denselben Regeln wie am Mac (`MedicationScheduleRules`).
 extension RosieStore {
     /// Laufender Stand für die Oberfläche; meldet sich bei jeder lokalen oder abgeglichenen Änderung neu.

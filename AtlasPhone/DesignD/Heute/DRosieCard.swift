@@ -46,6 +46,9 @@ struct DRosieCard: View {
 
         PaperAreaCard(area: .rosie, summary: open > 0 ? "\(open) offen" : nil, openArea: { nav.push(.rosie) }) {
             PaperStandBand(area: .rosie, items: standItems(now: now))
+            if let weather = gassi.weather, weather.consent {
+                DHomeWeatherRow(weather: weather, home: gassi.homePoint?.weatherCoordinate)
+            }
             if feedingOnTop { feedingRow(pendingMinute: nil) }
             ForEach(rosie.content.scheduledFeedings.sorted { $0.scheduledAt < $1.scheduledAt }) { scheduledRow($0) }
             ForEach(dueMeds) { medRow($0) }
@@ -134,7 +137,8 @@ struct DRosieCard: View {
             PaperRow(control: .plus(.rosie, label: "\(name) eintragen", action: { nav.present(.feeding) }),
                      title: name, subtitle: feedingSubtitle(snapshot), trailing: trailing, onOpen: { nav.present(.feeding) })
         } else {
-            PaperRow(control: .symbol("fork.knife", .rosie), title: "Kein Futterplan", subtitle: "Am Mac einrichten")
+            PaperRow(control: .symbol("fork.knife", .rosie), title: "Kein Futterplan", subtitle: "Im Rosie-Menü einrichten",
+                     onOpen: { nav.push(.rosie) })
         }
     }
 

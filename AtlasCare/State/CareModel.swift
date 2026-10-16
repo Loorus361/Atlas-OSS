@@ -66,7 +66,7 @@ final class CareModel {
         do { apply(try store.snapshot()) } catch { loadError = error.localizedDescription }
         return result
     }
-    func saveTask(_ task: CareTask) throws { try commit { try $0.saveTask(task) } }
+    func saveTask(_ task: CareTask, expected: CareTask? = nil) throws { try commit { try $0.saveTask(task, expected: expected) } }
     func setPaused(_ id: UUID, paused: Bool) throws { try commit { try $0.setPaused(id, paused: paused) } }
     func deleteTask(_ id: UUID) throws { try commit { try $0.deleteTask(id) } }
     @discardableResult
@@ -86,8 +86,8 @@ final class CareModel {
     }
     func deleteWeight(_ id: UUID) throws { try commit { try $0.deleteWeight(id) } }
     @discardableResult
-    func setTarget(kg: Decimal, validFrom: String, note: String? = nil) throws -> UUID {
-        try commit { try $0.setTarget(kg: kg, validFrom: validFrom, note: note) }
+    func setTarget(kg: Decimal, validFrom: String, note: String? = nil, expected: [WeightTarget]? = nil) throws -> UUID {
+        try commit { try $0.setTarget(kg: kg, validFrom: validFrom, note: note, expected: expected) }
     }
     func deleteTarget(_ id: UUID) throws { try commit { try $0.deleteTarget(id) } }
 }

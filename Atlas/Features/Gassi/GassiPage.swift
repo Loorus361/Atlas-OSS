@@ -75,6 +75,7 @@ private struct GassiWalkDetails: View {
                     if walk.hasPauses { stat("Pausen", GassiText.duration(walk.pauseDuration(at: now))) }
                 }
                 Divider()
+                if let weather = walk.weather { GassiWeatherDetails(weather: weather) }
                 Grid(alignment: .leading, horizontalSpacing: 14, verticalSpacing: 7) {
                     row("Lahmheit", GassiText.score(walk.lameness), "Fahrstuhl", walk.elevator?.displayName)
                     row("Motivation", GassiText.score(walk.motivation), "Flur", walk.hallway?.displayName)

@@ -2,7 +2,7 @@ import Foundation
 import Observation
 
 /// Fütterung und Medikamente auf dem iPhone: liest den lokalen Rosie-Stand laufend mit und schreibt
-/// Erfassungen über `RosieStore` (AtlasRosie/Storage/RosieEdits.swift). Futterpläne richtet der Mac ein,
+/// Erfassungen über `RosieStore` (AtlasRosie/Storage/RosieEdits.swift). Futterpläne pflegt `RosiePlanEdits`,
 /// Einnahmezeiten beide Geräte (Issue #84).
 @MainActor @Observable
 final class RosieModel {

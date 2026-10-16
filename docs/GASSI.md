@@ -12,10 +12,23 @@ anderes steht.
   Strecke; Lahmheit und Motivation (1–7, halbe Schritte), Stationen Fahrstuhl/Flur/Hof (OK/Zögerlich/Schlecht),
   Notiz; die bisherigen Ja/Nein-Felder „Futter vor Gassi“ (nur noch historisch, siehe unten) und „mit Izzy“ als feste
   Felder; Live Activity mit Pause/Weiter und Beenden; Schalter „Gassi“.
-- **Nicht übernommen (vorerst):** Wetter beim Start, frei definierbare eigene Felder und Schnellvermerk, Auswertung,
+- **Nicht übernommen (vorerst):** frei definierbare eigene Felder und Schnellvermerk, Auswertung,
   großes Heute-Widget, rundes Sperrbildschirm-Widget, Backup/CSV-Export der App (Server und Serverbackup ersetzen ihn),
   Bearbeitungsfreigabe fünf Minuten nach Rundenende (Atlas bearbeitet im eigenen Blatt; bewusste Handlung genügt).
   Historische Wetterdaten und eigene Felder bleiben unverändert in `extra` erhalten.
+- **Wetter (Issue #76):** historische und neue Snapshots aus `extra.weather` erscheinen im Verlauf und in den
+  Rundendetails auf beiden Geräten (Temperatur, Wetterlage; darunter Niederschlag, Wind, Datenstand, Quelle; keine
+  Koordinaten). Das Modell, Open-Meteo-Parsing, Ortsregeln und der Zuhause-Cache stammen aus
+  RosieGassi (`RosieCore/Weather.swift`, `WeatherHomePreview.swift`); die Start-Erfassung verwendet Atlas-Speicher
+  und den vorhandenen GPS-Strom. Keine weitere Servermigration oder Wetterkopie.
+  Unter Einstellungen → Gassi ist eine eigene ausdrückliche Wetterfreigabe nötig, unabhängig von GPS.
+  Sie gilt lokal für neue Runden und die Zuhause-Zeile innerhalb der Rosie-Karte auf Heute. Übertragen wird nur
+  die benötigte Koordinate an Open-Meteo, keine Route. Abschalten beendet laufende Abfragen; alte Snapshots bleiben.
+  Startabruf einmalig, höchstens 30 Sekunden; bei Routenaufzeichnung nur frische GPS-Proben, sonst Zuhause.
+  Ohne genauen Fix greifen die bisherigen verlässlichen 10-km-Ortsregeln, niemals blind Zuhause.
+  Zuhause nutzt den bereits hinterlegten Startpunkt; die Heute-Abfrage läuft nur bei sichtbarer Seite im
+  Vordergrund (15 Sekunden Frist, 15 Minuten Cache, manuelles Auffrischen). Wetterfehler blockieren keine Runde.
+  Der Mac liest nur gespeicherte Daten. Unbekannte Wetterobjekte und weitere Zusatzfelder werden nicht überschrieben.
 - **Neu in Atlas (Issue #23):** Ja/Nein-Merkmal „mit anderem Hund“ unter „mit Izzy“. Ohne eigene Serverspalte als
   Schlüssel `with_other_dog` (true/false) im JSON-Objekt `extra` der Runde (`GassiWalkFlag`); fehlt der Schlüssel, ist
   der Wert unbekannt (ältere Runden); neue Runden starten mit „Nein“. Setzen/Zurücksetzen ändert nur diesen Schlüssel, alle übrigen

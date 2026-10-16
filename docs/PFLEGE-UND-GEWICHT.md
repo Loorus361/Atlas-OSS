@@ -24,6 +24,12 @@ Aufgaben). Tagesform ist vorerst nicht Teil des Umfangs (#7); Motivation/Lahmhei
 - Einrichten (Aufgaben, Intervalle, Zielgewicht) am Mac; iPhone zum Abhaken, Wiegen und Nachsehen.
 - Nicht umgesetzt: Erinnerungen/Mitteilungen (Carlos, 27.09.: vorerst nicht), Tagesform.
 
+## Wiegen am Mac
+
+Neue Gewichtseinträge bieten wie am iPhone „Rosie allein“ und „Auf dem Arm“. Bei der zweiten Art wird nur
+die mit `WeighingDifference` validierte Differenz gespeichert; Korrekturen bearbeiten das gespeicherte
+Rosie-Gewicht direkt. Die gewählte Art bleibt auf dem jeweiligen Gerät.
+
 ## Fachregeln
 
 Die Regel ist der gemeinsame Rhythmus (`AtlasRhythm/`, auch für Einnahmen und Wiegen in Privat); `CareSchedule` ist
@@ -51,6 +57,13 @@ derselbe Typ. Speicherung, Abgleich und Fälligkeit der Pflegeaufgaben sind dadu
 - Gewicht: 0 < kg ≤ 100, gespeichert mit bis zu zwei Nachkommastellen, nie gerundet angezeigt über die
   gespeicherte Genauigkeit hinaus. Fehlendes Ziel ist „kein Ziel“, nicht 0. Abstand zum Ziel eines Eintrags nutzt
   das an dessen Tag gültige Ziel.
+
+## Einrichten am iPhone (#87)
+
+Rosie → Pflege bietet Anlegen, Bearbeiten und Pausieren, einschließlich Intervallen, Wochentagen, Starttag und
+Wiegen-Aufgaben. Pausierte Aufgaben bleiben auffindbar. Vor dem Speichern prüft der Speicher atomar den
+beim Öffnen gelesenen Stand. IDs und Erledigungen bleiben erhalten. Rosie → Gewicht bietet Zielgewicht ab
+einem Gültigkeitstag. Die vorhandenen Pflege-/Gewichtstabellen und der bestehende Abgleich werden verwendet.
 
 ## Speicher und Abgleich
 

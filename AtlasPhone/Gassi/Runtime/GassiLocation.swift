@@ -27,6 +27,7 @@ final class GassiLocation: NSObject, @preconcurrency CLLocationManagerDelegate {
     var onState: ((GassiGPSState) -> Void)?
     var onCommit: (() -> Void)?
     var onError: ((String) -> Void)?
+    var onWeatherSample: ((UUID, WeatherLocationSample) -> Void)?
 
     init(store: GassiStore) {
         self.store = store
@@ -130,6 +131,9 @@ final class GassiLocation: NSObject, @preconcurrency CLLocationManagerDelegate {
         #endif
         let point = GassiRoutePoint(timestamp: location.timestamp, latitude: location.coordinate.latitude,
                                     longitude: location.coordinate.longitude, horizontalAccuracy: accuracy)
+        onWeatherSample?(id, WeatherLocationSample(
+            coordinate: WeatherCoordinate(latitude: point.latitude, longitude: point.longitude),
+            accuracy: point.horizontalAccuracy, timestamp: point.timestamp))
         // Auch nach entschiedenem Start: Die Zuhause-Regel behandelt ungenaue Punkte in der Zone weiter.
         guard var fix = startFix else { take([point], id: id, startSettled: false); return }
         let wasSettled = fix.isSettled

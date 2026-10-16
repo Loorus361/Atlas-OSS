@@ -16,17 +16,7 @@ struct FeedingTimePicker: View {
         }
     }
 
-    /// Vormerken: ab jetzt bis zum Ende des automatischen Futtertags. Erfassen: vom Beginn des Futtertags
-    /// bis zum Ende des Folgetags, höchstens bis jetzt.
     static func range(dayKey: String, scheduled: Bool, now: Date = .now) -> ClosedRange<Date>? {
-        if scheduled {
-            guard let end = FeedingDayBoundary.automaticEnd(of: dayKey) else { return nil }
-            return now...max(now, end)
-        }
-        guard let range = FeedingDayBoundary.range(of: dayKey) else { return nil }
-        // Älter als gestern: echter Nachtrag, Uhrzeit nur an jenem Datum (Carlos, 03.10.2026).
-        let end = FeedingDayBoundary.allows(day: dayKey, for: now) ? range.upperBound
-            : DayKey.calendar.date(byAdding: DateComponents(day: 1, second: -1), to: range.lowerBound)!
-        return range.lowerBound...max(range.lowerBound, min(end, now))
+        FeedingEntryRules.range(dayKey: dayKey, scheduled: scheduled, now: now)
     }
 }

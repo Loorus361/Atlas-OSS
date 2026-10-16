@@ -4,6 +4,7 @@ import SwiftUI
 /// Startpunkt zu Hause (Issue #48). Beides gilt ab der nächsten Runde und wird nicht abgeglichen.
 struct DGassiSettingsView: View {
     @Environment(GassiModel.self) private var gassi
+    @State private var confirmingWeather = false
 
     var body: some View {
         @Bindable var gassi = gassi
@@ -15,7 +16,17 @@ struct DGassiSettingsView: View {
             }
             .listRowBackground(Paper.card)
 
-            if gassi.recordRoute {
+            if let weather = gassi.weather {
+                Section {
+                    Toggle("Wetter verwenden", isOn: Binding(get: { weather.consent }, set: {
+                        if $0 { confirmingWeather = true } else { weather.setConsent(false) }
+                    }))
+                } footer: {
+                    Text("Wetter beim Rundenstart und auf Heute. Eigene Freigabe, unabhängig von GPS; nur auf diesem iPhone.")
+                }
+                .listRowBackground(Paper.card)
+            }
+            if gassi.recordRoute || gassi.weather?.consent == true {
                 Section {
                     LabeledContent("Startpunkt Zuhause") {
                         if gassi.isLocatingHome {
@@ -43,5 +54,10 @@ struct DGassiSettingsView: View {
         .foregroundStyle(Paper.ink)
         .tint(Paper.running)
         .navigationTitle("Gassi")
+        .confirmationDialog("Wetter mit Open-Meteo verwenden?", isPresented: $confirmingWeather, titleVisibility: .visible) {
+            Button("Wetter erlauben") { gassi.weather?.setConsent(true) }
+        } message: {
+            Text("Atlas sendet die benötigte Koordinate an Open-Meteo: einmal beim Rundenstart den verlässlich ermittelten Rundenort oder Zuhause und auf der sichtbaren Heute-Seite Zuhause. Keine Route wird übertragen. Die Freigabe ist hier jederzeit abschaltbar.")
+        }
     }
 }

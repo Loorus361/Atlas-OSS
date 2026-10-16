@@ -15,15 +15,21 @@ Persönliche native App für Mac und iPhone für unabhängige Lebens- und Arbeit
 
 - **Gassi (iPhone):** Runden starten, pausieren, beenden, GPS-Route mit Karte und Strecke, Beobachtungen (Lahmheit, Motivation, Stationen, „Futter vor Gassi“, „mit Izzy“, Notiz), Zeitkorrektur, Route auf der Karte korrigieren (Wegpunkte ziehen, an Wege ausrichten, Satellitenansicht, GPS-Filter je Runde; #70/#75/#77), fester Startpunkt zu Hause bei ungenauem GPS, Verweilorte auf der Karte (auch am Mac), Live Activity mit Pause/Beenden und Start/Stopp-Schalter für Sperrbildschirm und Kontrollzentrum. Eigene Datenbank und Abgleich über den Server; übernommen aus der App Rosie Gassi ([GASSI.md](docs/GASSI.md)). Die 107 alten Runden sind am 27. September auf den Server übernommen. Der Mac zeigt Runden in Übersicht, Verlauf und auf der Gassi-Seite an, nur lesend.
 
-- **Pflege und Gewicht (Issues #3, #7):** wiederkehrende Pflegeaufgaben (Intervall oder feste Wochentage, Starttag, pausieren) mit Erledigungen, Notiz und Nachtrag; Gewicht mit Zielgewicht nach Gültigkeitsdatum und Verlaufskurve. Eine Aufgabe „Wiegen“ öffnet die Gewichtseingabe, jedes Gewicht hakt sie ab. Einrichten am Mac, Abhaken und Wiegen auf beiden Geräten; eigene Datenbank und Abgleich über den Server ([PFLEGE-UND-GEWICHT.md](docs/PFLEGE-UND-GEWICHT.md)).
+- **Pflege und Gewicht (Issues #3, #7):** wiederkehrende Pflegeaufgaben (Intervall oder feste Wochentage, Starttag, pausieren) mit Erledigungen, Notiz und Nachtrag; Gewicht mit Zielgewicht nach Gültigkeitsdatum und Verlaufskurve. Eine Aufgabe „Wiegen“ öffnet die Gewichtseingabe, jedes Gewicht hakt sie ab. Einrichten, Abhaken und Wiegen auf beiden Geräten; eigene Datenbank und Abgleich über den Server ([PFLEGE-UND-GEWICHT.md](docs/PFLEGE-UND-GEWICHT.md)).
 
 - **Privat (Issue #47):** eigene Einnahmen-Tracker (Flohsamenschalen vorangelegt, weitere frei anlegbar; Menge, Uhrzeit, Notiz) und eigenes Gewicht mit Verlaufskurve und optionalem Zielgewicht. iPhone: Abschnitt „Privat“ in „Heute“ zum schnellen Erfassen; Mac: Bereich Privat mit „Einnahmen“ und „Gewicht“. Eigene Datenbank, getrennt von Rosie; Serverabgleich seit 6. Oktober ([PRIVAT.md](docs/PRIVAT.md)).
 
-- **iPhone (`AtlasPhone`):** „Heute“, „Rosie“ und „Verlauf“ zeigen echte Fütterungen, Gaben und Notizen aus der lokalen Datenbank; Fütterung eintragen (vorbereitete Mengen bleiben lokal als Entwurf erhalten), korrigieren und entfernen, Einnahmezeiten abhaken und zurücknehmen, gegebene Medikamente in Uhrzeit und Menge korrigieren. Abgleich über denselben Server wie der Mac ([Plan](docs/FUETTERUNG-ABGLEICH.md), [Serververtrag](server/notes-pilot/ROSIE-CONTRACT.md)). Pläne und Einnahmezeiten richtet nur der Mac ein.
+- **iPhone (`AtlasPhone`):** „Heute“, „Rosie“ und „Verlauf“ zeigen echte Fütterungen, Gaben und Notizen aus der lokalen Datenbank; Fütterung eintragen (vorbereitete Mengen bleiben lokal als Entwurf erhalten), korrigieren und entfernen, Einnahmezeiten abhaken und zurücknehmen, gegebene Medikamente in Uhrzeit und Menge korrigieren. Abgleich über denselben Server wie der Mac ([Plan](docs/FUETTERUNG-ABGLEICH.md), [Serververtrag](server/notes-pilot/ROSIE-CONTRACT.md)). Futterpläne, Einnahmezeiten und Pflegeaufgaben lassen sich auf beiden Geräten einrichten.
 
 - **Gesundheit (Issue #82):** eigener Bereich für Arztrechnungen mit Positionen, Einreichungen bei Beihilfe, Barmenia und Ergänzungstarif, Bescheiden je Position, Fristen, Beitragsrückerstattung und einer täglichen Erinnerung. iPhone erfasst (auch per Scan von Foto oder PDF), Mac zeigt nur an. Eigene Datenbank, Serverabgleich ([GESUNDHEIT.md](docs/GESUNDHEIT.md)).
 
 Tierarzt (Rosie) ist noch nicht eingerichtet. Arbeit hat außer Notizen keine Fachfunktionen. KI-Zugriff: lokaler, rein lesender MCP-Server für Claude am Mac (#88, [Entwicklung](docs/ENTWICKLUNG.md#mcp-server-für-claude)); der Server-Weg (#6) bleibt zurückgestellt. Die Web-App wird seit dem Umstieg nur noch gelesen; kein Live-Abgleich.
+
+## Mac-Übersicht
+
+Die globale Übersicht zeigt vorhandene Bereiche in einem an die Fensterbreite angepassten Raster.
+Fällige Aufgaben und der Tagesstand stehen in den Bereichskarten; Fachseiten und Verlauf bleiben der Ort
+für Erfassung und Korrekturen. Bereichslinks öffnen gefilterte Notizen.
 
 ## Starten
 
