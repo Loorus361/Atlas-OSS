@@ -97,6 +97,9 @@ struct GassiDatabase: Sendable {
         m.registerMigration("v3-gassi-herkunft") { db in
             try db.execute(sql: "ALTER TABLE gassi_walk ADD COLUMN entry_kind TEXT")
             try db.execute(sql: "ALTER TABLE gassi_walk ADD COLUMN route_source TEXT")
+            // Runden einmal neu lesen: Eine ältere App-Version kann Runden mit Herkunft (Server mit 008) schon gelesen
+            // haben, ohne sie zu speichern. Ausstehende lokale Runden überschreibt das Neulesen nicht.
+            try db.execute(sql: "DELETE FROM local_meta WHERE key = 'cursor.gassi_walks'")
         }
         return m
     }

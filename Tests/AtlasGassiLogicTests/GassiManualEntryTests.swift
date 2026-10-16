@@ -20,6 +20,8 @@ final class GassiManualEntryTests: XCTestCase {
                 INSERT INTO gassi_walk (id, format, server_version, edited_at, pending, started_at, ended_at, time_zone,
                     pauses, notes, route_requested, extra) VALUES (?, 1, 4, 20, 0, 10, 20, 'Europe/Berlin', '[]', 'Bestand', 0, '{}')
                 """, arguments: [id])
+            try db.execute(sql: "INSERT INTO local_meta (key, value) VALUES ('cursor.gassi_walks', ?), ('cursor.gassi_routes', ?)",
+                           arguments: [Data("42".utf8), Data("43".utf8)])
         }
         let store = GassiStore(try GassiDatabase(writer: db))
         let row = try db.read { try XCTUnwrap(StoredGassiWalkRow.fetchOne($0, key: id)) }
@@ -29,6 +31,8 @@ final class GassiManualEntryTests: XCTestCase {
         let walk = try XCTUnwrap(store.walks().first)
         XCTAssertNil(walk.entryKind); XCTAssertNil(walk.originBadge)
         XCTAssertFalse(row.hasKinds, "Bestehende Runden gehen weiter über push_gassi_walk")
+        XCTAssertEqual(try store.cursor(.walks), 0, "Runden einmal neu lesen (Herkunft, die eine ältere App übersprang)")
+        XCTAssertEqual(try store.cursor(.routes), 43, "Routen nicht")
     }
 
     func testNewLiveWalkIsMarkedLive() throws {
@@ -153,6 +157,19 @@ final class GassiManualEntryTests: XCTestCase {
         XCTAssertEqual(try store.walk(walk.id)?.entryKind, .manual)
     }
 
+    func testManualTimeCorrectionKeepsEntryRules() throws {
+        let store = try store()
+        let walk = try store.addManualWalk(GassiWalk(startedAt: date(0), endedAt: date(1_800)), route: [], now: date(2_000))
+        try store.startWalk(at: date(3_600))
+        XCTAssertThrowsError(try store.correctTimes(walk.id, start: date(0), end: date(4_500), now: date(5_000))) {
+            XCTAssertEqual($0 as? GassiManualEntryError, .overlapsRunning)
+        }
+        XCTAssertThrowsError(try store.correctTimes(walk.id, start: date(0), end: date(0), now: date(5_000))) {
+            XCTAssertEqual($0 as? GassiManualEntryError, .endNotAfterStart)
+        }
+        XCTAssertNoThrow(try store.correctTimes(walk.id, start: date(60), end: date(1_900), now: date(5_000)))
+    }
+
     // MARK: Nachzeichnen an einer vorhandenen Runde
 
     func testDrawRouteForWalkWithoutPointsWithConflictCheck() throws {
@@ -218,10 +235,21 @@ final class GassiManualEntryTests: XCTestCase {
         let row = try XCTUnwrap(store.pendingWalks().first)
         var json = try serverJSON(row)
 
-        // Server ohne 008: keine Felder → nicht erfasst.
-        let legacy = try decode(json)
+        // Server ohne 008: keine Felder → keine Aussage; lokal bekannte Herkunft bleibt.
+        let decoded = try gassiServerDecoder().decode(GassiServerWalk.self, from: JSONSerialization.data(withJSONObject: json))
+        XCTAssertFalse(decoded.hasOriginFields)
+        let legacy = try decoded.row()
         XCTAssertNil(legacy.entry_kind); XCTAssertNil(legacy.route_source)
-        XCTAssertNil(try legacy.walk().entryKind)
+        var confirmed = legacy; confirmed.server_version = 1
+        XCTAssertTrue(try store.settle(row, with: confirmed, serverKnowsOrigin: false))
+        XCTAssertEqual(try store.walk(manual.id)?.entryKind, .manual, "Antwort ohne 008 löscht die Herkunft nicht")
+        var echoed = confirmed; echoed.notes = "vom Server"
+        try store.applyServerWalks([echoed], cursor: 1, serverKnowsOrigin: false)
+        XCTAssertEqual(try store.walk(manual.id)?.entryKind, .manual)
+        XCTAssertEqual(try store.walk(manual.id)?.notes, "vom Server")
+        var withNull = json; withNull["entry_kind"] = NSNull(); withNull["route_source"] = NSNull()
+        XCTAssertTrue(try gassiServerDecoder().decode(GassiServerWalk.self,
+                                                      from: JSONSerialization.data(withJSONObject: withNull)).hasOriginFields)
 
         // Mit 008: Kennzeichen kommen an; unbekannte werden abgewiesen und aufbewahrt, nicht umgedeutet.
         json["entry_kind"] = "manual"; json["route_source"] = NSNull()

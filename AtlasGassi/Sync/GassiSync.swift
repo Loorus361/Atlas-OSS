@@ -69,7 +69,7 @@ final class GassiSync: SyncParticipant {
             guard ["ok", "stale"].contains(response.status), let server = response.gassi_walk else {
                 throw GassiSyncError.unexpected("push_gassi_walk: \(response.status), Serverfassung erforderlich")
             }
-            if try store.settle(sent, with: server.row()) { serverChanges = true }
+            if try store.settle(sent, with: server.row(), serverKnowsOrigin: server.hasOriginFields) { serverChanges = true }
         }
     }
 
@@ -96,7 +96,8 @@ final class GassiSync: SyncParticipant {
                 .gt("change_seq", value: String(cursor)).order("change_seq", ascending: true)
                 .limit(Self.pageSize).execute().value
             if let last = page.last {
-                try store.applyServerWalks(page.map { try $0.row() }, cursor: last.change_seq)
+                try store.applyServerWalks(page.map { try $0.row() }, cursor: last.change_seq,
+                                           serverKnowsOrigin: page.allSatisfy(\.hasOriginFields))
                 serverChanges = true
             }
             if page.count < Self.pageSize { return }

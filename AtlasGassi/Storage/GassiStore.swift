@@ -91,6 +91,12 @@ final class GassiStore: Sendable {
             updated.server_version = row.server_version
             updated.edited_at = now.timeIntervalSince1970
             if walk.startedAt != original.startedAt || walk.endedAt != original.endedAt {
+                // Nachgetragene Runden behalten die Regeln des Nachtragens (Issue #62).
+                if walk.isManualEntry, let end = walk.endedAt {
+                    let running = try Self.runningWalk(db)
+                    try GassiManualEntry.validate(startedAt: walk.startedAt, endedAt: end, now: now,
+                                                  running: running?.id == walk.id ? nil : running)
+                }
                 if walk.hasDrawnRoute {
                     try Self.retimeDrawnRoute(row.id, walk: walk, now: now, in: db)
                 } else {

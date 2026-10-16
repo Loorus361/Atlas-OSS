@@ -213,7 +213,8 @@ der Mac zeigt korrigierte Routen unverändert an, die Mac-Korrektur folgt in #72
 - **Nicht still überschreiben:** Nachzeichnen und Korrigieren sichern nur, wenn Runde und Route noch dem Stand beim
   Öffnen entsprechen (sonst „inzwischen geändert“). Zwischen Geräten gilt weiter Last-Write-Wins nach Bearbeitungszeit
   (siehe Bekannte Grenzen).
-- **Server ohne 008:** siehe Vertrag; aufgezeichnete Runden laufen weiter, markierte warten lokal.
+- **Server ohne 008:** siehe Vertrag; aufgezeichnete Runden laufen weiter, markierte warten lokal. Zeitkorrekturen
+  nachgetragener Runden prüfen dieselben Regeln wie das Nachtragen.
 
 ## Speicher und Abgleich
 

@@ -45,10 +45,20 @@ extension GassiStore {
         return GassiRouteUpload(row: row, wire: GassiRouteWire(route))
     }
 
+    /// Ein Server ohne Migration 008 liefert keine Herkunft: Die lokal bekannte bleibt (statt NULL). Nach 008 gehen
+    /// solche Werte mit der nächsten Änderung der Runde hoch; der Server füllt ein NULL einmal.
+    static func keepingLocalOrigin(_ row: StoredGassiWalkRow, from local: StoredGassiWalkRow?) -> StoredGassiWalkRow {
+        guard let local else { return row }
+        var row = row
+        row.entry_kind = local.entry_kind; row.route_source = local.route_source
+        return row
+    }
+
     @discardableResult
-    func settle(_ sent: StoredGassiWalkRow, with server: StoredGassiWalkRow?) throws -> Bool {
+    func settle(_ sent: StoredGassiWalkRow, with server: StoredGassiWalkRow?, serverKnowsOrigin: Bool = true) throws -> Bool {
         try writer.write { db in
             guard var current = try StoredGassiWalkRow.fetchOne(db, key: sent.id) else { return false }
+            let server = serverKnowsOrigin ? server : server.map { Self.keepingLocalOrigin($0, from: current) }
             guard current.format <= GassiFormat.current else { throw GassiWalkError.newerFormat }
             if let server { try Self.validateServer(server, matching: sent.id) }
             guard current == sent else {
@@ -113,9 +123,13 @@ extension GassiStore {
     }
 
     /// Übernahme und Cursorfortschritt sind atomar; Fehler lassen die ganze Seite unangetastet.
-    func applyServerWalks(_ rows: [StoredGassiWalkRow], cursor: Int64) throws {
+    func applyServerWalks(_ rows: [StoredGassiWalkRow], cursor: Int64, serverKnowsOrigin: Bool = true) throws {
         try writer.write { db in
-            for row in rows { _ = try Self.applyServerWalk(row, in: db) }
+            for row in rows {
+                let row = serverKnowsOrigin ? row
+                    : Self.keepingLocalOrigin(row, from: try StoredGassiWalkRow.fetchOne(db, key: row.id))
+                _ = try Self.applyServerWalk(row, in: db)
+            }
             try Self.setCursor(cursor, table: .walks, in: db)
         }
     }
