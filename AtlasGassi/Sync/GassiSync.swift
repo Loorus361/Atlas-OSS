@@ -36,6 +36,7 @@ final class GassiSync: SyncParticipant {
         try await pushWalks(transport)
         try await pushRoutes(transport)
         try await pullWalks(transport)
+        try await resolveUnknownOrigins(transport)
         try await pullRoutes(transport)
         try await resolveMissingRoutes(transport)
         if let rejected { throw rejected }
@@ -120,6 +121,19 @@ final class GassiSync: SyncParticipant {
                 serverChanges = true
             }
             if page.count < Self.pageSize { return }
+        }
+    }
+
+    private func resolveUnknownOrigins(_ client: PostgrestClient) async throws {
+        for walk in try store.walksWithUnknownOrigin() {
+            let rows: [GassiServerWalk] = try await client.from("gassi_walks").select()
+                .eq("id", value: walk.id).limit(1).execute().value
+            guard let server = rows.first else { continue }
+            // Alle Antworten derselben Tabelle haben dieselben Spalten. Ohne 008 genügt eine Probe pro Abgleich.
+            guard server.hasOriginFields else { return }
+            if try store.resolveOrigin(of: walk, with: server.row(), serverKnowsOrigin: server.hasOriginFields) {
+                serverChanges = true
+            }
         }
     }
 

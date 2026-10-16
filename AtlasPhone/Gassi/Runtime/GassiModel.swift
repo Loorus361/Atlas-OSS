@@ -53,6 +53,8 @@ final class GassiModel {
     @ObservationIgnored private var cachedDwells: [UUID: [GassiDwell]] = [:]
     // Methods read this observable stamp so route-only changes invalidate their callers.
     private var routeRevision = 0
+    // Herkunfts- und Leerbestätigungen ändern keine Routenpunkte, aber die Bearbeitungsfreigabe.
+    private(set) var routeEditingRevision = 0
     @ObservationIgnored private var actionToken = UUID()
     @ObservationIgnored private var tokenReady = false
     @ObservationIgnored private var isRefreshing = false
@@ -247,6 +249,7 @@ final class GassiModel {
         let next = current.first(where: \.isRunning)
         let changed = running != next
         walks = current
+        routeEditingRevision &+= 1
         running = next
         weather?.engine.invalidateUnlessActive(next?.id)
         try refreshRouteStamps()

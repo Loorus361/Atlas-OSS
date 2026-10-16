@@ -35,6 +35,7 @@ extension GassiModel {
     }
 
     func canDrawRoute(_ walk: GassiWalk) -> Bool {
+        _ = routeEditingRevision
         _ = displaySegments(walk.id) // Neu lesen, sobald sich die Route ändert.
         return (try? requireStore().canDrawRoute(walk)) ?? false
     }

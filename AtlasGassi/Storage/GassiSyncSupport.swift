@@ -62,6 +62,34 @@ extension GassiStore {
         try db.execute(sql: "DELETE FROM local_meta WHERE key = ?", arguments: ["origin-unknown." + id])
     }
 
+    /// Ungeklärte Bestandsrunden bleiben unabhängig vom Änderungscursor nachzuladen: Eine spätere
+    /// Servermigration ergänzt die Herkunftsspalten, erhöht aber keine Änderungsnummern.
+    func walksWithUnknownOrigin() throws -> [StoredGassiWalkRow] {
+        try writer.read { db in
+            try StoredGassiWalkRow.fetchAll(db, sql: """
+                SELECT w.* FROM gassi_walk w
+                JOIN local_meta m ON m.key = 'origin-unknown.' || w.id
+                WHERE w.pending = 0 AND w.format <= ?
+                ORDER BY w.id
+                """, arguments: [GassiFormat.current])
+        }
+    }
+
+    /// Eine gezielte Antwort darf weder inzwischen bearbeitete Runden noch den Änderungscursor überschreiben.
+    @discardableResult
+    func resolveOrigin(of expected: StoredGassiWalkRow, with server: StoredGassiWalkRow,
+                       serverKnowsOrigin: Bool) throws -> Bool {
+        try writer.write { db in
+            guard serverKnowsOrigin, server.id == expected.id,
+                  try Self.hasUnknownOrigin(expected.id, in: db),
+                  try StoredGassiWalkRow.fetchOne(db, key: expected.id) == expected,
+                  !expected.pending else { return false }
+            guard try Self.applyServerWalk(server, in: db) else { return false }
+            try Self.forgetUnknownOrigin(expected.id, in: db)
+            return true
+        }
+    }
+
     /// Ein Server ohne Migration 008 liefert keine Herkunft: Die lokal bekannte bleibt (statt NULL). Nach 008 gehen
     /// solche Werte mit der nächsten Änderung der Runde hoch; der Server füllt ein NULL einmal.
     static func keepingLocalOrigin(_ row: StoredGassiWalkRow, from local: StoredGassiWalkRow?) -> StoredGassiWalkRow {

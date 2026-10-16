@@ -25,6 +25,34 @@ final class GassiRuntimeLogicTests: XCTestCase {
         XCTAssertEqual(throttle.delay(at: now.addingTimeInterval(10)), 4)
     }
 
+    func testMissingRouteConfirmationNotifiesOpenDisplay() async throws {
+        let store = GassiStore(try GassiDatabase(writer: DatabaseQueue()))
+        var server = try StoredGassiWalkRow(GassiWalk(startedAt: Date(timeIntervalSince1970: 10),
+                                                     endedAt: Date(timeIntervalSince1970: 20), recordRoute: true))
+        server.server_version = 2
+        try store.applyServerWalk(server)
+        let walk = try XCTUnwrap(store.walks().first)
+        let expected = try XCTUnwrap(store.walksWithUnresolvedRoute().first)
+        let refreshed = expectation(description: "Offene Anzeige wird nach reiner Metadatenänderung freigegeben")
+        let task = Task {
+            var first = true
+            for try await _ in store.observeChanges() {
+                if first {
+                    first = false
+                    XCTAssertFalse(try store.canDrawRoute(walk))
+                    try store.confirmMissingRoute(for: expected)
+                } else {
+                    XCTAssertTrue(try store.canDrawRoute(walk))
+                    refreshed.fulfill()
+                    return
+                }
+            }
+        }
+        await fulfillment(of: [refreshed], timeout: 3)
+        task.cancel()
+        _ = try await task.value
+    }
+
     func testObservationIncludesUpdatesWithSameRowCount() async throws {
         let store = GassiStore(try GassiDatabase(writer: DatabaseQueue()))
         let walk = try store.startWalk(at: Date(), recordRoute: true)

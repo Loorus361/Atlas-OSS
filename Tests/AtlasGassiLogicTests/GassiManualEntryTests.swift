@@ -66,6 +66,53 @@ final class GassiManualEntryTests: XCTestCase {
         XCTAssertEqual(try store.walk(pending)?.routeSource, .drawn, "Serverherkunft bleibt erhalten")
     }
 
+    func testOriginResolvesAfterServerUpgradeEvenWithAdvancedCursor() throws {
+        let db = try DatabaseQueue()
+        try GassiDatabase.migrator.migrate(db, upTo: "v2-doppelte-routenpunkte")
+        let id = gassiKey(UUID())
+        try db.write { db in
+            try db.execute(sql: """
+                INSERT INTO gassi_walk (id, format, server_version, edited_at, pending, started_at, ended_at, time_zone,
+                    pauses, notes, route_requested, extra) VALUES (?, 1, 4, 20, 0, 10, 20, 'Europe/Berlin', '[]', '', 0, '{}')
+                """, arguments: [id])
+        }
+        let store = GassiStore(try GassiDatabase(writer: db))
+        let old = try XCTUnwrap(store.walksWithUnknownOrigin().first)
+        // Erfolgreicher Pull gegen den alten Server: Cursor fortgeschritten, Herkunft noch ungeklärt.
+        try store.applyServerWalks([old], cursor: 42, serverKnowsOrigin: false)
+        let expected = try XCTUnwrap(store.walksWithUnknownOrigin().first)
+        XCTAssertFalse(try store.resolveOrigin(of: expected, with: old, serverKnowsOrigin: false))
+        XCTAssertTrue(try store.hasUnknownOrigin(id))
+        // 008 verändert weder Version noch Änderungsnummer; gezieltes Neulesen löst den Schutz trotzdem auf.
+        var server = old
+        server.route_source = "drawn"
+        XCTAssertTrue(try store.resolveOrigin(of: expected, with: server, serverKnowsOrigin: true))
+        XCTAssertFalse(try store.hasUnknownOrigin(id))
+        XCTAssertTrue(try store.walksWithUnknownOrigin().isEmpty)
+        XCTAssertEqual(try store.walk(UUID(uuidString: id)!)?.routeSource, .drawn)
+        XCTAssertEqual(try store.cursor(.walks), 42, "Gezielte Abfragen dürfen den Seitencursor nicht verändern")
+    }
+
+    func testOriginLookupPreservesEditsMadeWhileWaitingForServer() throws {
+        let store = try store()
+        let walk = try store.startWalk(at: date(0), recordRoute: false)
+        try store.finish(walk.id, at: date(60))
+        let sent = try XCTUnwrap(store.pendingWalks().first)
+        var server = sent; server.server_version = 4
+        try store.settle(sent, with: server)
+        let id = gassiKey(walk.id)
+        try store.writer.write { db in
+            try db.execute(sql: "UPDATE gassi_walk SET entry_kind = NULL, route_source = NULL WHERE id = ?", arguments: [id])
+            try db.execute(sql: "INSERT INTO local_meta (key, value) VALUES (?, X'31')", arguments: ["origin-unknown." + id])
+        }
+        let expected = try XCTUnwrap(store.walksWithUnknownOrigin().first)
+        try store.updateWalk(walk.id) { $0.notes = "Während der Abfrage geändert" }
+        XCTAssertFalse(try store.resolveOrigin(of: expected, with: server, serverKnowsOrigin: true))
+        XCTAssertEqual(try store.walk(walk.id)?.notes, "Während der Abfrage geändert")
+        XCTAssertTrue(try store.hasUnknownOrigin(id))
+        XCTAssertTrue(try store.walksWithUnknownOrigin().isEmpty, "Ausstehende Änderungen werden über settle geklärt")
+    }
+
     func testNewLiveWalkIsMarkedLive() throws {
         let store = try store()
         let withRoute = try store.startWalk(at: date(0), recordRoute: true)
