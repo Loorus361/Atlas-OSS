@@ -46,6 +46,17 @@ Auf Carlos' iPhone: `./script/install_iphone.sh` (Gerätebuild mit automatischer
 
 ## Atlas Beta (iPhone)
 
+Am 16. Oktober 2026 aus den tatsächlich eingebetteten Profilen gelesen (`ExpirationDate`, UTC):
+
+| Profil | Ablauf |
+|---|---|
+| Atlas iPhone | 16.10.2027, 12:53:25 UTC |
+| Atlas Widgets | 16.10.2027, 12:53:27 UTC |
+| Atlas Beta | 16.10.2027, 12:51:08 UTC |
+| Atlas Beta Widgets | 16.10.2027, 12:51:10 UTC |
+
+Diese Daten gelten für diese Profile; nach einer Erneuerung das eingebettete Profil erneut auslesen.
+
 Zweite Bauvariante derselben iPhone-App für sichere Prüfungen auf iPhone (#12); kein eigener Projektordner, kein doppelter Code. Build-Konfiguration `Beta` in `project.yml`:
 
 | | Atlas | Atlas Beta |
