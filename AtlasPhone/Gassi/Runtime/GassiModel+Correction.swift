@@ -34,6 +34,11 @@ extension GassiModel {
         return saved ? created?.id : nil
     }
 
+    func canDrawRoute(_ walk: GassiWalk) -> Bool {
+        _ = displaySegments(walk.id) // Neu lesen, sobald sich die Route ändert.
+        return (try? requireStore().canDrawRoute(walk)) ?? false
+    }
+
     /// Route einer vorhandenen Runde nachzeichnen bzw. eine gezeichnete Route neu sichern. `baseWalk`/`baseRoute`:
     /// Stand beim Öffnen; inzwischen geänderte Runden werden nicht überschrieben.
     func saveDrawnRoute(_ id: UUID, baseWalk: GassiWalk, baseRoute: GassiRoute?, points: [GassiCoordinate]) -> Bool {

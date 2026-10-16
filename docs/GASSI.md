@@ -203,7 +203,8 @@ der Mac zeigt korrigierte Routen unverändert an, die Mac-Korrektur folgt in #72
 - **Gezeichnete Route** (`GassiDrawnRoute`): Punkte mit Genauigkeit 0, Zeiten nach Strecke gleichmäßig über die Runde
   verteilt. Kartenlinie und Strecke ohne GPS-Filter und Glättung, Strecke mit „ca.“, keine Verweilorte. Eine
   Zeitkorrektur verteilt die Punkte neu, statt welche zu verlieren. Rundenblatt: „Route bearbeiten“; Runden ohne
-  GPS-Punkte (z. B. Aufzeichnung aus) bekommen „Route nachzeichnen“. GPS-Routen werden nie ersetzt, nur korrigiert.
+  GPS-Punkte (Aufzeichnung aus, oder geladene Route ohne Punkte) bekommen „Route nachzeichnen“; ist die Route einer
+  Runde mit Aufzeichnung noch nicht abgeglichen, wartet das Nachzeichnen. GPS-Routen werden nie ersetzt, nur korrigiert.
 - **Kennzeichen:** `entry_kind` (live/manual) und `route_source` (gps/drawn/corrected) an der Runde, lokal Migration
   `v3-gassi-herkunft`, Server `008-gassi-nachtrag.sql` ([Vertrag](../server/notes-pilot/GASSI-CONTRACT.md)). Neue
   Runden: `live`, mit Aufzeichnung `gps`. Korrektur (#70) setzt `corrected`, „Original wiederherstellen“ die Herkunft

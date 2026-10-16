@@ -100,7 +100,7 @@ extension GassiStore {
                 server.pending = false
                 try server.update(db)
             } else { current.pending = false; try current.update(db) }
-            try Self.forgetUnknownOrigin(sent.id, in: db)
+            if serverKnowsOrigin { try Self.forgetUnknownOrigin(sent.id, in: db) }
             return true
         }
     }
@@ -143,7 +143,7 @@ extension GassiStore {
             for row in rows {
                 let row = serverKnowsOrigin ? row
                     : Self.keepingLocalOrigin(row, from: try StoredGassiWalkRow.fetchOne(db, key: row.id))
-                _ = try Self.applyServerWalk(row, in: db)
+                if try Self.applyServerWalk(row, in: db), serverKnowsOrigin { try Self.forgetUnknownOrigin(row.id, in: db) }
             }
             try Self.setCursor(cursor, table: .walks, in: db)
         }

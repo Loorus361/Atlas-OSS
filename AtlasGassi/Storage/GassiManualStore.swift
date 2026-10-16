@@ -4,6 +4,17 @@ import GRDB
 /// Runde nachtragen und Route nachzeichnen (Issue #62). Hochgeladen wird über den gewohnten Abgleich; die Route einer
 /// nachgetragenen bzw. gezeichneten Runde erst, wenn die Runde samt Kennzeichen angenommen ist (`pendingRoutes`).
 extension GassiStore {
+    /// Ob sich die Route einer beendeten Runde nachzeichnen bzw. als Zeichnung bearbeiten lässt (Regeln wie
+    /// `saveDrawnRoute`): gezeichnete Route, keine Aufzeichnung, oder vorhandene Route ohne Punkte.
+    func canDrawRoute(_ walk: GassiWalk) throws -> Bool {
+        guard walk.endedAt != nil else { return false }
+        if walk.hasDrawnRoute || !walk.routeRequested { return true }
+        return try writer.read { db in
+            guard let row = try StoredGassiRouteRow.fetchOne(db, key: gassiKey(walk.id)), row.deleted_at == nil else { return false }
+            return row.point_count == 0
+        }
+    }
+
     /// Legt eine abgeschlossene Runde für einen vergangenen Zeitraum an, optional mit gezeichneter Route (mindestens
     /// zwei Punkte). Übernommen werden Zeiten, Zeitzone und Beobachtungen aus `draft`; Pausen und „Futter vor Gassi“
     /// (nur noch historisch) nicht. Runde und Route entstehen in einem Schritt.
@@ -56,6 +67,9 @@ extension GassiStore {
                 // Der Server belebt gelöschte Routen nicht wieder; eine Zeichnung darauf ginge verloren.
                 guard existing.deleted_at == nil else { throw GassiCorrectionError.changedMeanwhile }
             }
+            // Mit Aufzeichnung, aber ohne lokale Route: Die GPS-Route kann noch auf dem Server liegen (Abgleich nicht
+            // fertig). Nicht zeichnen, sonst überschriebe die Zeichnung sie dort.
+            if existing == nil, walk.routeRequested, !walk.hasDrawnRoute { throw GassiManualEntryError.routeNotLoaded }
             let current = try Self.route(id, in: db)
             guard (current?.points ?? []) == (baseRoute?.points ?? []) else { throw GassiCorrectionError.changedMeanwhile }
             if let current, !current.points.isEmpty, !walk.hasDrawnRoute { throw GassiManualEntryError.hasGPSRoute }

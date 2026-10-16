@@ -2,6 +2,7 @@ import Foundation
 
 public enum GassiManualEntryError: LocalizedError, Equatable {
     case endNotAfterStart, inFuture, overlapsRunning, tooManyPoints, invalidPoint, tooShortForRoute, hasGPSRoute
+    case routeNotLoaded
     public var errorDescription: String? {
         switch self {
         case .endNotAfterStart: "Das Ende muss nach dem Start liegen."
@@ -11,6 +12,7 @@ public enum GassiManualEntryError: LocalizedError, Equatable {
         case .invalidPoint: "Ein Routenpunkt ist ungültig."
         case .tooShortForRoute: "Die Dauer ist zu kurz für die gezeichneten Punkte."
         case .hasGPSRoute: "Diese Runde hat eine GPS-Route. Sie lässt sich korrigieren, aber nicht neu zeichnen."
+        case .routeNotLoaded: "Die Route dieser Runde ist noch nicht abgeglichen. Bitte nach dem nächsten Abgleich erneut versuchen."
         }
     }
 }

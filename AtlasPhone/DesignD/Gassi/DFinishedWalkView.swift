@@ -138,7 +138,7 @@ struct DFinishedWalkView: View {
         DPaperCard {
             actionRow("Zeiten korrigieren", "clock.arrow.circlepath") { correctingTimes = true }
             let points = gassi.summary(walk).pointCount
-            if walk.hasDrawnRoute || points == 0 {
+            if gassi.canDrawRoute(walk) {
                 // Issue #62: gezeichnete Route bearbeiten bzw. eine Route nachzeichnen, wenn keine GPS-Punkte da sind.
                 PaperDivider()
                 actionRow(walk.hasDrawnRoute ? "Route bearbeiten" : "Route nachzeichnen", "scribble.variable") {

@@ -49,7 +49,15 @@ final class GassiManualEntryTests: XCTestCase {
         }
         let store = GassiStore(try GassiDatabase(writer: db))
         XCTAssertTrue(try store.hasUnknownOrigin(gassiKey(pending)), "Alte Änderung: Herkunft unbekannt, nicht zurückgesetzt")
+        XCTAssertTrue(try store.hasUnknownOrigin(gassiKey(confirmed)), "Bis zum Neulesen auch bestätigte Runden")
+        // Neulesen von einem Server ohne 008 klärt nichts, mit 008 schon.
+        var pulled = try XCTUnwrap(db.read { try StoredGassiWalkRow.fetchOne($0, key: gassiKey(confirmed)) })
+        pulled.route_source = "corrected"
+        try store.applyServerWalks([pulled], cursor: 5, serverKnowsOrigin: false)
+        XCTAssertTrue(try store.hasUnknownOrigin(gassiKey(confirmed)))
+        try store.applyServerWalks([pulled], cursor: 6)
         XCTAssertFalse(try store.hasUnknownOrigin(gassiKey(confirmed)))
+        XCTAssertEqual(try store.walk(confirmed)?.routeSource, .corrected)
         // Bestätigt der Server die Runde, ist die Herkunft wieder bekannt.
         let sent = try XCTUnwrap(store.pendingWalks().first)
         var server = sent; server.server_version = 3; server.pending = false; server.route_source = "drawn"
@@ -221,6 +229,24 @@ final class GassiManualEntryTests: XCTestCase {
         try store.saveDrawnRoute(walkID: walk.id, baseWalk: drawn, baseRoute: route, points: [point(0), point(0.003)],
                                  now: date(800))
         XCTAssertEqual(try store.route(walk.id)?.points.last?.longitude, 0.003)
+    }
+
+    func testDrawingWaitsForRouteThatIsNotLoadedYet() throws {
+        let store = try store()
+        // Runde mit Aufzeichnung vom Server, Route noch nicht geladen (Abgleich abgebrochen).
+        var server = try StoredGassiWalkRow(GassiWalk(startedAt: date(0), endedAt: date(600), recordRoute: true))
+        server.server_version = 2
+        try store.applyServerWalk(server)
+        let walk = try XCTUnwrap(store.walks().first)
+        XCTAssertFalse(try store.canDrawRoute(walk))
+        XCTAssertThrowsError(try store.saveDrawnRoute(walkID: walk.id, baseWalk: walk, baseRoute: nil,
+                                                      points: [point(0), point(0.001)])) {
+            XCTAssertEqual($0 as? GassiManualEntryError, .routeNotLoaded)
+        }
+        XCTAssertNil(try store.route(walk.id))
+        // Ohne Aufzeichnung gibt es keine GPS-Route: Zeichnen erlaubt.
+        let plain = try store.finish(try store.startWalk(at: date(1_000), recordRoute: false).id, at: date(1_600))
+        XCTAssertTrue(try store.canDrawRoute(plain))
     }
 
     func testGPSRouteIsNeverReplacedByDrawing() throws {
