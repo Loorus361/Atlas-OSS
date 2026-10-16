@@ -208,7 +208,7 @@ der Mac zeigt korrigierte Routen unverändert an, die Mac-Korrektur folgt in #72
   die Bestätigung gilt nur für die gelesene Rundenversion. Bis dahin wartet das Nachzeichnen. GPS-Routen werden nie
   ersetzt, nur korrigiert.
 - **Kennzeichen:** `entry_kind` (live/manual) und `route_source` (gps/drawn/corrected) an der Runde, lokal Migration
-  `v3-gassi-herkunft`, Server `008-gassi-nachtrag.sql` ([Vertrag](../server/notes-pilot/GASSI-CONTRACT.md)). Neue
+  `v3-gassi-herkunft`, Server `008-gassi-nachtrag.sql` (seit 16. Oktober 2026 live; [Vertrag](../server/notes-pilot/GASSI-CONTRACT.md)). Neue
   Runden: `live`, mit Aufzeichnung `gps`. Korrektur (#70) setzt `corrected`, „Original wiederherstellen“ die Herkunft
   von vorher. Ältere Runden bleiben NULL = nicht erfasst, ohne Symbol, nie als „aufgezeichnet“ gedeutet. Symbol an
   der Runde (iPhone: Verlauf und Rundenblatt; Mac: Tageszeile und Gassi-Seite): nachgetragen, Route nachgezeichnet
