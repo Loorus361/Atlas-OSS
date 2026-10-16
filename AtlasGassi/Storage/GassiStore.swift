@@ -91,6 +91,9 @@ final class GassiStore: Sendable {
             updated.server_version = row.server_version
             updated.edited_at = now.timeIntervalSince1970
             if walk.startedAt != original.startedAt || walk.endedAt != original.endedAt {
+                // Migrierte Zeichnungen sind bis zum Neulesen nicht von GPS unterscheidbar.
+                // Eine laufende alte Aufnahme muss weiterhin beendet werden können.
+                if original.endedAt != nil { try Self.requireKnownOrigin(row.id, in: db) }
                 // Nachgetragene Runden behalten die Regeln des Nachtragens (Issue #62).
                 if walk.isManualEntry, let end = walk.endedAt {
                     let running = try Self.runningWalk(db)

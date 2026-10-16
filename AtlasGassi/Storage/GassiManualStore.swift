@@ -8,11 +8,44 @@ extension GassiStore {
     /// `saveDrawnRoute`): gezeichnete Route, keine Aufzeichnung, oder vorhandene Route ohne Punkte.
     func canDrawRoute(_ walk: GassiWalk) throws -> Bool {
         guard walk.endedAt != nil else { return false }
-        if walk.hasDrawnRoute || !walk.routeRequested { return true }
         return try writer.read { db in
-            guard let row = try StoredGassiRouteRow.fetchOne(db, key: gassiKey(walk.id)), row.deleted_at == nil else { return false }
+            let id = gassiKey(walk.id)
+            guard try !Self.hasUnknownOrigin(id, in: db) else { return false }
+            if walk.hasDrawnRoute || !walk.routeRequested { return true }
+            guard let row = try StoredGassiRouteRow.fetchOne(db, key: id) else {
+                return try Self.hasConfirmedMissingRoute(id, in: db)
+            }
+            guard row.deleted_at == nil, row.format <= GassiFormat.current else { return false }
             return row.point_count == 0
         }
+    }
+
+    /// Historische Importe können trotz gewünschter Aufzeichnung ganz ohne Routenzeile vorliegen.
+    /// Erst eine gezielte Serverabfrage bestätigt deren Abwesenheit, bezogen auf die gelesene Rundenversion.
+    func walksWithUnresolvedRoute() throws -> [StoredGassiWalkRow] {
+        try writer.read { db in
+            try StoredGassiWalkRow.fetchAll(db, sql: """
+                SELECT w.* FROM gassi_walk w LEFT JOIN gassi_route r ON r.id = w.id
+                WHERE r.id IS NULL AND w.deleted_at IS NULL AND w.ended_at IS NOT NULL
+                  AND w.route_requested = 1 AND w.server_version > 0 AND w.pending = 0 AND w.format <= ?
+                """, arguments: [GassiFormat.current]).filter { try !Self.hasConfirmedMissingRoute($0.id, in: db) }
+        }
+    }
+
+    func confirmMissingRoute(for expected: StoredGassiWalkRow) throws {
+        try writer.write { db in
+            guard try StoredGassiWalkRow.fetchOne(db, key: expected.id) == expected,
+                  try StoredGassiRouteRow.fetchOne(db, key: expected.id) == nil else { return }
+            try db.execute(sql: "INSERT OR REPLACE INTO local_meta (key, value) VALUES (?, ?)",
+                           arguments: ["route-absent." + expected.id, Data(String(expected.server_version).utf8)])
+        }
+    }
+
+    static func hasConfirmedMissingRoute(_ id: String, in db: Database) throws -> Bool {
+        guard let walk = try StoredGassiWalkRow.fetchOne(db, key: id), walk.server_version > 0,
+              let data = try Data.fetchOne(db, sql: "SELECT value FROM local_meta WHERE key = ?",
+                                          arguments: ["route-absent." + id]) else { return false }
+        return String(decoding: data, as: UTF8.self) == String(walk.server_version)
     }
 
     /// Legt eine abgeschlossene Runde für einen vergangenen Zeitraum an, optional mit gezeichneter Route (mindestens
@@ -58,6 +91,7 @@ extension GassiStore {
             guard points.count >= 2 else { throw GassiManualEntryError.invalidPoint }
             let id = gassiKey(walkID)
             let walkRow = try Self.editableWalk(id, in: db)
+            try Self.requireKnownOrigin(id, in: db)
             let walk = try walkRow.walk()
             guard walk == baseWalk else { throw GassiCorrectionError.changedMeanwhile }
             guard let end = walk.endedAt else { throw GassiCorrectionError.running }
@@ -69,7 +103,8 @@ extension GassiStore {
             }
             // Mit Aufzeichnung, aber ohne lokale Route: Die GPS-Route kann noch auf dem Server liegen (Abgleich nicht
             // fertig). Nicht zeichnen, sonst überschriebe die Zeichnung sie dort.
-            if existing == nil, walk.routeRequested, !walk.hasDrawnRoute { throw GassiManualEntryError.routeNotLoaded }
+            if existing == nil, walk.routeRequested, !walk.hasDrawnRoute,
+               try !Self.hasConfirmedMissingRoute(id, in: db) { throw GassiManualEntryError.routeNotLoaded }
             let current = try Self.route(id, in: db)
             guard (current?.points ?? []) == (baseRoute?.points ?? []) else { throw GassiCorrectionError.changedMeanwhile }
             if let current, !current.points.isEmpty, !walk.hasDrawnRoute { throw GassiManualEntryError.hasGPSRoute }

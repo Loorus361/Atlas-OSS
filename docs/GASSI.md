@@ -203,8 +203,10 @@ der Mac zeigt korrigierte Routen unverändert an, die Mac-Korrektur folgt in #72
 - **Gezeichnete Route** (`GassiDrawnRoute`): Punkte mit Genauigkeit 0, Zeiten nach Strecke gleichmäßig über die Runde
   verteilt. Kartenlinie und Strecke ohne GPS-Filter und Glättung, Strecke mit „ca.“, keine Verweilorte. Eine
   Zeitkorrektur verteilt die Punkte neu, statt welche zu verlieren. Rundenblatt: „Route bearbeiten“; Runden ohne
-  GPS-Punkte (Aufzeichnung aus, oder geladene Route ohne Punkte) bekommen „Route nachzeichnen“; ist die Route einer
-  Runde mit Aufzeichnung noch nicht abgeglichen, wartet das Nachzeichnen. GPS-Routen werden nie ersetzt, nur korrigiert.
+  GPS-Punkte (Aufzeichnung aus, geladene Route ohne Punkte oder vom Server ausdrücklich bestätigte fehlende Route)
+  bekommen „Route nachzeichnen“. Ohne lokale Routenzeile prüft der Abgleich gezielt deren Abwesenheit auf dem Server;
+  die Bestätigung gilt nur für die gelesene Rundenversion. Bis dahin wartet das Nachzeichnen. GPS-Routen werden nie
+  ersetzt, nur korrigiert.
 - **Kennzeichen:** `entry_kind` (live/manual) und `route_source` (gps/drawn/corrected) an der Runde, lokal Migration
   `v3-gassi-herkunft`, Server `008-gassi-nachtrag.sql` ([Vertrag](../server/notes-pilot/GASSI-CONTRACT.md)). Neue
   Runden: `live`, mit Aufzeichnung `gps`. Korrektur (#70) setzt `corrected`, „Original wiederherstellen“ die Herkunft
@@ -214,6 +216,9 @@ der Mac zeigt korrigierte Routen unverändert an, die Mac-Korrektur folgt in #72
 - **Nicht still überschreiben:** Nachzeichnen und Korrigieren sichern nur, wenn Runde und Route noch dem Stand beim
   Öffnen entsprechen (sonst „inzwischen geändert“). Zwischen Geräten gilt weiter Last-Write-Wins nach Bearbeitungszeit
   (siehe Bekannte Grenzen).
+- **Ungeklärte Herkunft nach App-Update:** Bis ein Server mit 008 die Herkunft geliefert hat, sind Zeitkorrekturen
+  abgeschlossener Runden und Routenbearbeitungen gesperrt. Notizen bleiben bearbeitbar, laufende Aufnahmen lassen sich
+  weiter beenden. So werden Zeichnungen nicht versehentlich als GPS beschnitten.
 - **Server ohne 008:** siehe Vertrag; aufgezeichnete Runden laufen weiter, markierte warten lokal. Zeitkorrekturen
   nachgetragener Runden prüfen dieselben Regeln wie das Nachtragen.
 

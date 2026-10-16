@@ -37,6 +37,7 @@ final class GassiSync: SyncParticipant {
         try await pushRoutes(transport)
         try await pullWalks(transport)
         try await pullRoutes(transport)
+        try await resolveMissingRoutes(transport)
         if let rejected { throw rejected }
     }
 
@@ -119,6 +120,19 @@ final class GassiSync: SyncParticipant {
                 serverChanges = true
             }
             if page.count < Self.pageSize { return }
+        }
+    }
+
+    private func resolveMissingRoutes(_ client: PostgrestClient) async throws {
+        for walk in try store.walksWithUnresolvedRoute() {
+            let rows: [GassiServerRoute] = try await client.from("gassi_routes").select()
+                .eq("id", value: walk.id).limit(1).execute().value
+            if let route = rows.first {
+                _ = try store.applyServerRoute(route.upload())
+            } else {
+                try store.confirmMissingRoute(for: walk)
+            }
+            serverChanges = true
         }
     }
 }

@@ -2,12 +2,13 @@ import Foundation
 import GRDB
 
 public enum GassiCorrectionError: LocalizedError, Equatable {
-    case running, changedMeanwhile, noOriginal
+    case running, changedMeanwhile, noOriginal, originNotLoaded
     public var errorDescription: String? {
         switch self {
         case .running: "Eine laufende Runde lässt sich erst nach dem Beenden korrigieren."
         case .changedMeanwhile: "Die Route wurde inzwischen geändert. Bitte die Korrektur neu öffnen."
         case .noOriginal: "Das Original ist nicht mehr vorhanden."
+        case .originNotLoaded: "Die Herkunft dieser Runde ist noch nicht abgeglichen. Bitte nach dem nächsten Abgleich erneut versuchen."
         }
     }
 }
@@ -43,6 +44,7 @@ extension GassiStore {
         try writer.write { db in
             let id = gassiKey(walkID)
             let walkRow = try Self.editableWalk(id, in: db)
+            try Self.requireKnownOrigin(id, in: db)
             let walk = try walkRow.walk()
             if let baseWalk, baseWalk != walk { throw GassiCorrectionError.changedMeanwhile }
             guard let end = walk.endedAt else { throw GassiCorrectionError.running }
@@ -104,6 +106,7 @@ extension GassiStore {
         try writer.write { db in
             let id = gassiKey(walkID)
             let walkRow = try Self.editableWalk(id, in: db)
+            try Self.requireKnownOrigin(id, in: db)
             let walk = try walkRow.walk()
             var row = try Self.editableRoute(id, in: db)
             guard let original = try Self.original(id, now: now, in: db) else { throw GassiCorrectionError.noOriginal }

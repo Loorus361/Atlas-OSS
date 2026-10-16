@@ -54,6 +54,9 @@ extension GassiStore {
     static func hasUnknownOrigin(_ id: String, in db: Database) throws -> Bool {
         try Data.fetchOne(db, sql: "SELECT value FROM local_meta WHERE key = ?", arguments: ["origin-unknown." + id]) != nil
     }
+    static func requireKnownOrigin(_ id: String, in db: Database) throws {
+        if try hasUnknownOrigin(id, in: db) { throw GassiCorrectionError.originNotLoaded }
+    }
     /// Die Herkunft ist (wieder) bekannt: bestätigte Serverfassung oder bewusste Änderung auf diesem Gerät.
     static func forgetUnknownOrigin(_ id: String, in db: Database) throws {
         try db.execute(sql: "DELETE FROM local_meta WHERE key = ?", arguments: ["origin-unknown." + id])

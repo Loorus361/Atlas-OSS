@@ -79,6 +79,72 @@ final class GassiManualEntryTests: XCTestCase {
         XCTAssertThrowsError(try store.updateWalk(without.id) { $0.routeSource = .drawn }, "Herkunft nur über eigene Wege")
     }
 
+    func testUnknownOriginBlocksDestructiveEditsUntilServerResolvesIt() throws {
+        let store = try store()
+        let walk = try store.addManualWalk(GassiWalk(startedAt: date(0), endedAt: date(600)),
+                                           route: [point(0), point(0.001)], now: date(700))
+        let id = gassiKey(walk.id)
+        // Zustand einer migrierten Zeichnung: Punkte bekannt, Herkunft noch nicht neu gelesen.
+        try store.writer.write { db in
+            try db.execute(sql: "UPDATE gassi_walk SET entry_kind = NULL, route_source = NULL WHERE id = ?", arguments: [id])
+            try db.execute(sql: "INSERT INTO local_meta (key, value) VALUES (?, X'31')", arguments: ["origin-unknown." + id])
+        }
+        let original = try XCTUnwrap(store.route(walk.id))
+        let before = try XCTUnwrap(store.walk(walk.id))
+        XCTAssertThrowsError(try store.correctTimes(walk.id, start: date(3600), end: date(4200))) {
+            XCTAssertEqual($0 as? GassiCorrectionError, .originNotLoaded)
+        }
+        XCTAssertThrowsError(try store.saveCorrectedRoute(walkID: walk.id, base: original, corrected: original, maxAccuracy: 50)) {
+            XCTAssertEqual($0 as? GassiCorrectionError, .originNotLoaded)
+        }
+        XCTAssertThrowsError(try store.restoreCorrectionOriginal(walkID: walk.id)) {
+            XCTAssertEqual($0 as? GassiCorrectionError, .originNotLoaded)
+        }
+        XCTAssertThrowsError(try store.saveDrawnRoute(walkID: walk.id, baseWalk: before, baseRoute: original,
+                                                     points: [point(0), point(0.002)]))
+        XCTAssertEqual(try store.route(walk.id)?.points, original.points)
+        XCTAssertEqual(try store.walk(walk.id), before)
+        // Notizen bleiben offline bearbeitbar; Legacy-Bestätigung liefert anschließend die Herkunft.
+        try store.updateWalk(walk.id) { $0.notes = "Offline" }
+        let sent = try XCTUnwrap(store.pendingWalks().first)
+        var server = sent; server.entry_kind = "manual"; server.route_source = "drawn"; server.server_version = 3
+        try store.settle(sent, with: server)
+        try store.correctTimes(walk.id, start: date(3600), end: date(4200))
+        let shifted = try XCTUnwrap(store.route(walk.id))
+        XCTAssertEqual(shifted.points.map(\.longitude), original.points.map(\.longitude))
+        XCTAssertEqual(shifted.points.first?.timestamp, date(3600))
+        XCTAssertEqual(shifted.points.last?.timestamp, date(4200))
+    }
+
+    func testHistoricalMissingRouteRequiresCurrentServerConfirmation() throws {
+        let store = try store()
+        var server = try StoredGassiWalkRow(GassiWalk(startedAt: date(0), endedAt: date(600), recordRoute: true))
+        server.server_version = 2
+        try store.applyServerWalk(server)
+        let walk = try XCTUnwrap(store.walks().first)
+        XCTAssertFalse(try store.canDrawRoute(walk))
+        let probe = try XCTUnwrap(store.walksWithUnresolvedRoute().first)
+        // Eine während der Serverabfrage geänderte Runde darf keine Freigabe bekommen.
+        try store.updateWalk(walk.id) { $0.notes = "Inzwischen geändert" }
+        try store.confirmMissingRoute(for: probe)
+        XCTAssertFalse(try store.canDrawRoute(walk))
+        let sent = try XCTUnwrap(store.pendingWalks().first)
+        server = sent; server.server_version = 3
+        try store.settle(sent, with: server)
+        try store.confirmMissingRoute(for: XCTUnwrap(store.walksWithUnresolvedRoute().first))
+        XCTAssertTrue(try store.canDrawRoute(walk))
+        XCTAssertTrue(try store.walksWithUnresolvedRoute().isEmpty)
+        // Neue Serverversion macht die Bestätigung ungültig.
+        server.server_version = 4
+        try store.applyServerWalk(server)
+        XCTAssertFalse(try store.canDrawRoute(walk))
+        try store.confirmMissingRoute(for: XCTUnwrap(store.walksWithUnresolvedRoute().first))
+        let current = try XCTUnwrap(store.walk(walk.id))
+        try store.saveDrawnRoute(walkID: walk.id, baseWalk: current, baseRoute: nil, points: [point(0), point(0.001)])
+        XCTAssertEqual(try store.route(walk.id)?.points.count, 2)
+        XCTAssertEqual(try store.walk(walk.id)?.routeSource, .drawn)
+    }
+
     // MARK: Gezeichnete Route
 
     func testDistanceAndProportionalTimes() throws {
