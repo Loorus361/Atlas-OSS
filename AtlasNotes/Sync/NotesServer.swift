@@ -77,6 +77,23 @@ final class NotesServer: Sendable {
     }
 }
 
+extension SyncBackend {
+    /// Notiz über `push_note_v2` hochladen (Server bzw. iCloud-Nachbildung).
+    func pushNote(_ note: LocalNote) async throws -> NoteMerge.PushResult {
+        let response: PushResponse = try await call("push_note_v2", params: PushParams(note))
+        switch (response.status, response.note) {
+        case ("ok", let note?): return .ok(note)
+        case ("conflict", let note?): return .conflict(note)
+        case ("conflict", nil): return .missing
+        default: throw NotesServerError.unexpected("push_note: \(response.status)")
+        }
+    }
+
+    func noteChanges(after cursor: Int64) async throws -> [ServerNote] {
+        try await changes("notes", after: max(0, cursor - NotesServer.overlap), limit: NotesServer.pageSize)
+    }
+}
+
 enum NotesServerError: LocalizedError {
     case unexpected(String)
     var errorDescription: String? { if case .unexpected(let m) = self { m } else { nil } }
@@ -87,7 +104,7 @@ private struct PushResponse: Decodable {
     let note: ServerNote?
 }
 
-private struct PushParams: Encodable {
+private struct PushParams: Encodable, Sendable {
     let note: LocalNote
     init(_ note: LocalNote) { self.note = note }
 

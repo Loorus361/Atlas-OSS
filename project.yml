@@ -5,8 +5,9 @@ options:
   deploymentTarget:
     macOS: "27.0"
     iOS: "27.0"
-# Beta: zweite Bauvariante der iPhone-App („Atlas Beta“, Issue #12) mit eigener Bundle-ID, eigenem App-Speicher,
-# eigener App Group und ohne Server. Die Mac-App hat noch keine Beta und bricht in dieser Variante ab.
+# Beta: zweite Bauvariante („Atlas Beta“, Issue #12) mit eigener Bundle-ID, eigenem Speicher und Abgleich über die
+# iCloud-Entwicklungsumgebung (Issue #102), nie mit den echten Daten. Am Mac legt die Beta ihre Daten unter
+# „Application Support/Atlas Beta“ ab (Atlas/App/MacBeta.swift).
 configs:
   Debug: debug
   Release: release
@@ -29,21 +30,18 @@ targets:
   Atlas:
     type: application
     platform: macOS
-    sources: [Atlas, AtlasNotes, AtlasCare, AtlasRhythm, AtlasRosie, AtlasGassi, AtlasPrivate, AtlasHealth]
+    sources: [Atlas, AtlasNotes, AtlasCare, AtlasRhythm, AtlasRosie, AtlasGassi, AtlasPrivate, AtlasHealth, AtlasCloud]
     configFiles:
       Debug: config/AtlasServer.xcconfig
       Release: config/AtlasServer.xcconfig
-    preBuildScripts:
-      - name: Keine Mac-Beta
-        basedOnDependencyAnalysis: false
-        script: |
-          # Die Mac-Beta fehlt noch (Issue #12); ohne eigene Datenpfade würde sie die echten Mac-Daten öffnen.
-          if [ "$CONFIGURATION" = "Beta" ]; then echo "error: Für den Mac gibt es noch keine Beta-Variante."; exit 1; fi
+      Beta: config/AtlasBeta.xcconfig
     info:
       path: Atlas/Info.plist
       properties:
         AtlasServerHost: $(ATLAS_SERVER_HOST)
         AtlasAnonKey: $(ATLAS_ANON_KEY)
+        AtlasSyncBackend: $(ATLAS_SYNC_BACKEND)
+        AtlasIsBeta: $(ATLAS_IS_BETA)
     dependencies:
       - package: GRDB
       - package: Supabase
@@ -55,15 +53,24 @@ targets:
         PRODUCT_NAME: Atlas
         INFOPLIST_KEY_CFBundleDisplayName: Atlas
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.lifestyle
-        # Signiert mit dem Entwicklerzertifikat des Teams (bezahlter Account seit 16.10.2026): gleichbleibende
-        # Signatur über Builds hinweg, deshalb fragt der Schlüsselbund nicht nach jedem Build erneut. Kein Profil nötig.
+        # Signiert mit dem Entwicklerzertifikat des Teams (bezahlter Account seit 16.10.2026). Seit Issue #102 mit
+        # automatisch verwaltetem Profil: iCloud und stille Mitteilungen brauchen ein Provisioning-Profil.
 
         CODE_SIGN_IDENTITY: Apple Development
-        CODE_SIGN_STYLE: Manual
+        CODE_SIGN_STYLE: Automatic
+        CODE_SIGN_ENTITLEMENTS: Atlas/Atlas.entitlements
+        ATLAS_IS_BETA: "NO"
         # Ohne App-Sandbox: Die echten Daten liegen in ~/Library/Application Support/<Bereich>/, nicht im
         # Sandbox-Container (dort nur ein veralteter Stand). Eine Sandbox würde still diesen alten Stand öffnen.
         ENABLE_APP_SANDBOX: NO
         ENABLE_HARDENED_RUNTIME: NO
+      configs:
+        Beta:
+          PRODUCT_BUNDLE_IDENTIFIER: org.example.Atlas.Beta
+          PRODUCT_NAME: Atlas Beta
+          INFOPLIST_KEY_CFBundleDisplayName: Atlas Beta
+          CODE_SIGN_ENTITLEMENTS: Atlas/AtlasBeta.entitlements
+          ATLAS_IS_BETA: "YES"
     scheme:
       gatherCoverageData: false
   AtlasPhone:
@@ -71,7 +78,7 @@ targets:
     # lokal + Abgleich; Suche noch Designprototyp. Gassi-Steuerung auf dem Sperrbildschirm über AtlasPhoneWidgets.
     type: application
     platform: iOS
-    sources: [AtlasPhone, AtlasNotes, AtlasCare, AtlasRhythm, AtlasRosie, AtlasGassi, AtlasPrivate, AtlasHealth, AtlasReminders, AtlasPhoneWidgets/Shared]
+    sources: [AtlasPhone, AtlasNotes, AtlasCare, AtlasRhythm, AtlasRosie, AtlasGassi, AtlasPrivate, AtlasHealth, AtlasReminders, AtlasCloud, AtlasPhoneWidgets/Shared]
     configFiles:
       Debug: config/AtlasServer.xcconfig
       Release: config/AtlasServer.xcconfig
@@ -82,13 +89,15 @@ targets:
         AtlasServerHost: $(ATLAS_SERVER_HOST)
         AtlasAnonKey: $(ATLAS_ANON_KEY)
         AtlasAppGroup: $(ATLAS_APP_GROUP)
+        AtlasSyncBackend: $(ATLAS_SYNC_BACKEND)
         NSSupportsLiveActivities: true
-        # fetch: Hintergrundaktualisierung der Erinnerungen (Issue #57, docs/ERINNERUNGEN.md); keine Entitlement-Änderung.
-        UIBackgroundModes: [location, fetch]
+        # fetch: Hintergrundaktualisierung der Erinnerungen (Issue #57, docs/ERINNERUNGEN.md).
+        # remote-notification: stilles iCloud-Signal bei Änderungen auf einem anderen Gerät (Issue #102).
+        UIBackgroundModes: [location, fetch, remote-notification]
         BGTaskSchedulerPermittedIdentifiers: [org.example.Atlas.reminders.refresh]
         # Belege scannen (Gesundheit, #82); Fotos werden nur ausgelesen, nicht gespeichert.
         NSCameraUsageDescription: Atlas fotografiert Arztrechnungen, um Praxis, Datum und Positionen auszulesen. Die Fotos werden nicht gespeichert.
-        NSLocationWhenInUseUsageDescription: Atlas zeichnet während einer gestarteten Gassirunde die Route auf. Die Punkte bleiben auf deinen Geräten und deinem eigenen Server.
+        NSLocationWhenInUseUsageDescription: Atlas zeichnet während einer gestarteten Gassirunde die Route auf. Die Punkte bleiben auf deinen Geräten und in deinem iCloud.
     dependencies:
       - package: GRDB
       - package: Supabase
@@ -139,7 +148,7 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: org.example.Atlas.iPhonePrototype.Widgets
-        CODE_SIGN_ENTITLEMENTS: AtlasPhone/AtlasPhone.entitlements
+        CODE_SIGN_ENTITLEMENTS: AtlasPhoneWidgets/Widgets.entitlements
         ATLAS_APP_GROUP: group.org.example.Atlas.gassi
         ATLAS_WIDGET_NAME: Atlas Gassi
         TARGETED_DEVICE_FAMILY: "1"
@@ -150,6 +159,6 @@ targets:
       configs:
         Beta:
           PRODUCT_BUNDLE_IDENTIFIER: org.example.Atlas.iPhonePrototype.beta.Widgets
-          CODE_SIGN_ENTITLEMENTS: AtlasPhone/AtlasPhoneBeta.entitlements
+          CODE_SIGN_ENTITLEMENTS: AtlasPhoneWidgets/WidgetsBeta.entitlements
           ATLAS_APP_GROUP: group.org.example.Atlas.beta.gassi
           ATLAS_WIDGET_NAME: Atlas Beta Gassi

@@ -8,12 +8,17 @@ let package = Package(
     products: [.library(name: "AtlasLogic", targets: ["AtlasLogic"])],
     dependencies: [.package(url: "https://github.com/groue/GRDB.swift", exact: "7.11.1")],
     targets: [
+        // iCloud-Abgleich (Issue #102): Abbildung des iCloud-Stands und nachgebildete Serverfunktionen; der CloudKit-Zugriff
+        // selbst (AtlasCloud/Sync) kompiliert nur in den Apps.
+        .target(name: "AtlasCloudLogic", dependencies: [.product(name: "GRDB", package: "GRDB.swift")],
+                path: "AtlasCloud", sources: ["Logic", "Storage", "Rules"]),
+        .testTarget(name: "AtlasCloudLogicTests", dependencies: ["AtlasCloudLogic"], path: "Tests/AtlasCloudLogicTests"),
         // Gemeinsamer Rhythmus (Pflege, Einnahmen, Wiegen); in den Apps Teil des App-Moduls.
         .target(name: "AtlasRhythmLogic", path: "AtlasRhythm", sources: ["Logic"]),
         .testTarget(name: "AtlasRhythmLogicTests", dependencies: ["AtlasRhythmLogic"], path: "Tests/AtlasRhythmLogicTests"),
         .target(name: "AtlasPrivateLogic", dependencies: ["AtlasRhythmLogic", .product(name: "GRDB", package: "GRDB.swift")],
                 path: "AtlasPrivate", sources: ["Logic", "Storage", "State", "Sync/PrivateServerTypes.swift"]),
-        .testTarget(name: "AtlasPrivateLogicTests", dependencies: ["AtlasPrivateLogic", "AtlasRhythmLogic"], path: "Tests/AtlasPrivateLogicTests"),
+        .testTarget(name: "AtlasPrivateLogicTests", dependencies: ["AtlasPrivateLogic", "AtlasRhythmLogic", "AtlasCloudLogic"], path: "Tests/AtlasPrivateLogicTests"),
         // Bereich Gesundheit: Rechnungen, Einreichungen, Bescheide (Issue #82, docs/GESUNDHEIT.md).
         .target(name: "AtlasHealthLogic", dependencies: [.product(name: "GRDB", package: "GRDB.swift")],
                 path: "AtlasHealth", sources: ["Logic", "Storage", "State", "Sync/HealthServerTypes.swift", "Display"]),

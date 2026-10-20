@@ -4,11 +4,32 @@ import Observation
 import Supabase
 
 /// Weiterer Datenbereich (z. B. Rosie), der Anmeldung, Anstöße und Statusanzeige des Abgleichs mitbenutzt.
-/// Eine gemeinsame Serververbindung, damit sich zwei Anmeldungen beim Erneuern nicht gegenseitig abmelden.
+/// Eine gemeinsame Gegenstelle (Server bzw. iCloud), damit sich zwei Anmeldungen nicht gegenseitig abmelden.
 @MainActor protocol SyncParticipant: AnyObject {
+    /// Kurzer, dauerhafter Name für Merkzeichen (z. B. „privat“).
+    var name: String { get }
+    /// Tabellen für Echtzeit-Signale des Servers; über iCloud kommt ein gemeinsames Signal.
     var realtimeTables: [String] { get }
-    func sync(using client: SupabaseClient) async throws
+    func sync(using backend: any SyncBackend) async throws
     func pendingCount() -> Int
+    /// Einmal beim ersten Abgleich über iCloud (Issue #102): alle nicht gelöschten Zeilen zum Hochladen vormerken
+    /// (Grundversion 0, iCloud ist anfangs leer) und die Lesestände zurücksetzen. Gelöschte Zeilen bleiben lokal:
+    /// Alle bisherigen Geräte kennen den Löschvermerk schon, neue Geräte erhalten die Zeile ohnehin nicht.
+    func prepareForCloud() throws
+}
+
+/// Gegenstelle laut Build-Einstellung `AtlasSyncBackend` (`icloud` oder `server`).
+enum SyncMode: String, Sendable {
+    case server, icloud
+    static let current: SyncMode = {
+        let value = (Bundle.main.infoDictionary?["AtlasSyncBackend"] as? String)?.trimmingCharacters(in: .whitespaces) ?? ""
+        return SyncMode(rawValue: value) ?? .server
+    }()
+}
+
+extension Notification.Name {
+    /// iCloud meldet Änderungen (stille Mitteilung); der Abgleich holt sie ab.
+    static let atlasCloudChanged = Notification.Name("AtlasCloudChanged")
 }
 
 /// Ablauf des Abgleichs: erst ausstehende Änderungen hochladen, dann alles seit dem letzten Stand lesen.
@@ -21,9 +42,14 @@ final class SyncEngine {
     private(set) var lastAttempt: Date?
     var signedInEmail: String? { server?.signedInEmail() }
     var serverHost: String? { server?.config.url.host() }
+    /// Abgleich über iCloud statt über den eigenen Server.
+    var usesICloud: Bool { cloud != nil }
 
     private let store: NotesStore
     private let server: NotesServer?
+    private let cloud: CloudBackend?
+    private var serverBackend: ServerBackend?
+    private var cloudObserver: (any NSObjectProtocol)?
     private var participants: [any SyncParticipant] = []
     private var rerun = false
     private var failingSince: Date?
@@ -44,10 +70,25 @@ final class SyncEngine {
     /// Prüfhilfe: `ATLAS_NOTES_OFFLINE=1` verhält sich wie fehlendes Netz (Offline- und Konflikttests).
     private let simulateOffline = ProcessInfo.processInfo.environment["ATLAS_NOTES_OFFLINE"] == "1"
 
-    init(store: NotesStore, config: ServerConfig? = .current) {
+    init(store: NotesStore, config: ServerConfig? = .current, mode: SyncMode = .current) {
         self.store = store
-        server = config.map(NotesServer.init)
+        switch mode {
+        case .server:
+            server = config.map(NotesServer.init)
+            cloud = nil
+        case .icloud:
+            server = nil
+            do { cloud = try CloudBackend.makeDefault() } catch {
+                cloud = nil
+                lastError = "iCloud-Abgleich nicht verfügbar: \(error.localizedDescription)"
+            }
+        }
         refreshCounts()
+        if cloud != nil {
+            cloudObserver = NotificationCenter.default.addObserver(forName: .atlasCloudChanged, object: nil, queue: .main) { [weak self] _ in
+                Task { @MainActor in await self?.syncNow() }
+            }
+        }
         pathMonitor.pathUpdateHandler = { [weak self] path in
             guard path.status == .satisfied else { return }
             Task { @MainActor in if self?.active == true { await self?.syncNow() } }
@@ -125,16 +166,25 @@ final class SyncEngine {
 
     private func runOnce() async {
         lastAttempt = .now
-        guard let server else { return setConnection(.notConfigured) }
-        guard server.isSignedIn else { return setConnection(.signedOut) }
-        if simulateOffline { return handle(URLError(.notConnectedToInternet)) }
+        let backend: any SyncBackend
+        if let cloud {
+            if simulateOffline { return handle(URLError(.notConnectedToInternet)) }
+            backend = cloud
+        } else {
+            guard let server else { return setConnection(.notConfigured) }
+            guard server.isSignedIn else { return setConnection(.signedOut) }
+            if simulateOffline { return handle(URLError(.notConnectedToInternet)) }
+            if serverBackend == nil { serverBackend = ServerBackend(client: server.client) }
+            backend = serverBackend!
+        }
         do {
+            if let cloud { try await prepareCloud(cloud) }
             // Eine vom Server abgewiesene Notiz darf den Abgleich der übrigen nicht blockieren.
             var rejected: Error?
             for note in try store.uploadQueue() {
                 let sent = NoteMerge.Sent(content: note.content, baseVersion: note.serverVersion)
                 do {
-                    let result = try await server.push(note)
+                    let result = try await backend.pushNote(note)
                     try store.applyPush(note.id, sent: sent, result: result)
                     if result == .missing { rerun = true }
                 } catch let error as PostgrestError where !Self.isAuthProblem(error) {
@@ -143,11 +193,12 @@ final class SyncEngine {
             }
             while true {
                 let cursor = try store.cursor()
-                let rows = try await server.fetchChanges(after: cursor)
+                let rows = try await backend.noteChanges(after: cursor)
                 try store.applyServer(rows)
                 if rows.count < NotesServer.pageSize { break }
             }
-            for participant in participants { try await participant.sync(using: server.client) }
+            for participant in participants { try await participant.sync(using: backend) }
+            if let cloud { try await expireTrash(cloud) }
             if let rejected { throw rejected }
             failingSince = nil
             lastError = nil
@@ -158,7 +209,30 @@ final class SyncEngine {
         }
         // Auch wenn nur ein Bereich scheitert (z. B. Privat vor der Servermigration), Echtzeit für die übrigen
         // wieder aufnehmen; ohne Verbindung oder Anmeldung wartet der Kanal auf den nächsten Abgleich.
-        if snapshot.connection != .offline, snapshot.connection != .signedOut { await refreshRealtime() }
+        if cloud == nil, snapshot.connection != .offline, snapshot.connection != .signedOut { await refreshRealtime() }
+    }
+
+    /// iCloud-Stand holen; beim ersten Abgleich über iCloud den lokalen Bestand je Bereich zum Hochladen vormerken.
+    private func prepareCloud(_ cloud: CloudBackend) async throws {
+        try await cloud.refresh()
+        if !cloud.isPrepared("notizen") {
+            try store.prepareForCloud()
+            try cloud.markPrepared("notizen")
+        }
+        for participant in participants where !cloud.isPrepared(participant.name) {
+            try participant.prepareForCloud()
+            try cloud.markPrepared(participant.name)
+        }
+        refreshCounts()
+    }
+
+    /// Ersetzt die tägliche Papierkorb-Leerung des Servers: einmal am Tag auf irgendeinem Gerät.
+    private func expireTrash(_ cloud: CloudBackend) async throws {
+        let key = "notizen.papierkorb-geleert"
+        let today = Data(Date.now.formatted(.iso8601.year().month().day()).utf8)
+        guard try cloud.replica.mirror.meta(key) != today else { return }
+        if try await cloud.replica.maintain("notes", change: NotesRules.expire) > 0 { rerun = true }
+        try cloud.replica.mirror.setMeta(key, today)
     }
 
     /// Baut den Kanal neu auf, wenn sich die Tabellenliste geändert hat (ein Bereich meldet seine Tabellen erst
@@ -202,6 +276,7 @@ final class SyncEngine {
 
     private static func isAuthProblem(_ error: Error) -> Bool {
         if error is AuthError { return true }
+        if case CloudAccountError.signedOut? = error as? CloudAccountError { return true }
         // PGRST301 ungültiges, PGRST303 abgelaufenes Token; 42501 ohne Nutzertoken (anonym).
         if let pg = error as? PostgrestError, ["PGRST301", "PGRST303", "42501"].contains(pg.code) { return true }
         return false
@@ -212,7 +287,7 @@ final class SyncEngine {
     private func realtimeTableList() -> [String] { ["notes"] + participants.flatMap(\.realtimeTables) }
 
     private func startRealtime() {
-        guard let server, server.isSignedIn, realtimeTask == nil, realtimeRemovals == 0, active, !simulateOffline else { return }
+        guard cloud == nil, let server, server.isSignedIn, realtimeTask == nil, realtimeRemovals == 0, active, !simulateOffline else { return }
         let tables = realtimeTableList()
         subscribedTables = tables
         realtimeGeneration += 1

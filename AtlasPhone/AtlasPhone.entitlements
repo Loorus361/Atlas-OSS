@@ -7,5 +7,19 @@
 	<array>
 		<string>group.org.example.Atlas.gassi</string>
 	</array>
+	<!-- Abgleich über iCloud (Issue #102): Atlas nutzt die Produktions-, Atlas Beta die Entwicklungsumgebung. -->
+	<key>com.apple.developer.icloud-container-identifiers</key>
+	<array>
+		<string>iCloud.org.example.Atlas</string>
+	</array>
+	<key>com.apple.developer.icloud-services</key>
+	<array>
+		<string>CloudKit</string>
+	</array>
+	<key>com.apple.developer.icloud-container-environment</key>
+	<string>Production</string>
+	<!-- Stille Mitteilung, wenn sich in iCloud etwas geändert hat. -->
+	<key>aps-environment</key>
+	<string>production</string>
 </dict>
 </plist>
