@@ -43,6 +43,9 @@ struct CloudMirror: Sendable {
                 t.column("value", .blob).notNull()
             }
         }
+        migrator.registerMigration("v2-recovery") { db in
+            try db.execute(sql: "CREATE TABLE cloud_recovery (tbl TEXT NOT NULL, id TEXT NOT NULL, payload BLOB NOT NULL, PRIMARY KEY (tbl, id))")
+        }
         try migrator.migrate(writer)
     }
 
@@ -120,6 +123,66 @@ struct CloudMirror: Sendable {
 
     func allEntries() throws -> [Entry] {
         try writer.read { db in try Row.fetchAll(db, sql: "SELECT * FROM cloud_rows ORDER BY change_seq").map(Self.decode) }
+    }
+
+    /// Revisionszeile zählt nicht zu den fachlichen Zeilen/Lesecursorn.
+    func revision() throws -> CloudItem? {
+        try meta("revision").map { try JSONDecoder().decode(CloudItem.self, from: $0) }
+    }
+
+    /// Nimmt einen kompletten Cloud-Batch lokal atomar an. Auch die Recovery-Quittung gehört dazu.
+    func accept(_ items: [CloudItem], token: Data? = nil, recovery: [(String, String)] = []) throws {
+        try writer.write { db in
+            for item in items {
+                if CloudRevision.isRevision(item) {
+                    try Self.setMeta("revision", JSONEncoder().encode(item), in: db)
+                } else {
+                    try Self.store(item.table, id: item.id, row: CloudCoding.row(from: item.payload), systemFields: item.systemFields, in: db)
+                }
+            }
+            if let token { try Self.setMeta("token", token, in: db) }
+            for (table, id) in recovery {
+                try db.execute(sql: "DELETE FROM cloud_recovery WHERE tbl = ? AND id = ?", arguments: [table, id])
+            }
+        }
+    }
+
+    /// Vor einem Zonenwechsel den vollständigen bekannten Bestand dauerhaft sichern. Anschließend ist der Mirror
+    /// wieder eine reine Abbildung der neuen Zone; nicht vorhandene Zeilen beeinflussen keine Fachentscheidung.
+    func beginRecovery(generation: String?) throws {
+        try writer.write { db in
+            for entry in try Row.fetchAll(db, sql: "SELECT tbl, id, payload FROM cloud_rows") {
+                let table: String = entry["tbl"], id: String = entry["id"]
+                let payload: Data = entry["payload"]
+                if let queued = try Data.fetchOne(db, sql: "SELECT payload FROM cloud_recovery WHERE tbl = ? AND id = ?",
+                                                   arguments: [table, id]) {
+                    let previous = try CloudCoding.row(from: queued).filter { !$0.key.hasPrefix("_atlas_recovery_") }
+                    let current = try CloudCoding.row(from: payload).filter { !$0.key.hasPrefix("_atlas_recovery_") }
+                    guard previous == current else {
+                        // Ein erneuter Zonenverlust während Wiederaufbau darf die wartende alte Fassung nicht
+                        // durch einen Zwischenstand ersetzen. Die Transaktion lässt beide Speicher unverändert.
+                        throw CloudPushError(code: "40001", message: "iCloud-Wiederaufbau angehalten: Die Zone ging erneut verloren. Beide lokalen Fassungen bleiben erhalten und müssen vor einem erneuten Aufbau geprüft werden.")
+                    }
+                } else {
+                    try db.execute(sql: "INSERT INTO cloud_recovery (tbl, id, payload) VALUES (?, ?, ?)", arguments: [table, id, payload])
+                }
+            }
+            try db.execute(sql: "DELETE FROM cloud_rows")
+            try db.execute(sql: "DELETE FROM cloud_meta WHERE key IN ('token', 'revision', 'generation')")
+            if let generation { try Self.setMeta("generation", Data(generation.utf8), in: db) }
+        }
+    }
+
+    func recoveryEntries() throws -> [Entry] {
+        try writer.read { db in
+            try Row.fetchAll(db, sql: "SELECT * FROM cloud_recovery ORDER BY tbl, id").map {
+                Entry(table: $0["tbl"], id: $0["id"], row: try CloudCoding.row(from: $0["payload"]), systemFields: nil, changeSeq: 0)
+            }
+        }
+    }
+
+    func acknowledgeRecovery(_ entries: [(String, String)]) throws {
+        try accept([], recovery: entries)
     }
 
     /// Nach Verlust der iCloud-Zone: Systemfelder verwerfen, damit alle Zeilen neu angelegt werden.

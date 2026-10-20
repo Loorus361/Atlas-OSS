@@ -2,6 +2,17 @@ import Foundation
 import GRDB
 
 extension HealthStore {
+    /// Nach dem vollständigen Legacy-Import: bestätigte Basis übernehmen und Lesestände zurücksetzen.
+    /// Ausstehende Änderungen und Vermerke zu abgewiesenen Zeilen bleiben erhalten.
+    static func prepareForCloud(versions: [String: [String: Int]] = [:], in db: Database) throws {
+        for table in HealthTable.allCases {
+            for (id, version) in versions[table.rawValue] ?? [:] {
+                try db.execute(sql: "UPDATE \(table.local) SET server_version = ? WHERE id = ?", arguments: [version, id])
+            }
+        }
+        try db.execute(sql: "DELETE FROM local_meta WHERE key LIKE 'cursor.%' OR key = 'server-ready'")
+    }
+
     /// Nur eine unverändert gebliebene Sendefassung darf durch die Antwort ersetzt werden. `accepted`: Der Server hat
     /// die Sendefassung übernommen („ok“). Sonst (Konflikt, überholt) gilt die Serverfassung auch dann, wenn lokal
     /// inzwischen weiter geändert wurde: Ein bloßes Anheben der Basisversion würde den neueren Serverstand beim

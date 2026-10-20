@@ -6,6 +6,8 @@ Persönliche native App für Mac und iPhone für unabhängige Lebens- und Arbeit
 
 ## Aktueller Stand
 
+- **iCloud-Umstieg (#102):** Alle sechs Bereiche sind für CloudKit vorbereitet; lokale GRDB-Datenbanken bleiben. Atlas Beta auf Mac und iPhone nutzt die Entwicklungsumgebung. Die regulären Apps bleiben bis zur gesonderten Datenübernahme beim Server ([Abgleich](docs/SYNC.md#icloud-abgleich-issue-102)).
+
 - **Fütterung:** Vorschläge mit manuellen Fixierungen, Bestätigung, Tagesverlauf, Mengen-/Zeitkorrektur und ab heute bearbeitbare Kalorienpläne. Futtertag mit Tageswechsel 04:00: nach Mitternacht zählt eine Fütterung noch für den Vortag; am iPhone für heute, gestern oder ein früheres Datum erfassen und umzuordnen ([Fachregeln](docs/DATEN-UND-FACHLOGIK.md#futtertag-und-tageswechsel-0400-issue-61)). Auf dem iPhone einmalige Automatengaben für eine Uhrzeit heute vormerken; fällige Gaben werden beim nächsten Öffnen automatisch nachgetragen ([Fachregeln](docs/DATEN-UND-FACHLOGIK.md#einmalige-automatengabe-auf-dem-iphone-issue-37)).
 - **Medikamente:** unabhängige Einnahmezeiten, Einzelgaben, Korrektur und Rücknahme. Historische Rücknahmevermerke bleiben gespeichert, erscheinen aber nicht im normalen Verlauf.
 - **Erinnerungen (iPhone):** tägliche Rosie-Erinnerungen zu mehreren frei wählbaren Uhrzeiten, je mit Auswahl Futter/Medikamente, nur wenn dort etwas offen ist; lokale Mitteilungen, vorab geplant und bei jeder Änderung ersetzt. Gemeinsamer Kern für weitere Bereiche ([ERINNERUNGEN.md](docs/ERINNERUNGEN.md)).
@@ -39,7 +41,7 @@ für Erfassung und Korrekturen. Bereichslinks öffnen gefilterte Notizen.
 ./script/build_and_run.sh
 ```
 
-Derselbe Befehl ist im Codex-Run-Knopf hinterlegt. Die iPhone-App startet `./script/run_iphone_prototype.sh` im iPhone-17-Simulator; neue Funktionen werden in der getrennten Variante **Atlas Beta** auf dem iPhone geprüft (siehe [Entwicklung](docs/ENTWICKLUNG.md#atlas-beta-iphone)). Für den Notizen-Abgleich braucht der Build `config/AtlasServer.local.xcconfig` (nicht in Git, siehe [Entwicklung](docs/ENTWICKLUNG.md#notizen-abgleich)); ohne sie bleiben Notizen lokal. **Einstellungen → Daten & Sicherung** zeigt Speicherort, Importstand und Sicherungsfunktionen. Prüfungen verwenden einen eigenen Datenstand über `ATLAS_TEST_STORE`.
+Derselbe Befehl ist im Codex-Run-Knopf hinterlegt. Die iPhone-App startet `./script/run_iphone_prototype.sh` im iPhone-17-Simulator; neue Funktionen werden in der getrennten Variante **Atlas Beta** auf dem iPhone geprüft (siehe [Entwicklung](docs/ENTWICKLUNG.md#atlas-beta-iphone-und-mac)). Für den Notizen-Abgleich braucht der Build `config/AtlasServer.local.xcconfig` (nicht in Git, siehe [Entwicklung](docs/ENTWICKLUNG.md#notizen-abgleich-über-den-server-bis-zur-umstellung)); ohne sie bleiben Notizen lokal. **Einstellungen → Daten & Sicherung** zeigt Speicherort, Importstand und Sicherungsfunktionen. Prüfungen verwenden einen eigenen Datenstand über `ATLAS_TEST_STORE`.
 
 ## Nächster Schritt
 
@@ -74,6 +76,7 @@ Roadmap und Ideen werden als [GitHub-Issues](https://github.com/Loorus361/Atlas-
 | `AtlasHealth/` | Gesundheit-Kern: Rechnungen, Einreichungen, Bescheide, Ableitung, Beleg-Auslesen, Abgleich (iPhone und Mac) |
 | `AtlasReminders/` | Gemeinsamer Erinnerungskern (Modell, Vorabplanung) und Zustellung über lokale Mitteilungen (nur iPhone) |
 | `AtlasPhoneWidgets/` | Live Activity und Gassi-Schalter (Extension) |
+| `AtlasCloud/` | CloudKit-Transport, atomarer Abgleich, Altbestand-Übernahme und Fachregeln für alle Bereiche |
 | `AtlasNotes/` | Gemeinsamer Notizkern für Mac und iPhone: Regeln, lokale Datenbank, Abgleich; `UI/` enthält die gemeinsame Tags-Eingabe |
 | `Tests/AtlasLogicTests/` | Gezielte Fachlogik- und Speicherprüfungen |
 | `Tests/AtlasGassiLogicTests/` | Gassi: Zeiten, GPS, Speicher, Abgleich, Serververtrag |

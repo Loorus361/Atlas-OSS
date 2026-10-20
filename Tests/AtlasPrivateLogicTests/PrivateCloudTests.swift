@@ -56,8 +56,32 @@ struct PrivateCloudTests {
 
 /// Minimaler iCloud-Ersatz (ohne Konflikte) für den Formattest.
 final class MemoryCloud: CloudTransport, @unchecked Sendable {
+    private let lock = NSLock()
+    private var records: [String: CloudItem] = [:]
     private var tag = 0
     func prepare() async throws {}
-    func save(_ item: CloudItem) async throws -> CloudSaveResult { tag += 1; return .saved(systemFields: Data(String(tag).utf8)) }
-    func changes(since token: Data?) async throws -> CloudChangePage { CloudChangePage(items: [], token: nil, moreComing: false) }
+    func createZone() async throws {}
+    func revision() async throws -> CloudItem? {
+        lock.withLock { records[CloudRevision.table + "|" + CloudRevision.id] }
+    }
+    func save(_ items: [CloudItem]) async throws -> CloudSaveResult {
+        for item in items { _ = try CloudItem.recordName(table: item.table, id: item.id) }
+        return lock.withLock {
+            guard items.allSatisfy({ records[$0.table + "|" + $0.id]?.systemFields == $0.systemFields }) else { return .conflict }
+            let saved = items.map { item in
+                tag += 1
+                let saved = CloudItem(table: item.table, id: item.id, payload: item.payload, systemFields: Data(String(tag).utf8))
+                records[item.table + "|" + item.id] = saved
+                return saved
+            }
+            return .saved(saved)
+        }
+    }
+    func changes(since token: Data?) async throws -> CloudChangePage {
+        lock.withLock {
+            let after = token.flatMap { Int(String(decoding: $0, as: UTF8.self)) } ?? 0
+            let changed = records.values.filter { Int(String(decoding: $0.systemFields!, as: UTF8.self))! > after }
+            return CloudChangePage(items: Array(changed), token: Data(String(tag).utf8), moreComing: false)
+        }
+    }
 }

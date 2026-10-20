@@ -97,7 +97,7 @@ targets:
         BGTaskSchedulerPermittedIdentifiers: [org.example.Atlas.reminders.refresh]
         # Belege scannen (Gesundheit, #82); Fotos werden nur ausgelesen, nicht gespeichert.
         NSCameraUsageDescription: Atlas fotografiert Arztrechnungen, um Praxis, Datum und Positionen auszulesen. Die Fotos werden nicht gespeichert.
-        NSLocationWhenInUseUsageDescription: Atlas zeichnet während einer gestarteten Gassirunde die Route auf. Die Punkte bleiben auf deinen Geräten und in deinem iCloud.
+        NSLocationWhenInUseUsageDescription: Atlas zeichnet während einer gestarteten Gassirunde die Route auf. Atlas speichert die Punkte und gleicht sie zwischen deinen Geräten ab.
     dependencies:
       - package: GRDB
       - package: Supabase

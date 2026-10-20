@@ -4,6 +4,8 @@ Stand: 27. September 2026. Native SwiftUI-Apps; einzige zusätzliche Bibliotheke
 
 ## Aufbau
 
+`AtlasCloud/` enthält `Logic/` (Daten-/Schreibvertrag), `Rules/` (Fachregeln), `Storage/` (Mirror, Transaktionen und Erstimport) und `Sync/` (CloudKit, Konto, Push-Signal). `AtlasNotes/Sync/SyncEngine` koordiniert alle Bereiche über `SyncBackend`; der Serverweg bleibt bis zur Produktivumstellung erhalten.
+
 | Ort unter `Atlas/` | Verantwortung |
 | --- | --- |
 | `App/` | Hauptfenster, Einstellungsfenster, Menübefehle, allgemeiner Rahmen (`NavigationSplitView`), Seitenleiste mit Bereichswechsel und Navigation |
@@ -31,7 +33,7 @@ Linux-/Cloud-Arbeit: [Einrichtung und isolierte Prüfungen](CLOUD.md) mit `scrip
 ./script/build_and_run.sh --verify     # zusätzlich laufenden Prozess prüfen
 ```
 
-Voraussetzungen: Xcode, Swift und XcodeGen. `project.yml` erzeugt `Atlas.xcodeproj`, Scheme `Atlas`. Die Bundle-ID bleibt historisch `org.example.Atlas.Layouts`, weil Speicherort und Systemzuordnung daran hängen. Das Skript baut nach `/private/tmp/Atlas-build`, stellt `build/Atlas.app` bereit und schreibt `/private/tmp/Atlas-build.log`. Signiert mit dem Entwicklerzertifikat des Teams (`Apple Development`, Team `YOUR_TEAM`, ohne Profil), damit die Signatur über Builds gleich bleibt und der Schlüsselbund nicht nach jedem Build fragt; ohne Zertifikat (z. B. Agent ohne Schlüsselbund) baut das Skript unsigniert. **Keine App-Sandbox:** Die echten Daten liegen unter `~/Library/Application Support/<Bereich>/`; im Sandbox-Container liegt nur ein veralteter Stand, den eine Sandbox still öffnen würde (Prüfung: `codesign -d --entitlements - build/Atlas.app` zeigt nur `get-task-allow`). Keine Notarisierung, nur für diesen Mac. Die vorhandene Codex-Run-Aktion verweist auf dieses Skript.
+Voraussetzungen: Xcode, Swift und XcodeGen. `project.yml` erzeugt `Atlas.xcodeproj`, Scheme `Atlas`. Die Bundle-ID bleibt historisch `org.example.Atlas.Layouts`, weil Speicherort und Systemzuordnung daran hängen. Das Skript baut nach `/private/tmp/Atlas-build-Debug` bzw. `Atlas-build-Beta`, stellt `build/Atlas.app` bereit und schreibt `/private/tmp/Atlas-build.log`. Signiert mit dem Entwicklerzertifikat des Teams (`Apple Development`, Team `YOUR_TEAM`, automatisch verwaltetes iCloud-Profil), damit die Signatur über Builds gleich bleibt und der Schlüsselbund nicht nach jedem Build fragt; ohne Zertifikat (z. B. Agent ohne Schlüsselbund) baut das Skript unsigniert. **Keine App-Sandbox:** Die echten Daten liegen unter `~/Library/Application Support/<Bereich>/`; im Sandbox-Container liegt nur ein veralteter Stand, den eine Sandbox still öffnen würde (Prüfung: `codesign -d --entitlements - build/Atlas.app` zeigt keine `com.apple.security.app-sandbox`-Berechtigung). Keine Notarisierung, nur für diesen Mac. Die vorhandene Codex-Run-Aktion verweist auf dieses Skript.
 
 ## iPhone-App
 
@@ -44,7 +46,7 @@ Ziel und Scheme `AtlasPhone` in `project.yml`, iOS 27, Quellen in `AtlasPhone/`.
 
 Auf Carlos' iPhone: `./script/install_iphone.sh` (Gerätebuild mit automatischer Signierung, datenerhaltendes Update über `devicectl`) oder in Xcode Scheme `AtlasPhone` und das Gerät wählen, Run. Die App enthält die Widget-Extension `AtlasPhoneWidgets` (Bundle `…iPhonePrototype.Widgets`) und die App Group `group.org.example.Atlas.gassi`. Signierung automatisch mit dem Team aus `project.yml` (nicht nur in Xcode einstellen, sonst überschreibt XcodeGen es). Seit 16. Oktober 2026 bezahlter Entwickler-Account (gleiche Team-ID, daher keine Neuinstallation): Profile gelten ein Jahr und werden beim Bauen mit `-allowProvisioningUpdates` erneuert; die installierte App läuft bis zum Ablauf ihres eingebetteten Profils (prüfen: `security cms -D -i <App>/embedded.mobileprovision`, Feld `ExpirationDate`). Alte 7-Tage-Profile des persönlichen Teams liegen in `local-data/backups/provisioning-persoenliches-team-20261016/`. iPhone mit iOS 27 und aktivem Entwicklermodus am 25. September geprüft.
 
-## Atlas Beta (iPhone)
+## Atlas Beta (iPhone und Mac)
 
 Am 16. Oktober 2026 aus den tatsächlich eingebetteten Profilen gelesen (`ExpirationDate`, UTC):
 
@@ -65,7 +67,7 @@ Zweite Bauvariante derselben iPhone-App für sichere Prüfungen auf iPhone (#12)
 | Name, Icon | Atlas, `AppIcon` | Atlas Beta, `AppIconBeta` (orange, „BETA“; Erzeugung `script/beta-icon.swift`) |
 | Daten | eigener App-Container | eigener App-Container, nie gemeinsam mit Atlas |
 | App Group | `group.org.example.Atlas.gassi` | `group.org.example.Atlas.beta.gassi` (`AtlasPhoneBeta.entitlements`) |
-| Server | `config/AtlasServer.local.xcconfig` | keiner (`config/AtlasBeta.xcconfig`), arbeitet nur lokal |
+| Abgleich | bis zur Umstellung eigener Server, danach iCloud-Produktionsumgebung | iCloud-Entwicklungsumgebung (`config/AtlasBeta.xcconfig`, `AtlasPhoneBeta.entitlements`), nie der Server |
 
 ```sh
 ./script/install_iphone.sh beta        # Atlas Beta auf iPhone bauen und installieren/aktualisieren (Daten bleiben)
@@ -75,9 +77,40 @@ Zweite Bauvariante derselben iPhone-App für sichere Prüfungen auf iPhone (#12)
 
 **Oberfläche:** Design D (#79) in `AtlasPhone/DesignD/` (`App/` Rahmen, Leiste, Router; `Heute/`, `Erfassen/`, `Gassi/`, `Bereiche/`, `Suche/`, `Einstellungen/`, `Routine/`), Papier-Bausteine in `AtlasPhone/Design/Papier/` ([GESTALTUNG.md](design/GESTALTUNG.md)); gilt für alle Konfigurationen. Die frühere Tab-Oberfläche liegt in Git (Tag `beta-vor-design-d`).
 
-`beta_daten.sh` liest Atlas nur (`devicectl copy from`), erzeugt saubere Kopien (`VACUUM INTO`, `integrity_check`) unter `/private/tmp`, beendet die Beta und ersetzt deren ganzen Ordner `Application Support`. Nicht übernommen: laufende Gassirunde (`gassi.sqlite.runtime`) und Einstellungen wie Erinnerungen. `beta-datenstand.txt` im Beta-Ordner nennt Art und Zeit des letzten Befüllens. Die Beta hat wie Atlas Profile mit einem Jahr Laufzeit. Die Mac-App hat noch keine Beta; ein Mac-Build in `Beta` bricht absichtlich ab. Für Abgleichsprüfungen später einen eigenen Testserver vorsehen, nie den produktiven.
+`beta_daten.sh` liest Atlas nur (`devicectl copy from`), erzeugt saubere Kopien (`VACUUM INTO`, `integrity_check`) unter `/private/tmp`, beendet die Beta und ersetzt deren ganzen Ordner `Application Support`. Nicht übernommen: laufende Gassirunde (`gassi.sqlite.runtime`) und Einstellungen wie Erinnerungen. `beta-datenstand.txt` im Beta-Ordner nennt Art und Zeit des letzten Befüllens. Die Beta hat wie Atlas Profile mit einem Jahr Laufzeit.
 
-## Notizen-Abgleich
+**Atlas Beta am Mac (#102):** `./script/build_and_run.sh --beta` baut die Konfiguration `Beta` als eigene App „Atlas Beta“ (`org.example.Atlas.Beta`, `Atlas/AtlasBeta.entitlements`) nach `build/Atlas Beta.app`. Sie legt ihre Daten unter `~/Library/Application Support/Atlas Beta/` ab (`Atlas/App/MacBeta.swift` setzt `ATLAS_TEST_STORE`, bevor ein Speicher geöffnet wird) und gleicht wie die iPhone-Beta über die iCloud-Entwicklungsumgebung ab. Mac-Beta und iPhone-Beta sehen also dieselben Testdaten.
+
+**Getrennte Abgleichsprüfung:** Für einen neuen Probelauf keine vorhandene Entwicklungsumgebung löschen. Die Mac-Beta kann mit `ATLAS_TEST_STORE=/private/tmp/<probe>/atlas`, `ATLAS_BETA_CLOUD_TEST=1` und `ATLAS_BETA_CLOUD_ZONE=<neuer-eindeutiger-name>` über das Buildskript gestartet werden. Die Produktionsapp ignoriert die Zonenvariable. Alle Instanzen derselben Probe verwenden dieselbe Zone und getrennte lokale Ordner. Ohne den ausdrücklichen Beta-Prüfschalter bleibt ein übergebener Testspeicher offline. Ältere Beta-Binaries aus der Umsetzung ohne Revisionsprotokoll dürfen nicht gleichzeitig laufen.
+
+`beta_daten.sh kopie` ersetzt nur den iPhone-Beta-Bestand; vorhandene iCloud-Daten und Kontobindung werden dadurch nicht zurückgesetzt. Ein Zurücksetzen bestehender Beta-Daten erfordert eine eigene Sicherung und einen abgestimmten Neustart aller beteiligten Geräte.
+
+## iCloud-Abgleich
+
+Mit #102 können alle Bereiche über iCloud abgleichen; die reguläre App bleibt bis zur gesonderten Umstellung beim Server (Aufbau und Regeln: [SYNC.md](SYNC.md#icloud-abgleich-issue-102)). Gegenstelle laut Build-Einstellung `ATLAS_SYNC_BACKEND` (`icloud` oder `server`; Atlas: `config/AtlasServer.xcconfig`, Beta: `config/AtlasBeta.xcconfig`). Container `iCloud.org.example.Atlas`, Umgebung über die Berechtigung `com.apple.developer.icloud-container-environment` (Atlas: Production, Beta: Development). Die Mac-App braucht dafür ein automatisch verwaltetes Profil (`CODE_SIGN_STYLE: Automatic`, Bauen mit `-allowProvisioningUpdates`).
+
+- Prüfinstanzen mit `ATLAS_TEST_STORE` laufen weiterhin mit `ATLAS_NOTES_OFFLINE=1` und berühren iCloud nicht; Abgleichsprüfungen nur mit der Beta.
+- Abbildung des iCloud-Stands je Umgebung: `Application Support/Atlas iCloud/abgleich.sqlite` (Prüfkopie: `<ATLAS_TEST_STORE>.cloud.sqlite`). Sie enthält Migrations- und Wiederaufnahmestand; die zusätzliche Datei `.account` bindet den lokalen Bestand dauerhaft an das bisherige iCloud-Konto. Beides nicht als entbehrlichen Cache löschen.
+- Tägliche Sicherung der Mac-Datenbanken nach `~/Projekte/Atlas-Backup/Mac-Datenbanken/<Datum>/` (30 Tage). `DailyBackup` prüft beim Start, Aktivieren und stündlich; fehlgeschlagene Kopien werden wiederholt. `DatabaseBackup` erzeugt lesbare SQLite-Snapshots und prüft deren Integrität, bevor der Tagesordner veröffentlicht wird. Die App muss für die Sicherung laufen; Time Machine muss den Zielordner tatsächlich einschließen. Bei iCloud-Betrieb werden Abgleichsdatenbank und vorhandene Kontobindungsdatei mitgesichert. Beta und isolierte Prüfspeicher sind ausgeschlossen.
+
+```sh
+swift test --filter AtlasCloudLogicTests   # Nachbildung der Serverfunktionen, Konflikte, Signaturen gegen die SQL-Migrationen
+```
+
+### Bedienprüfung vor der echten Umstellung
+
+Die Liveprobe verwendet ausschließlich erfundene Daten in einer eigenen Development-Zone. Start über
+`ATLAS_TEST_STORE=<Präfix> ATLAS_BETA_CLOUD_TEST=1 ATLAS_BETA_CLOUD_ZONE=<Testzone> ./script/build_and_run.sh --beta`.
+Die Testzone ist nur in der Mac-Beta umschaltbar; reguläres Atlas ignoriert diese Variable.
+
+Auf Mac und iPhone vor Freigabe prüfen: Notiz anlegen → auf dem zweiten Gerät bearbeiten → auf dem ersten Gerät
+löschen und wiederherstellen; eine Änderung ohne Netz erfassen und nach Rückkehr abgleichen. Anschließend je
+Bereich einen Eintrag vergleichen, einschließlich abgeschlossener Fütterung, Medikamentengabe, Gassi-Route,
+Pflege, privater Routine und Gesundheitsbeleg. Eine Beta mit vorhandenen echten Kopien darf erst nach konkreter
+Freigabe dieses Bestands und der iCloud-Zielumgebung online starten. Die historische Kopierfreigabe ersetzt diese
+Uploadfreigabe nicht. Produktionsschema und Serverabschaltung gehören zur gesonderten Umstellung.
+
+## Notizen-Abgleich über den Server (bis zur Umstellung)
 
 Serverzugang in `config/AtlasServer.local.xcconfig` (nicht in Git), gelesen von beiden Apps:
 

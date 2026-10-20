@@ -14,7 +14,41 @@ final class CareSync: SyncParticipant {
     /// nicht übernommen; lokal gilt jetzt die Serverfassung.
     var onRejectedChange: ((CareTable) -> Void)?
 
+    let name = "pflege"
+
     init(store: CareStore) { self.store = store }
+
+    func legacyCloudRows() throws -> [CloudLegacyRecord] {
+        var result: [CloudLegacyRecord] = []
+        result += try legacyRows(StoredCareTaskRow.self, rpc: "push_care_task") { try CareTaskParams(row: $0) }
+        result += try legacyRows(StoredWeightEntryRow.self, rpc: "push_weight_entry") { try WeightEntryParams(row: $0) }
+        result += try legacyRows(StoredWeightTargetRow.self, rpc: "push_weight_target") { try WeightTargetParams(row: $0) }
+        result += try legacyRows(StoredCareCompletionRow.self, rpc: "push_care_completion") { try CareCompletionParams(row: $0) }
+        return result
+    }
+
+    private func legacyRows<R: CareRow, P: Encodable>(_ type: R.Type, rpc: String,
+                                                        params: (R) throws -> P) throws -> [CloudLegacyRecord] {
+        try store.writer.read { db in
+            try R.fetchAll(db).map { row in
+                guard row.format == 1 else { throw CloudPushError.invalid("Unbekanntes Datenformat in Care; Umstellung angehalten.") }
+                try row.validate()
+                return try CloudLegacyRecord(rpc: rpc, params: params(row), version: row.server_version,
+                                             pending: row.pending, deletedAt: row.deleted_at)
+            }
+        }
+    }
+
+    func prepareForCloud(versions: [String: [String: Int]] = [:]) throws {
+        try store.writer.write { db in
+            for table in CareTable.allCases {
+                for (id, version) in versions[table.rawValue] ?? [:] {
+                    try db.execute(sql: "UPDATE \(table.local) SET server_version = ? WHERE id = ?", arguments: [version, id])
+                }
+            }
+            try db.execute(sql: "DELETE FROM local_meta WHERE key LIKE 'cursor.%'")
+        }
+    }
 
     let realtimeTables = CareTable.allCases.map(\.rawValue)
 
@@ -33,30 +67,30 @@ final class CareSync: SyncParticipant {
     /// Vom Server wegen ungültiger Werte abgewiesene Zeile; die übrigen werden trotzdem abgeglichen.
     private var rejected: Error?
 
-    func sync(using client: SupabaseClient) async throws {
+    func sync(using backend: any SyncBackend) async throws {
         rejected = nil
         defer {
             if serverChanges { serverChanges = false; onServerChange?() }
         }
-        for table in CareTable.allCases { try await push(table, client) }
+        for table in CareTable.allCases { try await push(table, backend) }
         // Erst Erledigungen zurücknehmen, dann zugehörige Aufgaben löschen.
-        try await push(ServerCareTask.self, .tasks, client, deletedTasks: true) { try CareTaskParams(row: $0) }
-        for table in CareTable.allCases { try await pull(table, client) }
+        try await push(ServerCareTask.self, .tasks, backend, deletedTasks: true) { try CareTaskParams(row: $0) }
+        for table in CareTable.allCases { try await pull(table, backend) }
         if let rejected { throw rejected }
     }
 
     // MARK: Hochladen
 
-    private func push(_ table: CareTable, _ client: SupabaseClient) async throws {
+    private func push(_ table: CareTable, _ backend: any SyncBackend) async throws {
         switch table {
-        case .tasks: try await push(ServerCareTask.self, table, client) { try CareTaskParams(row: $0) }
-        case .weights: try await push(ServerWeightEntry.self, table, client) { try WeightEntryParams(row: $0) }
-        case .targets: try await push(ServerWeightTarget.self, table, client) { try WeightTargetParams(row: $0) }
-        case .completions: try await push(ServerCareCompletion.self, table, client) { try CareCompletionParams(row: $0) }
+        case .tasks: try await push(ServerCareTask.self, table, backend) { try CareTaskParams(row: $0) }
+        case .weights: try await push(ServerWeightEntry.self, table, backend) { try WeightEntryParams(row: $0) }
+        case .targets: try await push(ServerWeightTarget.self, table, backend) { try WeightTargetParams(row: $0) }
+        case .completions: try await push(ServerCareCompletion.self, table, backend) { try CareCompletionParams(row: $0) }
         }
     }
 
-    private func push<S: CareServerRecord, P: Encodable & Sendable>(_ type: S.Type, _ table: CareTable, _ client: SupabaseClient,
+    private func push<S: CareServerRecord, P: Encodable & Sendable>(_ type: S.Type, _ table: CareTable, _ backend: any SyncBackend,
                                                                 deletedTasks: Bool = false, params: (S.Row) throws -> P) async throws {
         let queue = try await store.writer.read { db in
             let suffix = table == .tasks ? (deletedTasks ? " AND deleted_at IS NOT NULL" : " AND deleted_at IS NULL") : ""
@@ -66,7 +100,7 @@ final class CareSync: SyncParticipant {
             let sent = queued
             let response: CarePushResponse<S>
             do {
-                response = try await client.rpc(table.rpc, params: try params(sent)).execute().value
+                response = try await backend.call(table.rpc, params: try params(sent))
             } catch let error as PostgrestError where error.code == "22023" {
                 rejected = error  // bleibt ausstehend; nachfolgende Zeilen trotzdem hochladen
                 let reason = error.message
@@ -100,21 +134,19 @@ final class CareSync: SyncParticipant {
 
     // MARK: Lesen
 
-    private func pull(_ table: CareTable, _ client: SupabaseClient) async throws {
+    private func pull(_ table: CareTable, _ backend: any SyncBackend) async throws {
         switch table {
-        case .tasks: try await pull(ServerCareTask.self, table, client)
-        case .weights: try await pull(ServerWeightEntry.self, table, client)
-        case .targets: try await pull(ServerWeightTarget.self, table, client)
-        case .completions: try await pull(ServerCareCompletion.self, table, client)
+        case .tasks: try await pull(ServerCareTask.self, table, backend)
+        case .weights: try await pull(ServerWeightEntry.self, table, backend)
+        case .targets: try await pull(ServerWeightTarget.self, table, backend)
+        case .completions: try await pull(ServerCareCompletion.self, table, backend)
         }
     }
 
-    private func pull<S: CareServerRecord>(_ type: S.Type, _ table: CareTable, _ client: SupabaseClient) async throws {
+    private func pull<S: CareServerRecord>(_ type: S.Type, _ table: CareTable, _ backend: any SyncBackend) async throws {
         while true {
             let cursor = try await store.writer.read { try Self.cursor(table, $0) }
-            let page: [S] = try await client.from(table.rawValue).select()
-                .gt("change_seq", value: String(cursor)).order("change_seq", ascending: true)
-                .limit(CareTable.pageSize).execute().value
+            let page: [S] = try await backend.changes(table.rawValue, after: cursor, limit: CareTable.pageSize)
             let applied = try await store.writer.write { db in
                 try CareStore.applyPage(page, table: table, in: db)
             }

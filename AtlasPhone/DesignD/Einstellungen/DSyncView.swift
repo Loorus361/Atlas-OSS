@@ -115,6 +115,11 @@ private struct DSyncAccountSection: View {
 
     var body: some View {
         Section {
+            if sync.usesICloud {
+                DSyncValueRow(title: "Abgleich", value: "iCloud")
+                Text("Verwendet das iCloud-Konto, mit dem dieses iPhone angemeldet ist.")
+                    .font(.footnote).foregroundStyle(Paper.secondary).fixedSize(horizontal: false, vertical: true)
+            } else {
             DSyncValueRow(title: "Server", value: sync.serverHost ?? "nicht eingerichtet")
             if sync.serverHost != nil {
                 if let signed = sync.signedInEmail {
@@ -148,6 +153,7 @@ private struct DSyncAccountSection: View {
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
+            }
             }
         } header: {
             Text("Konto")

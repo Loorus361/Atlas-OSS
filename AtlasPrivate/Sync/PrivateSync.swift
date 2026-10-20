@@ -18,10 +18,33 @@ final class PrivateSync: SyncParticipant {
 
     init(store: PrivateStore) { self.store = store }
 
-    func prepareForCloud() throws {
+    func legacyCloudRows() throws -> [CloudLegacyRecord] {
+        var result: [CloudLegacyRecord] = []
+        result += try legacyRows(PrivateTrackerRow.self, rpc: "push_private_tracker") { try PrivateTrackerParams(row: $0) }
+        result += try legacyRows(PrivateWeightRow.self, rpc: "push_private_weight") { try PrivateWeightParams(row: $0) }
+        result += try legacyRows(PrivateWeightTargetRow.self, rpc: "push_private_weight_target") { try PrivateWeightTargetParams(row: $0) }
+        result += try legacyRows(PrivateIntakeRow.self, rpc: "push_private_intake") { try PrivateIntakeParams(row: $0) }
+        return result
+    }
+
+    private func legacyRows<R: PrivateRow, P: Encodable>(_ type: R.Type, rpc: String,
+                                                        params: (R) throws -> P) throws -> [CloudLegacyRecord] {
+        try store.writer.read { db in
+            try R.fetchAll(db).map { row in
+                guard row.format == 1 else { throw CloudPushError.invalid("Unbekanntes Datenformat in Private; Umstellung angehalten.") }
+                try row.validate()
+                return try CloudLegacyRecord(rpc: rpc, params: params(row), version: row.server_version,
+                                             pending: row.pending, deletedAt: row.deleted_at)
+            }
+        }
+    }
+
+    func prepareForCloud(versions: [String: [String: Int]] = [:]) throws {
         try store.writer.write { db in
             for table in PrivateTable.allCases {
-                try db.execute(sql: "UPDATE \(table.local) SET pending = 1, server_version = 0 WHERE deleted_at IS NULL AND format = 1")
+                for (id, version) in versions[table.rawValue] ?? [:] {
+                    try db.execute(sql: "UPDATE \(table.local) SET server_version = ? WHERE id = ?", arguments: [version, id])
+                }
             }
             try db.execute(sql: "DELETE FROM local_meta WHERE key LIKE 'cursor.%' OR key = 'server-ready'")
         }

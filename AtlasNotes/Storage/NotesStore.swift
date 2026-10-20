@@ -159,11 +159,16 @@ final class NotesStore: Sendable {
         }
     }
 
-    /// Erster Abgleich über iCloud (Issue #102): nicht gelöschte Notizen neu hochladen, Lesestand zurücksetzen.
-    /// Notizen im Papierkorb bleiben lokal; ein Wiederherstellen legt sie in iCloud neu an.
-    func prepareForCloud() throws {
+    /// Unveränderte Momentaufnahme einschließlich Papierkorb und lokaler Konflikte.
+    func legacyNotes() throws -> [LocalNote] {
+        try writer.read { try NoteRow.fetchAll($0).map { try $0.note() } }
+    }
+
+    func prepareForCloud(versions: [String: Int] = [:]) throws {
         try writer.write { db in
-            try db.execute(sql: "UPDATE note SET pending = 1, server_version = 0 WHERE deleted_at IS NULL AND conflict IS NULL")
+            for (id, version) in versions {
+                try db.execute(sql: "UPDATE note SET server_version = ? WHERE id = ? AND conflict IS NULL", arguments: [version, id])
+            }
             try db.execute(sql: "DELETE FROM sync_state WHERE key = 'cursor'")
         }
     }

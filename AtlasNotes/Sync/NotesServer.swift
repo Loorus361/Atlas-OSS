@@ -121,3 +121,19 @@ private struct PushParams: Encodable, Sendable {
         try c.encode(note.serverVersion, forKey: .p_base_version)
     }
 }
+
+
+extension NotesStore {
+    func legacyCloudRows() throws -> [CloudLegacyRecord] {
+        try legacyNotes().compactMap { local in
+            // Leere, nie bestätigte Entwürfe bleiben wie im normalen Abgleich ausschließlich lokal.
+            guard local.conflict != nil || local.serverVersion > 0 || NoteMerge.isUploadable(local) else { return nil }
+            // Die bekannte Serverfassung wird übertragen; die abweichende lokale Konfliktfassung bleibt lokal
+            // erhalten. Auch „Serverfassung übernehmen“ verweist damit anschließend auf eine vorhandene Cloudzeile.
+            let note = local.conflict.map(NoteMerge.adopt) ?? local
+            return try CloudLegacyRecord(rpc: "push_note_v2", params: PushParams(note), version: note.serverVersion,
+                                         pending: note.pending, deletedAt: note.deletedAt?.timeIntervalSince1970,
+                                         createdAt: note.createdAt, updatedAt: note.updatedAt, updatedBy: note.updatedBy)
+        }
+    }
+}

@@ -6,52 +6,116 @@ import Foundation
 /// die Entwicklungsumgebung nutzt, legt die Berechtigung der jeweiligen App fest (Atlas bzw. Atlas Beta).
 struct CloudKitTransport: CloudTransport {
     static let containerID = "iCloud.org.example.Atlas"
-    static let zoneID = CKRecordZone.ID(zoneName: "Atlas", ownerName: CKCurrentUserDefaultName)
+    static let zoneID: CKRecordZone.ID = {
+        let env = ProcessInfo.processInfo.environment
+        let beta = (Bundle.main.infoDictionary?["AtlasIsBeta"] as? String) == "YES"
+        let name = beta ? env["ATLAS_BETA_CLOUD_ZONE"] : nil
+        return CKRecordZone.ID(zoneName: name.flatMap { $0.isEmpty ? nil : $0 } ?? "Atlas", ownerName: CKCurrentUserDefaultName)
+    }()
     static let recordType = "AtlasRow"
-    static let subscriptionID = "atlas-changes"
+    static let subscriptionID = "atlas-changes-" + zoneID.zoneName
     /// Unter dieser Größe bleibt der Inhalt im Datensatz (CloudKit erlaubt etwa 1 MB je Datensatz).
     static let inlineLimit = 700_000
 
     let container: CKContainer
+    let accountBindingURL: URL?
     var database: CKDatabase { container.privateCloudDatabase }
 
-    init(container: CKContainer = CKContainer(identifier: Self.containerID)) { self.container = container }
+    init(container: CKContainer = CKContainer(identifier: Self.containerID), accountBindingURL: URL? = nil) {
+        self.container = container
+        self.accountBindingURL = accountBindingURL
+    }
+
+    /// Auch ein langer Import darf nach einem Kontowechsel weder in die neue Zone schreiben noch sie lesen.
+    /// Die Bindung wird vom Backend vor dem ersten Durchlauf angelegt und überlebt den löschbaren Mirror.
+    private func authorize() async throws {
+        guard let accountBindingURL else { return }
+        let expected = try Data(contentsOf: accountBindingURL)
+        let current = try await mapped { Data(try await container.userRecordID().recordName.utf8) }
+        guard !expected.isEmpty, expected == current else { throw CloudAccountError.otherAccount }
+    }
 
     func prepare() async throws {
+        try await authorize()
         try await Self.prepared.run {
             try await mapped {
-                _ = try await database.modifyRecordZones(saving: [CKRecordZone(zoneID: Self.zoneID)], deleting: [])
+                // Nicht implizit neu anlegen: Die Replica muss den Verlust erst dauerhaft festhalten.
+                _ = try await database.recordZone(for: Self.zoneID)
                 let subscription = CKDatabaseSubscription(subscriptionID: Self.subscriptionID)
                 let info = CKSubscription.NotificationInfo()
-                info.shouldSendContentAvailable = true  // stilles Signal, keine sichtbare Mitteilung
+                info.shouldSendContentAvailable = true
                 subscription.notificationInfo = info
-                _ = try await database.modifySubscriptions(saving: [subscription], deleting: [])
+                let result = try await database.modifySubscriptions(saving: [subscription], deleting: [])
+                guard let saved = result.saveResults[Self.subscriptionID] else { throw CKError(.internalError) }
+                _ = try saved.get()
             }
         }
     }
 
-    func save(_ item: CloudItem) async throws -> CloudSaveResult {
-        let record = try makeRecord(item)
-        defer { cleanup(record) }
+    func createZone() async throws {
+        try await authorize()
+        try await mapped {
+            let result = try await database.modifyRecordZones(saving: [CKRecordZone(zoneID: Self.zoneID)], deleting: [])
+            guard let saved = result.saveResults[Self.zoneID] else { throw CKError(.internalError) }
+            _ = try saved.get()
+        }
+        Self.prepared.reset()
+    }
+
+    func revision() async throws -> CloudItem? {
+        try await authorize()
         return try await mapped {
             do {
-                let result = try await database.modifyRecords(saving: [record], deleting: [], savePolicy: .ifServerRecordUnchanged, atomically: true)
-                guard let saved = try result.saveResults[record.recordID]?.get() else {
-                    throw CKError(.internalError)
+                let id = CKRecord.ID(recordName: try CloudItem.recordName(table: CloudRevision.table, id: CloudRevision.id), zoneID: Self.zoneID)
+                return try Self.item(try await database.record(for: id))
+            } catch let error as CKError where error.code == .unknownItem { return nil }
+        }
+    }
+
+    func save(_ items: [CloudItem]) async throws -> CloudSaveResult {
+        try await authorize()
+        guard !items.isEmpty, items.count <= CloudRevision.maximumBatchCount,
+              Set(items.map { $0.table + "|" + $0.id }).count == items.count else { throw CloudTransportError.batchTooLarge }
+        var records: [CKRecord] = []
+        defer { records.forEach(cleanup) }
+        for item in items { records.append(try makeRecord(item)) }
+        return try await mapped {
+            do {
+                let result = try await database.modifyRecords(saving: records, deleting: [], savePolicy: .ifServerRecordUnchanged, atomically: true)
+                let errors = result.saveResults.values.compactMap { result -> Error? in
+                    if case .failure(let error) = result { return error }; return nil
                 }
-                return .saved(systemFields: Self.systemFields(saved))
+                if !errors.isEmpty { return try Self.failedBatch(errors) }
+                let saved = try zip(items, records).map { item, record -> CloudItem in
+                    guard let outcome = result.saveResults[record.recordID] else { throw CKError(.internalError) }
+                    return CloudItem(table: item.table, id: item.id, payload: item.payload,
+                                     systemFields: Self.systemFields(try outcome.get()))
+                }
+                return .saved(saved)
             } catch let error as CKError where error.code == .serverRecordChanged || error.code == .partialFailure {
-                let inner = (error.partialErrorsByItemID?[record.recordID] as? CKError) ?? error
-                guard inner.code == .serverRecordChanged, let server = inner.serverRecord else { throw inner }
-                return .conflict(try Self.item(server))
+                return try Self.failedBatch(error.partialErrorsByItemID.map { Array($0.values) } ?? [error])
             }
         }
+    }
+
+    /// Bei atomaren Batches sind die übrigen Zeilen oft nur `batchRequestFailed`; entscheidend ist die Ursache.
+    private static func failedBatch(_ errors: [Error]) throws -> CloudSaveResult {
+        if let error = errors.first(where: {
+            guard let ck = $0 as? CKError else { return true }
+            return ck.code != .batchRequestFailed && ck.code != .serverRecordChanged
+        }) { throw error }
+        if errors.contains(where: { ($0 as? CKError)?.code == .serverRecordChanged }) { return .conflict }
+        throw errors.first ?? CKError(.internalError)
     }
 
     func changes(since token: Data?) async throws -> CloudChangePage {
+        try await authorize()
         let previous = try token.flatMap { try NSKeyedUnarchiver.unarchivedObject(ofClass: CKServerChangeToken.self, from: $0) }
         return try await mapped {
             let result = try await database.recordZoneChanges(inZoneWith: Self.zoneID, since: previous)
+            guard result.deletions.isEmpty else {
+                throw CloudCodingError.invalid("iCloud enthält physisch entfernte Zeilen; Atlas erwartet Löschvermerke.")
+            }
             var items: [CloudItem] = []
             for (_, outcome) in result.modificationResultsByID {
                 items.append(try Self.item(try outcome.get().record))
@@ -72,7 +136,7 @@ struct CloudKitTransport: CloudTransport {
             coder.finishDecoding()
             record = restored
         } else {
-            record = CKRecord(recordType: Self.recordType, recordID: CKRecord.ID(recordName: "\(item.table)|\(item.id)", zoneID: Self.zoneID))
+            record = CKRecord(recordType: Self.recordType, recordID: CKRecord.ID(recordName: try CloudItem.recordName(table: item.table, id: item.id), zoneID: Self.zoneID))
         }
         record["table"] = item.table
         record["rowID"] = item.id

@@ -5,57 +5,84 @@ import GRDB
 /// iCloud-Ersatz im Speicher: verhält sich bei „nur auf gesehenen Stand schreiben“ wie CloudKit.
 final class FakeCloud: CloudTransport, @unchecked Sendable {
     private let lock = NSLock()
-    private(set) var records: [String: (payload: Data, tag: Int)] = [:]
-    private var order: [String] = []
+    private(set) var records: [String: CloudItem] = [:]
     private var tagCounter = 0
     var saves = 0
+    var zoneExists = true
+    var pageSize = Int.max
+    var revisionArchiveSuffix: Data?
+    var failNextSave = false
+    var loseNextReply = false
+    var beforeNextSave: (@Sendable () async throws -> Void)?
 
-    func prepare() async throws {}
-
-    func save(_ item: CloudItem) async throws -> CloudSaveResult {
-        lock.withLock {
+    func prepare() async throws {
+        if !lock.withLock({ zoneExists }) { throw CloudTransportError.zoneMissing }
+    }
+    func createZone() async throws { lock.withLock { zoneExists = true } }
+    func revision() async throws -> CloudItem? {
+        try lock.withLock {
+            guard zoneExists else { throw CloudTransportError.zoneMissing }
+            guard let item = records[CloudRevision.table + "|" + CloudRevision.id] else { return nil }
+            if let suffix = revisionArchiveSuffix {
+                return CloudItem(table: item.table, id: item.id, payload: item.payload, systemFields: item.systemFields.map { $0 + suffix })
+            }
+            return item
+        }
+    }
+    func save(_ items: [CloudItem]) async throws -> CloudSaveResult {
+        for item in items { _ = try CloudItem.recordName(table: item.table, id: item.id) }
+        let hook = lock.withLock { let hook = beforeNextSave; beforeNextSave = nil; return hook }
+        try await hook?()
+        return try lock.withLock {
+            guard zoneExists else { throw CloudTransportError.zoneMissing }
             saves += 1
-            let key = item.table + "|" + item.id
-            let seen = item.systemFields.flatMap { Int(String(decoding: $0, as: UTF8.self)) }
-            if let current = records[key], current.tag != seen {
-                return .conflict(CloudItem(table: item.table, id: item.id, payload: current.payload, systemFields: Data(String(current.tag).utf8)))
+            if failNextSave { failNextSave = false; throw URLError(.notConnectedToInternet) }
+            for item in items {
+                if records[item.table + "|" + item.id]?.systemFields != item.systemFields { return .conflict }
             }
-            if records[key] == nil, seen != nil {
-                // Zeile verschwunden: CloudKit meldet „unbekannt“; hier wie Neuanlage behandeln.
+            var saved: [CloudItem] = []
+            for item in items {
+                tagCounter += 1
+                let next = CloudItem(table: item.table, id: item.id, payload: item.payload, systemFields: Data(String(tagCounter).utf8))
+                records[item.table + "|" + item.id] = next
+                saved.append(next)
             }
-            tagCounter += 1
-            records[key] = (item.payload, tagCounter)
-            order.removeAll { $0 == key }; order.append(key)
-            return .saved(systemFields: Data(String(tagCounter).utf8))
+            if loseNextReply { loseNextReply = false; throw URLError(.networkConnectionLost) }
+            return .saved(saved)
         }
     }
-
     func changes(since token: Data?) async throws -> CloudChangePage {
-        lock.withLock {
+        try lock.withLock {
+            guard zoneExists else { throw CloudTransportError.zoneMissing }
             let start = token.flatMap { Int(String(decoding: $0, as: UTF8.self)) } ?? 0
-            let keys = order.filter { (records[$0]?.tag ?? 0) > start }
-            let items = keys.map { key -> CloudItem in
-                let parts = key.split(separator: "|", maxSplits: 1).map(String.init)
-                let record = records[key]!
-                return CloudItem(table: parts[0], id: parts[1], payload: record.payload, systemFields: Data(String(record.tag).utf8))
-            }
-            return CloudChangePage(items: items, token: Data(String(tagCounter).utf8), moreComing: false)
+            if start > tagCounter { throw CloudTransportError.tokenExpired }
+            func tag(_ item: CloudItem) -> Int { Int(String(decoding: item.systemFields!, as: UTF8.self))! }
+            let all = records.values.filter { tag($0) > start }.sorted { tag($0) < tag($1) }
+            let page = Array(all.prefix(pageSize))
+            let next = page.last.map(tag) ?? tagCounter
+            return CloudChangePage(items: page, token: Data(String(next).utf8), moreComing: all.count > page.count)
         }
     }
-
-    /// Ändert eine Zeile „auf einem anderen Gerät“.
+    func deleteZone() {
+        lock.withLock { records = [:]; tagCounter = 0; zoneExists = false }
+    }
+    /// Ein reguläres anderes Gerät schreibt auch die gemeinsame Revision.
     func overwrite(_ table: String, id: String, row: CloudRow) throws {
         let data = try CloudCoding.data(CloudJSON.object(row))
-        lock.withLock {
+        try lock.withLock {
             tagCounter += 1
-            records[table + "|" + id] = (data, tagCounter)
-            order.removeAll { $0 == table + "|" + id }; order.append(table + "|" + id)
+            records[table + "|" + id] = CloudItem(table: table, id: id, payload: data, systemFields: Data(String(tagCounter).utf8))
+            let key = CloudRevision.table + "|" + CloudRevision.id
+            if let old = records[key] {
+                let next = try CloudRevision.next(old)
+                tagCounter += 1
+                records[key] = CloudItem(table: next.table, id: next.id, payload: next.payload, systemFields: Data(String(tagCounter).utf8))
+            }
         }
     }
-
     func row(_ table: String, id: String) throws -> CloudRow? {
-        guard let payload = lock.withLock({ records[table + "|" + id]?.payload }) else { return nil }
-        return try CloudCoding.row(from: payload)
+        guard let item = lock.withLock({ records[table + "|" + id] }) else { return nil }
+        return try CloudCoding.row(from: item.payload)
     }
 }
 

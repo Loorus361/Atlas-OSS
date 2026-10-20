@@ -3,7 +3,7 @@ import Foundation
 /// Notizen: nachgebildet `push_note_v2` (007-note-tags.sql) und die tägliche Papierkorb-Leerung
 /// `expire_note_contents` (002/007). Unterschiede zum häufigen Muster: kein `stale`, Wiederherstellen ist eine
 /// normale Änderung, der ursprüngliche Löschzeitpunkt bleibt bei erneutem Löschen erhalten.
-enum NotesRules {
+enum NotesCloudRules {
     static let push = CloudPush(rpc: "push_note_v2", table: "notes", responseKey: "note", params: [
         "p_id": .uuid, "p_body": .text, "p_url": .text, "p_deleted": .boolean, "p_base_version": .integer,
         "p_area": .text, "p_tags": .textArray,

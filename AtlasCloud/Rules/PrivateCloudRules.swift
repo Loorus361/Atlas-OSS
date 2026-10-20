@@ -1,7 +1,7 @@
 import Foundation
 
 /// Privat: nachgebildet die vier Schreibfunktionen aus 009-privat.sql.
-enum PrivateRules {
+enum PrivateCloudRules {
     private static let common: [String: CloudColumnType] = [
         "p_id": .uuid, "p_deleted": .boolean, "p_edited_at": .timestamp, "p_format": .integer, "p_base_version": .integer,
     ]

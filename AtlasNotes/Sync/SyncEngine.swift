@@ -12,10 +12,10 @@ import Supabase
     var realtimeTables: [String] { get }
     func sync(using backend: any SyncBackend) async throws
     func pendingCount() -> Int
-    /// Einmal beim ersten Abgleich über iCloud (Issue #102): alle nicht gelöschten Zeilen zum Hochladen vormerken
-    /// (Grundversion 0, iCloud ist anfangs leer) und die Lesestände zurücksetzen. Gelöschte Zeilen bleiben lokal:
-    /// Alle bisherigen Geräte kennen den Löschvermerk schon, neue Geräte erhalten die Zeile ohnehin nicht.
-    func prepareForCloud() throws
+    /// Vollständiger Altbestand, einschließlich Löschvermerken, vor dem ersten iCloud-Abgleich.
+    func legacyCloudRows() throws -> [CloudLegacyRecord]
+    /// Nach erfolgreichem Import lokale Versand- und Lesestände auf die neue Gegenstelle ausrichten.
+    func prepareForCloud(versions: [String: [String: Int]]) throws
 }
 
 /// Gegenstelle laut Build-Einstellung `AtlasSyncBackend` (`icloud` oder `server`).
@@ -27,10 +27,7 @@ enum SyncMode: String, Sendable {
     }()
 }
 
-extension Notification.Name {
-    /// iCloud meldet Änderungen (stille Mitteilung); der Abgleich holt sie ab.
-    static let atlasCloudChanged = Notification.Name("AtlasCloudChanged")
-}
+
 
 /// Ablauf des Abgleichs: erst ausstehende Änderungen hochladen, dann alles seit dem letzten Stand lesen.
 /// Anstöße: App aktiv, Netzwechsel, lokale Änderung, Echtzeit-Signal, Ziehen zum Aktualisieren, etwa jede Minute.
@@ -43,13 +40,13 @@ final class SyncEngine {
     var signedInEmail: String? { server?.signedInEmail() }
     var serverHost: String? { server?.config.url.host() }
     /// Abgleich über iCloud statt über den eigenen Server.
-    var usesICloud: Bool { cloud != nil }
+    var usesICloud: Bool { mode == .icloud }
+    private let mode: SyncMode
 
     private let store: NotesStore
     private let server: NotesServer?
     private let cloud: CloudBackend?
     private var serverBackend: ServerBackend?
-    private var cloudObserver: (any NSObjectProtocol)?
     private var participants: [any SyncParticipant] = []
     private var rerun = false
     private var failingSince: Date?
@@ -72,6 +69,7 @@ final class SyncEngine {
 
     init(store: NotesStore, config: ServerConfig? = .current, mode: SyncMode = .current) {
         self.store = store
+        self.mode = mode
         switch mode {
         case .server:
             server = config.map(NotesServer.init)
@@ -81,14 +79,11 @@ final class SyncEngine {
             do { cloud = try CloudBackend.makeDefault() } catch {
                 cloud = nil
                 lastError = "iCloud-Abgleich nicht verfügbar: \(error.localizedDescription)"
+                failingSince = .now
             }
         }
         refreshCounts()
-        if cloud != nil {
-            cloudObserver = NotificationCenter.default.addObserver(forName: .atlasCloudChanged, object: nil, queue: .main) { [weak self] _ in
-                Task { @MainActor in await self?.syncNow() }
-            }
-        }
+        if cloud != nil { CloudSignal.onChange = { [weak self] in await self?.syncNow() } }
         pathMonitor.pathUpdateHandler = { [weak self] path in
             guard path.status == .satisfied else { return }
             Task { @MainActor in if self?.active == true { await self?.syncNow() } }
@@ -166,6 +161,10 @@ final class SyncEngine {
 
     private func runOnce() async {
         lastAttempt = .now
+        if usesICloud && cloud == nil {
+            setConnection(.failing(since: failingSince ?? .now))
+            return
+        }
         let backend: any SyncBackend
         if let cloud {
             if simulateOffline { return handle(URLError(.notConnectedToInternet)) }
@@ -216,11 +215,15 @@ final class SyncEngine {
     private func prepareCloud(_ cloud: CloudBackend) async throws {
         try await cloud.refresh()
         if !cloud.isPrepared("notizen") {
-            try store.prepareForCloud()
+            let rows = try store.legacyCloudRows()
+            try await cloud.replica.importLegacy(rows)
+            try store.prepareForCloud(versions: cloud.replica.legacyVersions(rows)["notes"] ?? [:])
             try cloud.markPrepared("notizen")
         }
         for participant in participants where !cloud.isPrepared(participant.name) {
-            try participant.prepareForCloud()
+            let rows = try participant.legacyCloudRows()
+            try await cloud.replica.importLegacy(rows)
+            try participant.prepareForCloud(versions: cloud.replica.legacyVersions(rows))
             try cloud.markPrepared(participant.name)
         }
         refreshCounts()
@@ -231,7 +234,7 @@ final class SyncEngine {
         let key = "notizen.papierkorb-geleert"
         let today = Data(Date.now.formatted(.iso8601.year().month().day()).utf8)
         guard try cloud.replica.mirror.meta(key) != today else { return }
-        if try await cloud.replica.maintain("notes", change: NotesRules.expire) > 0 { rerun = true }
+        if try await cloud.replica.maintain("notes", change: NotesCloudRules.expire) > 0 { rerun = true }
         try cloud.replica.mirror.setMeta(key, today)
     }
 
