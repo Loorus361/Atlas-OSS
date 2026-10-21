@@ -5,4 +5,4 @@ ATLAS_ANON_KEY =
 #include? "AtlasServer.local.xcconfig"
 
 // Gegenstelle des Abgleichs (Issue #102): „server“ bis zur Umstellung der echten Daten, danach „icloud“.
-ATLAS_SYNC_BACKEND = server
+ATLAS_SYNC_BACKEND = icloud
