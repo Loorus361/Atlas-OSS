@@ -1,4 +1,44 @@
-# Geräteabgleich – Entscheidungen und Pilot
+# Geräteabgleich – Entscheidungen
+
+## iCloud-Abgleich (Issue #102)
+
+**Entscheidung (Carlos, 20. Oktober 2026):** Der Abgleich zieht vom eigenen Server auf iCloud um. Das ersetzt die frühere
+Entscheidung „eigener VPS statt CloudKit“ vom 23. September. Zugang von außen (KI, andere Dienste) nur noch über den
+lokalen MCP-Server am Mac; er sieht den zuletzt abgeglichenen Mac-Stand. Abwägung und Freigaben im Issue.
+
+**Aufbau:** Die lokalen GRDB-Datenbanken bleiben unverändert (kein SwiftData). Die früheren Serverfunktionen `push_*`
+werden auf dem Gerät nachgebildet (`AtlasCloud/Rules/`, je Bereich eine Datei): gleiche Antworten (`ok`, `stale`,
+`conflict`), gleiche Versions-, Lösch- und Konfliktregeln, gleiche Fehlercodes. iCloud (CloudKit, private Datenbank,
+Zone „Atlas“, je Zeile ein Datensatz `AtlasRow`) ersetzt nur den Speicher. Damit gelten alle Fachregeln unten weiter.
+
+- Schreiben: Entscheidung auf einem vollständig eingelesenen Stand mit gemeinsamer Revisionszeile.
+  Hauptänderung, abhängige Änderungen und neue Revision werden in einem atomaren CloudKit-Batch bestätigt
+  (`ifServerRecordUnchanged`). Bei einem konkurrierenden Gerät wird der gesamte Stand nachgeladen und die
+  Entscheidung wiederholt. Damit gelten Regeln über mehrere Zeilen auch zwischen zwei Geräten.
+- Lesen: Jeder Durchlauf holt die iCloud-Änderungen in eine lokale Abbildung (`CloudMirror`, eigene Nummernfolge
+  `change_seq`); die Bereiche lesen daraus wie früher „alles seit meinem Cursor“.
+- Anstöße wie bisher, dazu ein stilles iCloud-Signal statt der Server-Echtzeit.
+- Erstübernahme: Ein eigener, wiederholbarer Import erhält historische Zeitstempel, bestätigte Altversionen und
+  Löschvermerke. Ungelöste Notizkonflikte behalten beide Fassungen. Erst danach starten normale Uploads.
+  Ein später hinzukommendes Altgerät darf gelöschte Einträge nicht wiederbeleben und keine inzwischen in iCloud
+  bearbeitete Fassung durch seinen alten Stand ersetzen.
+- Papierkorb der Notizen: Die tägliche Leerung des Servers übernimmt einmal am Tag irgendein Gerät.
+- Ein anderes iCloud-Konto auf dem Gerät stoppt den Abgleich (rote Anzeige), statt Daten zu vermischen. Fehlt die Zone
+  (iCloud-Daten der App gelöscht), lädt das Gerät seinen bekannten Stand über eine dauerhafte Wiederaufnahmeliste
+  neu hoch. Ein Abbruch oder Neustart verliert den noch fehlenden Bestand nicht.
+- Gültigkeitsprüfungen der Parameter und Fachbedingungen bleiben erhalten. Eine einzelne atomare Operation
+  ist auf 199 Fachzeilen plus Revisionszeile begrenzt; darüber bricht sie vor dem Schreiben mit Fehler ab.
+- Sicherung: iCloud ist kein Backup. Die Mac-App sichert täglich alle Datenbanken ([Entwicklung](ENTWICKLUNG.md#icloud-abgleich)).
+- Umgebungen: Atlas nutzt die Produktions-, Atlas Beta (iPhone und Mac) die Entwicklungsumgebung. Prüfinstanzen mit
+  `ATLAS_TEST_STORE` bleiben offline.
+
+**Umstellung der echten Daten (nach Prüfung in der Beta, eigene Freigabe):** Schema in der CloudKit-Konsole in die
+Produktionsumgebung übernehmen → Mac, iPhone und Server sichern → `ATLAS_SYNC_BACKEND = icloud` in
+`config/AtlasServer.xcconfig` → Mac bauen und starten (lädt zuerst hoch) → iPhone aktualisieren → Zahl der Einträge je
+Bereich vergleichen. Der Server bleibt bis zu Carlos' Freigabe lesbar; danach Abschaltung, Entfernen von Supabase aus
+dem Projekt und Abschluss von #31.
+
+## Bisheriger Abgleich über den eigenen Server (bis zur Umstellung)
 
 Stand 6. Oktober 2026. Ein gemeinsamer Abgleich über den eigenen Server `https://atlas.example.invalid` (Supabase auf example-host, HTTP und Realtime über Cloudflare) für alle Bereiche, auf Mac und iPhone produktiv: Notizen (seit 26. September), Fütterung und Medikamente (Umstieg 26. September, [Plan](FUETTERUNG-ABGLEICH.md)), Gassi (27. September, [GASSI-CONTRACT.md](../server/notes-pilot/GASSI-CONTRACT.md)), Pflege und Gewicht (27. September, [CARE-CONTRACT.md](../server/notes-pilot/CARE-CONTRACT.md)), Privat (6. Oktober, [PRIVAT-CONTRACT.md](../server/notes-pilot/PRIVAT-CONTRACT.md)). Richtung aus dem Entscheidungsinterview vom 23. September, technische Umsetzung am 25./26. September mit Carlos präzisiert. ChatGPT-Anbindung zurückgestellt (#6, #63), Custom-GPT-Weg verworfen. Externes Backup offen (#31).
 

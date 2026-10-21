@@ -13,7 +13,36 @@ final class HealthSync: SyncParticipant {
     /// Ein Versionskonflikt wurde durch Übernahme der Serverfassung aufgelöst.
     var onRejectedChange: ((HealthTable) -> Void)?
 
+    let name = "gesundheit"
+
     init(store: HealthStore) { self.store = store }
+
+    /// Erster Abgleich über iCloud (Issue #102): alle nicht gelöschten Zeilen mit Grundversion 0 hochladen und alles
+    /// neu lesen. Gelöschte Zeilen bleiben unverändert.
+    func legacyCloudRows() throws -> [CloudLegacyRecord] {
+        var result: [CloudLegacyRecord] = []
+        result += try legacyRows(HealthInvoiceRow.self, rpc: "push_health_invoice") { try HealthInvoiceParams(row: $0) }
+        result += try legacyRows(HealthSubmissionRow.self, rpc: "push_health_submission") { try HealthSubmissionParams(row: $0) }
+        result += try legacyRows(HealthDecisionRow.self, rpc: "push_health_decision") { try HealthDecisionParams(row: $0) }
+        result += try legacyRows(HealthBonusYearRow.self, rpc: "push_health_bonus_year") { try HealthBonusYearParams(row: $0) }
+        return result
+    }
+
+    private func legacyRows<R: HealthRow, P: Encodable>(_ type: R.Type, rpc: String,
+                                                        params: (R) throws -> P) throws -> [CloudLegacyRecord] {
+        try store.writer.read { db in
+            try R.fetchAll(db).map { row in
+                guard row.format == 1 else { throw CloudPushError.invalid("Unbekanntes Datenformat in Health; Umstellung angehalten.") }
+                try row.validate()
+                return try CloudLegacyRecord(rpc: rpc, params: params(row), version: row.server_version,
+                                             pending: row.pending, deletedAt: row.deleted_at)
+            }
+        }
+    }
+
+    func prepareForCloud(versions: [String: [String: Int]] = [:]) throws {
+        try store.writer.write { try HealthStore.prepareForCloud(versions: versions, in: $0) }
+    }
 
     static func rejectionText(_ table: HealthTable) -> String {
         let name: String
@@ -49,23 +78,23 @@ final class HealthSync: SyncParticipant {
     /// Vom Server wegen ungültiger Werte abgewiesene Zeile; die übrigen werden trotzdem abgeglichen.
     private var rejected: Error?
 
-    func sync(using client: SupabaseClient) async throws {
+    func sync(using backend: any SyncBackend) async throws {
         rejected = nil
         defer {
             if serverChanges { serverChanges = false; onServerChange?() }
         }
         do {
-            for table in HealthTable.allCases { try await push(table, client) }
+            for table in HealthTable.allCases { try await push(table, backend) }
             // Einreichungen und Bescheide einschließlich Löschungen kommen vor Rechnungslöschungen an. Wurde eine
             // Verweislöschung inzwischen durch einen Konflikt zurückgenommen, bleibt die Rechnung erhalten.
             let restored = try await store.writer.write { try HealthStore.restoreReferencedInvoices(in: $0) }
             if !restored.isEmpty {
                 serverChanges = true
                 onRejectedChange?(.invoices)
-                try await push(.invoices, client)
+                try await push(.invoices, backend)
             }
-            try await push(HealthServerInvoice.self, .invoices, client, deletedInvoices: true) { try HealthInvoiceParams(row: $0) }
-            for table in HealthTable.allCases { try await pull(table, client) }
+            try await push(HealthServerInvoice.self, .invoices, backend, deletedInvoices: true) { try HealthInvoiceParams(row: $0) }
+            for table in HealthTable.allCases { try await pull(table, backend) }
             if let rejected { throw rejected }
             try await store.writer.write { try HealthStore.setMeta("server-ready", Data("1".utf8), in: $0) }
         } catch let error as PostgrestError where Self.isMissingServerSchema(code: error.code) {
@@ -76,16 +105,16 @@ final class HealthSync: SyncParticipant {
 
     // MARK: Hochladen
 
-    private func push(_ table: HealthTable, _ client: SupabaseClient) async throws {
+    private func push(_ table: HealthTable, _ backend: any SyncBackend) async throws {
         switch table {
-        case .invoices: try await push(HealthServerInvoice.self, table, client) { try HealthInvoiceParams(row: $0) }
-        case .decisions: try await push(HealthServerDecision.self, table, client) { try HealthDecisionParams(row: $0) }
-        case .bonusYears: try await push(HealthServerBonusYear.self, table, client) { try HealthBonusYearParams(row: $0) }
-        case .submissions: try await push(HealthServerSubmission.self, table, client) { try HealthSubmissionParams(row: $0) }
+        case .invoices: try await push(HealthServerInvoice.self, table, backend) { try HealthInvoiceParams(row: $0) }
+        case .decisions: try await push(HealthServerDecision.self, table, backend) { try HealthDecisionParams(row: $0) }
+        case .bonusYears: try await push(HealthServerBonusYear.self, table, backend) { try HealthBonusYearParams(row: $0) }
+        case .submissions: try await push(HealthServerSubmission.self, table, backend) { try HealthSubmissionParams(row: $0) }
         }
     }
 
-    private func push<S: HealthServerRecord, P: Encodable & Sendable>(_ type: S.Type, _ table: HealthTable, _ client: SupabaseClient,
+    private func push<S: HealthServerRecord, P: Encodable & Sendable>(_ type: S.Type, _ table: HealthTable, _ backend: any SyncBackend,
                                                                 deletedInvoices: Bool = false, params: (S.Row) throws -> P) async throws {
         let queue = try await store.writer.read { db in
             let suffix = table == .invoices ? (deletedInvoices ? " AND deleted_at IS NOT NULL" : " AND deleted_at IS NULL") : ""
@@ -95,7 +124,7 @@ final class HealthSync: SyncParticipant {
             let sent = queued
             let response: HealthPushResponse<S>
             do {
-                response = try await client.rpc(table.rpc, params: try params(sent)).execute().value
+                response = try await backend.call(table.rpc, params: try params(sent))
             } catch let error as PostgrestError where error.code == "22023" {
                 rejected = error  // bleibt ausstehend; nachfolgende Zeilen trotzdem hochladen
                 let reason = error.message
@@ -129,21 +158,19 @@ final class HealthSync: SyncParticipant {
 
     // MARK: Lesen
 
-    private func pull(_ table: HealthTable, _ client: SupabaseClient) async throws {
+    private func pull(_ table: HealthTable, _ backend: any SyncBackend) async throws {
         switch table {
-        case .invoices: try await pull(HealthServerInvoice.self, table, client)
-        case .decisions: try await pull(HealthServerDecision.self, table, client)
-        case .bonusYears: try await pull(HealthServerBonusYear.self, table, client)
-        case .submissions: try await pull(HealthServerSubmission.self, table, client)
+        case .invoices: try await pull(HealthServerInvoice.self, table, backend)
+        case .decisions: try await pull(HealthServerDecision.self, table, backend)
+        case .bonusYears: try await pull(HealthServerBonusYear.self, table, backend)
+        case .submissions: try await pull(HealthServerSubmission.self, table, backend)
         }
     }
 
-    private func pull<S: HealthServerRecord>(_ type: S.Type, _ table: HealthTable, _ client: SupabaseClient) async throws {
+    private func pull<S: HealthServerRecord>(_ type: S.Type, _ table: HealthTable, _ backend: any SyncBackend) async throws {
         while true {
             let cursor = try await store.writer.read { try Self.cursor(table, $0) }
-            let page: [S] = try await client.from(table.rawValue).select()
-                .gt("change_seq", value: String(cursor)).order("change_seq", ascending: true)
-                .limit(HealthTable.pageSize).execute().value
+            let page: [S] = try await backend.changes(table.rawValue, after: cursor, limit: HealthTable.pageSize)
             let applied = try await store.writer.write { db in
                 try HealthStore.applyPage(page, table: table, in: db)
             }

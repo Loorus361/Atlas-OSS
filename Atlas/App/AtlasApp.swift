@@ -2,6 +2,9 @@ import SwiftUI
 
 @main
 struct AtlasApp: App {
+    /// Muss vor allen Speichern laufen (Eigenschaften werden in dieser Reihenfolge angelegt).
+    private let betaSetup: Void = MacBeta.configure()
+    @NSApplicationDelegateAdaptor(MacAppDelegate.self) private var appDelegate
     @State private var workspace = FeedingWorkspace()
     @State private var notes = NotesModel.makeDefault()
     @State private var rosieSync: RosieSync?

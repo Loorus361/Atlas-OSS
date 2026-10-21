@@ -54,10 +54,15 @@ struct MacSyncDetail: View {
                     Spacer()
                     if sync.isSyncing { ProgressView().controlSize(.small) }
                     Button("Jetzt abgleichen") { Task { await sync.syncNow() } }
-                        .disabled(sync.serverHost == nil)
+                        .disabled(sync.serverHost == nil && !sync.usesICloud)
                 }
             }
             Section("Konto") {
+                if sync.usesICloud {
+                    LabeledContent("Abgleich", value: "iCloud")
+                    Text("Verwendet das iCloud-Konto, mit dem dieser Mac angemeldet ist.")
+                        .font(.callout).foregroundStyle(Palette.muted)
+                } else {
                 LabeledContent("Server", value: sync.serverHost ?? "nicht eingerichtet")
                 if sync.serverHost != nil {
                     if let signed = sync.signedInEmail {
@@ -78,6 +83,7 @@ struct MacSyncDetail: View {
                                 .disabled(email.isEmpty || password.isEmpty || signingIn)
                         }
                     }
+                }
                 }
             }
         }

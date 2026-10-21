@@ -14,7 +14,41 @@ final class PrivateSync: SyncParticipant {
     /// nicht übernommen; lokal gilt jetzt die Serverfassung.
     var onRejectedChange: ((PrivateTable) -> Void)?
 
+    let name = "privat"
+
     init(store: PrivateStore) { self.store = store }
+
+    func legacyCloudRows() throws -> [CloudLegacyRecord] {
+        var result: [CloudLegacyRecord] = []
+        result += try legacyRows(PrivateTrackerRow.self, rpc: "push_private_tracker") { try PrivateTrackerParams(row: $0) }
+        result += try legacyRows(PrivateWeightRow.self, rpc: "push_private_weight") { try PrivateWeightParams(row: $0) }
+        result += try legacyRows(PrivateWeightTargetRow.self, rpc: "push_private_weight_target") { try PrivateWeightTargetParams(row: $0) }
+        result += try legacyRows(PrivateIntakeRow.self, rpc: "push_private_intake") { try PrivateIntakeParams(row: $0) }
+        return result
+    }
+
+    private func legacyRows<R: PrivateRow, P: Encodable>(_ type: R.Type, rpc: String,
+                                                        params: (R) throws -> P) throws -> [CloudLegacyRecord] {
+        try store.writer.read { db in
+            try R.fetchAll(db).map { row in
+                guard row.format == 1 else { throw CloudPushError.invalid("Unbekanntes Datenformat in Private; Umstellung angehalten.") }
+                try row.validate()
+                return try CloudLegacyRecord(rpc: rpc, params: params(row), version: row.server_version,
+                                             pending: row.pending, deletedAt: row.deleted_at)
+            }
+        }
+    }
+
+    func prepareForCloud(versions: [String: [String: Int]] = [:]) throws {
+        try store.writer.write { db in
+            for table in PrivateTable.allCases {
+                for (id, version) in versions[table.rawValue] ?? [:] {
+                    try db.execute(sql: "UPDATE \(table.local) SET server_version = ? WHERE id = ?", arguments: [version, id])
+                }
+            }
+            try db.execute(sql: "DELETE FROM local_meta WHERE key LIKE 'cursor.%' OR key = 'server-ready'")
+        }
+    }
 
     /// Gemeinsamer Hinweistext für Mac und iPhone.
     static func rejectionText(_ table: PrivateTable) -> String {
@@ -46,16 +80,16 @@ final class PrivateSync: SyncParticipant {
     /// Vom Server wegen ungültiger Werte abgewiesene Zeile; die übrigen werden trotzdem abgeglichen.
     private var rejected: Error?
 
-    func sync(using client: SupabaseClient) async throws {
+    func sync(using backend: any SyncBackend) async throws {
         rejected = nil
         defer {
             if serverChanges { serverChanges = false; onServerChange?() }
         }
         do {
-            for table in PrivateTable.allCases { try await push(table, client) }
+            for table in PrivateTable.allCases { try await push(table, backend) }
             // Einnahme-Löschungen müssen vor Tracker-Löschungen ankommen.
-            try await push(PrivateServerTracker.self, .trackers, client, deletedTrackers: true) { try PrivateTrackerParams(row: $0) }
-            for table in PrivateTable.allCases { try await pull(table, client) }
+            try await push(PrivateServerTracker.self, .trackers, backend, deletedTrackers: true) { try PrivateTrackerParams(row: $0) }
+            for table in PrivateTable.allCases { try await pull(table, backend) }
             if let rejected { throw rejected }
             try await store.writer.write { try PrivateStore.setMeta("server-ready", Data("1".utf8), in: $0) }
         } catch let error as PostgrestError where Self.isMissingServerSchema(code: error.code) {
@@ -66,16 +100,16 @@ final class PrivateSync: SyncParticipant {
 
     // MARK: Hochladen
 
-    private func push(_ table: PrivateTable, _ client: SupabaseClient) async throws {
+    private func push(_ table: PrivateTable, _ backend: any SyncBackend) async throws {
         switch table {
-        case .trackers: try await push(PrivateServerTracker.self, table, client) { try PrivateTrackerParams(row: $0) }
-        case .weights: try await push(PrivateServerWeight.self, table, client) { try PrivateWeightParams(row: $0) }
-        case .targets: try await push(PrivateServerWeightTarget.self, table, client) { try PrivateWeightTargetParams(row: $0) }
-        case .intakes: try await push(PrivateServerIntake.self, table, client) { try PrivateIntakeParams(row: $0) }
+        case .trackers: try await push(PrivateServerTracker.self, table, backend) { try PrivateTrackerParams(row: $0) }
+        case .weights: try await push(PrivateServerWeight.self, table, backend) { try PrivateWeightParams(row: $0) }
+        case .targets: try await push(PrivateServerWeightTarget.self, table, backend) { try PrivateWeightTargetParams(row: $0) }
+        case .intakes: try await push(PrivateServerIntake.self, table, backend) { try PrivateIntakeParams(row: $0) }
         }
     }
 
-    private func push<S: PrivateServerRecord, P: Encodable & Sendable>(_ type: S.Type, _ table: PrivateTable, _ client: SupabaseClient,
+    private func push<S: PrivateServerRecord, P: Encodable & Sendable>(_ type: S.Type, _ table: PrivateTable, _ backend: any SyncBackend,
                                                                 deletedTrackers: Bool = false, params: (S.Row) throws -> P) async throws {
         let queue = try await store.writer.read { db in
             let suffix = table == .trackers ? (deletedTrackers ? " AND deleted_at IS NOT NULL" : " AND deleted_at IS NULL") : ""
@@ -85,7 +119,7 @@ final class PrivateSync: SyncParticipant {
             let sent = queued
             let response: PrivatePushResponse<S>
             do {
-                response = try await client.rpc(table.rpc, params: try params(sent)).execute().value
+                response = try await backend.call(table.rpc, params: try params(sent))
             } catch let error as PostgrestError where error.code == "22023" {
                 rejected = error  // bleibt ausstehend; nachfolgende Zeilen trotzdem hochladen
                 let reason = error.message
@@ -119,21 +153,19 @@ final class PrivateSync: SyncParticipant {
 
     // MARK: Lesen
 
-    private func pull(_ table: PrivateTable, _ client: SupabaseClient) async throws {
+    private func pull(_ table: PrivateTable, _ backend: any SyncBackend) async throws {
         switch table {
-        case .trackers: try await pull(PrivateServerTracker.self, table, client)
-        case .weights: try await pull(PrivateServerWeight.self, table, client)
-        case .targets: try await pull(PrivateServerWeightTarget.self, table, client)
-        case .intakes: try await pull(PrivateServerIntake.self, table, client)
+        case .trackers: try await pull(PrivateServerTracker.self, table, backend)
+        case .weights: try await pull(PrivateServerWeight.self, table, backend)
+        case .targets: try await pull(PrivateServerWeightTarget.self, table, backend)
+        case .intakes: try await pull(PrivateServerIntake.self, table, backend)
         }
     }
 
-    private func pull<S: PrivateServerRecord>(_ type: S.Type, _ table: PrivateTable, _ client: SupabaseClient) async throws {
+    private func pull<S: PrivateServerRecord>(_ type: S.Type, _ table: PrivateTable, _ backend: any SyncBackend) async throws {
         while true {
             let cursor = try await store.writer.read { try Self.cursor(table, $0) }
-            let page: [S] = try await client.from(table.rawValue).select()
-                .gt("change_seq", value: String(cursor)).order("change_seq", ascending: true)
-                .limit(PrivateTable.pageSize).execute().value
+            let page: [S] = try await backend.changes(table.rawValue, after: cursor, limit: PrivateTable.pageSize)
             let applied = try await store.writer.write { db in
                 try PrivateStore.applyPage(page, table: table, in: db)
             }

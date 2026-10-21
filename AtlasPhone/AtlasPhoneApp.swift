@@ -3,13 +3,14 @@ import Combine
 
 // iPhone-App (Oberfläche D in DesignD/, Bausteine in Design/Papier/). Echt: Notizen (AtlasNotes/), Fütterung und
 // Medikamente (AtlasRosie/), Gassi (AtlasGassi/, Laufzeit in Gassi/Runtime/), Pflege und Gewicht (AtlasCare/), Privat mit
-// Routinen (AtlasPrivate/), Gesundheit (AtlasHealth/, Scan in Health/) und der Verlauf daraus, alles lokal gespeichert und über den eigenen Server abgeglichen
-// (Atlas Beta ohne Server). Erinnerungen: Rosie/RosieReminders, Private/PrivateReminders. Startargumente für
+// Routinen (AtlasPrivate/), Gesundheit (AtlasHealth/, Scan in Health/) und der Verlauf daraus, alles lokal gespeichert und über
+// iCloud (Atlas Beta: Entwicklungsumgebung) bzw. bis zur Umstellung über den eigenen Server abgeglichen (Issue #102). Erinnerungen: Rosie/RosieReminders, Private/PrivateReminders. Startargumente für
 // Prüfansichten: -tab history|rosie|personal|search, -sheet feed|weigh, -gassi-sheet 1,
 // -gassi-intent start|pause|resume|finish|stale-finish (nur DEBUG)
 
 @main
 struct AtlasPhoneApp: App {
+    @UIApplicationDelegateAdaptor(PhoneAppDelegate.self) private var appDelegate
     @State private var notes: NotesModel
     @State private var rosie: RosieModel
     @State private var gassi: GassiModel

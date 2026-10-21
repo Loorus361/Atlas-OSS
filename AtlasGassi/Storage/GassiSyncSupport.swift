@@ -37,7 +37,7 @@ extension GassiStore {
             return try Self.upload(row, in: db).wire
         }
     }
-    private static func upload(_ row: StoredGassiRouteRow, in db: Database) throws -> GassiRouteUpload {
+    static func upload(_ row: StoredGassiRouteRow, in db: Database) throws -> GassiRouteUpload {
         var route = GassiRoute()
         route.points = try StoredGassiPointRow.filter(Column("walk_id") == row.id).order(Column("idx"))
             .fetchAll(db).map { try $0.point() }
@@ -246,6 +246,23 @@ extension GassiStore {
     private static func setCursor(_ cursor: Int64, table: GassiTable, in db: Database) throws {
         try db.execute(sql: "INSERT OR REPLACE INTO local_meta (key, value) VALUES (?, ?)",
                        arguments: ["cursor." + table.rawValue, Data(String(cursor).utf8)])
+    }
+}
+
+extension GassiStore {
+    /// Nach vollständigem Import inklusive Löschvermerken: bestätigte Basis übernehmen und Lesestände erneuern.
+    /// Der Status ausstehender Änderungen sowie die Herkunftsvormerkung bleiben erhalten.
+    func prepareForCloud(versions: [String: [String: Int]] = [:]) throws {
+        try writer.write { db in
+            for (table, local) in [("gassi_walks", "gassi_walk"), ("gassi_routes", "gassi_route")] {
+                for (id, version) in versions[table] ?? [:] {
+                    try db.execute(sql: "UPDATE \(local) SET server_version = ? WHERE id = ?", arguments: [version, id])
+                }
+            }
+            try db.execute(sql: """
+                DELETE FROM local_meta WHERE key IN ('cursor.gassi_walks', 'cursor.gassi_routes') OR key LIKE 'route-absent.%'
+                """)
+        }
     }
 }
 

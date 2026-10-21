@@ -1,41 +1,58 @@
 #!/bin/bash
 set -euo pipefail
 ATLAS_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-ATLAS_BUILD="/private/tmp/Atlas-build"
-ATLAS_MODE="${1:-run}"
-case "$ATLAS_MODE" in
-  run|--verify|--build-only) ;;
-  *) echo "Verwendung: $0 [--verify|--build-only]" >&2; exit 2 ;;
-esac
+ATLAS_MODE=run
+ATLAS_CONFIG=Debug
+ATLAS_APP=Atlas
+for arg in "$@"; do
+  case "$arg" in
+    --beta) ATLAS_CONFIG=Beta; ATLAS_APP="Atlas Beta" ;;
+    run|--verify|--build-only) ATLAS_MODE="$arg" ;;
+    *) echo "Verwendung: $0 [--beta] [--verify|--build-only]" >&2; exit 2 ;;
+  esac
+done
+ATLAS_BUILD="/private/tmp/Atlas-build-$ATLAS_CONFIG"
 cd "$ATLAS_ROOT"
 xcodegen generate
 # Signiert mit dem Entwicklerzertifikat (project.yml). Fehlt es (z. B. Agent ohne Schlüsselbund), unsigniert bauen:
-# Die App läuft gleich, der Schlüsselbund fragt dann nur wieder nach.
+# Ein unsignierter Build ist nur eine Kompilierprüfung; iCloud-Zugriff erfordert gültige Berechtigungen.
 ATLAS_SIGNING=()
 if ! security find-identity -v -p codesigning 2>/dev/null | grep -q "Apple Development"; then
-  echo "Kein Entwicklerzertifikat gefunden, baue unsigniert." >&2
+  if [[ "$ATLAS_CONFIG" == Beta && "$ATLAS_MODE" != --build-only ]]; then
+    echo "Ohne Entwicklerzertifikat kann die iCloud-Beta nicht starten; --build-only erlaubt eine reine Kompilierprüfung." >&2
+    exit 1
+  fi
+  echo "Kein Entwicklerzertifikat gefunden, baue unsigniert (kein iCloud-Nachweis)." >&2
   ATLAS_SIGNING=(CODE_SIGNING_ALLOWED=NO)
 fi
-xcodebuild -project Atlas.xcodeproj -scheme Atlas -configuration Debug \
+# -allowProvisioningUpdates: iCloud und stille Mitteilungen brauchen ein automatisch verwaltetes Profil (#102).
+xcodebuild -project Atlas.xcodeproj -scheme Atlas -configuration "$ATLAS_CONFIG" -allowProvisioningUpdates \
   -destination 'platform=macOS' -derivedDataPath "$ATLAS_BUILD" ${ATLAS_SIGNING[@]+"${ATLAS_SIGNING[@]}"} build \
   > /private/tmp/Atlas-build.log 2>&1 || { tail -70 /private/tmp/Atlas-build.log; exit 1; }
 # Do not remove build/ or local-data/: either may contain exports kept by Carlos.
-if pgrep -x Atlas >/dev/null; then
-  pkill -TERM -x Atlas
+if [[ "$ATLAS_MODE" != --build-only ]] && pgrep -x "$ATLAS_APP" >/dev/null; then
+  pkill -TERM -x "$ATLAS_APP"
   for attempt in {1..30}; do
-    if ! pgrep -x Atlas >/dev/null; then break; fi
+    if ! pgrep -x "$ATLAS_APP" >/dev/null; then break; fi
     sleep 0.1
   done
-  if pgrep -x Atlas >/dev/null; then echo "Atlas ist noch geöffnet; Kopieren abgebrochen." >&2; exit 1; fi
+  if pgrep -x "$ATLAS_APP" >/dev/null; then echo "$ATLAS_APP ist noch geöffnet; Kopieren abgebrochen." >&2; exit 1; fi
 fi
-ditto "$ATLAS_BUILD/Build/Products/Debug/Atlas.app" "$ATLAS_ROOT/build/Atlas.app"
+ditto "$ATLAS_BUILD/Build/Products/$ATLAS_CONFIG/$ATLAS_APP.app" "$ATLAS_ROOT/build/$ATLAS_APP.app"
 if [[ "$ATLAS_MODE" == --build-only ]]; then exit 0; fi
 if [[ -n "${ATLAS_TEST_STORE:-}" ]]; then
-  open -n "$ATLAS_ROOT/build/Atlas.app" --env "ATLAS_TEST_STORE=$ATLAS_TEST_STORE" --env "ATLAS_NOTES_OFFLINE=1"
+  # Eigene Prüfspeicher immer explizit weitergeben; reguläre Prüfungen bleiben offline.
+  ATLAS_OFFLINE=1
+  if [[ "$ATLAS_CONFIG" == Beta && "${ATLAS_BETA_CLOUD_TEST:-}" == 1 ]]; then ATLAS_OFFLINE=0; fi
+  ATLAS_EXTRA_ENV=()
+  if [[ "$ATLAS_CONFIG" == Beta && "${ATLAS_BETA_CLOUD_TEST:-}" == 1 && -n "${ATLAS_BETA_CLOUD_ZONE:-}" ]]; then
+    ATLAS_EXTRA_ENV=(--env "ATLAS_BETA_CLOUD_ZONE=$ATLAS_BETA_CLOUD_ZONE")
+  fi
+  open -n "$ATLAS_ROOT/build/$ATLAS_APP.app" --env "ATLAS_TEST_STORE=$ATLAS_TEST_STORE" --env "ATLAS_NOTES_OFFLINE=$ATLAS_OFFLINE" ${ATLAS_EXTRA_ENV[@]+"${ATLAS_EXTRA_ENV[@]}"}
 else
-  open -n "$ATLAS_ROOT/build/Atlas.app"
+  open -n "$ATLAS_ROOT/build/$ATLAS_APP.app"
 fi
 if [[ "$ATLAS_MODE" == --verify ]]; then
   sleep 1
-  pgrep -x Atlas >/dev/null
+  pgrep -x "$ATLAS_APP" >/dev/null
 fi

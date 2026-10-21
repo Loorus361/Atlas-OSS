@@ -8,6 +8,8 @@
 	<string>$(ATLAS_APP_GROUP)</string>
 	<key>AtlasServerHost</key>
 	<string>$(ATLAS_SERVER_HOST)</string>
+	<key>AtlasSyncBackend</key>
+	<string>$(ATLAS_SYNC_BACKEND)</string>
 	<key>BGTaskSchedulerPermittedIdentifiers</key>
 	<array>
 		<string>org.example.Atlas.reminders.refresh</string>
@@ -31,13 +33,14 @@
 	<key>NSCameraUsageDescription</key>
 	<string>Atlas fotografiert Arztrechnungen, um Praxis, Datum und Positionen auszulesen. Die Fotos werden nicht gespeichert.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Atlas zeichnet während einer gestarteten Gassirunde die Route auf. Die Punkte bleiben auf deinen Geräten und deinem eigenen Server.</string>
+	<string>Atlas zeichnet während einer gestarteten Gassirunde die Route auf. Atlas speichert die Punkte und gleicht sie zwischen deinen Geräten ab.</string>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>location</string>
 		<string>fetch</string>
+		<string>remote-notification</string>
 	</array>
 </dict>
 </plist>

@@ -14,7 +14,40 @@ final class RosieSync: SyncParticipant {
     /// nicht übernommen; lokal gilt jetzt die Serverfassung.
     var onRejectedChange: ((RosieTable) -> Void)?
 
+    let name = "rosie"
+
     init(store: RosieStore) { self.store = store }
+
+    func legacyCloudRows() throws -> [CloudLegacyRecord] {
+        var result: [CloudLegacyRecord] = []
+        result += try legacyRows(StoredPlanRow.self, rpc: "push_feeding_plan") { try PlanParams(row: $0) }
+        result += try legacyRows(StoredMealRow.self, rpc: "push_feeding_meal") { try MealParams(row: $0) }
+        result += try legacyRows(StoredScheduleRow.self, rpc: "push_medication_schedule") { try ScheduleParams(row: $0) }
+        result += try legacyRows(StoredDoseRow.self, rpc: "push_medication_dose") { try DoseParams(row: $0) }
+        return result
+    }
+
+    private func legacyRows<R: RosieRow, P: Encodable>(_ type: R.Type, rpc: String,
+                                                        params: (R) throws -> P) throws -> [CloudLegacyRecord] {
+        try store.writer.read { db in
+            try R.fetchAll(db).map { row in
+                guard row.format == 1 else { throw CloudPushError.invalid("Unbekanntes Datenformat in Rosie; Umstellung angehalten.") }
+                return try CloudLegacyRecord(rpc: rpc, params: params(row), version: row.server_version,
+                                             pending: row.pending, deletedAt: row.deleted_at)
+            }
+        }
+    }
+
+    func prepareForCloud(versions: [String: [String: Int]] = [:]) throws {
+        try store.writer.write { db in
+            for table in RosieTable.allCases {
+                for (id, version) in versions[table.rawValue] ?? [:] {
+                    try db.execute(sql: "UPDATE \(table.local) SET server_version = ? WHERE id = ?", arguments: [version, id])
+                }
+            }
+            try db.execute(sql: "DELETE FROM local_meta WHERE key LIKE 'cursor.%'")
+        }
+    }
 
     let realtimeTables = RosieTable.allCases.map(\.rawValue)
 
@@ -33,28 +66,28 @@ final class RosieSync: SyncParticipant {
     /// Vom Server wegen ungültiger Werte abgewiesene Zeile; die übrigen werden trotzdem abgeglichen.
     private var rejected: Error?
 
-    func sync(using client: SupabaseClient) async throws {
+    func sync(using backend: any SyncBackend) async throws {
         rejected = nil
         defer {
             if serverChanges { serverChanges = false; onServerChange?() }
         }
-        for table in RosieTable.allCases { try await push(table, client) }
-        for table in RosieTable.allCases { try await pull(table, client) }
+        for table in RosieTable.allCases { try await push(table, backend) }
+        for table in RosieTable.allCases { try await pull(table, backend) }
         if let rejected { throw rejected }
     }
 
     // MARK: Hochladen
 
-    private func push(_ table: RosieTable, _ client: SupabaseClient) async throws {
+    private func push(_ table: RosieTable, _ backend: any SyncBackend) async throws {
         switch table {
-        case .plans: try await push(ServerPlan.self, table, client, versioned: true) { try PlanParams(row: $0) }
-        case .meals: try await push(ServerMeal.self, table, client, versioned: false) { try MealParams(row: $0) }
-        case .schedules: try await push(ServerSchedule.self, table, client, versioned: true) { try ScheduleParams(row: $0) }
-        case .doses: try await push(ServerDose.self, table, client, versioned: false) { try DoseParams(row: $0) }
+        case .plans: try await push(ServerPlan.self, table, backend, versioned: true) { try PlanParams(row: $0) }
+        case .meals: try await push(ServerMeal.self, table, backend, versioned: false) { try MealParams(row: $0) }
+        case .schedules: try await push(ServerSchedule.self, table, backend, versioned: true) { try ScheduleParams(row: $0) }
+        case .doses: try await push(ServerDose.self, table, backend, versioned: false) { try DoseParams(row: $0) }
         }
     }
 
-    private func push<S: ServerRecord, P: Encodable & Sendable>(_ type: S.Type, _ table: RosieTable, _ client: SupabaseClient,
+    private func push<S: ServerRecord, P: Encodable & Sendable>(_ type: S.Type, _ table: RosieTable, _ backend: any SyncBackend,
                                                                 versioned: Bool, params: (S.Row) throws -> P) async throws {
         let queue = try await store.writer.read { db in
             try S.Row.filter(sql: "pending = 1 AND format <= ?", arguments: [RosieFormat.current]).fetchAll(db)
@@ -68,7 +101,11 @@ final class RosieSync: SyncParticipant {
             // Fehlende Berechtigung ist ein Fehler und erledigt nichts (ein Lesezugriff wäre dann nur leer).
             if versioned, sent.server_version == 0, sent.deleted_at != nil {
                 do {
-                    let probe: RosiePushResponse<S> = try await client.rpc(table.rpc, params: try params(sent)).execute().value
+                    let probe: RosiePushResponse<S> = try await backend.call(table.rpc, params: try params(sent))
+                    if probe.status == "ok", let record = try probe.record?.row(), record.deleted_at != nil {
+                        try await store.writer.write { [sent] db in try Self.settle(sent, with: record, in: db) }
+                        continue
+                    }
                     guard probe.status == "conflict", let version = try probe.record?.row().server_version else {
                         throw RosieSyncError.unexpected("\(table.rpc): \(probe.status) bei Löschung ohne Version")
                     }
@@ -80,7 +117,7 @@ final class RosieSync: SyncParticipant {
             }
             let response: RosiePushResponse<S>
             do {
-                response = try await client.rpc(table.rpc, params: try params(sent)).execute().value
+                response = try await backend.call(table.rpc, params: try params(sent))
             } catch let error as PostgrestError where error.code == "22023" {
                 rejected = error  // bleibt ausstehend und sichtbar; nachfolgende Zeilen trotzdem hochladen
                 continue
@@ -124,21 +161,19 @@ final class RosieSync: SyncParticipant {
 
     // MARK: Lesen
 
-    private func pull(_ table: RosieTable, _ client: SupabaseClient) async throws {
+    private func pull(_ table: RosieTable, _ backend: any SyncBackend) async throws {
         switch table {
-        case .plans: try await pull(ServerPlan.self, table, client)
-        case .meals: try await pull(ServerMeal.self, table, client)
-        case .schedules: try await pull(ServerSchedule.self, table, client)
-        case .doses: try await pull(ServerDose.self, table, client)
+        case .plans: try await pull(ServerPlan.self, table, backend)
+        case .meals: try await pull(ServerMeal.self, table, backend)
+        case .schedules: try await pull(ServerSchedule.self, table, backend)
+        case .doses: try await pull(ServerDose.self, table, backend)
         }
     }
 
-    private func pull<S: ServerRecord>(_ type: S.Type, _ table: RosieTable, _ client: SupabaseClient) async throws {
+    private func pull<S: ServerRecord>(_ type: S.Type, _ table: RosieTable, _ backend: any SyncBackend) async throws {
         while true {
             let cursor = try await store.writer.read { try Self.cursor(table, $0) }
-            let page: [S] = try await client.from(table.rawValue).select()
-                .gt("change_seq", value: String(cursor)).order("change_seq", ascending: true)
-                .limit(RosieTable.pageSize).execute().value
+            let page: [S] = try await backend.changes(table.rawValue, after: cursor, limit: RosieTable.pageSize)
             let rows = try page.map { try $0.row() }
             let key = "cursor.\(table.rawValue)", last = page.last?.change_seq
             let applied = try await store.writer.write { db -> Bool in

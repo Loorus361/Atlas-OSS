@@ -8,20 +8,18 @@ struct NotesDatabase: Sendable {
     /// Standardort in Application Support. `ATLAS_NOTES_STORE` setzt für Prüfungen eine eigene Datei;
     /// mit `ATLAS_TEST_STORE` (Mac-Prüfkopie) liegen die Notizen daneben.
     static func openDefault() throws -> NotesDatabase {
+        try NotesDatabase(writer: DatabaseQueue(path: defaultURL().path))
+    }
+
+    static func defaultURL() throws -> URL {
         let env = ProcessInfo.processInfo.environment
-        let url: URL
-        if let custom = env["ATLAS_NOTES_STORE"], !custom.isEmpty {
-            url = URL(fileURLWithPath: custom)
-        } else if let test = env["ATLAS_TEST_STORE"], !test.isEmpty {
-            url = URL(fileURLWithPath: test + ".notes.sqlite")
-        } else {
-            let dir = try FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask,
-                                                  appropriateFor: nil, create: true)
-                .appending(path: "Notes", directoryHint: .isDirectory)
-            try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-            url = dir.appending(path: "notes.sqlite")
-        }
-        return try NotesDatabase(writer: DatabaseQueue(path: url.path))
+        if let custom = env["ATLAS_NOTES_STORE"], !custom.isEmpty { return URL(fileURLWithPath: custom) }
+        if let test = env["ATLAS_TEST_STORE"], !test.isEmpty { return URL(fileURLWithPath: test + ".notes.sqlite") }
+        let dir = try FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask,
+                                              appropriateFor: nil, create: true)
+            .appending(path: "Notes", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        return dir.appending(path: "notes.sqlite")
     }
 
     init(writer: any DatabaseWriter) throws {

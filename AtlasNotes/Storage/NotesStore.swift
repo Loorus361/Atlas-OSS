@@ -159,6 +159,20 @@ final class NotesStore: Sendable {
         }
     }
 
+    /// Unveränderte Momentaufnahme einschließlich Papierkorb und lokaler Konflikte.
+    func legacyNotes() throws -> [LocalNote] {
+        try writer.read { try NoteRow.fetchAll($0).map { try $0.note() } }
+    }
+
+    func prepareForCloud(versions: [String: Int] = [:]) throws {
+        try writer.write { db in
+            for (id, version) in versions {
+                try db.execute(sql: "UPDATE note SET server_version = ? WHERE id = ? AND conflict IS NULL", arguments: [version, id])
+            }
+            try db.execute(sql: "DELETE FROM sync_state WHERE key = 'cursor'")
+        }
+    }
+
     func applyPush(_ id: UUID, sent: NoteMerge.Sent, result: NoteMerge.PushResult) throws {
         try writer.write { db in
             guard let current = try Self.fetch(id, db) else { return }
