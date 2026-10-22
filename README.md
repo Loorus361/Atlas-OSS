@@ -46,7 +46,7 @@ Details, Prüfwege und Beta: [ENTWICKLUNG.md](docs/ENTWICKLUNG.md).
 | `AtlasPhoneWidgets/` | Live Activity und Gassi-Schalter |
 | `Tests/` | Gezielte Logik- und Speichertests je Kern |
 | `server/notes-pilot/` | Früherer Server: Migrationen und Verträge (Grundlage der Regeln in `AtlasCloud/Rules/`) |
-| `config/`, `script/` | Build-Einstellungen; Bauen, Installieren, Übernahmen, MCP-Server |
+| `config/`, `script/` | Build-Einstellungen; Bauen, Installieren, Beta-Daten, MCP-Server |
 | `local-data/` | Private Importquellen und Sicherungen; nicht in Git |
 
 `project.yml` ist die Quelle des Xcode-Projekts. Die Bundle-ID `org.example.Atlas.Layouts` bleibt aus

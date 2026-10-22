@@ -121,7 +121,7 @@ Erinnerungen: `swift test --disable-sandbox --filter "ReminderPlannerTests|Daily
 
 Notizen: `swift test --disable-sandbox --filter AtlasNotesLogicTests` (Abgleichs-, Konflikt- und Papierkorbregeln).
 
-Gassi: `swift test --disable-sandbox --filter AtlasGassiLogicTests` ([GASSI.md](GASSI.md#prüfen)); Übernahmeskript: `python3 -m unittest` in `script/gassi-import/`.
+Gassi: `swift test --disable-sandbox --filter AtlasGassiLogicTests` ([GASSI.md](GASSI.md#prüfen)).
 
 ## Oberfläche prüfen
 

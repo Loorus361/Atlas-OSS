@@ -42,7 +42,7 @@ Der seitenweise Export ist **kein transaktionaler Snapshot**; für den Umstieg w
 
 ## Übernahme der Web-Historie (26. September)
 
-Einmalig mit `swift run RosieWebImport <export> <ziel.sqlite> --summary <datei>` (`script/rosie-web-import/`); schreibt nur in eine Datenbank ohne aktive oder ausstehende Einträge und ohne ID-Überschneidung, die Mac-App muss beendet sein. Regeln:
+Einmalig mit dem Übernahmeprogramm `RosieWebImport` (inzwischen entfernt, liegt in Git). Regeln:
 
 - Pläne: je Datum die zuletzt angelegte Planfassung mit Original-ID; ersetzte Fassungen desselben Datums entfallen (galten nie). Jeder Tag erhält so den Plan, den die Web-App damals verwendet hat.
 - Energiegehalte: Web-Regel nach Datum. Die Web-App erfasste sie erst ab 05.09. (Strayz ab 08.09., vorher nicht gefüttert); für frühere Tage gilt der erste bekannte Wert derselben Sorte (Carlos: dieselben Produkte). Betrifft 198 Portionen.

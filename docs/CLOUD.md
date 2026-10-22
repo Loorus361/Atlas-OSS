@@ -17,7 +17,6 @@ Produktionszugänge, SSH-Schlüssel, `*.local.xcconfig` und private Importdateie
 
 ## Prüfungen
 
-- Python-Tests der Gassi-Übernahme mit erfundenen Daten.
 - Syntax der versionierten Shell-, Python- und JSON-Dateien; Whitespace-Fehler im Diff.
 - Notizen-Migrationen 001, 002 und 007 samt Konflikten, Papierkorb und Rollenrechten in einer flüchtigen
   PGlite-Datenbank. Das bestätigt keinen HTTP-, Realtime- oder Geräteabgleich und nicht alle Servermigrationen.

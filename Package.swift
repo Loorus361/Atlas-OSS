@@ -25,9 +25,6 @@ let package = Package(
         .testTarget(name: "AtlasHealthLogicTests", dependencies: ["AtlasHealthLogic", "AtlasCloudLogic"], path: "Tests/AtlasHealthLogicTests"),
         .target(name: "AtlasCareLogic", dependencies: ["AtlasRhythmLogic", .product(name: "GRDB", package: "GRDB.swift")],
                 path: "AtlasCare", sources: ["Logic", "Storage", "State", "Sync/CareServerTypes.swift", "Display/WeightText.swift"]),
-        // Einmalige Übernahme von Gewicht und Zielgewicht (Issue #7); kein App-Bestandteil.
-        .executableTarget(name: "CareImport", dependencies: ["AtlasCareLogic", .product(name: "GRDB", package: "GRDB.swift")],
-                          path: "script/care-import"),
         .testTarget(name: "AtlasCareLogicTests", dependencies: ["AtlasCareLogic", "AtlasCloudLogic"], path: "Tests/AtlasCareLogicTests"),
         .target(name: "AtlasGassiLogic", dependencies: [.product(name: "GRDB", package: "GRDB.swift")],
                 path: "AtlasGassi", sources: ["Logic", "Storage", "Sync/GassiServerTypes.swift", "Display"]),
@@ -39,9 +36,6 @@ let package = Package(
                 exclude: ["Atlas/Assets.xcassets", "AtlasPhone", "Atlas.xcodeproj", "build", "local-data", "docs", "server", "script", "config"],
                 sources: ["AtlasRosie/Logic", "AtlasRosie/Storage", "AtlasRosie/Sync/RosieServerTypes.swift", "Atlas/Infrastructure", "Atlas/State"]),
         .testTarget(name: "AtlasLogicTests", dependencies: ["AtlasLogic", "AtlasCloudLogic"], path: "Tests/AtlasLogicTests"),
-        // Einmalige Übernahme der Web-App-Historie (docs/FUETTERUNG-ABGLEICH.md, Schritt 4); kein App-Bestandteil.
-        .executableTarget(name: "RosieWebImport", dependencies: ["AtlasLogic", .product(name: "GRDB", package: "GRDB.swift")],
-                          path: "script/rosie-web-import"),
         // Gemeinsamer Erinnerungskern (Issue #57); die Zustellung (Delivery/) kompiliert nur die iPhone-App.
         .target(name: "AtlasRemindersLogic", path: "AtlasReminders", sources: ["Logic", "Storage"]),
         .testTarget(name: "AtlasRemindersLogicTests", dependencies: ["AtlasRemindersLogic"], path: "Tests/AtlasRemindersLogicTests"),

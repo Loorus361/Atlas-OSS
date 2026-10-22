@@ -5,9 +5,6 @@ cd "$ATLAS_ROOT"
 export ATLAS_NOTES_OFFLINE=1
 export PYTHONDONTWRITEBYTECODE=1
 
-echo "Python: Gassi-Import mit erfundenen Daten"
-(cd script/gassi-import && python3 -m unittest)
-
 echo "Syntax: versionierte Shell-, Python- und JSON-Dateien"
 python3 - <<'PY'
 import ast

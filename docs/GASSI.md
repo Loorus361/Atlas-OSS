@@ -300,7 +300,7 @@ ist. Die Route einer laufenden Runde erscheint erst nach ihrem Ende (so lädt da
 
 ## Übernahme aus Rosie Gassi
 
-Am 27. September 2026 einmalig mit `script/gassi-import/uebernahme.sh` übernommen: 107 Runden (23.08.–26.09.2026),
+Am 27. September 2026 einmalig übernommen (Skript `script/gassi-import/`, inzwischen entfernt, liegt in Git): 107 Runden (23.08.–26.09.2026),
 62 mit Route. IDs, Zeiten, Pausen, Bewertungen, Stationen, Notizen und Punkte blieben erhalten; Wetter, eigene Felder
 und Quellangaben liegen unverändert in `extra`. Das Originalbackup
 `local-data/imports/Rosie-Gassi-Backup-2026-09-26-233627.json` bleibt dauerhaft aufbewahrt (enthält den Feldkatalog).
