@@ -1,9 +1,6 @@
 # Privat: Einnahmen und eigenes Gewicht
 
-Stand 6. Oktober 2026 (Issue #47, geschlossen), auf Mac und iPhone umgesetzt und von Carlos abgenommen;
-Servertabellen (`009-privat.sql`) seit 6. Oktober live. Erster Fachinhalt des Bereichs Privat; als Nächstes #59
-Packliste und #52 Finanzen. Die Einbindung in „Heute“ wird in #66 (Gestaltung) neu gedacht.
-Entscheidung Carlos (05.10.2026): iPhone und Mac mit Serverabgleich; Form wie bei Rosies Gewicht; Einnahmen als
+Issue #47, auf Mac und iPhone. Entscheidung Carlos (05.10.2026): iPhone und Mac mit Abgleich; Form wie bei Rosies Gewicht; Einnahmen als
 generische Tracker, Flohsamenschalen vorangelegt.
 
 ## Umfang
@@ -36,7 +33,7 @@ generische Tracker, Flohsamenschalen vorangelegt.
   „kein Ziel“, nicht 0. Abstand zum Ziel nutzt das am Messtag gültige Ziel. Ein Ziel für denselben Gültigkeitstag
   ersetzt das dortige (gleiche Kennung); ein anderer Tag legt eine neue Fassung an, ältere Einträge bleiben unberührt.
   Entfernen eines Ziels lässt ab diesem Tag wieder das vorherige gelten.
-- Logisch getrennt von Rosie: eigene Datenbank, eigene Servertabellen, keine Verweise auf Rosie-Daten.
+- Logisch getrennt von Rosie: eigene Datenbank, eigene abgeglichene Tabellen, keine Verweise auf Rosie-Daten.
 
 ## Rhythmus (Entwurf D, Issue #79)
 
@@ -57,8 +54,8 @@ generische Tracker, Flohsamenschalen vorangelegt.
 - In Entwurf D heißen Tracker „Routinen“ (Carlos, 12.10.2026): alles Wiederkehrende, Menge optional (z. B. auch
   Haare schneiden). Die Daten bleiben unverändert (`private_trackers`). Je Routine optional eine Erinnerung um eine
   Uhrzeit, wenn sie fällig und noch nicht eingetragen ist ([ERINNERUNGEN.md](ERINNERUNGEN.md#routinen-was-gilt-als-offen)).
-- Für den Abgleich wäre eine Servermigration nötig, z. B. Spalten `rhythm_kind`, `rhythm_count`, `rhythm_weekdays`,
-  `rhythm_start` in `private_trackers` (samt `push_private_tracker`-Parametern und Prüfung wie `care_schedule_valid`)
+- Für den Abgleich wären neue Felder nötig (Regel in `AtlasCloud/Rules/`), z. B. Spalten `rhythm_kind`, `rhythm_count`, `rhythm_weekdays`,
+  `rhythm_start` in `private_trackers` (Prüfung wie `care_schedule_valid`)
   und eine kleine Tabelle für den Rhythmus des eigenen Wiegens.
 
 ## Speicher und Abgleich
@@ -67,30 +64,20 @@ generische Tracker, Flohsamenschalen vorangelegt.
   iPhone. Alle Typen tragen das Präfix `Private`, weil AtlasCare in dieselbe App kompiliert wird.
 - Datenbank `Application Support/Privat/privat.sqlite` (GRDB, versionierte Migrationen). Prüfpfad
   `ATLAS_PRIVATE_STORE`; mit `ATLAS_TEST_STORE` daneben als `<Pfad>.privat.sqlite`. Spätere Privat-Module (#59, #52)
-  ergänzen ihre Tabellen über neue Migrationen derselben Datenbank und eigene Servermigrationen.
-- Tabellen lokal/Server: `private_tracker`/`private_trackers`, `private_intake`/`private_intakes`,
+  ergänzen ihre Tabellen über neue Migrationen derselben Datenbank und eigene Regeln in `AtlasCloud/Rules/`.
+- Tabellen lokal/abgeglichen: `private_tracker`/`private_trackers`, `private_intake`/`private_intakes`,
   `private_weight`/`private_weights`, `private_weight_target`/`private_weight_targets`; gleiche Abgleichsspalten wie
-  Pflege (stabile UUID, Format, Serverversion, Bearbeitungszeit, Löschvermerk, „noch hochzuladen“), Cursor je Tabelle.
-- Konfliktregeln: Tracker und Zielgewichte versionsgeprüft (bei Konflikt gilt die Serverfassung, die App meldet es);
-  Einnahmen und Gewichtseinträge Last-Write-Wins. Trackerlöschung mit aktiven Einnahmen weist der Server ab; trifft
+  Pflege (stabile UUID, Format, Version, Bearbeitungszeit, Löschvermerk, „noch hochzuladen“), Cursor je Tabelle.
+- Konfliktregeln: Tracker und Zielgewichte versionsgeprüft (bei Konflikt gilt die gespeicherte Fassung, die App meldet es);
+  Einnahmen und Gewichtseinträge Last-Write-Wins. Trackerlöschung mit aktiven Einnahmen weist der Abgleich ab; trifft
   umgekehrt eine offline erfasste Einnahme auf einen inzwischen gelöschten Tracker, wird dieser wieder aktiv (einzige
   Wiederbelebung, damit keine Einnahme ohne Tracker bleibt).
 - Vorangelegter Tracker: feste Kennung `5c8f3e2a-1b7d-4f60-9a4e-0d1f2c3b4a01`, lokal per Migration angelegt und als
   bereits abgeglichen markiert. Er wird erst bei einer echten Änderung hochgeladen; so entsteht auf Mac und iPhone
-  derselbe Datensatz ohne Doppel. Einnahmen setzen deshalb serverseitig keinen vorhandenen Tracker voraus.
-- `PrivateSync` läuft im gemeinsamen Abgleich (gleiche Anmeldung, Anstöße, Statuspunkt) und ist zuletzt registriert.
-- **Ohne Servertabellen** (z. B. ein Server ohne 009): Lokal läuft alles normal; Änderungen bleiben ausstehend, der
-  Abgleich meldet „Privat: Servertabellen fehlen noch …“, die übrigen Bereiche gleichen trotzdem ab. Echtzeit für die
-  Privat-Tabellen wird erst nach einem erfolgreichen Privat-Abgleich abonniert; der gemeinsame Kanal wird auch nach
-  Teilfehlern wieder aufgebaut.
+  derselbe Datensatz ohne Doppel. Einnahmen setzen deshalb beim Abgleich keinen vorhandenen Tracker voraus.
+- `PrivateSync` läuft im gemeinsamen Abgleich (gleiche Anstöße, Statuspunkt) und ist zuletzt registriert.
 - Ein offenes Tracker-Formular überschreibt keine inzwischen (z. B. vom anderen Gerät) geänderte Fassung; Hinweis
   „Bitte erneut öffnen“.
-
-## Server
-
-Migration `server/notes-pilot/009-privat.sql` (008 ist für #62 reserviert), Vertrag
-[PRIVAT-CONTRACT.md](../server/notes-pilot/PRIVAT-CONTRACT.md), Prüfskript `verify-private.py` (Testnutzer,
-`--cleanup` entfernt nur eigene Prüfzeilen). **Eingespielt** am 6. Oktober 2026 nach Carlos' Freigabe live eingespielt (Sicherung `~/atlas-maintenance-backups/vor-privat-20261006T064927Z`, vorher in einer aus dem Dump wiederhergestellten Prüfdatenbank getestet; Zeilenzahlen aller bestehenden Tabellen vor/nach identisch; `verify-private.py --cleanup` bestanden, keine Prüfzeilen übrig).
 
 ## Prüfen
 
@@ -100,4 +87,4 @@ swift test --disable-sandbox --scratch-path /private/tmp/atlas-private-tests --f
 ```
 
 Bedienprüfung nur mit Prüfdatenbank und offline: Mac `ATLAS_TEST_STORE=…` bzw. `ATLAS_PRIVATE_STORE=…` mit
-`ATLAS_NOTES_OFFLINE=1`; Simulator `SIMCTL_CHILD_ATLAS_PRIVATE_STORE=…` und `SIMCTL_CHILD_ATLAS_NOTES_OFFLINE=1`.
+`ATLAS_NOTES_OFFLINE=1`; Simulator mit denselben Variablen als `SIMCTL_CHILD_…`.

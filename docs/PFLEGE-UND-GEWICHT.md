@@ -1,6 +1,6 @@
 # Pflege und Gewicht
 
-Stand 27. September 2026 (Issues #3 und #7), auf Mac und iPhone umgesetzt; Servertabellen eingespielt. Wiederkehrende Pflegeaufgaben für Rosie sowie Gewicht
+Issues #3 und #7, auf Mac und iPhone. Wiederkehrende Pflegeaufgaben für Rosie sowie Gewicht
 und Zielgewicht. Beides liegt in Atlas, weil es Teil von Rosies Verlauf ist (Things bleibt Ort für allgemeine
 Aufgaben). Tagesform ist vorerst nicht Teil des Umfangs (#7); Motivation/Lahmheit bleiben beim Gassi.
 
@@ -71,9 +71,8 @@ einem Gültigkeitstag. Die vorhandenen Pflege-/Gewichtstabellen und der bestehen
   `Application Support/Pflege/pflege.sqlite` (GRDB, versionierte Migrationen), Prüfpfad `ATLAS_CARE_STORE`, mit
   `ATLAS_TEST_STORE` daneben als `<Pfad>.pflege.sqlite`.
 - Vier Tabellen: `care_task`, `care_completion`, `weight_entry`, `weight_target`; gleiche Abgleichsspalten wie
-  Rosie (stabile UUID, Format, Serverversion, Bearbeitungszeit, Löschvermerk, „noch hochzuladen“), eigener Cursor
+  Rosie (stabile UUID, Format, Version, Bearbeitungszeit, Löschvermerk, „noch hochzuladen“), eigener Cursor
   je Tabelle.
-- Konfliktregeln: Aufgaben und Zielgewichte versionsgeprüft (wie Pläne: bei Konflikt gilt die Serverfassung, die
+- Konfliktregeln: Aufgaben und Zielgewichte versionsgeprüft (wie Pläne: bei Konflikt gilt die gespeicherte Fassung, die
   App meldet es); Erledigungen und Gewichtseinträge Last-Write-Wins (wie Gaben).
-- Server: Migration `server/notes-pilot/006-pflege.sql`, Vertrag
-  [CARE-CONTRACT.md](../server/notes-pilot/CARE-CONTRACT.md). Am 27.09. nach Sicherung eingespielt ([VPS-STAND.md](VPS-STAND.md#pflege-und-gewicht)).
+- Regeln in `AtlasCloud/Rules/` (Vorlage: [CARE-CONTRACT.md](../server/notes-pilot/CARE-CONTRACT.md)).

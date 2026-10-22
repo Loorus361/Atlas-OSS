@@ -1,11 +1,11 @@
 # Gesundheit: Arztrechnungen, Beihilfe und Barmenia
 
-Stand 13. Oktober 2026 (Issue #82). Eigener Bereich „Gesundheit“ neben Rosie, Privat und Arbeit. Erfasst wird am
-iPhone, der Mac zeigt nur an. Abgleich über den eigenen Server (Migration `011-gesundheit.sql`, live seit 13. Oktober 2026).
+Issue #82. Eigener Bereich „Gesundheit“ neben Rosie, Privat und Arbeit. Erfasst wird am
+iPhone, der Mac zeigt nur an. Abgleich zwischen den Geräten.
 
 ## Entscheidungen (Carlos, 13.10.2026)
 
-- In Atlas, eigener Bereich, keine eigene App; Arztrechnungen dürfen auf dem eigenen Server liegen.
+- In Atlas, eigener Bereich, keine eigene App; Arztrechnungen dürfen in der eigenen iCloud liegen.
 - iPhone kann alles (Erfassen, Scannen, Einreichen, Bescheid); Mac nur lesend.
 - Scannen mit Vorbefüllung; Belege werden nicht abgelegt.
 - Beitragsrückerstattung einfach: möglicher Betrag je Jahr von Hand, Vergleich mit den zurückgehaltenen Anteilen.
@@ -57,11 +57,10 @@ ihrer bisherigen Schreibweise übernommen. Nichts wird gespeichert, bevor Carlos
   daneben als `<Pfad>.gesundheit.sqlite`.
 - Positionen, Rechnungskennungen einer Einreichung und Ergebnisse eines Bescheids als JSON-Liste (Beträge als Text,
   nie `Double`); unbekannte Felder werden abgewiesen statt verworfen.
-- Alle vier Tabellen versionsgeprüft (bei Konflikt gilt die Serverfassung, Hinweis „Gesundheit“). Server erzwingt
+- Alle vier Tabellen versionsgeprüft (bei Konflikt gilt die gespeicherte Fassung, Hinweis „Gesundheit“). Der Abgleich erzwingt
   keine Verweise zwischen den Tabellen; das iPhone verhindert Löschen von Rechnungen mit Einreichung oder Bescheid und
   das Entfernen beschiedener Positionen.
-- Ohne Servertabellen bleibt alles lokal ausstehend, Meldung „Gesundheit: Servertabellen fehlen noch …“.
-- Server: [GESUNDHEIT-CONTRACT.md](../server/notes-pilot/GESUNDHEIT-CONTRACT.md), Prüfskript `verify-health.py`.
+- Regeln in `AtlasCloud/Rules/` (Vorlage: [GESUNDHEIT-CONTRACT.md](../server/notes-pilot/GESUNDHEIT-CONTRACT.md)).
 
 ## Noch nicht umgesetzt
 

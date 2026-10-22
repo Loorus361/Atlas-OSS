@@ -1,6 +1,6 @@
 # Gestaltung
 
-Stand 12. Oktober 2026. Mac: abgenommener Stand. iPhone: Entwurf D „Heute mit Erfassen-Leiste“ in den Farben „Papier
+Mac: abgenommener Stand. iPhone: Entwurf D „Heute mit Erfassen-Leiste“ in den Farben „Papier
 mit Bereichsfarben“, gewählt in #66, umgesetzt in
 #79 und am 12. Oktober 2026 übernommen; die frühere Tab-Oberfläche ist
 entfernt (liegt in Git, Tag `beta-vor-design-d`). App-Symbol: [APP-ICON.md](APP-ICON.md). Entwurfsquelle: `~/Projekte/Atlas-Design/`

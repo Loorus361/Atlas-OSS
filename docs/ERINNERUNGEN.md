@@ -1,6 +1,6 @@
 # Erinnerungen
 
-Stand: 12. Oktober 2026. Gemeinsame Grundlage (Issue #57) und erste Anwendung: Rosies Erinnerungen an offenes Futter und
+Gemeinsame Grundlage (Issue #57) und erste Anwendung: Rosies Erinnerungen an offenes Futter und
 Medikamente (Issue #58), mehrere frei wählbare Uhrzeiten (Carlos, 05.10.2026). Zweite Anwendung: Routinen in Privat
 (Carlos, 12.10.2026, mit Entwurf D, #79); alle Erinnerungen an einer Stelle in den Einstellungen. Fachregeln für Futter und Medikamente bleiben in [DATEN-UND-FACHLOGIK.md](DATEN-UND-FACHLOGIK.md).
 

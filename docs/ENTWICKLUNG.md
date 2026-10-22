@@ -1,10 +1,10 @@
 # Entwicklung
 
-Stand: 27. September 2026. Native SwiftUI-Apps; einzige zusätzliche Bibliotheken sind GRDB und supabase-swift für die Notizen (Versionen fest in `project.yml`). Xcode 27.0 / 27A266a, Deployment Target macOS 27 und iOS 27 für alle Ziele (App, iPhone, Widget-Extension) und das Swift-Paket (`swift-tools-version: 6.4`); keine Weichen für ältere Systeme. Swift 6 mit strikter Nebenläufigkeitsprüfung. Das Swift-Paket baut dieselbe Fachlogik für Tests, keine zweite App.
+Native SwiftUI-Apps; einzige zusätzliche Bibliotheken sind GRDB und (bis zur Serverabschaltung) supabase-swift, Versionen fest in `project.yml`. Xcode 27, Deployment Target macOS 27 und iOS 27 für alle Ziele (App, iPhone, Widget-Extension) und das Swift-Paket (`swift-tools-version: 6.4`); keine Weichen für ältere Systeme. Swift 6 mit strikter Nebenläufigkeitsprüfung. Das Swift-Paket baut dieselbe Fachlogik für Tests, keine zweite App.
 
 ## Aufbau
 
-`AtlasCloud/` enthält `Logic/` (Daten-/Schreibvertrag), `Rules/` (Fachregeln), `Storage/` (Mirror, Transaktionen und Erstimport) und `Sync/` (CloudKit, Konto, Push-Signal). `AtlasNotes/Sync/SyncEngine` koordiniert alle Bereiche über `SyncBackend`; der Serverweg bleibt bis zur Produktivumstellung erhalten.
+`AtlasCloud/` enthält `Logic/` (Daten-/Schreibvertrag), `Rules/` (Fachregeln), `Storage/` (Mirror, Transaktionen und Erstimport) und `Sync/` (CloudKit, Konto, Push-Signal). `AtlasNotes/Sync/SyncEngine` koordiniert alle Bereiche über `SyncBackend`; der Serverweg bleibt bis zur Serverabschaltung als Rückweg erhalten.
 
 | Ort unter `Atlas/` | Verantwortung |
 | --- | --- |
@@ -18,7 +18,7 @@ Stand: 27. September 2026. Native SwiftUI-Apps; einzige zusätzliche Bibliotheke
 | `Assets.xcassets/` | Verwendetes App-Icon; Master und Herkunft unter [design/](design/APP-ICON.md) |
 | `Features/Notes/` | Mac-Seiten „Notizen“ und „Zuletzt gelöscht“, Konfliktvergleich, Abgleichsanzeige |
 
-Gemeinsam mit dem iPhone: `AtlasNotes/` (`Logic/` Regeln ohne Abhängigkeiten, `Storage/` GRDB, `Sync/` Server und Abgleich, `State/` Modell für die Oberfläche). iPhone-Oberfläche der Notizen unter `AtlasPhone/Notes/UI/`. `AtlasRosie/Logic/`: Fachmodelle, Gramm-/Energieberechnung, Planentwurf, Datum und Uhrzeit, Tagesberechnung aus Einzeleinträgen und Doppeleintragserkennung; `AtlasRosie/Storage/`: lokale Rosie-Datenbank (GRDB) mit Abgleichsvermerken. `RosieEdits.swift` enthält die Einzelerfassungen des iPhones. `AtlasGassi/`: Gassi-Kern mit `Logic/`, `Storage/`, `Sync/` und `Display/` (Anzeigeformate); iPhone-Oberfläche und Laufzeit (GPS, Live Activity) unter `AtlasPhone/Gassi/`, nur lesende Mac-Anzeige unter `Atlas/Features/Gassi/`, Extension `AtlasPhoneWidgets/` ([GASSI.md](GASSI.md)). `AtlasCare/`: Pflege- und Gewichtskern mit `Logic/`, `Storage/`, `State/` (`CareModel` für beide Apps), `Sync/` und `Display/` (Anzeigeformate, gemeinsame Gewichtskurve); Oberfläche unter `AtlasPhone/Care/` und `Atlas/Features/Care/` ([PFLEGE-UND-GEWICHT.md](PFLEGE-UND-GEWICHT.md)). `AtlasPrivate/`: Kern des Bereichs Privat (Einnahmen-Tracker, eigenes Gewicht) mit `Logic/`, `Storage/`, `State/` (`PrivateModel`), `Sync/` und `Display/`; Oberfläche unter `Atlas/Features/Private/` und `AtlasPhone/Private/`, Gewichtskurve über den gemeinsamen Baustein `WeightCurve` ([PRIVAT.md](PRIVAT.md)). `AtlasRhythm/`: gemeinsamer Rhythmus und Fälligkeit für Pflege und Privat (im Logikpaket eigenes Ziel `AtlasRhythmLogic`, in den Apps Teil des App-Moduls). `AtlasReminders/`: gemeinsamer Erinnerungskern (`Logic/`, `Storage/`) und Zustellung über `UNUserNotificationCenter` (`Delivery/`), nur in der iPhone-App ([ERINNERUNGEN.md](ERINNERUNGEN.md)). Von beiden Apps kompiliert ([Plan](FUETTERUNG-ABGLEICH.md)); iPhone-Oberfläche unter `AtlasPhone/Rosie/` (Modell `RosieModel`, Heute/Rosie, Fütterungsblätter) und `AtlasPhone/History/` (Verlauf).
+Gemeinsam mit dem iPhone: `AtlasNotes/` (`Logic/` Regeln ohne Abhängigkeiten, `Storage/` GRDB, `Sync/` Abgleich, `State/` Modell für die Oberfläche). iPhone-Oberfläche der Notizen unter `AtlasPhone/Notes/UI/`. `AtlasRosie/Logic/`: Fachmodelle, Gramm-/Energieberechnung, Planentwurf, Datum und Uhrzeit, Tagesberechnung aus Einzeleinträgen und Doppeleintragserkennung; `AtlasRosie/Storage/`: lokale Rosie-Datenbank (GRDB) mit Abgleichsvermerken. `RosieEdits.swift` enthält die Einzelerfassungen des iPhones. `AtlasGassi/`: Gassi-Kern mit `Logic/`, `Storage/`, `Sync/` und `Display/` (Anzeigeformate); iPhone-Oberfläche und Laufzeit (GPS, Live Activity) unter `AtlasPhone/Gassi/`, nur lesende Mac-Anzeige unter `Atlas/Features/Gassi/`, Extension `AtlasPhoneWidgets/` ([GASSI.md](GASSI.md)). `AtlasCare/`: Pflege- und Gewichtskern mit `Logic/`, `Storage/`, `State/` (`CareModel` für beide Apps), `Sync/` und `Display/` (Anzeigeformate, gemeinsame Gewichtskurve); Oberfläche unter `AtlasPhone/Care/` und `Atlas/Features/Care/` ([PFLEGE-UND-GEWICHT.md](PFLEGE-UND-GEWICHT.md)). `AtlasPrivate/`: Kern des Bereichs Privat (Einnahmen-Tracker, eigenes Gewicht) mit `Logic/`, `Storage/`, `State/` (`PrivateModel`), `Sync/` und `Display/`; Oberfläche unter `Atlas/Features/Private/` und `AtlasPhone/Private/`, Gewichtskurve über den gemeinsamen Baustein `WeightCurve` ([PRIVAT.md](PRIVAT.md)). `AtlasRhythm/`: gemeinsamer Rhythmus und Fälligkeit für Pflege und Privat (im Logikpaket eigenes Ziel `AtlasRhythmLogic`, in den Apps Teil des App-Moduls). `AtlasReminders/`: gemeinsamer Erinnerungskern (`Logic/`, `Storage/`) und Zustellung über `UNUserNotificationCenter` (`Delivery/`), nur in der iPhone-App ([ERINNERUNGEN.md](ERINNERUNGEN.md)). Von beiden Apps kompiliert; iPhone-Oberfläche unter `AtlasPhone/Rosie/` (Modell `RosieModel`, Heute/Rosie, Fütterungsblätter) und `AtlasPhone/History/` (Verlauf).
 
 App-Rahmen und Seitenleiste besitzen keine Demo-Datensätze. Fütterung und Medikamente haben eigene Datensätze in der gemeinsamen Rosie-Datenbank; jeder weitere Bereich (Gassi, Pflege, Notizen, Privat) hat einen eigenen Kern mit eigener Datenbank und nimmt am gemeinsamen Abgleich teil.
 
@@ -42,9 +42,9 @@ Voraussetzungen: Xcode, Swift und XcodeGen. `project.yml` erzeugt `Atlas.xcodepr
 ./script/run_iphone_prototype.sh -tab rosie -sheet feed   # mit Startargumenten für Prüfansichten
 ```
 
-Ziel und Scheme `AtlasPhone` in `project.yml`, iOS 27, Quellen in `AtlasPhone/`. Build nach `/private/tmp/AtlasPhone-build`, Protokoll `/private/tmp/AtlasPhone-build.log`. Einziger Simulator ist iPhone 17 mit iOS 27 (einzige installierte Laufzeit); `ATLAS_SIMULATOR` bleibt nur als technische Möglichkeit. Unter Xcode 27 gibt es kein eigenständiges Simulator-Fenster mehr; Anzeige über Xcode bzw. Device Hub. Startargumente stehen oben in der Quelldatei. Notizen, Fütterung und Medikamente werden lokal gespeichert und über den Server abgeglichen (eigene Datenbanken im App-Container, `Application Support/Rosie/rosie.sqlite`).
+Ziel und Scheme `AtlasPhone` in `project.yml`, iOS 27, Quellen in `AtlasPhone/`. Build nach `/private/tmp/AtlasPhone-build`, Protokoll `/private/tmp/AtlasPhone-build.log`. Einziger Simulator ist iPhone 17 mit iOS 27; Bedienprüfungen dort sind ausgesetzt (AGENTS.md). Startargumente stehen oben in der Quelldatei. Datenbanken liegen im App-Container unter `Application Support/<Bereich>/`.
 
-Auf Carlos' iPhone: `./script/install_iphone.sh` (Gerätebuild mit automatischer Signierung, datenerhaltendes Update über `devicectl`) oder in Xcode Scheme `AtlasPhone` und das Gerät wählen, Run. Die App enthält die Widget-Extension `AtlasPhoneWidgets` (Bundle `…iPhonePrototype.Widgets`) und die App Group `group.org.example.Atlas.gassi`. Signierung automatisch mit dem Team aus `project.yml` (nicht nur in Xcode einstellen, sonst überschreibt XcodeGen es). Seit 16. Oktober 2026 bezahlter Entwickler-Account (gleiche Team-ID, daher keine Neuinstallation): Profile gelten ein Jahr und werden beim Bauen mit `-allowProvisioningUpdates` erneuert; die installierte App läuft bis zum Ablauf ihres eingebetteten Profils (prüfen: `security cms -D -i <App>/embedded.mobileprovision`, Feld `ExpirationDate`). Alte 7-Tage-Profile des persönlichen Teams liegen in `local-data/backups/provisioning-persoenliches-team-20261016/`. iPhone mit iOS 27 und aktivem Entwicklermodus am 25. September geprüft.
+Auf Carlos' iPhone: `./script/install_iphone.sh` (Gerätebuild mit automatischer Signierung, datenerhaltendes Update über `devicectl`) Die App enthält die Widget-Extension `AtlasPhoneWidgets` (Bundle `…iPhonePrototype.Widgets`) und die App Group `group.org.example.Atlas.gassi`. Signierung automatisch mit dem Team aus `project.yml` (nicht nur in Xcode einstellen, sonst überschreibt XcodeGen es). Seit 16. Oktober 2026 bezahlter Entwickler-Account (gleiche Team-ID, daher keine Neuinstallation): Profile gelten ein Jahr und werden beim Bauen mit `-allowProvisioningUpdates` erneuert; die installierte App läuft bis zum Ablauf ihres eingebetteten Profils (prüfen: `security cms -D -i <App>/embedded.mobileprovision`, Feld `ExpirationDate`).
 
 ## Atlas Beta (iPhone und Mac)
 
@@ -67,7 +67,7 @@ Zweite Bauvariante derselben iPhone-App für sichere Prüfungen auf iPhone (#12)
 | Name, Icon | Atlas, `AppIcon` | Atlas Beta, `AppIconBeta` (orange, „BETA“; Erzeugung `script/beta-icon.swift`) |
 | Daten | eigener App-Container | eigener App-Container, nie gemeinsam mit Atlas |
 | App Group | `group.org.example.Atlas.gassi` | `group.org.example.Atlas.beta.gassi` (`AtlasPhoneBeta.entitlements`) |
-| Abgleich | bis zur Umstellung eigener Server, danach iCloud-Produktionsumgebung | iCloud-Entwicklungsumgebung (`config/AtlasBeta.xcconfig`, `AtlasPhoneBeta.entitlements`), nie der Server |
+| Abgleich | iCloud Production | iCloud Development (`config/AtlasBeta.xcconfig`, `AtlasPhoneBeta.entitlements`) |
 
 ```sh
 ./script/install_iphone.sh beta        # Atlas Beta auf iPhone bauen und installieren/aktualisieren (Daten bleiben)
@@ -87,7 +87,7 @@ Zweite Bauvariante derselben iPhone-App für sichere Prüfungen auf iPhone (#12)
 
 ## iCloud-Abgleich
 
-Mit #102 können alle Bereiche über iCloud abgleichen; die reguläre App bleibt bis zur gesonderten Umstellung beim Server (Aufbau und Regeln: [SYNC.md](SYNC.md#icloud-abgleich-issue-102)). Gegenstelle laut Build-Einstellung `ATLAS_SYNC_BACKEND` (`icloud` oder `server`; Atlas: `config/AtlasServer.xcconfig`, Beta: `config/AtlasBeta.xcconfig`). Container `iCloud.org.example.Atlas`, Umgebung über die Berechtigung `com.apple.developer.icloud-container-environment` (Atlas: Production, Beta: Development). Die Mac-App braucht dafür ein automatisch verwaltetes Profil (`CODE_SIGN_STYLE: Automatic`, Bauen mit `-allowProvisioningUpdates`).
+Alle Bereiche gleichen über iCloud ab (#102; Aufbau und Regeln: [SYNC.md](SYNC.md)). Gegenstelle laut Build-Einstellung `ATLAS_SYNC_BACKEND` (`icloud` oder `server`; Atlas: `config/AtlasServer.xcconfig`, Beta: `config/AtlasBeta.xcconfig`). Container `iCloud.org.example.Atlas`, Umgebung über die Berechtigung `com.apple.developer.icloud-container-environment` (Atlas: Production, Beta: Development). Die Mac-App braucht dafür ein automatisch verwaltetes Profil (`CODE_SIGN_STYLE: Automatic`, Bauen mit `-allowProvisioningUpdates`).
 
 - Prüfinstanzen mit `ATLAS_TEST_STORE` laufen weiterhin mit `ATLAS_NOTES_OFFLINE=1` und berühren iCloud nicht; Abgleichsprüfungen nur mit der Beta.
 - Abbildung des iCloud-Stands je Umgebung: `Application Support/Atlas iCloud/abgleich.sqlite` (Prüfkopie: `<ATLAS_TEST_STORE>.cloud.sqlite`). Sie enthält Migrations- und Wiederaufnahmestand; die zusätzliche Datei `.account` bindet den lokalen Bestand dauerhaft an das bisherige iCloud-Konto. Beides nicht als entbehrlichen Cache löschen.
@@ -97,33 +97,11 @@ Mit #102 können alle Bereiche über iCloud abgleichen; die reguläre App bleibt
 swift test --filter AtlasCloudLogicTests   # Nachbildung der Serverfunktionen, Konflikte, Signaturen gegen die SQL-Migrationen
 ```
 
-### Bedienprüfung vor der echten Umstellung
+### Rückweg zum Server (bis zur Abschaltung)
 
-Die Liveprobe verwendet ausschließlich erfundene Daten in einer eigenen Development-Zone. Start über
-`ATLAS_TEST_STORE=<Präfix> ATLAS_BETA_CLOUD_TEST=1 ATLAS_BETA_CLOUD_ZONE=<Testzone> ./script/build_and_run.sh --beta`.
-Die Testzone ist nur in der Mac-Beta umschaltbar; reguläres Atlas ignoriert diese Variable.
-
-Auf Mac und iPhone vor Freigabe prüfen: Notiz anlegen → auf dem zweiten Gerät bearbeiten → auf dem ersten Gerät
-löschen und wiederherstellen; eine Änderung ohne Netz erfassen und nach Rückkehr abgleichen. Anschließend je
-Bereich einen Eintrag vergleichen, einschließlich abgeschlossener Fütterung, Medikamentengabe, Gassi-Route,
-Pflege, privater Routine und Gesundheitsbeleg. Eine Beta mit vorhandenen echten Kopien darf erst nach konkreter
-Freigabe dieses Bestands und der iCloud-Zielumgebung online starten. Die historische Kopierfreigabe ersetzt diese
-Uploadfreigabe nicht. Produktionsschema und Serverabschaltung gehören zur gesonderten Umstellung.
-
-## Notizen-Abgleich über den Server (bis zur Umstellung)
-
-Serverzugang in `config/AtlasServer.local.xcconfig` (nicht in Git), gelesen von beiden Apps:
-
-```
-ATLAS_SERVER_HOST = atlas.example.invalid
-ATLAS_ANON_KEY = <Inhalt von /home/carlos/atlas-pilot/anon.key auf example-host>
-```
-
-Der anon-Schlüssel ist öffentlich-vorgesehen (Rolle `anon`), trotzdem nicht in Git. Ohne Datei bleiben Notizen lokal („Nur lokal“). Lokale Notizdatenbank: `Application Support/Notes/notes.sqlite`; mit `ATLAS_TEST_STORE` liegt sie neben der Prüfdatei, `ATLAS_NOTES_STORE` setzt einen eigenen Pfad. `ATLAS_NOTES_OFFLINE=1` täuscht fehlendes Netz vor (Offline- und Konflikttests; im Simulator als `SIMCTL_CHILD_ATLAS_NOTES_OFFLINE=1`). Serverstand lesend prüfen: `psql` auf example-host mit `~/atlas-pilot/pgpass`.
-
-```sh
-swift test --filter AtlasNotesLogicTests   # Abgleichs-, Konflikt- und Papierkorbregeln
-```
+`ATLAS_SYNC_BACKEND = server` in `config/AtlasServer.xcconfig`; der Build braucht dann `config/AtlasServer.local.xcconfig`
+(nicht in Git) mit `ATLAS_SERVER_HOST = atlas.example.invalid` und `ATLAS_ANON_KEY` (Inhalt von
+`/home/carlos/atlas-pilot/anon.key` auf example-host). Serverstand lesend prüfen: `psql` auf example-host mit `~/atlas-pilot/pgpass`.
 
 ## Fachlogik prüfen
 
@@ -133,7 +111,7 @@ ATLAS_IMPORT_FIXTURE="$PWD/local-data/imports/rosies-tagebuch-2026-09-22.json" \
 swift test --disable-sandbox --scratch-path /private/tmp/AtlasLogic-tests
 ```
 
-Ohne `ATLAS_IMPORT_FIXTURE` wird der echte Importfall ausgelassen. Übrige Tests nutzen isolierte temporäre Daten. Geprüft werden insbesondere Vorschläge/manuelle Fixierungen, abgeschlossene Snapshots, Planänderungen, Fehler beim Schreiben, Import/Wiederherstellung, Schemawechsel, Medikamentenkorrekturen sowie Kalender-/Uhrzeitgrenzen. Die zwei Tests ausschließlich für entfernte Termin-/Versicherungsstudien entfallen.
+Ohne `ATLAS_IMPORT_FIXTURE` wird der echte Importfall ausgelassen. Übrige Tests nutzen isolierte temporäre Daten. Geprüft werden insbesondere Vorschläge/manuelle Fixierungen, abgeschlossene Snapshots, Planänderungen, Fehler beim Schreiben, Import/Wiederherstellung, Schemawechsel, Medikamentenkorrekturen sowie Kalender-/Uhrzeitgrenzen.
 
 Pflege: `swift test --disable-sandbox --filter AtlasCareLogicTests`; Prüfdaten für die Bedienprüfung erzeugt `CARE_CHECK_SEED=/private/tmp/<Ordner>/pflege.sqlite swift test --disable-sandbox --filter CareCheckSeed` (nur unter `/private/tmp`); Mac-Prüfkopie liest sie als `<ATLAS_TEST_STORE>.pflege.sqlite`, der Simulator über `SIMCTL_CHILD_ATLAS_CARE_STORE`. Startargumente: Mac `-atlas-page pflege|gewicht`, iPhone `-sheet weigh`.
 
@@ -141,7 +119,9 @@ Privat: `swift test --disable-sandbox --filter AtlasPrivateLogicTests`; Prüfpfa
 
 Erinnerungen: `swift test --disable-sandbox --filter "ReminderPlannerTests|DailyRemindersTests|RosieReminderCheckTests"`.
 
-Gassi: `swift test --disable-sandbox --filter AtlasGassiLogicTests` (Vertragstest mit echten Serverzeilen und Simulator-Prüfweg in [GASSI.md](GASSI.md#prüfen)); Übernahmeskript: `python3 -m unittest` in `script/gassi-import/`.
+Notizen: `swift test --disable-sandbox --filter AtlasNotesLogicTests` (Abgleichs-, Konflikt- und Papierkorbregeln).
+
+Gassi: `swift test --disable-sandbox --filter AtlasGassiLogicTests` ([GASSI.md](GASSI.md#prüfen)); Übernahmeskript: `python3 -m unittest` in `script/gassi-import/`.
 
 ## Oberfläche prüfen
 
@@ -158,18 +138,13 @@ Ein noch nicht vorhandener Pfad startet leer. Für historische Abläufe eine Kop
 - **Mac-Prüfinstanz:** `build/Atlas.app/Contents/MacOS/Atlas` mit `ATLAS_TEST_STORE` bzw. `ATLAS_{ROSIE,NOTES,GASSI,CARE,PRIVATE}_STORE`
   auf Kopien unter `/private/tmp/` und `ATLAS_NOTES_OFFLINE=1`; Variablen am Prozess prüfen
   (`ps eww -p <pid> | tr ' ' '\n' | grep ATLAS_`). Kopien echter Datenbanken nur lesend: `sqlite3 -readonly … "VACUUM INTO '…'"`.
-  Echte Dateien vorher/nachher per SHA-256 vergleichen. Prüfkopien danach löschen.
-- **Simulator:** dieselben Variablen als `SIMCTL_CHILD_…`. `simctl install/launch` mit Wächter aufrufen (Hintergrundprozess,
-  nach 60–90 s abbrechen); hängt er, nicht lange weiterversuchen (Stand 6. Oktober: unzuverlässig, siehe #12).
+  Echte Dateien vorher/nachher per SHA-256 vergleichen. Prüfkopien danach löschen. `ATLAS_NOTES_OFFLINE=1` täuscht
+  fehlendes Netz vor; `ATLAS_NOTES_STORE` setzt einen eigenen Notizpfad.
+- **Simulator** (nur falls nötig): dieselben Variablen als `SIMCTL_CHILD_…`.
 - **iPhone vor einem Update sichern:** je Datenbank
   `xcrun devicectl device copy from --device <UDID> --domain-type appDataContainer --domain-identifier org.example.Atlas.iPhonePrototype --source "Library/Application Support/<Bereich>/<datei>.sqlite" --destination local-data/backups/iPhone-vor-update-<Zeit>/`
-  (Bereiche Rosie, Gassi, Notes, Pflege, Privat), danach `pragma integrity_check` und `SHA256SUMS`. Absturzberichte:
+  (Bereiche Rosie, Gassi, Notes, Pflege, Privat, Gesundheit), danach `pragma integrity_check` und `SHA256SUMS`. Absturzberichte:
   `xcrun devicectl device info files --device <UDID> --domain-type systemCrashLogs`.
-- **Servermigration:** nur nach Carlos' Freigabe. Vorher `pg_dump -Fc` nach `~/atlas-maintenance-backups/vor-<thema>-<Zeit>/`
-  (mit `SHA256SUMS`), Migration in einer aus diesem Dump wiederhergestellten Prüfdatenbank testen, dann live einspielen,
-  Zeilenzahlen aller bestehenden Tabellen vor/nach vergleichen und das zugehörige `verify-*.py --cleanup` ausführen.
-- **Serversicherung auf dem Mac:** `~/Projekte/Atlas-Backup/` (Stand in `Stand.txt`), Dienst und Probe in
-  [VPS-STAND.md](VPS-STAND.md#sicherung-auf-dem-mac).
 - Nach größeren Runden Build-Ordner (`/private/tmp/Atlas*-build`, `AtlasLogic-tests*`) löschen; die Platte ist knapp.
 
 ## MCP-Server für Claude
@@ -195,7 +170,5 @@ Claude Code an (Bereich „user“, alle Projekte). Nach Änderungen am Server d
 ## Quellen und Werkzeuge
 
 - Globale Skills: `swiftui-specialist` und `swiftui-whats-new-27` aus Xcode 27; `swiftui-expert-skill` aus [AvdLee/SwiftUI-Agent-Skill](https://github.com/AvdLee/SwiftUI-Agent-Skill). Kein Bestandteil der App, keine erneute Installation nötig.
-- macOS-Build-/UI-Skills bei Bedarf verwenden. Einziger Simulator: iPhone 17 mit iOS 27.
-- **Xcode-MCP** (#81): `claude mcp add -s user --transport stdio xcode -- xcrun mcpbridge`. Xcode muss laufen; Freigaben für Agent und Ordner (`~/Projekte/Atlas`) sind erteilt. `RenderPreview` rendert `#Preview`-Blöcke als Bild (nur Dummy-Daten, erste Vorlage in `AtlasCare/Display/WeightChart.swift`). Durchklicken im Simulator (`DeviceInteraction*`, Xcode-Skill `device-interaction`) scheitert derzeit an der Simulator-Verbindung. Xcode-eigene Skills: `xcrun mcpbridge run-agent skills export --output-dir <Ordner>`.
+- **Xcode-MCP** (#81): `claude mcp add -s user --transport stdio xcode -- xcrun mcpbridge`. Xcode muss laufen; Freigaben für Agent und Ordner (`~/Projekte/Atlas`) sind erteilt. `RenderPreview` rendert `#Preview`-Blöcke als Bild (nur Dummy-Daten, erste Vorlage in `AtlasCare/Display/WeightChart.swift`). Xcode-eigene Skills: `xcrun mcpbridge run-agent skills export --output-dir <Ordner>`.
 - [Apple SwiftUI](https://developer.apple.com/documentation/swiftui), [Human Interface Guidelines](https://developer.apple.com/design/human-interface-guidelines) und installierte SDKs sind die technischen Referenzen. Versionsabhängige Aussagen frisch prüfen.
-- Quellen der Futterübernahme stehen in [Daten und Fachlogik](DATEN-UND-FACHLOGIK.md), Server-/Sync-Quellen in [SYNC.md](SYNC.md). Frühere Linksammlungen und Sitzungsverläufe sind über Git auffindbar.

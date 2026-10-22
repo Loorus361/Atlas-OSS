@@ -1,10 +1,10 @@
 # Daten und Fachlogik
 
-Stand: 26. September 2026. Fütterung und Medikamente werden über den eigenen Server zwischen Mac und iPhone abgeglichen; die Web-Historie ist seit 26. September übernommen. Der normale Datenstand ist kein wegwerfbarer Testbestand. Gassi hat eine eigene Datenbank (`Application Support/Gassi/gassi.sqlite`, nur iPhone); Regeln und Übernahme aus Rosie Gassi in [GASSI.md](GASSI.md).
+Fütterung und Medikamente liegen in der Rosie-Datenbank und werden zwischen Mac und iPhone abgeglichen ([SYNC.md](SYNC.md)); die Web-Historie ist seit 26. September 2026 übernommen. Weitere Bereiche haben eigene Datenbanken und Fachdateien.
 
 ## Speicher und Sicherung
 
-- Ab Branch `rosie-kern`: Die Mac-App speichert in `~/Library/Application Support/Rosie/rosie.sqlite` (einzelne Datensätze, [Plan](FUETTERUNG-ABGLEICH.md)). Die bisherige Nutzerdatei `~/Library/Application Support/Atlas/feeding-v1.json` wird nicht mehr beschrieben und bleibt als Quelle/Rückweg erhalten; die Regeln unten zu Schema, `.previous` und Backup gelten für sie und für Sicherungsexporte. Bei anderer Signierung/Sandbox kann der Pfad abweichen; eine leere Ansicht rechtfertigt kein Ersetzen vorhandener Daten.
+- Die Mac-App speichert in `~/Library/Application Support/Rosie/rosie.sqlite` (einzelne Datensätze; Tabellen `feeding_plan`, `feeding_meal`, `medication_schedule`, `medication_dose`). Die bisherige Nutzerdatei `~/Library/Application Support/Atlas/feeding-v1.json` wird nicht mehr beschrieben und bleibt als Quelle/Rückweg erhalten; die Regeln unten zu Schema, `.previous` und Backup gelten für sie und für Sicherungsexporte. Bei anderer Signierung/Sandbox kann der Pfad abweichen; eine leere Ansicht rechtfertigt kein Ersetzen vorhandener Daten.
 - **Schema 2**, trotz beibehaltenem Dateinamen. Schema 1 bleibt lesbar und wird erst beim erfolgreichen Speichern umgestellt. Ursprüngliche Bytes bleiben vorher dauerhaft als `.schema-1-backup` erhalten.
 - `FileFeedingRepository` validiert und ersetzt atomar die gesamte Datei. `.previous` bewahrt den vorigen Schreibstand, ersetzt aber kein unabhängiges Backup.
 - Unbekannte Atlas-Felder/-Versionen und beschädigte Dateien werden abgewiesen. Es entsteht kein leerer schreibbarer Ersatzbestand. Die eingebettete Web-Quelle bleibt dagegen vollständig und bytegetreu einschließlich unbekannter Felder erhalten.
@@ -21,8 +21,6 @@ Private Projektdateien, sämtlich außerhalb von Git:
 | `local-data/imports/Rosie-Gassi-Backup-2026-09-26-233627.json` | Unveränderte Rosie-Gassi-Quelle (107 Runden), dauerhaft aufbewahren |
 | `local-data/imports/gassi-import-*/` | Umwandlung und Vergleichsexporte je Übernahmelauf |
 | `local-data/test-exports/atlas-ui-2026-09-22.json` | Alter Prüfexport mit Teständerungen, niemals als Nutzerstand übernehmen |
-
-Der letzte Prüfexport wurde aus zwei bytegleichen Dateien unter `build/Imports/` zusammengeführt. Die dortige zusätzliche Quellkopie entsprach exakt der Datei in `local-data/imports/`. Build-Ausgaben enthalten jetzt keine Sicherungen mehr. Temporäre Prüfkopien und Logs sind entbehrlich und können fehlen.
 
 ## Herkunft und Wechsel
 
@@ -54,6 +52,7 @@ Einmalig mit `swift run RosieWebImport <export> <ziel.sqlite> --summary <datei>`
 
 ## Fütterung
 
+- Ein Tag wird nicht gespeichert, sondern aus Plan und Fütterungen abgeleitet: maßgeblich ist der jüngste Plan mit `gültig ab ≤ Tag`; offen sind die Mahlzeitnummern 1…n ohne gespeicherte Fütterung. Jede Fütterung erhält beim Speichern eine eigene neue ID. Eine entfernte Fütterung macht die Mahlzeit wieder offen. Zwei Pläne mit demselben Datum: alle Geräte verwenden den mit der größeren ID.
 - Vorschläge nutzen Tagesziel, Energieanteile, tatsächliche abgeschlossene Mengen und verbleibende Mahlzeiten. Automatische Vorschläge werden in 5-g-Schritten gerundet; manuelle Eingaben bleiben exakt fixiert. Nur offene, nicht fixierte Mengen werden ausgeglichen.
 - iPhone-Fütterungsentwurf (Issue #51): Manuelle Mengen und Fixierungen werden sofort in `local_meta.feeding_draft_v1` der Rosie-Datenbank gespeichert, ohne Upload und ohne als Fütterung zu zählen. Schließen und Neustart behalten sie. Beim Öffnen wird die Uhrzeit neu gesetzt. „Mengen zurücksetzen“ entfernt den Entwurf und stellt die Vorschläge wieder her; erfolgreiches Eintragen speichert die Fütterung und entfernt den Entwurf in derselben Transaktion. Fehlgeschlagenes Eintragen erhält ihn.
 - Entwürfe gelten nur für denselben Futtertag, dieselben Futtersorten, dasselbe Tagesziel und denselben Stand abgeschlossener/offener Mahlzeiten (einschließlich zusätzlicher Fütterungen). Nicht mehr passende Entwürfe werden beim Öffnen verworfen. Das Blatt wählt immer den laufenden Futtertag vor. Ein Entwurf für einen früheren Futtertag wird beim Öffnen verworfen (Carlos, 05.10.2026): nach 04:00 startet das Blatt leer mit „Heute“; zwischen 0 und 4 Uhr ist der laufende Futtertag noch gestern, ein Entwurf dafür bleibt (`FeedingDraft.isExpired`). Ein zwischenzeitlich geänderter Stand wird auch beim Eintragen innerhalb der Schreibtransaktion geprüft; keine automatische Fütterung. Keine Entwurfsfunktion auf dem Mac und kein Entwurfsabgleich zwischen Geräten.
@@ -74,7 +73,7 @@ Planbestand wird atomar abgewiesen. Richtzeiten bleiben in ihrer bisherigen, ger
 
 ### Futtertag und Tageswechsel 04:00 (Issue #61)
 
-- Jede Fütterung speichert ihren Futtertag (`feeding_meal.day`) getrennt vom tatsächlichen Zeitpunkt (`recorded_at`). Zulässig ist der Kalendertag des Zeitpunkts oder dessen Vortag; der Zeitpunkt wird nie zurückdatiert. Server und Schema blieben unverändert (der Server prüft keinen Zusammenhang).
+- Jede Fütterung speichert ihren Futtertag (`feeding_meal.day`) getrennt vom tatsächlichen Zeitpunkt (`recorded_at`). Zulässig ist der Kalendertag des Zeitpunkts oder dessen Vortag; der Zeitpunkt wird nie zurückdatiert. Der Abgleich prüft keinen Zusammenhang.
 - Tageswechsel fest 04:00 Uhr Berlin (Carlos, 03.10.2026; noch nicht einstellbar). Bis dahin schlagen Mac und iPhone den Vortag vor; Kalorienbilanz, Restmenge, offene Mahlzeiten und Vorschläge bleiben beim Vortag und sind gekennzeichnet („Zählt bis 4 Uhr für gestern, …“). Gerechnet über die Uhrzeit, daher unabhängig von Sommer-/Winterzeit.
 - Gespeicherte Zuordnungen werden nie neu berechnet; eine spätere andere Grenze deutet historische oder manuell zugeordnete Einträge nicht um.
 - iPhone-Erfassung: „Zählt für Heute / Gestern / Datum“. Heute/Gestern behalten „jetzt“ als Zeitpunkt, sofern zulässig; ein früheres Datum ist ein echter Nachtrag mit Uhrzeit nur an jenem Datum (Auswahl entsprechend begrenzt). Vorschlag, offene Mahlzeit und Entwurf gehören zum gewählten Tag; die Schreibprüfung gegen den Stand des Tages verhindert Doppelzählung.
@@ -108,7 +107,7 @@ Die Mengen lassen sich wie bisher ändern. Keine Wochentagsregeln, keine Verbind
   inzwischen lokal bekannt erfasst, bleibt die Vormerkung zur Prüfung sichtbar. Gleichzeitige Offline-Erfassungen
   auf verschiedenen Geräten können wie bisher erst beim Abgleich als möglicher Doppeleintrag erkannt werden.
 - Eine ausgefallene Automatengabe erkennt Atlas nicht. Vorher Vormerkung entfernen, nachher normale Fütterung im
-  Verlauf korrigieren/entfernen. Vormerkungen werden nicht zum Mac/Server synchronisiert und sind nicht Bestandteil
+  Verlauf korrigieren/entfernen. Vormerkungen werden nicht abgeglichen und sind nicht Bestandteil
   des bisherigen JSON-Sicherungsexports; eine vollständige Sicherung der iPhone-Rosie-Datenbank enthält sie.
 
 Zuständigkeiten: `AtlasRosie/Logic/ScheduledFeeding.swift` (Snapshot und Regeln),
@@ -123,12 +122,11 @@ Zuständigkeiten: `AtlasRosie/Logic/ScheduledFeeding.swift` (Snapshot und Regeln
   mit „ab hh:mm“ (dort weiter eintragbar). Ohne Richtzeit wie bisher (`showsTodayFeeding`). Vorschläge, Vormerkungen,
   Erinnerungen und Mac bleiben unverändert.
 - **Vorläufig nur auf dem iPhone**, eingerichtet in Atlas Beta (Routine „Richtzeiten“), nicht abgeglichen und nicht im
-  Sicherungsexport: Der Serverplan (`feeding_plans`) hat kein Feld dafür, `foods` lässt keine Zusatzfelder zu. Lokale
+  Sicherungsexport: Der abgeglichene Plan hat kein Feld dafür, `foods` lässt keine Zusatzfelder zu. Lokale
   Tabelle `meal_target_time` (Migration `v3-local-meal-target-times`, Spalten `meal_number`, `format`, `minute`);
   unbekanntes Format gilt als ohne Richtzeit und wird nicht überschrieben. Ältere App-Stände übergehen die Migration.
-- Für Einrichten am Mac und Abgleich wäre eine Servermigration nötig, z. B. eine Tabelle `feeding_meal_times`
-  (`meal_number` 1–8 als Schlüssel neben `id`, `minute` 0–1439 oder null, übliche Abgleichsspalten, Basisversion wie
-  Pläne) mit `push_feeding_meal_time`, Realtime und Cursor; danach die lokale Tabelle übernehmen.
+- Für Einrichten am Mac und Abgleich wäre eine neue abgeglichene Datenart nötig (`meal_number` 1–8, `minute`
+  0–1439 oder null, versionsgeprüft wie Pläne, Regel in `AtlasCloud/Rules/`); danach die lokale Tabelle übernehmen.
 
 Zuständigkeiten: `AtlasRosie/Logic/MealTargetTime.swift`, `AtlasRosie/Storage/MealTargetTimeStore.swift`,
 `AtlasPhone/Rosie/RosieMealTargetTimes.swift`.
@@ -145,7 +143,7 @@ Zulässig bleiben der Kalendertag des Zeitpunkts oder sein Vortag; zukünftige E
 
 - Einheiten aus fester Auswahl (`AtlasRosie/Logic/MedicationUnit.swift`): Tablette, Kapsel, Teelöffel, Esslöffel, Messlöffel (Packungslöffel), Tropfen, ml, g, Stück, Beutel; bei Löffeln Füllung ohne Angabe/gestrichen/gehäuft. Gespeichert als Text in der Einzahl (z. B. „gestrichener Messlöffel“), Plural nur in der Anzeige. Die Einheit gehört zum Medikament; Korrekturen ändern nur Uhrzeit und Menge. Ältere Freitexte bleiben lesbar. Am 26. September auf Carlos' Freigabe bereinigt: Magenschonpulver „Löffel“/„Löfflchen“ → „Messlöffel“ (5 Gaben), Phosphatbinder „gestrichene Löffel“ → „gestrichener Messlöffel“ (13 Gaben); Sicherung davor in `local-data/backups/2026-09-26-vor-einheiten-bereinigung/`.
 - Medikamente sind unabhängig von Mahlzeiten. Einnahmeplanung, tatsächliche Gabe, Korrektur und Rücknahme bleiben getrennt. Einzelgaben brauchen weder Zeitplan noch Tageszeitkategorie.
-- Einnahmezeiten haben eine **Uhrzeit** (Issue #84, Carlos 12.10.2026; `MedicationSchedule.dueMinute`, Minuten nach Mitternacht Berlin, Server-Spalte `due_minute` ab Migration 010). Ab ihr gilt die Einnahme als anstehend. Die Tageszeit (`slot`) wird daraus abgeleitet (`MedicationSlot.containing`) und weiter gespeichert, weil Server und Gaben sie verlangen; maßgeblich ist die Uhrzeit. Einrichten, Ändern, Beenden und Löschen am Mac und am iPhone (Rosie → Medikamente → Einnahmezeiten) über dieselben Regeln (`AtlasRosie/Logic/MedicationScheduleRules.swift`).
+- Einnahmezeiten haben eine **Uhrzeit** (Issue #84, Carlos 12.10.2026; `MedicationSchedule.dueMinute`, Minuten nach Mitternacht Berlin, Server-Spalte `due_minute` ab Migration 010). Ab ihr gilt die Einnahme als anstehend. Die Tageszeit (`slot`) wird daraus abgeleitet (`MedicationSlot.containing`) und weiter gespeichert, weil Abgleichsregeln und Gaben sie verlangen; maßgeblich ist die Uhrzeit. Einrichten, Ändern, Beenden und Löschen am Mac und am iPhone (Rosie → Medikamente → Einnahmezeiten) über dieselben Regeln (`AtlasRosie/Logic/MedicationScheduleRules.swift`).
 - Ältere Einnahmezeiten ohne Uhrzeit bleiben lesbar und gelten ab der Grenze ihrer Tageszeit (Issue #10): Morgens ab Tagesbeginn, Mittags ab 10:30, Nachmittags ab 13:30, Abends und „Zur Nacht“ ab 17:30 (`MedicationSlot.dueMinute`). Beim Bearbeiten bekommen sie eine Uhrzeit.
 - „Heute“ (iPhone) zeigt nur offene Einnahmezeiten, die anstehen; frühere, noch nicht gegebene bleiben stehen (vergessen ist nicht erledigt), darunter ein Hinweis auf die nächste spätere. Die Mac-Übersicht zeigt den ganzen Tag nach Uhrzeit (Issue #18): anstehende offene mit „Gegeben“, gegebene mit Uhrzeit, spätere grau mit „ab …“.
 - Doppelprüfung: dasselbe Medikament zur selben Uhrzeit (ältere: zur selben Tageszeit) nicht zweimal im selben Zeitraum; zwei Uhrzeiten in derselben Tageszeit sind erlaubt.

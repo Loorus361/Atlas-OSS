@@ -1,8 +1,8 @@
 # Gassi
 
-Stand 16. Oktober 2026. Gassirunden mit Rosie auf dem iPhone: starten, pausieren, beenden, nachtragen, GPS-Route,
-Beobachtungen, Live Activity und Start/Stopp-Schalter auf Sperrbildschirm und Kontrollzentrum. Abgleich über den
-eigenen Server; der Mac empfängt die Runden und zeigt sie nur an (siehe „Mac“). Übernommen aus der eigenständigen App
+Gassirunden mit Rosie auf dem iPhone: starten, pausieren, beenden, nachtragen, GPS-Route,
+Beobachtungen, Live Activity und Start/Stopp-Schalter auf Sperrbildschirm und Kontrollzentrum. Abgleich zwischen den
+Geräten; der Mac empfängt die Runden und zeigt sie nur an (siehe „Mac“). Übernommen aus der eigenständigen App
 Rosie Gassi (`~/Projekte/RosieGassi`), deren Regeln hier weitergelten, soweit unten nichts
 anderes steht.
 
@@ -203,12 +203,12 @@ der Mac zeigt korrigierte Routen unverändert an, die Mac-Korrektur folgt in #72
 - **Gezeichnete Route** (`GassiDrawnRoute`): Punkte mit Genauigkeit 0, Zeiten nach Strecke gleichmäßig über die Runde
   verteilt. Kartenlinie und Strecke ohne GPS-Filter und Glättung, Strecke mit „ca.“, keine Verweilorte. Eine
   Zeitkorrektur verteilt die Punkte neu, statt welche zu verlieren. Rundenblatt: „Route bearbeiten“; Runden ohne
-  GPS-Punkte (Aufzeichnung aus, geladene Route ohne Punkte oder vom Server ausdrücklich bestätigte fehlende Route)
-  bekommen „Route nachzeichnen“. Ohne lokale Routenzeile prüft der Abgleich gezielt deren Abwesenheit auf dem Server;
+  GPS-Punkte (Aufzeichnung aus, geladene Route ohne Punkte oder beim Abgleich ausdrücklich bestätigte fehlende Route)
+  bekommen „Route nachzeichnen“. Ohne lokale Routenzeile prüft der Abgleich gezielt deren Abwesenheit;
   die Bestätigung gilt nur für die gelesene Rundenversion. Bis dahin wartet das Nachzeichnen. GPS-Routen werden nie
   ersetzt, nur korrigiert.
 - **Kennzeichen:** `entry_kind` (live/manual) und `route_source` (gps/drawn/corrected) an der Runde, lokal Migration
-  `v3-gassi-herkunft`, Server `008-gassi-nachtrag.sql` (seit 16. Oktober 2026 live; [Vertrag](../server/notes-pilot/GASSI-CONTRACT.md)). Neue
+  `v3-gassi-herkunft`, abgeglichen nach `008-gassi-nachtrag.sql`. Neue
   Runden: `live`, mit Aufzeichnung `gps`. Korrektur (#70) setzt `corrected`, „Original wiederherstellen“ die Herkunft
   von vorher. Ältere Runden bleiben NULL = nicht erfasst, ohne Symbol, nie als „aufgezeichnet“ gedeutet. Symbol an
   der Runde (iPhone: Verlauf und Rundenblatt; Mac: Tageszeile und Gassi-Seite): nachgetragen, Route nachgezeichnet
@@ -216,11 +216,9 @@ der Mac zeigt korrigierte Routen unverändert an, die Mac-Korrektur folgt in #72
 - **Nicht still überschreiben:** Nachzeichnen und Korrigieren sichern nur, wenn Runde und Route noch dem Stand beim
   Öffnen entsprechen (sonst „inzwischen geändert“). Zwischen Geräten gilt weiter Last-Write-Wins nach Bearbeitungszeit
   (siehe Bekannte Grenzen).
-- **Ungeklärte Herkunft nach App-Update:** Bis ein Server mit 008 die Herkunft geliefert hat, sind Zeitkorrekturen
+- **Ungeklärte Herkunft nach App-Update:** Bis der Abgleich die Herkunft geliefert hat, sind Zeitkorrekturen
   abgeschlossener Runden und Routenbearbeitungen gesperrt. Notizen bleiben bearbeitbar, laufende Aufnahmen lassen sich
   weiter beenden. So werden Zeichnungen nicht versehentlich als GPS beschnitten.
-- **Server ohne 008:** siehe Vertrag; aufgezeichnete Runden laufen weiter, markierte warten lokal. Zeitkorrekturen
-  nachgetragener Runden prüfen dieselben Regeln wie das Nachtragen.
 
 ## Speicher und Abgleich
 
@@ -228,24 +226,24 @@ der Mac zeigt korrigierte Routen unverändert an, die Mac-Korrektur folgt in #72
   Notizen. Prüfpfad `ATLAS_GASSI_STORE`, mit `ATLAS_TEST_STORE` daneben.
 - Abgleich wie Fütterung: stabile UUIDs, lokal zuerst, „noch hochzuladen“, wiederholungssicherer Upsert,
   Last-Write-Wins, Löschvermerke, Cursor je Tabelle. Routen werden erst nach Ende ihrer Runde hochgeladen.
-  Serververtrag: [GASSI-CONTRACT.md](../server/notes-pilot/GASSI-CONTRACT.md).
-- `extra` zählt beim Server zum Inhalt (`IS NOT DISTINCT FROM`): Ein geändertes Merkmal macht die Runde lokal
-  ausstehend, erzeugt eine neue Serverversion und unterliegt denselben Konfliktregeln (`stale`, Löschvermerk).
+  Regeln in `AtlasCloud/Rules/` (Vorlage: [GASSI-CONTRACT.md](../server/notes-pilot/GASSI-CONTRACT.md)).
+- `extra` zählt beim Abgleich zum Inhalt: Ein geändertes Merkmal macht die Runde lokal
+  ausstehend, erzeugt eine neue Version und unterliegt denselben Konfliktregeln (`stale`, Löschvermerk).
 - Neu gesetzte Runden- und Pausenzeiten werden im Store auf Mikrosekunden normalisiert; Start wird abgerundet,
-  Folgezeiten bleiben geordnet. Unveränderte historische Serverzeiten bleiben erhalten. Pausen- und Punktzeiten
+  Folgezeiten bleiben geordnet. Unveränderte historische Zeiten bleiben erhalten. Pausen- und Punktzeiten
   werden als Sekunden seit 1970 übertragen.
 - `GassiSync` lädt erst Runden, dann abgeschlossene Routen hoch und liest anschließend beide Tabellen in Seiten
-  von 500 Zeilen mit jeweils atomarem Cursor. Realtime auf `gassi_walks` stößt beide Tabellen an. `stale` übernimmt
-  die Serverfassung, sofern während des Uploads lokal nichts geändert wurde; Fehler 22023 lassen die Zeile
+  von 500 Zeilen mit jeweils atomarem Cursor. `stale` übernimmt
+  die gespeicherte Fassung, sofern während des Uploads lokal nichts geändert wurde; Fehler 22023 lassen die Zeile
   ausstehend und werden erst nach dem übrigen Abgleich gemeldet.
-- Serverrouten werden strukturell geprüft, unabhängig von lokalen Rundenzeiten und Aufnahmefiltern. Nicht lesbare
-  Serverrunden im bekannten Format werden übersprungen und samt Originalzeile und Fehler unter
+- Empfangene Routen werden strukturell geprüft, unabhängig von lokalen Rundenzeiten und Aufnahmefiltern. Nicht lesbare
+  Runden im bekannten Format werden übersprungen und samt Originalzeile und Fehler unter
   `local_meta/rejected.gassi_walks.<id>` aufbewahrt; eine spätere gültige Fassung entfernt den Vermerk.
   Beim Beenden/Korrigieren werden Routenpunkte außerhalb der Runde entfernt, ohne Aufnahmefilter erneut anzuwenden.
 
-Serverseitig (`005-gassi-schutz.sql`): Ein Löschvermerk bleibt auch gegen eine neuere Inhaltsänderung einer älteren
+Abgleichsregeln (Vorlage `005-gassi-schutz.sql`): Ein Löschvermerk bleibt auch gegen eine neuere Inhaltsänderung einer älteren
 Offline-Kopie bestehen, eine beendete Runde wird nicht wieder geöffnet, und eine Löschung setzt nur den Löschvermerk
-ohne Inhaltsänderung; das Gerät übernimmt die Serverfassung. Verwirft der Server eine lokale Löschung, nimmt die App
+ohne Inhaltsänderung; das Gerät übernimmt die gespeicherte Fassung. Verwirft der Abgleich eine lokale Löschung, nimmt die App
 Runde und Route gemeinsam zurück (Punkte bleiben); die Route erhält ihren Abgleichsstand von vor der Löschung (`local_meta/route-before-deletion.<id>`), eine noch ausstehende geht also mit ihrem eigenen Bearbeitungszeitpunkt hoch. Eine fehlende oder gelöschte Route blockiert das Beenden nie.
 
 **Bekannte Grenzen (bewusst offen, weil heute nur das iPhone Runden aufzeichnet und bearbeitet):** Bearbeiten zwei
@@ -279,24 +277,13 @@ ist. Die Route einer laufenden Runde erscheint erst nach ihrem Ende (so lädt da
 ## Prüfen
 
 - Paket-Tests: `swift test --disable-sandbox --filter AtlasGassiLogicTests` (Zeiten, GPS-Filter und Startphase,
-  Startpunkt zu Hause, Aufenthalte, Routenkorrektur, Speicher, Abgleich, Aktionsmarken, Vertrag mit dem Server).
-- Vertrag mit echten Serverdaten, ohne App-Anmeldung: `GASSI_CONTRACT_PULL=<Export>` (Serverzeilen übernehmen) bzw.
-  `GASSI_CONTRACT_OUT=<Ordner>` (App-RPC-Körper erzeugen, dann `verify-gassi.py … --cleanup --bodies <Ordner>` auf
-  example-host). Exporte echter Daten nur unter `/private/tmp` oder `local-data/`. Mit `GASSI_CONTRACT_STORE=<Pfad>` bleibt
-  die gefüllte Datenbank erhalten, z. B. als `<ATLAS_TEST_STORE>.gassi.sqlite` einer Mac-Prüfkopie.
+  Startpunkt zu Hause, Aufenthalte, Routenkorrektur, Speicher, Abgleich, Aktionsmarken, Abgleichsvertrag).
 - Mac (DEBUG, Prüfkopie offline): Startargumente `-atlas-page gassi|verlauf`, `-atlas-day JJJJ-MM-TT`,
   `-atlas-size BREITExHÖHE`, `-atlas-dark` öffnen Seite, Tag, Fenstergröße und Darstellung ohne Klicken.
-- Simulator: eigener Prüfsimulator „Atlas Gassi Test“ (leer, nicht angemeldet), nicht der normale iPhone-17-Simulator
-  mit echten Daten – das System kann die App für GPS oder Aktionen ohne Prüfvariablen starten. Startargumente (DEBUG):
-  `-gassi-intent start|pause|resume|finish|stale-finish` (Aktionsweg von Schalter/Live Activity),
-  `-gassi-sheet 1|ende` (Rundenblatt), `-gassi-activity-preview` (Live-Activity-Ansichten; der Simulator zeigt die
-  echte Activity nicht in Bildschirmfotos). Simulierte Strecke: `xcrun simctl location <Gerät> start …`; Startphase:
-  ohne simulierten Ort bleibt „GPS wird bestimmt …“ stehen; nach `xcrun simctl location <Gerät> set <lat>,<lon>`
-  (simulierte Orte sind in der Regel genau) verschwindet der Hinweis mit dem ersten Punkt. Startpunkt zu Hause:
-  simulierte Orte sind genau, deshalb greift dort die #44-Regel „genauer Fix schlägt festen Punkt“; mit
-  `-gassi-imprecise-start <Sekunden>` (DEBUG) meldet die Aufzeichnung in den ersten Sekunden 45 m Genauigkeit.
-  Aufenthalte: simulierten Ort einige Minuten fest stehen lassen. Den Zeitablauf mit
-  ungenauen Punkten zeigt der Simulator nicht, ihn deckt der Paket-Test ab.
+- Simulator (falls nötig, Startargumente nur DEBUG): `-gassi-intent start|pause|resume|finish|stale-finish`,
+  `-gassi-sheet 1|ende`, `-gassi-activity-preview`, `-gassi-imprecise-start <Sekunden>` (ungenauer Start für #44).
+  Simulierte Strecke über `xcrun simctl location <Gerät> start …`. Das System kann die App für GPS oder Aktionen ohne
+  Prüfvariablen starten – Variablen danach am Prozess kontrollieren.
 
 ## Live Activity und Schalter
 
@@ -313,12 +300,7 @@ ist. Die Route einer laufenden Runde erscheint erst nach ihrem Ende (so lädt da
 
 ## Übernahme aus Rosie Gassi
 
-Einmalig mit `script/gassi-import/uebernahme.sh <Backup>` (Probelauf in frischer Serverkopie mit unabhängigem
-Vergleich; `--echt` sichert danach und übernimmt; Ablauf und Rückweg im README dort). Quelle: Vollbackup
-`local-data/imports/Rosie-Gassi-Backup-2026-09-26-233627.json` (Schema 3, SHA-256 `bfb5711e…a7a8`): 107 Runden
-(23.08.–26.09.2026), 62 mit Route (25.136 Punkte), 57 mit Wetter; „Futter vor Gassi“ 12 ja / 27 nein, „mit Izzy“
-2 ja / 32 nein, sonst leer. IDs, Zeiten, Pausen, Bewertungen, Stationen, Notizen und Punkte bleiben erhalten;
-Wetter, alle eigenen Felder, Routen-Metadaten und Quellangaben liegen unverändert in `extra`. Stationen alter Runden
-ohne Angabe bleiben leer. Punkt- und Pausenzeiten werden auf Mikrosekunden gerundet (Genauigkeit der App-Zahlen);
-Start/Ende hat der Server ohnehin in Mikrosekunden. Probelauf in frischer Serverkopie: alle Vergleichskategorien bestanden, ein zweiter Lauf
-bricht ab; derselbe Export wird von der App-Logik fehlerfrei übernommen (107/62/25.136, keine Ablehnung). Das Originalbackup bleibt dauerhaft aufbewahrt (enthält auch den Feldkatalog).
+Am 27. September 2026 einmalig mit `script/gassi-import/uebernahme.sh` übernommen: 107 Runden (23.08.–26.09.2026),
+62 mit Route. IDs, Zeiten, Pausen, Bewertungen, Stationen, Notizen und Punkte blieben erhalten; Wetter, eigene Felder
+und Quellangaben liegen unverändert in `extra`. Das Originalbackup
+`local-data/imports/Rosie-Gassi-Backup-2026-09-26-233627.json` bleibt dauerhaft aufbewahrt (enthält den Feldkatalog).
