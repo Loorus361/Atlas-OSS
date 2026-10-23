@@ -56,6 +56,8 @@ struct DStatusTile: View {
     let value: String
     var detail: String?
     var status: PaperRow.Status = .normal
+    /// Ziel des Tippens für VoiceOver, z. B. „Öffnet den Gassi-Verlauf“.
+    var hint: String?
     let action: (() -> Void)?
 
     var body: some View {
@@ -77,6 +79,7 @@ struct DStatusTile: View {
             Button(action: action) { content.contentShape(.rect) }
                 .buttonStyle(.plain)
                 .accessibilityElement(children: .combine)
+                .accessibilityHint(hint ?? "")
         } else {
             content.accessibilityElement(children: .combine)
         }
