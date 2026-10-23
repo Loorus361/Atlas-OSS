@@ -125,6 +125,23 @@ targets:
           ASSETCATALOG_COMPILER_APPICON_NAME: AppIconBeta
     scheme:
       gatherCoverageData: false
+      testTargets: [AtlasPhoneTests]
+  AtlasPhoneTests:
+    # Kleine Tests der iPhone-Oberflächenlogik (Verlaufsfilter #105); laufen im Simulator mit der App als Wirt.
+    type: bundle.unit-test
+    platform: iOS
+    sources: [Tests/AtlasPhoneTests]
+    dependencies:
+      - target: AtlasPhone
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.example.Atlas.iPhonePrototype.Tests
+        # Die App heißt „Atlas“ (PRODUCT_NAME), nicht wie das Ziel.
+        TEST_HOST: $(BUILT_PRODUCTS_DIR)/Atlas.app/Atlas
+        BUNDLE_LOADER: $(TEST_HOST)
+        TARGETED_DEVICE_FAMILY: "1"
+
+        CODE_SIGN_STYLE: Automatic
   AtlasPhoneWidgets:
     # Live Activity der laufenden Gassirunde und Start/Stopp-Schalter (Sperrbildschirm, Kontrollzentrum).
     # Liest nur den Anzeigestand aus der App Group; kein Datenbank-, GPS- oder Netzzugriff. Aktionen laufen im App-Prozess.

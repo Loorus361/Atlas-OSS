@@ -54,7 +54,8 @@ Abschnitten innerhalb einer Liste (baut die Liste neu auf, schließt SwiftUI ein
 - **Erfassen** ist eine reine Auswahl über alle Bereiche, danach das jeweilige Blatt.
 - Linker Daumen: Bedienelement links, Status rechts. Leerer Kreis = ein Tipp erledigt, Plus = öffnet ein Blatt.
 - **Stand-Zeile** oben in der Bereichskarte, höchstens drei Werte (Rosie: Gassi, Fütterung, Futter), flach mit
-  Haarlinien.
+  Haarlinien. Rosie: Gassi öffnet den Verlauf Rosie mit Filter Gassi (immer, auch während einer Runde), Fütterung
+  und Futter öffnen die Fütterungs-Übersicht des Futtertags (#106).
 - Bereichskarten sind innen flach: eine ruhige Fläche je Karte, Trennlinien statt eingelegter Kapseln oder Flächen.
 - Heute zeigt nur Fälliges; „Später“ steht eingeklappt am Ende der Karte. Erledigtes verschwindet aus Heute (nur in
   diesem Besuch Abgehaktes bleibt zum Zurücknehmen stehen) und steht im Verlauf und im Bereich.
@@ -125,7 +126,11 @@ Hell aus dem Entwurf übernommen; hell/dunkel für Arbeit selbst abgeleitet.
 - Bereiche (`AtlasPhone/DesignD/Bereiche/`): `DAreaPage` (Kopf, „…“), `DStatusTile`/`DTileGrid` (eine Kachel je Modul,
   Spalten nach Schriftgröße), Unterseiten Fütterung, Medikamente, Pflege, Gewicht, Einnahmen, Notizen (D8).
 - Verlauf (`AtlasPhone/DesignD/Suche/`): `DHistorySources` liefert je Quelle eine Eintragsart (`DHistoryEntry.Kind`);
-  eine neue Art = ein Fall plus eine Quelle. Suche, ganzer Verlauf und Bereichsverlauf nutzen dieselben Einträge.
+  eine neue Art = ein Fall plus eine Quelle plus ihre Filter-Art in `DHistoryEntry.filterKind` (Switch ohne
+  `default`). Suche, ganzer Verlauf und Bereichsverlauf nutzen dieselben Einträge. Artfilter (#105,
+  `DHistoryKindFilter`): Chip-Leiste mit Anzahl, „Alle Arten“ fest links, Art als Untertitel („Nur Gassi“), bei
+  aktivem Filter Anzahl im Tageskopf; nur Arten des Bereichs, beim Bereichswechsel zurückgesetzt. Gemerkt wird nur der
+  Bereich des ganzen Verlaufs, die Art gilt für den Besuch; vorwählbar über `DRoute.areaHistory(_:kind:)`.
 
 ### Wo jede heutige Funktion in D liegt
 
@@ -137,7 +142,7 @@ Oberfläche bleiben Kurve (`WeightCurve`), Zeitraumwahl, Bereichsmenü einer Not
 | Gassi starten | Leiste, Play-Knopf | Papier |
 | Laufende Runde: Pause, Beenden, Zeit | Leiste (D3) und Kartenkachel in Heute; Tippen öffnet die Runde (D18) | Papier |
 | Beobachtungen während und nach der Runde | Detail der laufenden Runde (D18), Bewertungsblatt nach „Beenden“ (D9) | Papier |
-| Beendete Runde: Karte, Zeitkorrektur, Routenkorrektur, Verweilorte, Löschen | Rundenblatt aus Stand „Gassi“, Bereich Rosie, Verlauf | Papier; Routenkorrektur bisheriger Vollbild-Editor |
+| Beendete Runde: Karte, Zeitkorrektur, Routenkorrektur, Verweilorte, Löschen | Rundenblatt aus dem Verlauf (Stand „Gassi“ und Kachel Gassi öffnen Verlauf Rosie mit Filter Gassi) | Papier; Routenkorrektur bisheriger Vollbild-Editor |
 | Gassi nachtragen, Route nachzeichnen (#62) | Erfassen → Gassi nachtragen; Zeichnen im Vollbild-Editor der Routenkorrektur | Papier; Editor bisheriger Vollbild-Editor |
 | Route aufzeichnen, Startpunkt Zuhause | Bereich Rosie „…“ → Gassi-Aufzeichnung | Papier |
 | Nächste Mahlzeit mit Mengenvorschlag | Heute, Rosie-Karte, Plus-Zeile; mit Richtzeit erst ab dieser, vorher unter „Später“ | Papier |
@@ -155,7 +160,7 @@ Oberfläche bleiben Kurve (`WeightCurve`), Zeitraumwahl, Bereichsmenü einer Not
 | Privat: Routine (Tracker) anlegen, bearbeiten, ausblenden, löschen | Bereich Privat (D5): Zeile „Routine anlegen“; Routine öffnen → Name und Menge, Ausblenden; ohne Tracker auch Erfassen | Papier |
 | Privat: Rhythmus für Einnahme und Wiegen (neu, nur dieses iPhone) | Routine (D11) `.routine(.tracker(id))` bzw. `.routine(.privateWeight)`; Einstieg: Routine öffnen → Rhythmus bzw. Gewicht → Rhythmus | Papier |
 | Privat: Gewicht, Zielgewicht, Verlauf | Erfassen → Gewicht; Bereich Privat → Gewicht | Papier |
-| Verlauf mit Bereichsfilter und Kalender | Suche (D6) → Ganzer Verlauf; Bereichsseiten → Verlauf (fester Bereich). Zusätzlich Pflege, Gewichte, Einnahmen | Papier |
+| Verlauf mit Bereichs- und Artfilter und Kalender | Suche (D6) → Ganzer Verlauf; Bereichsseiten → Verlauf (fester Bereich); Stand bzw. Kachel Gassi → Verlauf Rosie (Gassi). Zusätzlich Pflege, Gewichte, Einnahmen | Papier |
 | Notizen: Liste, Bereichsfilter, Tags, Suche, Bearbeiten | Bereich → Notizen (D8), umschaltbar auf alle; Suche (D6) nach Text oder `#Tag` | Papier |
 | Schnellnotiz | Erfassen → Notiz oder Link (D7) | Papier |
 | Zuletzt gelöscht (Notizen) | Einstellungen → Zuletzt gelöschte Notizen; Notizen (D8) unten | Papier |

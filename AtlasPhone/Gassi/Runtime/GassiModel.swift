@@ -342,6 +342,8 @@ final class GassiModel {
     }
 
     private func publish(immediate: Bool) {
+        // Testlauf (App als Wirt): Widget-Stand und Live Activity des Geräts nicht anfassen.
+        guard !PhoneTestHost.isRunning else { return }
         let state = running.map {
             GassiActivityAttributes.ContentState(startedAt: $0.startedAt, isPaused: $0.isPaused,
                 distanceMeters: summary($0).distanceMeters, gps: gps, actionToken: actionToken,

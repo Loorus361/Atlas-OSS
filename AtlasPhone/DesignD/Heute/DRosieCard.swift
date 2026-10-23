@@ -80,11 +80,16 @@ struct DRosieCard: View {
 
     // MARK: Stand
 
+    /// Gassi öffnet Rosies Verlauf, gefiltert auf Gassi (auch während einer Runde; die laufende Runde steht dort
+    /// oben und in der Kachel darüber). Fütterung und Futter öffnen die Fütterungs-Übersicht des Futtertags (#106).
     private func standItems(now: Date) -> [PaperStandBand.Item] {
         [
-            PaperStandBand.Item(label: "Gassi", value: walkStand(now: now), action: walkStandAction),
-            PaperStandBand.Item(label: "Fütterung", value: mealStand(now: now), action: { nav.push(.rosie) }),
-            PaperStandBand.Item(label: "Futter", value: kcalStand, action: { nav.push(.rosie) }),
+            PaperStandBand.Item(label: "Gassi", value: walkStand(now: now),
+                                action: { nav.push(.areaHistory(.rosie, kind: .walk)) }, hint: "Öffnet den Gassi-Verlauf"),
+            PaperStandBand.Item(label: "Fütterung", value: mealStand(now: now),
+                                action: { nav.push(.feedingDay) }, hint: "Öffnet die Fütterungs-Übersicht"),
+            PaperStandBand.Item(label: "Futter", value: kcalStand,
+                                action: { nav.push(.feedingDay) }, hint: "Öffnet die Fütterungs-Übersicht"),
         ]
     }
 
@@ -105,11 +110,6 @@ struct DRosieCard: View {
         }
         if let walk = lastWalk { return DTodayText.since(walk.endedAt ?? walk.startedAt, now: now) }
         return gassi.store == nil ? "unbekannt" : "keine Runde"
-    }
-
-    private var walkStandAction: (() -> Void)? {
-        guard let id = gassi.running?.id ?? lastWalk?.id else { return nil }
-        return { nav.present(.walk(id)) }
     }
 
     private func mealStand(now: Date) -> String {

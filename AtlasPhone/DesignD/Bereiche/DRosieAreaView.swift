@@ -47,7 +47,9 @@ struct DRosieAreaView: View {
         } else {
             value = "kein Plan"; detail = "einrichten"
         }
-        return DStatusTile(label: "Fütterung", value: value, detail: detail) { nav.push(.feedingDay) }
+        return DStatusTile(label: "Fütterung", value: value, detail: detail, hint: "Öffnet die Fütterungs-Übersicht") {
+            nav.push(.feedingDay)
+        }
     }
 
     private var medicationTile: some View {
@@ -69,7 +71,8 @@ struct DRosieAreaView: View {
         }
     }
 
-    /// Runden heute; Tippen öffnet die laufende bzw. letzte Runde (wie das Stand-Band in Heute).
+    /// Runden heute; Tippen öffnet Rosies Verlauf, gefiltert auf Gassi (wie das Stand-Band in Heute, #106), auch
+    /// ohne bisherige Runde und während einer Runde.
     private var walkTile: some View {
         let today = gassi.walks(on: rosie.today)
         let finished = today.filter { !$0.isRunning }
@@ -88,9 +91,8 @@ struct DRosieAreaView: View {
                 : distances.contains(where: { $0 == nil }) ? "Strecke unbekannt"
                 : GassiText.distance(distances.compactMap { $0 }.reduce(0, +))
         }
-        let latest = gassi.running ?? gassi.walks.filter { !$0.isRunning }.max { ($0.endedAt ?? $0.startedAt) < ($1.endedAt ?? $1.startedAt) }
         return DStatusTile(label: "Gassi", value: value, detail: detail, status: gassi.running == nil ? .normal : .running,
-                           action: latest.map { walk in { nav.present(.walk(walk.id)) } })
+                           hint: "Öffnet den Gassi-Verlauf") { nav.push(.areaHistory(.rosie, kind: .walk)) }
     }
 
     private var careTile: some View {

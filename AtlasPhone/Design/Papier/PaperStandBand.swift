@@ -8,6 +8,8 @@ struct PaperStandBand: View {
         let label: String
         let value: String
         var action: (() -> Void)?
+        /// Ziel des Tippens für VoiceOver, z. B. „Öffnet den Gassi-Verlauf“.
+        var hint: String?
         var id: String { label }
     }
 
@@ -49,6 +51,7 @@ struct PaperStandBand: View {
         if let action = item.action {
             Button(action: action) { label.contentShape(.rect) }.buttonStyle(.plain)
                 .accessibilityElement(children: .combine)
+                .accessibilityHint(item.hint ?? "")
         } else {
             label.accessibilityElement(children: .combine)
         }
