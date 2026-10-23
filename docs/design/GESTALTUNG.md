@@ -125,7 +125,11 @@ Hell aus dem Entwurf übernommen; hell/dunkel für Arbeit selbst abgeleitet.
 - Bereiche (`AtlasPhone/DesignD/Bereiche/`): `DAreaPage` (Kopf, „…“), `DStatusTile`/`DTileGrid` (eine Kachel je Modul,
   Spalten nach Schriftgröße), Unterseiten Fütterung, Medikamente, Pflege, Gewicht, Einnahmen, Notizen (D8).
 - Verlauf (`AtlasPhone/DesignD/Suche/`): `DHistorySources` liefert je Quelle eine Eintragsart (`DHistoryEntry.Kind`);
-  eine neue Art = ein Fall plus eine Quelle. Suche, ganzer Verlauf und Bereichsverlauf nutzen dieselben Einträge.
+  eine neue Art = ein Fall plus eine Quelle plus ihre Filter-Art in `DHistoryEntry.filterKind` (Switch ohne
+  `default`). Suche, ganzer Verlauf und Bereichsverlauf nutzen dieselben Einträge. Artfilter (#105,
+  `DHistoryKindFilter`): Chip-Leiste mit Anzahl, „Alle Arten“ fest links, Art als Untertitel („Nur Gassi“), bei
+  aktivem Filter Anzahl im Tageskopf; nur Arten des Bereichs, beim Bereichswechsel zurückgesetzt. Gemerkt wird nur der
+  Bereich des ganzen Verlaufs, die Art gilt für den Besuch; vorwählbar über `DRoute.areaHistory(_:kind:)`.
 
 ### Wo jede heutige Funktion in D liegt
 
@@ -155,7 +159,7 @@ Oberfläche bleiben Kurve (`WeightCurve`), Zeitraumwahl, Bereichsmenü einer Not
 | Privat: Routine (Tracker) anlegen, bearbeiten, ausblenden, löschen | Bereich Privat (D5): Zeile „Routine anlegen“; Routine öffnen → Name und Menge, Ausblenden; ohne Tracker auch Erfassen | Papier |
 | Privat: Rhythmus für Einnahme und Wiegen (neu, nur dieses iPhone) | Routine (D11) `.routine(.tracker(id))` bzw. `.routine(.privateWeight)`; Einstieg: Routine öffnen → Rhythmus bzw. Gewicht → Rhythmus | Papier |
 | Privat: Gewicht, Zielgewicht, Verlauf | Erfassen → Gewicht; Bereich Privat → Gewicht | Papier |
-| Verlauf mit Bereichsfilter und Kalender | Suche (D6) → Ganzer Verlauf; Bereichsseiten → Verlauf (fester Bereich). Zusätzlich Pflege, Gewichte, Einnahmen | Papier |
+| Verlauf mit Bereichs- und Artfilter und Kalender | Suche (D6) → Ganzer Verlauf; Bereichsseiten → Verlauf (fester Bereich). Zusätzlich Pflege, Gewichte, Einnahmen | Papier |
 | Notizen: Liste, Bereichsfilter, Tags, Suche, Bearbeiten | Bereich → Notizen (D8), umschaltbar auf alle; Suche (D6) nach Text oder `#Tag` | Papier |
 | Schnellnotiz | Erfassen → Notiz oder Link (D7) | Papier |
 | Zuletzt gelöscht (Notizen) | Einstellungen → Zuletzt gelöschte Notizen; Notizen (D8) unten | Papier |

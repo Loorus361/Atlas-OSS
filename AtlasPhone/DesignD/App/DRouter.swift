@@ -29,8 +29,8 @@ enum DRoute: Hashable {
     case search
     /// Ganzer Verlauf mit gemerktem Bereichsfilter.
     case history
-    /// Verlauf eines Bereichs (fester Filter, z. B. aus Bereich Rosie).
-    case areaHistory(PaperArea)
+    /// Verlauf eines Bereichs (fester Bereich, z. B. aus Bereich Rosie), optional mit vorgewählter Eintragsart (#105).
+    case areaHistory(PaperArea, kind: DHistoryKindFilter? = nil)
     /// Einstellungen für alle Bereiche (D10).
     case settings
     case reminders
@@ -70,7 +70,7 @@ enum DRoute: Hashable {
         case .privat: DPrivateAreaView()
         case .search: DSearchView()
         case .history: DHistoryView(fixedArea: nil)
-        case .areaHistory(let area): DHistoryView(fixedArea: area)
+        case .areaHistory(let area, let kind): DHistoryView(fixedArea: area, initialKind: kind)
         case .settings: DSettingsView()
         case .reminders: DRemindersView()
         case .careTask(let id): DCareTaskView(taskID: id)

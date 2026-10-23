@@ -332,6 +332,7 @@
 		B92996D320ADF6C76F361A65 /* GassiRouteWire.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC3C0EAB08A4980778AE63D7 /* GassiRouteWire.swift */; };
 		BAD5CA98D06FFC99FA0E1068 /* CloudPush.swift in Sources */ = {isa = PBXBuildFile; fileRef = 50620FE7F1A2E2CC4DFC470E /* CloudPush.swift */; };
 		BDC8AF8E1C96D9D2155ACC2C /* CloudKitTransport.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5DECBDFFCBAFDA493E2D536 /* CloudKitTransport.swift */; };
+		BE6D1CCC064095A93AEE8A71 /* DHistoryKindFilter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 53A3AC769CFBB70A49E6C268 /* DHistoryKindFilter.swift */; };
 		BFE56030A08B654992C35EE4 /* DRunningWalkView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F776D80EEC3C63D43FD6A15B /* DRunningWalkView.swift */; };
 		C24F8AA12861D12DA5C54CFB /* GassiRouteEditState.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA594B76F7A1EFD3D5080A34 /* GassiRouteEditState.swift */; };
 		C3017828F36A18193F258EBE /* CareStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 56EDC1583E950547D99D104C /* CareStore.swift */; };
@@ -364,6 +365,7 @@
 		D0FE94C1165FCCCE4B5B880B /* Supabase in Frameworks */ = {isa = PBXBuildFile; productRef = 5DAD7AC959363A673FBCE71F /* Supabase */; };
 		D1485A1E7B2620D897B56E7B /* GassiSync.swift in Sources */ = {isa = PBXBuildFile; fileRef = 90C5E0315D53428F2169EECE /* GassiSync.swift */; };
 		D1822F5A01C7E48975CC81DB /* DMedicationSchedulesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8F3FE5E4B6D4FF30EB6D0E7D /* DMedicationSchedulesView.swift */; };
+		D2AB65CD658FC1673286B41E /* DHistoryKindFilterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10BD1879BBE71A9AC3A4753F /* DHistoryKindFilterTests.swift */; };
 		D32A319525199E0F56BE653F /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 2CB03C527EBA4C47BAE36490 /* Assets.xcassets */; };
 		D3A42014DE832057681CEF50 /* DAreaPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0DEFA178A1A7406F85234771 /* DAreaPage.swift */; };
 		D3E1DF4D25DB67C9DDA836FC /* AtlasButtonStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5994BE6DE70C9985B81F2E9D /* AtlasButtonStyle.swift */; };
@@ -455,6 +457,13 @@
 			remoteGlobalIDString = 3042B81B6A90D2EA2208552C;
 			remoteInfo = AtlasPhoneWidgets;
 		};
+		8EC6632B5A6E7404688A29FD /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 43D55555CA7BCC7C87E44A39 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 2B750855A2F8AB00A67FE2B3;
+			remoteInfo = AtlasPhone;
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -501,6 +510,7 @@
 		0E5789FA9F2B564955B3CE87 /* DConflictView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DConflictView.swift; sourceTree = "<group>"; };
 		0F63B8FD06D4CD172E259C0E /* WalkNotesAutosave.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WalkNotesAutosave.swift; sourceTree = "<group>"; };
 		107BA9A3E955936EADBDAEA7 /* FeedingTimePicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeedingTimePicker.swift; sourceTree = "<group>"; };
+		10BD1879BBE71A9AC3A4753F /* DHistoryKindFilterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DHistoryKindFilterTests.swift; sourceTree = "<group>"; };
 		11069FB11715FB314868D07D /* DNoteSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DNoteSheet.swift; sourceTree = "<group>"; };
 		11F5FA55E6BEE0E89A2E262E /* RosieServerTypes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RosieServerTypes.swift; sourceTree = "<group>"; };
 		139F633081F0E37068F4B22B /* Rhythm.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Rhythm.swift; sourceTree = "<group>"; };
@@ -582,6 +592,7 @@
 		529F89025D32989D8E16D739 /* PaperList.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaperList.swift; sourceTree = "<group>"; };
 		52A5CC7A37178A7F47AA921E /* ReminderCenter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReminderCenter.swift; sourceTree = "<group>"; };
 		52F5C634BD5F0DF5372A1962 /* WeightChart.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeightChart.swift; sourceTree = "<group>"; };
+		53A3AC769CFBB70A49E6C268 /* DHistoryKindFilter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DHistoryKindFilter.swift; sourceTree = "<group>"; };
 		55C8AB3B3668E16A7E89C068 /* DNotesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DNotesView.swift; sourceTree = "<group>"; };
 		5669A3D6DA71CC7AA1F0DFEE /* WidgetsBeta.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = WidgetsBeta.entitlements; sourceTree = "<group>"; };
 		56E90E28CB34AED725ED49C0 /* GassiRoute.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GassiRoute.swift; sourceTree = "<group>"; };
@@ -594,6 +605,7 @@
 		5C725B2CBC5DEA23032CCAA5 /* RosieStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RosieStore.swift; sourceTree = "<group>"; };
 		5D900B2C089C8F512114005E /* FeedingWorkspaceViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeedingWorkspaceViews.swift; sourceTree = "<group>"; };
 		5DF2D1E5AA5AE20CA754D007 /* AtlasServer.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = AtlasServer.xcconfig; sourceTree = "<group>"; };
+		607EEFD0AA7B05059CD39579 /* AtlasPhoneTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = AtlasPhoneTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		60AB6182585A3047A1D13103 /* GassiActivityAttributes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GassiActivityAttributes.swift; sourceTree = "<group>"; };
 		60F8D4A8AA6376423F464342 /* MealTargetTime.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MealTargetTime.swift; sourceTree = "<group>"; };
 		61280FCDBC88E37F1DAF5414 /* GassiWalkingRouter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GassiWalkingRouter.swift; sourceTree = "<group>"; };
@@ -1313,6 +1325,7 @@
 				371A9A280FE31AF87DC4539C /* AtlasHealth */,
 				6CF72845E3ED64019B9E2723 /* AtlasNotes */,
 				F39BEA2AD12A5268EB0E538C /* AtlasPhone */,
+				CBB2933C575C6D006C320A9B /* AtlasPhoneTests */,
 				DDD88AB45F61654952E1A9C9 /* AtlasPhoneWidgets */,
 				83D70928B513BC69B71F64C3 /* AtlasPrivate */,
 				17892DBEF1978337EAF9E7D3 /* AtlasReminders */,
@@ -1405,6 +1418,7 @@
 			children = (
 				413A56C9FFE04C7BBD65B964 /* Atlas.app */,
 				E7E13CD657029F8E06445118 /* AtlasPhone.app */,
+				607EEFD0AA7B05059CD39579 /* AtlasPhoneTests.xctest */,
 				E93B5E4461BFAD1D72748C89 /* AtlasPhoneWidgets.appex */,
 			);
 			name = Products;
@@ -1499,6 +1513,7 @@
 			isa = PBXGroup;
 			children = (
 				0C914F99593786EF6AE9B528 /* DHistoryEntry.swift */,
+				53A3AC769CFBB70A49E6C268 /* DHistoryKindFilter.swift */,
 				DB15FAD1E69B185D8AA635C6 /* DHistoryView.swift */,
 				8FE8266DD5F9FF69BA845778 /* DSearchView.swift */,
 			);
@@ -1625,6 +1640,15 @@
 				00BEDAE5F62BE54FBA34CB77 /* NoteTagsEditor.swift */,
 			);
 			path = UI;
+			sourceTree = "<group>";
+		};
+		CBB2933C575C6D006C320A9B /* AtlasPhoneTests */ = {
+			isa = PBXGroup;
+			children = (
+				10BD1879BBE71A9AC3A4753F /* DHistoryKindFilterTests.swift */,
+			);
+			name = AtlasPhoneTests;
+			path = Tests/AtlasPhoneTests;
 			sourceTree = "<group>";
 		};
 		CF6E38BC670B5667DB28C1FE /* Sync */ = {
@@ -1879,6 +1903,24 @@
 			productReference = E93B5E4461BFAD1D72748C89 /* AtlasPhoneWidgets.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
+		34E548E22B88286F88858B6C /* AtlasPhoneTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 8D1C5E4A1196F1BCA33D7231 /* Build configuration list for PBXNativeTarget "AtlasPhoneTests" */;
+			buildPhases = (
+				4E903D68ECDE0315F3302C3C /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				2AE91F38E59E4438958F02A7 /* PBXTargetDependency */,
+			);
+			name = AtlasPhoneTests;
+			packageProductDependencies = (
+			);
+			productName = AtlasPhoneTests;
+			productReference = 607EEFD0AA7B05059CD39579 /* AtlasPhoneTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 		BEE0910772920D84B133CC47 /* Atlas */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 22181CD7CED82AE7DBD59B1A /* Build configuration list for PBXNativeTarget "Atlas" */;
@@ -1917,6 +1959,10 @@
 
 						ProvisioningStyle = Automatic;
 					};
+					34E548E22B88286F88858B6C = {
+
+						ProvisioningStyle = Automatic;
+					};
 					BEE0910772920D84B133CC47 = {
 
 						ProvisioningStyle = Automatic;
@@ -1943,6 +1989,7 @@
 			targets = (
 				BEE0910772920D84B133CC47 /* Atlas */,
 				2B750855A2F8AB00A67FE2B3 /* AtlasPhone */,
+				34E548E22B88286F88858B6C /* AtlasPhoneTests */,
 				3042B81B6A90D2EA2208552C /* AtlasPhoneWidgets */,
 			);
 		};
@@ -1968,6 +2015,14 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
+		4E903D68ECDE0315F3302C3C /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				D2AB65CD658FC1673286B41E /* DHistoryKindFilterTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		5F00E980EC462CB5A8421B1C /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -2213,6 +2268,7 @@
 				F739F5809A1026D12BD967D8 /* DHealthInvoiceSheet.swift in Sources */,
 				011BA7FCC1B417772F18436B /* DHealthInvoiceView.swift in Sources */,
 				82BEF3AC57B61D68FF356D3B /* DHistoryEntry.swift in Sources */,
+				BE6D1CCC064095A93AEE8A71 /* DHistoryKindFilter.swift in Sources */,
 				EE9BE336B9657DB8852C323F /* DHistoryView.swift in Sources */,
 				2A0D042AA83AF386A64E479F /* DHomeWeatherRow.swift in Sources */,
 				94957934C42D4A55FB58CF5C /* DIntakeSheets.swift in Sources */,
@@ -2421,6 +2477,11 @@
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
+		2AE91F38E59E4438958F02A7 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 2B750855A2F8AB00A67FE2B3 /* AtlasPhone */;
+			targetProxy = 8EC6632B5A6E7404688A29FD /* PBXContainerItemProxy */;
+		};
 		94D0F763EE287E1B4161A0F3 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = 3042B81B6A90D2EA2208552C /* AtlasPhoneWidgets */;
@@ -2569,6 +2630,24 @@
 				PRODUCT_NAME = Atlas;
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		4BD52E617C6C5F4B9EAA5FC3 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = org.example.Atlas.iPhonePrototype.Tests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Atlas.app/Atlas";
 			};
 			name = Debug;
 		};
@@ -2748,6 +2827,24 @@
 			};
 			name = Debug;
 		};
+		C6E9F0C3DE74164F23EDD0D3 /* Beta */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = org.example.Atlas.iPhonePrototype.Tests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Atlas.app/Atlas";
+			};
+			name = Beta;
+		};
 		CAEDBE6B09FC1FA8AD770363 /* Beta */ = {
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = F01AAD9DA8CB17D62A74ED7C /* AtlasBeta.xcconfig */;
@@ -2774,6 +2871,24 @@
 				SDKROOT = macosx;
 			};
 			name = Beta;
+		};
+		DF11EBC461C28FB5B345E88B /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = org.example.Atlas.iPhonePrototype.Tests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Atlas.app/Atlas";
+			};
+			name = Release;
 		};
 		F215A075A379061875211E92 /* Beta */ = {
 			isa = XCBuildConfiguration;
@@ -2881,6 +2996,16 @@
 				F215A075A379061875211E92 /* Beta */,
 				8D21ED53AFB54A8F40E5E443 /* Debug */,
 				6C075FD071D9C4DB3D554A55 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Beta;
+		};
+		8D1C5E4A1196F1BCA33D7231 /* Build configuration list for PBXNativeTarget "AtlasPhoneTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				C6E9F0C3DE74164F23EDD0D3 /* Beta */,
+				4BD52E617C6C5F4B9EAA5FC3 /* Debug */,
+				DF11EBC461C28FB5B345E88B /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Beta;
