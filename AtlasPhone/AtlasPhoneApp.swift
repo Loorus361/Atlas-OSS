@@ -10,6 +10,8 @@ import Combine
 
 @main
 struct AtlasPhoneApp: App {
+    /// Im Testlauf vor allen Speichern: Prüfordner statt Gerätedaten, Abgleich offline (`PhoneTestHost`).
+    private let testHostSetup: Void = PhoneTestHost.configure()
     @UIApplicationDelegateAdaptor(PhoneAppDelegate.self) private var appDelegate
     @State private var notes: NotesModel
     @State private var rosie: RosieModel

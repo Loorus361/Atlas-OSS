@@ -43,7 +43,8 @@ Voraussetzungen: Xcode, Swift und XcodeGen. `project.yml` erzeugt `Atlas.xcodepr
 ```
 
 Ziel und Scheme `AtlasPhone` in `project.yml`, iOS 27, Quellen in `AtlasPhone/`. Kleine Tests der iPhone-Oberflächenlogik
-(z. B. Verlaufsfilter) liegen im Ziel `AtlasPhoneTests` (`Tests/AtlasPhoneTests/`, App als Wirt, im Simulator):
+(z. B. Verlaufsfilter) liegen im Ziel `AtlasPhoneTests` (`Tests/AtlasPhoneTests/`, App als Wirt, im Simulator; im
+Testlauf öffnet die App nur leere Prüfspeicher im temporären Ordner und gleicht nicht ab, `AtlasPhone/PhoneTestHost.swift`):
 `xcodebuild test -project Atlas.xcodeproj -scheme AtlasPhone -destination "platform=iOS Simulator,name=<Gerät>" -only-testing:AtlasPhoneTests`. Build nach `/private/tmp/AtlasPhone-build`, Protokoll `/private/tmp/AtlasPhone-build.log`. Einziger Simulator ist iPhone 17 mit iOS 27; Bedienprüfungen dort sind ausgesetzt (AGENTS.md). Startargumente stehen oben in der Quelldatei. Datenbanken liegen im App-Container unter `Application Support/<Bereich>/`.
 
 Auf Carlos' iPhone: `./script/install_iphone.sh` (Gerätebuild mit automatischer Signierung, datenerhaltendes Update über `devicectl`) Die App enthält die Widget-Extension `AtlasPhoneWidgets` (Bundle `…iPhonePrototype.Widgets`) und die App Group `group.org.example.Atlas.gassi`. Signierung automatisch mit dem Team aus `project.yml` (nicht nur in Xcode einstellen, sonst überschreibt XcodeGen es). Seit 16. Oktober 2026 bezahlter Entwickler-Account (gleiche Team-ID, daher keine Neuinstallation): Profile gelten ein Jahr und werden beim Bauen mit `-allowProvisioningUpdates` erneuert; die installierte App läuft bis zum Ablauf ihres eingebetteten Profils (prüfen: `security cms -D -i <App>/embedded.mobileprovision`, Feld `ExpirationDate`).
