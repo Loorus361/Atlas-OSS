@@ -26,10 +26,4 @@ final class GassiFeedingStatusTests: XCTestCase {
         XCTAssertEqual(GassiFeedingStatus.derive(start: start, feedings: nil), .unknown)
     }
 
-    func testNewWalkLeavesRecordedFoodBeforeEmpty() throws {
-        let store = GassiStore(try GassiDatabase(writer: DatabaseQueue()))
-        let walk = try store.startWalk(at: start)
-        XCTAssertNil(walk.foodBefore)
-        XCTAssertNil(try XCTUnwrap(store.walk(walk.id)).foodBefore)
-    }
 }

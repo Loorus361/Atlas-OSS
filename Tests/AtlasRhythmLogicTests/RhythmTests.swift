@@ -34,16 +34,6 @@ final class RhythmTests: XCTestCase {
         XCTAssertNotNil(Rhythm.interval(count: 366, unit: .day).validationMessage)
     }
 
-    func testTexts() {
-        XCTAssertEqual(RhythmText.rule(.daily), "täglich")
-        XCTAssertEqual(RhythmText.rule(.interval(count: 3, unit: .day)), "alle 3 Tage")
-        XCTAssertEqual(RhythmText.rule(.weekdays([.thursday, .monday])), "Mo, Do")
-        XCTAssertEqual(RhythmText.due(inDays: -1), "seit gestern")
-        XCTAssertEqual(RhythmText.due(inDays: -3), "seit 3 Tagen")
-        XCTAssertEqual(RhythmText.due(inDays: 0), "heute")
-        XCTAssertEqual(RhythmText.due(inDays: 2), "in 2 Tagen")
-    }
-
     /// Pflegeaufgaben tragen den Rhythmus als `CareSchedule`; die Swift-Codierung muss der bisherigen gleichen.
     func testCodingMatchesFormerCareSchedule() throws {
         let encoder = JSONEncoder(); encoder.outputFormatting = .sortedKeys

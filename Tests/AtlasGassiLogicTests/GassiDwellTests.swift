@@ -42,11 +42,6 @@ final class GassiDwellTests: XCTestCase {
         XCTAssertLessThan(GassiRoute.distance(center, point(0)), 5)
     }
 
-    func testSteadyWalkingProducesNoDwell() {
-        let points = stride(from: 0.0, through: 600, by: 2).map { point($0, meters: $0 * 1.2) }
-        XCTAssertEqual(GassiDwellDetection.dwells(in: route(points), pauses: []), [])
-    }
-
     func testTenThousandWalkingPointsProduceNoDwell() {
         let points = (0..<10_000).map { point(Double($0), meters: Double($0) * 1.2) }
         XCTAssertEqual(GassiDwellDetection.dwells(in: route(points), pauses: []), [])

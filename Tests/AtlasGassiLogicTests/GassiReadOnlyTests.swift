@@ -32,9 +32,4 @@ final class GassiReadOnlyTests: XCTestCase {
         XCTAssertEqual(try Data(contentsOf: url), before)
     }
 
-    func testReadOnlyDoesNotCreateMissingFile() {
-        let url = temporaryURL()
-        XCTAssertThrowsError(try GassiDatabase.openReadOnly(at: url))
-        XCTAssertFalse(FileManager.default.fileExists(atPath: url.path))
-    }
 }

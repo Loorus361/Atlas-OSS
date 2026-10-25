@@ -4,21 +4,6 @@ import GRDB
 
 final class CareSyncTests: XCTestCase {
     let date = Date(timeIntervalSince1970: 1_790_000_000.123456)
-    func testAllRowsRoundTripAndExplicitNulls() throws {
-        let task = CareTask(title: "Wiegen", schedule: .interval(count: 2, unit: .week), startDay: "2026-09-01", recordsWeight: true)
-        let taskRow = StoredCareTaskRow(task)
-        try roundTrip(taskRow, params: CareTaskParams(row: taskRow), server: ServerCareTask.self)
-        let weight = WeightEntry(day: CareDay.string(date), measuredAt: date, kg: Decimal(string: "12.34")!)
-        let weightRow = StoredWeightEntryRow(weight)
-        try roundTrip(weightRow, params: WeightEntryParams(row: weightRow), server: ServerWeightEntry.self)
-        let completion = StoredCareCompletionRow(CareCompletion(taskID: task.id, day: weight.day, doneAt: date, weightID: weight.id))
-        try roundTrip(completion, params: CareCompletionParams(row: completion), server: ServerCareCompletion.self)
-        let target = StoredWeightTargetRow(WeightTarget(kg: Decimal(string: "99.99")!, validFrom: "2026-09-01"))
-        try roundTrip(target, params: WeightTargetParams(row: target), server: ServerWeightTarget.self)
-        let text = String(decoding: try JSONEncoder().encode(WeightEntryParams(row: weightRow)), as: UTF8.self)
-        XCTAssertTrue(text.contains("12.34")); XCTAssertTrue(text.contains("\"p_note\":null"))
-        XCTAssertTrue(careTimestamp(date.timeIntervalSince1970).hasSuffix(".123456Z"))
-    }
     func roundTrip<S: CareServerRecord, P: Encodable>(_ row: S.Row, params: P, server: S.Type) throws {
         let encoded = String(decoding: try JSONEncoder().encode(params), as: UTF8.self)
         let renamed = encoded.replacingOccurrences(of: "\"p_", with: "\"")

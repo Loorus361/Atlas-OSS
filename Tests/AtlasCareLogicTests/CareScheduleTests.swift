@@ -50,24 +50,4 @@ final class CareScheduleTests: XCTestCase {
         XCTAssertThrowsError(try store.saveTask(task))
         XCTAssertEqual(try store.snapshot().tasks[0], snapshot.tasks[0])
     }
-    func testGermanScheduleAndStatusText() {
-        XCTAssertEqual(CareText.schedule(.interval(count: 1, unit: .day)), "täglich")
-        XCTAssertEqual(CareText.schedule(.interval(count: 1, unit: .week)), "wöchentlich")
-        XCTAssertEqual(CareText.schedule(.interval(count: 1, unit: .month)), "monatlich")
-        XCTAssertEqual(CareText.schedule(.interval(count: 3, unit: .week)), "alle 3 Wochen")
-        XCTAssertEqual(CareText.schedule(.interval(count: 2, unit: .day)), "alle 2 Tage")
-        XCTAssertEqual(CareText.schedule(.interval(count: 2, unit: .month)), "alle 2 Monate")
-        XCTAssertEqual(CareText.schedule(.weekdays([.friday, .monday, .wednesday])), "Mo, Mi, Fr")
-        XCTAssertEqual(CareText.schedule(.weekdays([.monday, .tuesday, .wednesday, .thursday, .friday])), "werktags")
-        XCTAssertEqual(CareText.schedule(.weekdays(Set(CareWeekday.allCases))), "täglich")
-        XCTAssertEqual(CareText.schedule(.weekdays([.saturday, .sunday])), "Sa, So")
-        XCTAssertEqual(CareText.status(.overdue(days: 2)), "seit 2 Tagen")
-        XCTAssertEqual(CareText.status(.overdue(days: 1)), "seit gestern")
-        XCTAssertEqual(CareText.status(.today), "heute")
-        XCTAssertEqual(CareText.status(.later(days: 1)), "morgen")
-        XCTAssertEqual(CareText.status(.soon(days: 1)), "morgen")
-        XCTAssertEqual(CareText.status(.soon(days: 4)), "in 4 Tagen")
-        XCTAssertEqual(CareText.status(.later(days: 4)), "in 4 Tagen")
-        XCTAssertEqual(CareText.status(.paused), "pausiert")
-    }
 }

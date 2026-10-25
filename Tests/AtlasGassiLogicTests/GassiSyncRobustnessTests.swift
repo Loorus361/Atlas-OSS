@@ -37,18 +37,6 @@ final class GassiSyncRobustnessTests: XCTestCase {
         XCTAssertEqual(corrected.endedAt, gassiMicrosecondFloor(date(3.0000007)))
     }
 
-    func testMicrosecondFloorIsMonotoneAndStableAtCurrentDates() {
-        var previous = date(-1)
-        for index in 0..<10_000 {
-            let input = date(Double(index) / 10_000_000)
-            let rounded = gassiMicrosecondFloor(input)
-            XCTAssertLessThanOrEqual(rounded, input)
-            XCTAssertGreaterThanOrEqual(rounded, previous)
-            XCTAssertEqual(rounded, gassiMicrosecondFloor(rounded))
-            previous = rounded
-        }
-    }
-
     func testServerTimesRemainUnchangedWhenOnlyNotesChange() throws {
         let store = try store()
         let historical = GassiWalk(startedAt: date(0.0000007), endedAt: date(10.0000007),

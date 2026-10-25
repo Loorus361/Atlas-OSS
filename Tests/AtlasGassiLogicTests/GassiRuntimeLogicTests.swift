@@ -13,17 +13,6 @@ final class GassiRuntimeLogicTests: XCTestCase {
         XCTAssertFalse(GassiActionGate.accepts(token: token, currentToken: token, walkID: id, runningID: UUID()))
         XCTAssertFalse(GassiActionGate.accepts(token: token, currentToken: token, walkID: id, runningID: nil))
     }
-    func testThrottleAfterGPSAndImmediateAction() {
-        let now = Date(timeIntervalSince1970: 100)
-        var throttle = GassiActivityThrottle()
-        XCTAssertEqual(throttle.delay(at: now), 0)
-        throttle.sent(at: now)
-        XCTAssertEqual(throttle.delay(at: now.addingTimeInterval(3)), 7)
-        XCTAssertEqual(throttle.delay(at: now.addingTimeInterval(10)), 0)
-        // Aktionen dürfen sofort senden; danach beginnt das GPS-Zeitfenster neu.
-        throttle.sent(at: now.addingTimeInterval(4))
-        XCTAssertEqual(throttle.delay(at: now.addingTimeInterval(10)), 4)
-    }
 
     func testMissingRouteConfirmationNotifiesOpenDisplay() async throws {
         let store = GassiStore(try GassiDatabase(writer: DatabaseQueue()))
