@@ -226,7 +226,7 @@ der Mac zeigt korrigierte Routen unverändert an, die Mac-Korrektur folgt in #72
   Notizen. Prüfpfad `ATLAS_GASSI_STORE`, mit `ATLAS_TEST_STORE` daneben.
 - Abgleich wie Fütterung: stabile UUIDs, lokal zuerst, „noch hochzuladen“, wiederholungssicherer Upsert,
   Last-Write-Wins, Löschvermerke, Cursor je Tabelle. Routen werden erst nach Ende ihrer Runde hochgeladen.
-  Regeln in `AtlasCloud/Rules/` (Vorlage: [GASSI-CONTRACT.md](../server/notes-pilot/GASSI-CONTRACT.md)).
+  Regeln in `AtlasCloud/Rules/`.
 - `extra` zählt beim Abgleich zum Inhalt: Ein geändertes Merkmal macht die Runde lokal
   ausstehend, erzeugt eine neue Version und unterliegt denselben Konfliktregeln (`stale`, Löschvermerk).
 - Neu gesetzte Runden- und Pausenzeiten werden im Store auf Mikrosekunden normalisiert; Start wird abgerundet,

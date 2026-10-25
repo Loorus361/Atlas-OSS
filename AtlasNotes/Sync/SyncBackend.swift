@@ -1,8 +1,7 @@
 import Foundation
-import Supabase
 
-/// Gegenstelle des Abgleichs. Bis Issue #102 der eigene Server, seitdem iCloud (`CloudBackend`), das dieselben
-/// Schreibfunktionen und Tabellen nachbildet. Die Bereiche sprechen nur diese Schnittstelle an.
+/// Gegenstelle des Abgleichs: iCloud (`CloudBackend`), das die Schreibfunktionen und Tabellen des früheren Servers
+/// nachbildet (Issue #102). Die Bereiche sprechen nur diese Schnittstelle an.
 @MainActor protocol SyncBackend: AnyObject {
     func call<R: Decodable>(_ rpc: String, params: some Encodable & Sendable, coding: SyncCoding) async throws -> R
     /// Zeilen einer Tabelle mit `change_seq > after`, aufsteigend.
@@ -15,7 +14,30 @@ import Supabase
 struct SyncCoding: @unchecked Sendable {
     let encoder: JSONEncoder
     let decoder: JSONDecoder
-    static let standard = SyncCoding(encoder: PostgrestClient.Configuration.jsonEncoder, decoder: PostgrestClient.Configuration.jsonDecoder)
+    static let standard = SyncCoding(encoder: standardEncoder, decoder: standardDecoder)
+
+    /// Zeitpunkte wie der frühere Supabase-Client: ISO 8601 in UTC mit Sekundenbruchteilen, ohne Zonenangabe.
+    /// Die gespeicherten iCloud-Zeilen sind so geschrieben; die Form darf sich nicht ändern.
+    private static let dateStyle = Date.ISO8601FormatStyle().year().month().day().dateTimeSeparator(.standard)
+    private static let standardEncoder: JSONEncoder = {
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .custom { date, encoder in
+            var c = encoder.singleValueContainer()
+            try c.encode(date.formatted(dateStyle.time(includingFractionalSeconds: true)))
+        }
+        return encoder
+    }()
+    private static let standardDecoder: JSONDecoder = {
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .custom { decoder in
+            let c = try decoder.singleValueContainer()
+            let string = try c.decode(String.self)
+            if let date = (try? Date(string, strategy: dateStyle.time(includingFractionalSeconds: true)))
+                ?? (try? Date(string, strategy: dateStyle.time(includingFractionalSeconds: false))) { return date }
+            throw DecodingError.dataCorruptedError(in: c, debugDescription: "Ungültiger Zeitpunkt: \(string)")
+        }
+        return decoder
+    }()
 }
 
 extension SyncBackend {
@@ -24,32 +46,5 @@ extension SyncBackend {
     }
     func changes<R: Decodable>(_ table: String, after: Int64, limit: Int) async throws -> [R] {
         try await changes(table, after: after, limit: limit, coding: .standard)
-    }
-}
-
-/// Bisheriger Weg über den eigenen Server (Supabase). Bleibt bis zur Abschaltung des Servers als Rückweg.
-@MainActor final class ServerBackend: SyncBackend {
-    let client: SupabaseClient
-    init(client: SupabaseClient) { self.client = client }
-
-    private func postgrest(_ coding: SyncCoding) -> PostgrestClient {
-        var configuration = client.schema("public").configuration
-        configuration.encoder = coding.encoder
-        configuration.decoder = coding.decoder
-        return PostgrestClient(configuration: configuration)
-    }
-
-    func call<R: Decodable>(_ rpc: String, params: some Encodable & Sendable, coding: SyncCoding) async throws -> R {
-        try await postgrest(coding).rpc(rpc, params: params).execute().value
-    }
-
-    func changes<R: Decodable>(_ table: String, after: Int64, limit: Int, coding: SyncCoding) async throws -> [R] {
-        try await postgrest(coding).from(table).select()
-            .gt("change_seq", value: String(after)).order("change_seq", ascending: true)
-            .limit(limit).execute().value
-    }
-
-    func rows<R: Decodable>(_ table: String, id: String, coding: SyncCoding) async throws -> [R] {
-        try await postgrest(coding).from(table).select().eq("id", value: id).limit(1).execute().value
     }
 }

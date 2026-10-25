@@ -60,7 +60,7 @@ ihrer bisherigen Schreibweise übernommen. Nichts wird gespeichert, bevor Carlos
 - Alle vier Tabellen versionsgeprüft (bei Konflikt gilt die gespeicherte Fassung, Hinweis „Gesundheit“). Der Abgleich erzwingt
   keine Verweise zwischen den Tabellen; das iPhone verhindert Löschen von Rechnungen mit Einreichung oder Bescheid und
   das Entfernen beschiedener Positionen.
-- Regeln in `AtlasCloud/Rules/` (Vorlage: [GESUNDHEIT-CONTRACT.md](../server/notes-pilot/GESUNDHEIT-CONTRACT.md)).
+- Regeln in `AtlasCloud/Rules/`.
 
 ## Noch nicht umgesetzt
 

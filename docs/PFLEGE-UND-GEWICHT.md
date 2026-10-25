@@ -75,4 +75,4 @@ einem Gültigkeitstag. Die vorhandenen Pflege-/Gewichtstabellen und der bestehen
   je Tabelle.
 - Konfliktregeln: Aufgaben und Zielgewichte versionsgeprüft (wie Pläne: bei Konflikt gilt die gespeicherte Fassung, die
   App meldet es); Erledigungen und Gewichtseinträge Last-Write-Wins (wie Gaben).
-- Regeln in `AtlasCloud/Rules/` (Vorlage: [CARE-CONTRACT.md](../server/notes-pilot/CARE-CONTRACT.md)).
+- Regeln in `AtlasCloud/Rules/`.

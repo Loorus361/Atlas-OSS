@@ -1,8 +1,7 @@
 import Foundation
 import GRDB
-import Supabase
 
-/// Abgleich von Gesundheit mit den vier Servertabellen (server/notes-pilot/GESUNDHEIT-CONTRACT.md).
+/// Abgleich von Gesundheit über iCloud (vier Tabellen, Regeln in AtlasCloud/Rules).
 /// Läuft im selben Abgleich wie die Notizen mit (gleiche Anmeldung, gleiche Anstöße, ein Statuspunkt).
 /// Reihenfolge: ausstehende Änderungen hochladen, dann je Tabelle alles seit dem eigenen Cursor lesen.
 @MainActor
@@ -55,10 +54,6 @@ final class HealthSync: SyncParticipant {
         return "Die Änderung \(name) wurde nicht übernommen: Es gibt bereits einen anderen Serverstand. Angezeigt wird dieser Stand."
     }
 
-    var realtimeTables: [String] {
-        let ready = (try? store.writer.read { try HealthStore.meta("server-ready", in: $0) != nil }) ?? false
-        return ready ? HealthTable.allCases.map(\.rawValue) : []
-    }
     nonisolated static func isMissingServerSchema(code: String?) -> Bool {
         HealthServerSchema.isMissingServerSchema(code: code)
     }
@@ -97,7 +92,7 @@ final class HealthSync: SyncParticipant {
             for table in HealthTable.allCases { try await pull(table, backend) }
             if let rejected { throw rejected }
             try await store.writer.write { try HealthStore.setMeta("server-ready", Data("1".utf8), in: $0) }
-        } catch let error as PostgrestError where Self.isMissingServerSchema(code: error.code) {
+        } catch let error as CloudPushError where Self.isMissingServerSchema(code: error.code) {
             try await store.writer.write { try $0.execute(sql: "DELETE FROM local_meta WHERE key = 'server-ready'") }
             throw HealthError.invalid("Gesundheit: Servertabellen fehlen noch (011-gesundheit.sql nicht eingespielt). Einträge bleiben auf diesem Gerät gespeichert.")
         }
@@ -125,7 +120,7 @@ final class HealthSync: SyncParticipant {
             let response: HealthPushResponse<S>
             do {
                 response = try await backend.call(table.rpc, params: try params(sent))
-            } catch let error as PostgrestError where error.code == "22023" {
+            } catch let error as CloudPushError where error.code == "22023" {
                 rejected = error  // bleibt ausstehend; nachfolgende Zeilen trotzdem hochladen
                 let reason = error.message
                 try await store.writer.write { db in

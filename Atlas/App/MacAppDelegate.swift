@@ -3,7 +3,7 @@ import AppKit
 /// Empfängt das stille iCloud-Signal (Issue #102) und stößt den Abgleich an.
 final class MacAppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
-        if SyncMode.current == .icloud { NSApp.registerForRemoteNotifications() }
+        NSApp.registerForRemoteNotifications()
         DailyBackup.start()
     }
 

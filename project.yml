@@ -23,28 +23,17 @@ packages:
   GRDB:
     url: https://github.com/groue/GRDB.swift
     exactVersion: 7.11.1
-  Supabase:
-    url: https://github.com/supabase/supabase-swift
-    exactVersion: 2.55.2
 targets:
   Atlas:
     type: application
     platform: macOS
     sources: [Atlas, AtlasNotes, AtlasCare, AtlasRhythm, AtlasRosie, AtlasGassi, AtlasPrivate, AtlasHealth, AtlasCloud]
-    configFiles:
-      Debug: config/AtlasServer.xcconfig
-      Release: config/AtlasServer.xcconfig
-      Beta: config/AtlasBeta.xcconfig
     info:
       path: Atlas/Info.plist
       properties:
-        AtlasServerHost: $(ATLAS_SERVER_HOST)
-        AtlasAnonKey: $(ATLAS_ANON_KEY)
-        AtlasSyncBackend: $(ATLAS_SYNC_BACKEND)
         AtlasIsBeta: $(ATLAS_IS_BETA)
     dependencies:
       - package: GRDB
-      - package: Supabase
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: org.example.Atlas.Layouts
@@ -79,17 +68,10 @@ targets:
     type: application
     platform: iOS
     sources: [AtlasPhone, AtlasNotes, AtlasCare, AtlasRhythm, AtlasRosie, AtlasGassi, AtlasPrivate, AtlasHealth, AtlasReminders, AtlasCloud, AtlasPhoneWidgets/Shared]
-    configFiles:
-      Debug: config/AtlasServer.xcconfig
-      Release: config/AtlasServer.xcconfig
-      Beta: config/AtlasBeta.xcconfig
     info:
       path: AtlasPhone/Info.plist
       properties:
-        AtlasServerHost: $(ATLAS_SERVER_HOST)
-        AtlasAnonKey: $(ATLAS_ANON_KEY)
         AtlasAppGroup: $(ATLAS_APP_GROUP)
-        AtlasSyncBackend: $(ATLAS_SYNC_BACKEND)
         NSSupportsLiveActivities: true
         # fetch: Hintergrundaktualisierung der Erinnerungen (Issue #57, docs/ERINNERUNGEN.md).
         # remote-notification: stilles iCloud-Signal bei Änderungen auf einem anderen Gerät (Issue #102).
@@ -100,7 +82,6 @@ targets:
         NSLocationWhenInUseUsageDescription: Atlas zeichnet während einer gestarteten Gassirunde die Route auf. Atlas speichert die Punkte und gleicht sie zwischen deinen Geräten ab.
     dependencies:
       - package: GRDB
-      - package: Supabase
       - target: AtlasPhoneWidgets
     settings:
       base:

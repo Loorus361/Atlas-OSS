@@ -32,10 +32,6 @@ struct MacSyncStatus: View {
 
 struct MacSyncDetail: View {
     @Environment(NotesModel.self) private var model
-    @State private var email = ""
-    @State private var password = ""
-    @State private var signingIn = false
-    @State private var signInError: String?
 
     private var sync: SyncEngine { model.sync }
 
@@ -54,54 +50,15 @@ struct MacSyncDetail: View {
                     Spacer()
                     if sync.isSyncing { ProgressView().controlSize(.small) }
                     Button("Jetzt abgleichen") { Task { await sync.syncNow() } }
-                        .disabled(sync.serverHost == nil && !sync.usesICloud)
                 }
             }
             Section("Konto") {
-                if sync.usesICloud {
-                    LabeledContent("Abgleich", value: "iCloud")
-                    Text("Verwendet das iCloud-Konto, mit dem dieser Mac angemeldet ist.")
-                        .font(.callout).foregroundStyle(Palette.muted)
-                } else {
-                LabeledContent("Server", value: sync.serverHost ?? "nicht eingerichtet")
-                if sync.serverHost != nil {
-                    if let signed = sync.signedInEmail {
-                        LabeledContent("Angemeldet", value: signed)
-                        HStack {
-                            Spacer()
-                            Button("Auf diesem Mac abmelden") { Task { await sync.signOut() } }
-                        }
-                    } else {
-                        TextField("E-Mail", text: $email).textContentType(.username)
-                        SecureField("Passwort", text: $password).textContentType(.password)
-                        if let signInError { Text(signInError).font(.callout).foregroundStyle(.red) }
-                        HStack {
-                            Spacer()
-                            if signingIn { ProgressView().controlSize(.small) }
-                            Button("Anmelden", action: signIn)
-                                .keyboardShortcut(.defaultAction)
-                                .disabled(email.isEmpty || password.isEmpty || signingIn)
-                        }
-                    }
-                }
-                }
+                LabeledContent("Abgleich", value: "iCloud")
+                Text("Verwendet das iCloud-Konto, mit dem dieser Mac angemeldet ist.")
+                    .font(.callout).foregroundStyle(Palette.muted)
             }
         }
         .formStyle(.grouped)
-    }
-
-    private func signIn() {
-        signingIn = true
-        signInError = nil
-        Task {
-            do {
-                try await sync.signIn(email: email.trimmingCharacters(in: .whitespaces), password: password)
-                password = ""
-            } catch {
-                signInError = "Anmeldung fehlgeschlagen: \(error.localizedDescription)"
-            }
-            signingIn = false
-        }
     }
 
     private func format(_ date: Date) -> String {

@@ -17,7 +17,7 @@ außen (KI, andere Dienste) nur über den lokalen MCP-Server am Mac; er sieht de
 
 Die früheren Serverfunktionen `push_*` sind auf dem Gerät nachgebildet (`AtlasCloud/Rules/`, je Bereich eine Datei):
 gleiche Antworten (`ok`, `stale`, `conflict`), gleiche Versions-, Lösch- und Konfliktregeln, gleiche Fehlercodes.
-Die SQL-Migrationen in `server/notes-pilot/` sind die Vorlage; Tests prüfen die Signaturen dagegen. iCloud (CloudKit,
+Die Regeln sind seit der Serverabschaltung die einzige Fassung (frühere SQL-Migrationen in der Git-Historie); Rundlauftests je Bereich prüfen Parameter und Antworten. iCloud (CloudKit,
 private Datenbank, Zone „Atlas“, je Zeile ein Datensatz `AtlasRow`) ist nur der Speicher.
 
 - **Schreiben:** Entscheidung auf einem vollständig eingelesenen Stand mit gemeinsamer Revisionszeile. Hauptänderung,

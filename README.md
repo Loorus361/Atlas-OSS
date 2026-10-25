@@ -36,7 +36,6 @@ Details, Prüfwege und Beta: [ENTWICKLUNG.md](docs/ENTWICKLUNG.md).
 | [docs/GESUNDHEIT.md](docs/GESUNDHEIT.md) | Gesundheit: Rechnungen, Einreichungen, Bescheide, Scan |
 | [docs/ERINNERUNGEN.md](docs/ERINNERUNGEN.md) | Erinnerungen: gemeinsamer Kern, Rosie, Routinen |
 | [docs/CLOUD.md](docs/CLOUD.md) | Arbeit in der Linux-Cloud ohne Xcode |
-| [docs/VPS-STAND.md](docs/VPS-STAND.md) | Früherer Server (bis zur Abschaltung nur lesbar) |
 | [docs/design/GESTALTUNG.md](docs/design/GESTALTUNG.md) | Abgenommene Gestaltung Mac und iPhone |
 | `Atlas/` | Mac-App |
 | `AtlasPhone/` | iPhone-App (Oberfläche D in `DesignD/`, Bausteine `Design/Papier/`) |
@@ -45,8 +44,7 @@ Details, Prüfwege und Beta: [ENTWICKLUNG.md](docs/ENTWICKLUNG.md).
 | `AtlasCloud/` | iCloud-Transport, atomarer Abgleich, Fachregeln aller Bereiche |
 | `AtlasPhoneWidgets/` | Live Activity und Gassi-Schalter |
 | `Tests/` | Gezielte Logik- und Speichertests je Kern |
-| `server/notes-pilot/` | Früherer Server: Migrationen und Verträge (Grundlage der Regeln in `AtlasCloud/Rules/`) |
-| `config/`, `script/` | Build-Einstellungen; Bauen, Installieren, Beta-Daten, MCP-Server |
+| `script/` | Bauen, Installieren, Beta-Daten, MCP-Server |
 | `local-data/` | Private Importquellen und Sicherungen; nicht in Git |
 
 `project.yml` ist die Quelle des Xcode-Projekts. Die Bundle-ID `org.example.Atlas.Layouts` bleibt aus
