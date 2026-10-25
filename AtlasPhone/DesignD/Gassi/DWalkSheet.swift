@@ -36,12 +36,13 @@ struct DWalkMissingView: View {
     }
 }
 
-/// Pause/Fortsetzen, Beenden und Laufzeit wie die Leiste unten (D3), für das Detail der laufenden Runde.
-/// Beenden öffnet danach das Bewertungsblatt (D9).
+/// Pause/Fortsetzen, Beenden und Laufzeit (D3): in der Leiste unten und im Detail der laufenden Runde.
+/// Beenden öffnet danach das Bewertungsblatt (D9). Mit `onOpen` öffnet Tippen auf die Zeit die Runde.
 struct DWalkControlBar: View {
     @Environment(GassiModel.self) private var gassi
     @Environment(DNavigation.self) private var nav
     let walk: GassiWalk
+    var onOpen: (() -> Void)?
 
     var body: some View {
         HStack(spacing: 8) {
@@ -63,23 +64,30 @@ struct DWalkControlBar: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Gassi beenden")
-            VStack(alignment: .trailing, spacing: 0) {
-                if walk.isPaused {
-                    Text("Pause").font(.caption.weight(.semibold)).foregroundStyle(Paper.secondary)
-                }
-                Text(timerInterval: walk.activeClockStart...Date.distantFuture, pauseTime: walk.openPauseStart,
-                     countsDown: false)
-                    .font(.title2.weight(.bold)).monospacedDigit().foregroundStyle(Paper.ink).lineLimit(1)
-                    .minimumScaleFactor(0.5)
+            if let onOpen {
+                Button(action: onOpen) { clock.contentShape(.rect) }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(walk.isPaused ? "Runde pausiert, öffnen" : "Laufende Runde öffnen")
+            } else {
+                clock.accessibilityElement(children: .combine)
             }
-            .frame(maxWidth: .infinity, minHeight: 44, alignment: .trailing)
-            .accessibilityElement(children: .combine)
         }
         .padding(.leading, 7).padding(.trailing, 18)
         .frame(height: 58)
         .glassEffect(.regular.tint(Paper.card.opacity(0.6)), in: .capsule)
-        .padding(.horizontal, 16).padding(.top, 8).padding(.bottom, 4)
-        // Wie die Leiste: bei sehr großer Schrift einzeilig und lesbar.
-        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+    }
+
+    private var clock: some View {
+        VStack(alignment: .trailing, spacing: 0) {
+            if walk.isPaused {
+                Text("Pause").font(.caption.weight(.semibold)).foregroundStyle(Paper.secondary)
+            }
+            Text(timerInterval: walk.activeClockStart...Date.distantFuture, pauseTime: walk.openPauseStart,
+                 countsDown: false)
+                .font(.title2.weight(.bold)).monospacedDigit().foregroundStyle(Paper.ink).lineLimit(1)
+                // Lange Laufzeiten bei großer Schrift verkleinern statt abschneiden.
+                .minimumScaleFactor(0.5)
+        }
+        .frame(maxWidth: .infinity, minHeight: 44, alignment: .trailing)
     }
 }

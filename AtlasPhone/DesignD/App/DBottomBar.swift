@@ -20,7 +20,7 @@ struct DBottomBar: View {
     private var bar: some View {
         HStack(spacing: 10) {
             if let walk = gassi.running {
-                runningCapsule(walk)
+                DWalkControlBar(walk: walk) { nav.present(.walk(walk.id)) }
                 captureButton(compact: true)
             } else {
                 startButton
@@ -73,47 +73,5 @@ struct DBottomBar: View {
         .buttonStyle(.plain)
         .glassEffect(.regular.tint(Paper.card.opacity(0.6)).interactive(), in: .circle)
         .accessibilityLabel("Suche, Verlauf, Notizen")
-    }
-
-    private func runningCapsule(_ walk: GassiWalk) -> some View {
-        HStack(spacing: 8) {
-            Button { walk.isPaused ? gassi.resume() : gassi.pause() } label: {
-                Image(systemName: walk.isPaused ? "play.fill" : "pause.fill").font(.subheadline.weight(.bold))
-                    .foregroundStyle(Paper.ink)
-                    .frame(width: 44, height: 44).background(Paper.surface, in: .circle)
-                    .contentTransition(.symbolEffect(.replace))
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(walk.isPaused ? "Fortsetzen" : "Pause")
-            Button {
-                let id = walk.id
-                gassi.finish()
-                if gassi.running == nil { nav.present(.rating(id)) }
-            } label: {
-                Image(systemName: "stop.fill").font(.subheadline).foregroundStyle(Paper.onInk)
-                    .frame(width: 44, height: 44).background(Paper.ink, in: .circle)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Gassi beenden")
-            Button { nav.present(.walk(walk.id)) } label: {
-                VStack(alignment: .trailing, spacing: 0) {
-                    if walk.isPaused {
-                        Text("Pause").font(.caption.weight(.semibold)).foregroundStyle(Paper.secondary)
-                    }
-                    Text(timerInterval: walk.activeClockStart...Date.distantFuture, pauseTime: walk.openPauseStart,
-                         countsDown: false)
-                        .font(.title2.weight(.bold)).monospacedDigit().foregroundStyle(Paper.ink).lineLimit(1)
-                        // Lange Laufzeiten bei großer Schrift verkleinern statt abschneiden.
-                        .minimumScaleFactor(0.5)
-                }
-                .frame(maxWidth: .infinity, minHeight: 44, alignment: .trailing)
-                .contentShape(.rect)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(walk.isPaused ? "Runde pausiert, öffnen" : "Laufende Runde öffnen")
-        }
-        .padding(.leading, 7).padding(.trailing, 18)
-        .frame(height: 58)
-        .glassEffect(.regular.tint(Paper.card.opacity(0.6)), in: .capsule)
     }
 }

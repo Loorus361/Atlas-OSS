@@ -46,7 +46,12 @@ struct DRunningWalkView: View {
         }
         .scrollDismissesKeyboard(.interactively)
         .background(Paper.background)
-        .safeAreaInset(edge: .bottom, spacing: 0) { DWalkControlBar(walk: walk) }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            DWalkControlBar(walk: walk)
+                .padding(.horizontal, 16).padding(.top, 8).padding(.bottom, 4)
+                // Wie die Leiste: bei sehr großer Schrift einzeilig und lesbar.
+                .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+        }
         .sheet(isPresented: $correctingStart) { DWalkTimeSheet(walk: walk) }
     }
 

@@ -42,15 +42,7 @@ struct DCareTasksView: View {
 
     private func row(_ state: CareTaskState) -> some View {
         let done = care.doneToday(state.id)
-        let control: PaperRow.Control = if done?.weightID != nil {
-            .doneMark
-        } else if done == nil && state.task.recordsWeight {
-            .plus(.rosie, label: "Gewicht eintragen", action: { nav.present(.weighRosie) })
-        } else {
-            .check(done: done != nil,
-                   label: done == nil ? "\(state.task.title) abhaken" : "\(state.task.title) erledigt, zurücknehmen",
-                   action: { toggle(state) })
-        }
+        let control = PaperRow.Control.care(state, done: done, weigh: { nav.present(.weighRosie) }, toggle: { toggle(state) })
         let overdue = if case .overdue = state.status { true } else { false }
         return PaperRow(control: control, title: state.task.title, subtitle: CareText.rule(state.task),
                         trailing: done.map { "erledigt \(DayKey.time($0.doneAt))" } ?? CareText.status(state.status),
@@ -58,16 +50,34 @@ struct DCareTasksView: View {
                         onOpen: { nav.push(.careTask(state.id)) })
     }
 
-    /// Tag vorher auffrischen und die heutige Erledigung neu bestimmen.
     private func toggle(_ state: CareTaskState) {
-        if CareDay.string(.now) != care.today { care.refreshDay() }
-        do {
-            if let done = care.doneToday(state.id) {
-                try withAnimation { try care.undoCompletion(done.id) }
-            } else {
-                _ = try withAnimation { try care.complete(state.id) }
-            }
-        } catch { self.error = error.localizedDescription }
+        do { try care.toggleToday(state.id) } catch { self.error = error.localizedDescription }
+    }
+}
+
+extension PaperRow.Control {
+    /// Kreis einer Pflegeaufgabe: Wiegen-Aufgaben öffnen das Wiegen, sonst abhaken bzw. zurücknehmen.
+    static func care(_ state: CareTaskState, done: CareCompletion?, weigh: @escaping () -> Void,
+                     toggle: @escaping () -> Void) -> PaperRow.Control {
+        if done?.weightID != nil { return .doneMark }
+        if done == nil && state.task.recordsWeight { return .plus(.rosie, label: "Gewicht eintragen", action: weigh) }
+        return .check(done: done != nil,
+                      label: done == nil ? "\(state.task.title) abhaken" : "\(state.task.title) erledigt, zurücknehmen",
+                      action: toggle)
+    }
+}
+
+extension CareModel {
+    /// Tag vorher auffrischen und die heutige Erledigung umschalten. Gibt zurück, ob die Aufgabe jetzt erledigt ist.
+    @discardableResult
+    func toggleToday(_ id: UUID) throws -> Bool {
+        if CareDay.string(.now) != today { refreshDay() }
+        if let done = doneToday(id) {
+            try withAnimation { try undoCompletion(done.id) }
+            return false
+        }
+        _ = try withAnimation { try complete(id) }
+        return true
     }
 }
 

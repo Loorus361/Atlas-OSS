@@ -140,7 +140,6 @@
 		4A7EAAAD0AA6C2B102D17592 /* PrivateText.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1A77C82D5CC7D207C715B16 /* PrivateText.swift */; };
 		4ABFD5DC7E3B939BBC5D6EB5 /* GassiSyncSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5BBD4E36CFA3BBF8CBFFA948 /* GassiSyncSupport.swift */; };
 		4B1452BE8C3EA42C0B2020ED /* WebFeedingArchive.swift in Sources */ = {isa = PBXBuildFile; fileRef = 431B77DF9EB982DCCBD261BB /* WebFeedingArchive.swift */; };
-		4B7B2A518F3BA37174A64EB6 /* CareModel+Today.swift in Sources */ = {isa = PBXBuildFile; fileRef = A4949ADEDD69CF15DFF584F3 /* CareModel+Today.swift */; };
 		4BE248D08410284AE933929E /* FormSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 29B18EF94B7B791CC2B2D8D0 /* FormSheet.swift */; };
 		4C66AC233658EFDBA559F4E0 /* HealthText.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D22A5662F1191CED2497BB2 /* HealthText.swift */; };
 		4CC4E8FEABD74CF98193A55F /* UnitField.swift in Sources */ = {isa = PBXBuildFile; fileRef = C6CBCF30D4D2673FD56EF663 /* UnitField.swift */; };
@@ -695,7 +694,6 @@
 		A1A77C82D5CC7D207C715B16 /* PrivateText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrivateText.swift; sourceTree = "<group>"; };
 		A3C6EB3B735F65AEA8E92DB7 /* FeedingEntryRules.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeedingEntryRules.swift; sourceTree = "<group>"; };
 		A3E74427A8E8E58B71DA8EAF /* FeedingDayBoundary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeedingDayBoundary.swift; sourceTree = "<group>"; };
-		A4949ADEDD69CF15DFF584F3 /* CareModel+Today.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CareModel+Today.swift"; sourceTree = "<group>"; };
 		A689C49815FB026182F82F96 /* GassiArchive.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GassiArchive.swift; sourceTree = "<group>"; };
 		A75E197E5FE8A4D82355FB79 /* GassiCorrectionStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GassiCorrectionStore.swift; sourceTree = "<group>"; };
 		A795E8903A619DB6E3597DB9 /* DHealthCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DHealthCard.swift; sourceTree = "<group>"; };
@@ -1145,7 +1143,6 @@
 		4C4D83A8E76BF050CDC54457 /* Care */ = {
 			isa = PBXGroup;
 			children = (
-				A4949ADEDD69CF15DFF584F3 /* CareModel+Today.swift */,
 				DE7032B9DC601121D8E55BDE /* WeighMode.swift */,
 			);
 			path = Care;
@@ -2217,7 +2214,6 @@
 				4DBDE04809F9B613F01CF5A2 /* CareDay.swift in Sources */,
 				F1DCA48DE524C5C5D38B612D /* CareDerivation.swift in Sources */,
 				EA748AED2FD8FDA99FE344F0 /* CareDisplay.swift in Sources */,
-				4B7B2A518F3BA37174A64EB6 /* CareModel+Today.swift in Sources */,
 				0A42DBD812B15A3FBAD75407 /* CareModel.swift in Sources */,
 				3608BE76EE74E1F0D9872E14 /* CareRecords.swift in Sources */,
 				C598FFCD35AF91826CF5AA0B /* CareRows.swift in Sources */,
