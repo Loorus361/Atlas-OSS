@@ -120,11 +120,6 @@ public struct GassiWalk: Identifiable, Codable, Equatable, Sendable {
     /// Ob die Runde Pausen hat (hart oder markiert).
     public var hasPauses: Bool { !pauses.isEmpty || !restMarks.isEmpty }
 
-    public func requiresEditConfirmation(at now: Date) -> Bool {
-        guard let endedAt else { return false }
-        return now.timeIntervalSince(endedAt) >= 5 * 60
-    }
-
     public init(id: UUID = UUID(), startedAt: Date, endedAt: Date? = nil,
                 timeZoneID: String = TimeZone.current.identifier, recordRoute: Bool = false,
                 pauses: [GassiPause] = []) {

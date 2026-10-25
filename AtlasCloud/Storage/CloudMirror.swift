@@ -121,10 +121,6 @@ struct CloudMirror: Sendable {
         }
     }
 
-    func allEntries() throws -> [Entry] {
-        try writer.read { db in try Row.fetchAll(db, sql: "SELECT * FROM cloud_rows ORDER BY change_seq").map(Self.decode) }
-    }
-
     /// Revisionszeile zählt nicht zu den fachlichen Zeilen/Lesecursorn.
     func revision() throws -> CloudItem? {
         try meta("revision").map { try JSONDecoder().decode(CloudItem.self, from: $0) }
@@ -183,11 +179,6 @@ struct CloudMirror: Sendable {
 
     func acknowledgeRecovery(_ entries: [(String, String)]) throws {
         try accept([], recovery: entries)
-    }
-
-    /// Nach Verlust der iCloud-Zone: Systemfelder verwerfen, damit alle Zeilen neu angelegt werden.
-    func forgetSystemFields() throws {
-        try writer.write { try $0.execute(sql: "UPDATE cloud_rows SET system_fields = NULL") }
     }
 
     func meta(_ key: String) throws -> Data? { try writer.read { try Self.meta(key, in: $0) } }

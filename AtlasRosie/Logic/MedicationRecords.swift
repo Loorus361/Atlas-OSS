@@ -31,11 +31,6 @@ extension MedicationSlot {
         return parts.hour! * 60 + parts.minute! >= dueMinute
     }
 
-    /// Früheste noch nicht fällige Tageszeit unter `slots`, z. B. für „Als Nächstes: Nachmittags ab 13:30 Uhr“.
-    static func nextUpcoming(among slots: some Sequence<MedicationSlot>, at date: Date) -> MedicationSlot? {
-        slots.filter { !$0.isDue(at: date) }.min { $0.dueMinute < $1.dueMinute }
-    }
-
     /// Tageszeit, in die eine Uhrzeit fällt (Grenzen wie `dueMinute`). Einnahmezeiten mit Uhrzeit (Issue #84) tragen
     /// sie weiter mit, weil Server und Gaben eine Tageszeit verlangen; maßgeblich für „fällig“ ist die Uhrzeit.
     /// Vorschlag, wenn eine Einnahmezeit nur mit Tageszeit eine Uhrzeit bekommt (Formularvorgabe, keine Fälligkeit).

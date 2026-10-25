@@ -95,12 +95,6 @@ final class RosieReminders {
         settings.reminders.append(.new(area: Self.area, time: time, options: RosieReminderTopics()))
     }
 
-    func removeReminders(at offsets: IndexSet) {
-        var list = settings.reminders
-        for index in offsets.sorted(by: >) where list.indices.contains(index) { list.remove(at: index) }
-        settings.reminders = list
-    }
-
     func removeReminder(id: String) {
         settings.reminders.removeAll { $0.id == id }
     }

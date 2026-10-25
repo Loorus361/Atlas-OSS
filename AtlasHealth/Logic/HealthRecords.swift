@@ -39,7 +39,6 @@ struct HealthInvoice: Identifiable, Codable, Equatable, Sendable {
     var note: String?
 
     var total: Decimal { positions.reduce(0) { $0 + $1.amount } }
-    var insurerPercent: Int { 100 - beihilfePercent }
     /// Jahr der Leistung (Behandlung, sonst Rechnung) für die Beitragsrückerstattung.
     var serviceYear: Int { Int((treatmentDay ?? invoiceDay).prefix(4)) ?? 0 }
 }
