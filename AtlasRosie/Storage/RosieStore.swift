@@ -103,11 +103,6 @@ final class RosieStore: Sendable {
         try row.update(db)
     }
 
-    /// IDs aller nicht gelöschten Datensätze einer Art (für den Abgleich eines Gesamtstands).
-    static func liveIDs<R: RosieRow>(_ type: R.Type, in db: Database) throws -> Set<String> {
-        Set(try String.fetchAll(db, sql: "SELECT id FROM \(R.databaseTableName) WHERE deleted_at IS NULL"))
-    }
-
     // MARK: Nur lokale Werte
 
     static func meta(_ key: String, in db: Database) throws -> Data? {

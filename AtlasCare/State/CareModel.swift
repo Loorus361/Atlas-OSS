@@ -32,10 +32,8 @@ final class CareModel {
         do { return try CareModel(store: CareStore(CareDatabase.open(at: CareDatabase.defaultURL()))) }
         catch { return CareModel(store: nil, loadError: error.localizedDescription) }
     }
-    var dueTasks: [CareTaskState] { tasks.filter { $0.status.rank < 2 } }
     var currentTarget: WeightTarget? { CareDerivation.target(on: today, targets: targets) }
     var latestWeight: WeightEntry? { weights.first }
-    var hasWeighTask: Bool { tasks.contains { $0.task.recordsWeight && $0.task.pausedAt == nil } }
     func history(for taskID: UUID) -> [CareCompletion] { recentCompletions.filter { $0.taskID == taskID } }
 
     private func apply(_ snapshot: CareSnapshot) {

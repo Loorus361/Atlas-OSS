@@ -29,9 +29,6 @@ import Testing
         #expect(MedicationSlot.evening.isDue(at: at("2026-12-01T16:30:00Z")))    // 17:30 Winterzeit
         #expect(MedicationSlot.night.dueMinute == MedicationSlot.evening.dueMinute)
         #expect(MedicationSlot.afternoon.dueTime == "13:30")
-        let morning = at("2026-09-27T06:00:00Z")                                 // 08:00
-        #expect(MedicationSlot.nextUpcoming(among: [.evening, .afternoon, .morning], at: morning) == .afternoon)
-        #expect(MedicationSlot.nextUpcoming(among: [.morning], at: morning) == nil)
     }
 
     @Test func deleteUnusedMedicationPreservesOthersAndRejectsHistory() throws {

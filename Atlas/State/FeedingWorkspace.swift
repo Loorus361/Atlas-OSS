@@ -46,7 +46,6 @@ final class FeedingWorkspace {
     func historyDay(_ key: String) -> FeedingDay? {
         key == selectedDay ? day : key == activeKey ? activeDay : nil
     }
-    var historyDays: [String] { Set((archive?.days ?? []) + Array(document.days.keys)).sorted(by: >) }
     var isToday: Bool { selectedDay == today }
     var schedules: [MedicationSchedule] { document.schedules.filter { $0.applies(to: selectedDay) } }
     var currentPlan: FeedingPlan? {

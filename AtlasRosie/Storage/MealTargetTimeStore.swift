@@ -23,11 +23,6 @@ extension RosieStore {
 
     func mealTargetTimes() throws -> MealTargetTimes { try writer.read(Self.mealTargetTimes) }
 
-    /// Setzt oder entfernt (`nil`) die Richtzeit einer Mahlzeitnummer.
-    func setMealTargetTime(number: Int, minute: Int?) throws {
-        try setMealTargetTimes([number: minute])
-    }
-
     /// Mehrere Änderungen in einer Transaktion: Entweder gelten alle oder keine. Nicht genannte Nummern bleiben unberührt.
     func setMealTargetTimes(_ changes: [Int: Int?]) throws {
         for (number, minute) in changes { try MealTargetTimes.validate(number: number, minute: minute) }

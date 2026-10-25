@@ -24,14 +24,6 @@ struct AtlasDateButton: View {
     }
 }
 
-struct AtlasInput: ViewModifier {
-    func body(content: Content) -> some View {
-        content.textFieldStyle(.plain).padding(.horizontal, 12).padding(.vertical, 10)
-            .background(Palette.surface, in: .rect(cornerRadius: 8))
-            .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(Palette.line) }
-    }
-}
-
 private struct DateButtonAppearance: ViewModifier {
     let plain: Bool
     func body(content: Content) -> some View {

@@ -28,7 +28,6 @@ struct HealthPositionStatus: Equatable, Sendable {
     func reimbursed(_ payer: HealthPayer) -> Decimal {
         if case .settled(let value, _, _) = claims[payer] { value } else { prior[payer] ?? 0 }
     }
-    var reimbursedTotal: Decimal { HealthPayer.allCases.reduce(0) { $0 + reimbursed($1) } }
 }
 
 /// Beträge einer Rechnung (oder Summe mehrerer) nach Stand, je Kostenträger und gesamt.
