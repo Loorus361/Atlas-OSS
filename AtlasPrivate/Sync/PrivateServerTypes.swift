@@ -178,11 +178,3 @@ enum PrivateTable: String, CaseIterable, Sendable {
     }
     var rpc: String { "push_" + local }
 }
-
-/// Auch im Logikpaket prüfbar; PrivateSync selbst kompiliert nur in den Apps.
-enum PrivateServerSchema {
-    static func isMissingServerSchema(code: String?) -> Bool {
-        guard let code else { return false }
-        return ["PGRST205", "PGRST202", "42P01", "42883"].contains(code)
-    }
-}

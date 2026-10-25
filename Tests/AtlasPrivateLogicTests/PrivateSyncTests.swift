@@ -111,8 +111,4 @@ final class PrivateSyncTests: XCTestCase {
         }
         XCTAssertEqual(try store.snapshot().trackers.first { $0.id == tracker.id }?.title, "Neu")
     }
-    func testMissingSchemaCodes() {
-        for code in ["PGRST205", "PGRST202", "42P01", "42883"] { XCTAssertTrue(PrivateServerSchema.isMissingServerSchema(code: code)) }
-        for code in [nil, "22023", "42501", "PGRST301", ""] { XCTAssertFalse(PrivateServerSchema.isMissingServerSchema(code: code)) }
-    }
 }

@@ -71,26 +71,20 @@ private struct DSyncStatusSection: View {
             DSyncValueRow(title: "Letzter Versuch", value: sync.lastAttempt.map(format) ?? "–")
             DSyncValueRow(title: "Ausstehend", value: "\(sync.snapshot.pending)")
             DSyncValueRow(title: "Konflikte", value: "\(sync.snapshot.conflicts)")
-            if sync.snapshot.connection != .notConfigured {
-                Button {
-                    Task { await sync.syncNow() }
-                } label: {
-                    HStack(spacing: 12) {
-                        Text("Jetzt abgleichen").fixedSize(horizontal: false, vertical: true)
-                        Spacer(minLength: 8)
-                        if sync.isSyncing { ProgressView().tint(Paper.ink) }
-                    }
-                    .frame(minHeight: 44)
+            Button {
+                Task { await sync.syncNow() }
+            } label: {
+                HStack(spacing: 12) {
+                    Text("Jetzt abgleichen").fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 8)
+                    if sync.isSyncing { ProgressView().tint(Paper.ink) }
                 }
+                .frame(minHeight: 44)
             }
         } header: {
             Text("Notizen")
         } footer: {
             VStack(alignment: .leading, spacing: 8) {
-                if sync.snapshot.connection == .notConfigured {
-                    Text("Nur lokal: Notizen bleiben auf diesem iPhone. Es ist kein Server eingerichtet.")
-                        .foregroundStyle(Paper.secondary)
-                }
                 if let error = sync.lastError {
                     Text(error).foregroundStyle(Paper.overdue)
                 }

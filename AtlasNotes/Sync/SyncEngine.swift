@@ -18,7 +18,7 @@ import Observation
 /// Anstöße: App aktiv, Netzwechsel, lokale Änderung, stilles iCloud-Signal, Ziehen zum Aktualisieren, etwa jede Minute.
 @MainActor @Observable
 final class SyncEngine {
-    private(set) var snapshot = SyncSnapshot(connection: .notConfigured, lastSuccess: nil, pending: 0, conflicts: 0)
+    private(set) var snapshot = SyncSnapshot(connection: .starting, lastSuccess: nil, pending: 0, conflicts: 0)
     private(set) var isSyncing = false
     private(set) var lastError: String?
     private(set) var lastAttempt: Date?

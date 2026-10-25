@@ -144,7 +144,9 @@ struct SyncHealthTests {
         s = base; s.connection = .failing(since: now.addingTimeInterval(-3600))
         #expect(SyncHealth.evaluate(s, now: now) == .problem)
         s = base; s.connection = .signedOut
-        #expect(SyncHealth.evaluate(s, now: now) == .problem)
+        #expect(SyncHealth.evaluate(s, now: now) == .problem)        // App-Start vor dem ersten Abgleich: gelb „Wird geprüft“, nie rot (#107).
+        let starting = SyncSnapshot(connection: .starting, lastSuccess: nil, pending: 0, conflicts: 0)
+        #expect(SyncHealth.evaluate(starting, now: now) == .attention && SyncHealth.label(starting, now: now) == "Wird geprüft")
     }
 
     @Test func linkDetectionAndTitle() {

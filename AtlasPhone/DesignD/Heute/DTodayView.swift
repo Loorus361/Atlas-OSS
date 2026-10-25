@@ -106,7 +106,7 @@ struct DSyncStateRow: View {
         case .offline: parts.append("Offline")
         case .failing: parts.append("Abgleich gestört")
         case .signedOut: parts.append("Nicht angemeldet")
-        case .reachable, .notConfigured: break
+        case .reachable, .starting: break
         }
         guard !parts.isEmpty || s.conflicts > 0 else { return nil }
         if s.pending > 0 { parts.append("\(s.pending) ausstehend") }
