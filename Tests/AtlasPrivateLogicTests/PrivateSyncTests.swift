@@ -4,6 +4,19 @@ import GRDB
 
 final class PrivateSyncTests: XCTestCase {
     let date = Date(timeIntervalSince1970: 1_790_000_000.123456)
+    func roundTrip<S: PrivateServerRecord, P: Encodable>(_ row: S.Row, params: P, server: S.Type) throws {
+        let encoded = String(decoding: try JSONEncoder().encode(params), as: UTF8.self)
+        let renamed = encoded.replacingOccurrences(of: "\"p_", with: "\"")
+        let json = String(renamed.dropLast()) + ",\"version\":1,\"change_seq\":7,\"deleted_at\":null}"
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .custom { decoder in
+            let text = try decoder.singleValueContainer().decode(String.self)
+            return try Date(text, strategy: .iso8601.year().month().day().dateTimeSeparator(.standard).time(includingFractionalSeconds: true))
+        }
+        let decoded = try decoder.decode(S.self, from: Data(json.utf8))
+        var expected = row; expected.server_version = 1; expected.pending = false
+        XCTAssertEqual(try decoded.row(), expected)
+    }
     func testRejectedPageAndCursorThenRecovery() throws {
         let store = try PrivateStore(PrivateDatabase(writer: DatabaseQueue()))
         let id = UUID().uuidString.lowercased()
@@ -60,6 +73,24 @@ final class PrivateSyncTests: XCTestCase {
         XCTAssertEqual(try store.snapshot().weights.count, 501)
     }
 
+    func testAllParamsRoundTripWithExplicitNullsAndDecimals() throws {
+        let tracker = PrivateTrackerRow(PrivateTracker(title: "Test", unit: nil, defaultAmount: Decimal(string: "1.234")))
+        let intake = PrivateIntakeRow(PrivateIntake(trackerID: PrivateTracker.psylliumID, day: PrivateDay.string(date), takenAt: date,
+            amount: Decimal(string: "99999.999"), unit: nil, note: nil))
+        let weight = PrivateWeightRow(PrivateWeight(day: PrivateDay.string(date), measuredAt: date, kg: Decimal(string: "299.99")!))
+        let target = PrivateWeightTargetRow(PrivateWeightTarget(kg: Decimal(string: "80.01")!, validFrom: "2026-09-01"))
+        try roundTrip(tracker, params: PrivateTrackerParams(row: tracker), server: PrivateServerTracker.self)
+        try roundTrip(intake, params: PrivateIntakeParams(row: intake), server: PrivateServerIntake.self)
+        try roundTrip(weight, params: PrivateWeightParams(row: weight), server: PrivateServerWeight.self)
+        try roundTrip(target, params: PrivateWeightTargetParams(row: target), server: PrivateServerWeightTarget.self)
+        var absent = intake; absent.amount = nil
+        try roundTrip(absent, params: PrivateIntakeParams(row: absent), server: PrivateServerIntake.self)
+        let encoded = String(decoding: try JSONEncoder().encode(PrivateIntakeParams(row: absent)), as: UTF8.self)
+        for key in ["amount", "unit", "note"] { XCTAssertTrue(encoded.contains("\"p_\(key)\":null")) }
+        XCTAssertTrue(privateTimestamp(date.timeIntervalSince1970).hasSuffix(".123456Z"))
+        XCTAssertEqual(try privateDecimal(weight.kg), Decimal(string: "299.99"))
+        XCTAssertThrowsError(try privateDecimal("12oops"))
+    }
     func testConcurrentEditAndPendingPageKeepLocalContent() throws {
         let store = try PrivateStore(PrivateDatabase(writer: DatabaseQueue()))
         var tracker = PrivateTracker(title: "Alt")

@@ -49,9 +49,11 @@ final class GassiManualEntryTests: XCTestCase {
         let store = GassiStore(try GassiDatabase(writer: db))
         XCTAssertTrue(try store.hasUnknownOrigin(gassiKey(pending)), "Alte Änderung: Herkunft unbekannt, nicht zurückgesetzt")
         XCTAssertTrue(try store.hasUnknownOrigin(gassiKey(confirmed)), "Bis zum Neulesen auch bestätigte Runden")
-        // Neulesen klärt die Herkunft.
+        // Neulesen von einem Server ohne 008 klärt nichts, mit 008 schon.
         var pulled = try XCTUnwrap(db.read { try StoredGassiWalkRow.fetchOne($0, key: gassiKey(confirmed)) })
         pulled.route_source = "corrected"
+        try store.applyServerWalks([pulled], cursor: 5, serverKnowsOrigin: false)
+        XCTAssertTrue(try store.hasUnknownOrigin(gassiKey(confirmed)))
         try store.applyServerWalks([pulled], cursor: 6)
         XCTAssertFalse(try store.hasUnknownOrigin(gassiKey(confirmed)))
         XCTAssertEqual(try store.walk(confirmed)?.routeSource, .corrected)
@@ -61,6 +63,33 @@ final class GassiManualEntryTests: XCTestCase {
         XCTAssertTrue(try store.settle(sent, with: server))
         XCTAssertFalse(try store.hasUnknownOrigin(gassiKey(pending)))
         XCTAssertEqual(try store.walk(pending)?.routeSource, .drawn, "Serverherkunft bleibt erhalten")
+    }
+
+    func testOriginResolvesAfterServerUpgradeEvenWithAdvancedCursor() throws {
+        let db = try DatabaseQueue()
+        try GassiDatabase.migrator.migrate(db, upTo: "v2-doppelte-routenpunkte")
+        let id = gassiKey(UUID())
+        try db.write { db in
+            try db.execute(sql: """
+                INSERT INTO gassi_walk (id, format, server_version, edited_at, pending, started_at, ended_at, time_zone,
+                    pauses, notes, route_requested, extra) VALUES (?, 1, 4, 20, 0, 10, 20, 'Europe/Berlin', '[]', '', 0, '{}')
+                """, arguments: [id])
+        }
+        let store = GassiStore(try GassiDatabase(writer: db))
+        let old = try XCTUnwrap(store.walksWithUnknownOrigin().first)
+        // Erfolgreicher Pull gegen den alten Server: Cursor fortgeschritten, Herkunft noch ungeklärt.
+        try store.applyServerWalks([old], cursor: 42, serverKnowsOrigin: false)
+        let expected = try XCTUnwrap(store.walksWithUnknownOrigin().first)
+        XCTAssertFalse(try store.resolveOrigin(of: expected, with: old, serverKnowsOrigin: false))
+        XCTAssertTrue(try store.hasUnknownOrigin(id))
+        // 008 verändert weder Version noch Änderungsnummer; gezieltes Neulesen löst den Schutz trotzdem auf.
+        var server = old
+        server.route_source = "drawn"
+        XCTAssertTrue(try store.resolveOrigin(of: expected, with: server, serverKnowsOrigin: true))
+        XCTAssertFalse(try store.hasUnknownOrigin(id))
+        XCTAssertTrue(try store.walksWithUnknownOrigin().isEmpty)
+        XCTAssertEqual(try store.walk(UUID(uuidString: id)!)?.routeSource, .drawn)
+        XCTAssertEqual(try store.cursor(.walks), 42, "Gezielte Abfragen dürfen den Seitencursor nicht verändern")
     }
 
     func testOriginLookupPreservesEditsMadeWhileWaitingForServer() throws {
@@ -343,6 +372,65 @@ final class GassiManualEntryTests: XCTestCase {
             XCTAssertEqual($0 as? GassiManualEntryError, .hasGPSRoute)
         }
         XCTAssertEqual(try store.route(walk.id)?.points, route.points)
+    }
+
+    // MARK: Serververtrag
+
+    private func serverJSON(_ row: StoredGassiWalkRow) throws -> [String: Any] {
+        var json = try XCTUnwrap(JSONSerialization.jsonObject(with: gassiServerEncoder().encode(GassiWalkParams(row))) as? [String: Any])
+        json = Dictionary(uniqueKeysWithValues: json.map { (String($0.key.dropFirst(2)), $0.value) })
+        json.removeValue(forKey: "base_version"); json.removeValue(forKey: "deleted")
+        json["version"] = 1; json["change_seq"] = 1; json["deleted_at"] = NSNull()
+        return json
+    }
+    private func decode(_ object: [String: Any]) throws -> StoredGassiWalkRow {
+        try gassiServerDecoder().decode(GassiServerWalk.self, from: JSONSerialization.data(withJSONObject: object)).row()
+    }
+
+    func testServerWithoutAndWith008() throws {
+        let store = try store()
+        let manual = try store.addManualWalk(GassiWalk(startedAt: date(0), endedAt: date(10)), route: [], now: date(20))
+        let row = try XCTUnwrap(store.pendingWalks().first)
+        var json = try serverJSON(row)
+
+        // Server ohne 008: keine Felder → keine Aussage; lokal bekannte Herkunft bleibt.
+        let decoded = try gassiServerDecoder().decode(GassiServerWalk.self, from: JSONSerialization.data(withJSONObject: json))
+        XCTAssertFalse(decoded.hasOriginFields)
+        let legacy = try decoded.row()
+        XCTAssertNil(legacy.entry_kind); XCTAssertNil(legacy.route_source)
+        var confirmed = legacy; confirmed.server_version = 1
+        XCTAssertTrue(try store.settle(row, with: confirmed, serverKnowsOrigin: false))
+        XCTAssertEqual(try store.walk(manual.id)?.entryKind, .manual, "Antwort ohne 008 löscht die Herkunft nicht")
+        var echoed = confirmed; echoed.notes = "vom Server"
+        try store.applyServerWalks([echoed], cursor: 1, serverKnowsOrigin: false)
+        XCTAssertEqual(try store.walk(manual.id)?.entryKind, .manual)
+        XCTAssertEqual(try store.walk(manual.id)?.notes, "vom Server")
+        var withNull = json; withNull["entry_kind"] = NSNull(); withNull["route_source"] = NSNull()
+        XCTAssertTrue(try gassiServerDecoder().decode(GassiServerWalk.self,
+                                                      from: JSONSerialization.data(withJSONObject: withNull)).hasOriginFields)
+
+        // Mit 008: Kennzeichen kommen an; unbekannte werden abgewiesen und aufbewahrt, nicht umgedeutet.
+        json["entry_kind"] = "manual"; json["route_source"] = NSNull()
+        XCTAssertEqual(try decode(json).walk().entryKind, .manual)
+        json["id"] = gassiKey(UUID()); json["route_source"] = "imported"
+        let unknown = try decode(json)
+        XCTAssertThrowsError(try unknown.walk())
+        try store.applyServerWalks([unknown], cursor: 2)
+        XCTAssertEqual(try store.walks().map(\.id), [manual.id])
+        XCTAssertEqual(try store.writer.read { try Int.fetchOne($0, sql: "SELECT COUNT(*) FROM local_meta WHERE key LIKE 'rejected.%'") }, 1)
+    }
+
+    func testV2BodyIsLegacyBodyPlusKinds() throws {
+        let store = try store()
+        _ = try store.addManualWalk(GassiWalk(startedAt: date(0), endedAt: date(10)), route: [], now: date(20))
+        let row = try XCTUnwrap(store.pendingWalks().first)
+        let old = try XCTUnwrap(JSONSerialization.jsonObject(with: gassiServerEncoder().encode(GassiWalkParams(row))) as? [String: Any])
+        let new = try XCTUnwrap(JSONSerialization.jsonObject(with: gassiServerEncoder().encode(GassiWalkParamsV2(row))) as? [String: Any])
+        XCTAssertEqual(new["p_entry_kind"] as? String, "manual")
+        XCTAssertTrue(new["p_route_source"] is NSNull, "Ohne Route: NULL, nicht weggelassen")
+        var stripped = new
+        stripped.removeValue(forKey: "p_entry_kind"); stripped.removeValue(forKey: "p_route_source")
+        XCTAssertEqual(NSDictionary(dictionary: stripped), NSDictionary(dictionary: old))
     }
 
     // MARK: Zeichenmodus des Editors
