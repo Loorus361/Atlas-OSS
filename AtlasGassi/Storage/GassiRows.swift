@@ -38,13 +38,6 @@ struct StoredGassiWalkRow: GassiRow {
     var entry_kind: String?
     var route_source: String?
 
-    /// Kennzeichen mit eigener Bedeutung (nachgetragen, nachgezeichnet, korrigiert): Ohne 008 bleibt die Runde lokal
-    /// ausstehend, statt sie ohne Kennzeichen hochzuladen.
-    var hasMarkedKinds: Bool {
-        entry_kind.map { $0 != GassiEntryKind.live.rawValue } ?? false
-            || route_source.map { $0 != GassiRouteSource.gps.rawValue } ?? false
-    }
-
     init(_ walk: GassiWalk) throws {
         try walk.validate()
         entry_kind = walk.entryKind?.rawValue; route_source = walk.routeSource?.rawValue

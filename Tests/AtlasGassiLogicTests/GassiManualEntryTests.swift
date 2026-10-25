@@ -30,7 +30,6 @@ final class GassiManualEntryTests: XCTestCase {
         XCTAssertFalse(row.pending); XCTAssertEqual(row.edited_at, 20); XCTAssertEqual(row.server_version, 4)
         let walk = try XCTUnwrap(store.walks().first)
         XCTAssertNil(walk.entryKind); XCTAssertNil(walk.originBadge)
-        XCTAssertFalse(row.hasMarkedKinds, "Ohne 008 gehen bestehende Runden weiter über push_gassi_walk")
         XCTAssertEqual(try store.cursor(.walks), 0, "Runden einmal neu lesen (Herkunft, die eine ältere App übersprang)")
         XCTAssertEqual(try store.cursor(.routes), 43, "Routen nicht")
     }
@@ -119,7 +118,6 @@ final class GassiManualEntryTests: XCTestCase {
         XCTAssertEqual(withRoute.entryKind, .live); XCTAssertEqual(withRoute.routeSource, .gps)
         XCTAssertNil(withRoute.originBadge)
         let row = try XCTUnwrap(store.pendingWalks().first)
-        XCTAssertFalse(row.hasMarkedKinds, "Ohne 008 darf sie über den alten Weg hoch")
         try store.finish(withRoute.id, at: date(10))
         let without = try store.startWalk(at: date(20), recordRoute: false)
         XCTAssertNil(without.routeSource, "Keine Route, keine Herkunft")
@@ -258,7 +256,6 @@ final class GassiManualEntryTests: XCTestCase {
         // Route erst hoch, wenn die Runde samt Kennzeichen angenommen ist.
         XCTAssertTrue(try store.pendingRoutes().isEmpty)
         let sent = try XCTUnwrap(store.pendingWalks().first)
-        XCTAssertTrue(sent.hasMarkedKinds)
         var server = sent; server.server_version = 1; server.pending = false
         XCTAssertTrue(try store.settle(sent, with: server))
         XCTAssertEqual(try store.pendingRoutes().first?.row.point_count, 3)

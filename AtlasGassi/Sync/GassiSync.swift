@@ -63,30 +63,16 @@ final class GassiSync: SyncParticipant {
     }
 
     /// Runden gehen über `push_gassi_walk_v2` hoch (Issue #62), auch ohne Herkunft: Nur so kommt ein Zurücksetzen der
-    /// Routenherkunft (Original wiederherstellen) beim Server an. Fehlt die Funktion (Server ohne Migration 008), gehen
-    /// aufgezeichnete Runden über den bisherigen Weg hoch; nachgetragene,
-    /// nachgezeichnete und korrigierte bleiben lokal ausstehend, bis der Server sie annimmt. Andere Runden laufen weiter.
+    /// Routenherkunft (Original wiederherstellen) an. Eine abgewiesene Runde hält die übrigen nicht auf.
     private func pushWalks(_ backend: any SyncBackend) async throws {
-        var serverLacksV2 = false
         for sent in try store.pendingWalks() {
             let response: GassiWalkResponse
             do {
                 // Herkunft unbekannt (Änderung einer älteren Version): alter Weg, er erhält die Serverherkunft.
                 if try store.hasUnknownOrigin(sent.id) && sent.entry_kind == nil && sent.route_source == nil {
                     response = try await backend.call("push_gassi_walk", params: GassiWalkParams(sent), coding: Self.coding)
-                } else if !serverLacksV2 {
-                    do {
-                        response = try await backend.call("push_gassi_walk_v2", params: GassiWalkParamsV2(sent), coding: Self.coding)
-                    } catch let error as CloudPushError where Self.isMissingFunction(error) {
-                        serverLacksV2 = true
-                        guard !sent.hasMarkedKinds else { rejected = GassiSyncError.serverLacksKinds; continue }
-                        response = try await backend.call("push_gassi_walk", params: GassiWalkParams(sent), coding: Self.coding)
-                    }
-                } else if sent.hasMarkedKinds {
-                    rejected = GassiSyncError.serverLacksKinds
-                    continue
                 } else {
-                    response = try await backend.call("push_gassi_walk", params: GassiWalkParams(sent), coding: Self.coding)
+                    response = try await backend.call("push_gassi_walk_v2", params: GassiWalkParamsV2(sent), coding: Self.coding)
                 }
             } catch let error as CloudPushError where error.code == "22023" {
                 rejected = error
@@ -165,20 +151,10 @@ final class GassiSync: SyncParticipant {
     }
 }
 
-extension GassiSync {
-    /// PostgREST kennt die Funktion nicht (PGRST202) bzw. Postgres findet sie nicht (42883).
-    nonisolated static func isMissingFunction(_ error: CloudPushError) -> Bool {
-        ["PGRST202", "42883"].contains(error.code)
-    }
-}
-
 enum GassiSyncError: LocalizedError {
-    case serverLacksKinds
     case unexpected(String)
     var errorDescription: String? {
         switch self {
-        case .serverLacksKinds:
-            "Nachgetragene oder korrigierte Gassirunden warten auf ein Serverupdate und bleiben bis dahin auf diesem Gerät."
         case .unexpected(let message): message
         }
     }

@@ -56,9 +56,6 @@ final class PrivateSync: SyncParticipant {
             : "Die Änderung des Zielgewichts wurde nicht übernommen: Es wurde inzwischen auf einem anderen Gerät geändert. Angezeigt wird dieser neuere Stand."
     }
 
-    nonisolated static func isMissingServerSchema(code: String?) -> Bool {
-        PrivateServerSchema.isMissingServerSchema(code: code)
-    }
 
     func pendingCount() -> Int {
         (try? store.writer.read { db in
@@ -80,17 +77,11 @@ final class PrivateSync: SyncParticipant {
         defer {
             if serverChanges { serverChanges = false; onServerChange?() }
         }
-        do {
-            for table in PrivateTable.allCases { try await push(table, backend) }
-            // Einnahme-Löschungen müssen vor Tracker-Löschungen ankommen.
-            try await push(PrivateServerTracker.self, .trackers, backend, deletedTrackers: true) { try PrivateTrackerParams(row: $0) }
-            for table in PrivateTable.allCases { try await pull(table, backend) }
-            if let rejected { throw rejected }
-            try await store.writer.write { try PrivateStore.setMeta("server-ready", Data("1".utf8), in: $0) }
-        } catch let error as CloudPushError where Self.isMissingServerSchema(code: error.code) {
-            try await store.writer.write { try $0.execute(sql: "DELETE FROM local_meta WHERE key = 'server-ready'") }
-            throw PrivateError.invalid("Privat: Servertabellen fehlen noch (009-privat.sql nicht eingespielt). Einträge bleiben auf diesem Gerät gespeichert.")
-        }
+        for table in PrivateTable.allCases { try await push(table, backend) }
+        // Einnahme-Löschungen müssen vor Tracker-Löschungen ankommen.
+        try await push(PrivateServerTracker.self, .trackers, backend, deletedTrackers: true) { try PrivateTrackerParams(row: $0) }
+        for table in PrivateTable.allCases { try await pull(table, backend) }
+        if let rejected { throw rejected }
     }
 
     // MARK: Hochladen

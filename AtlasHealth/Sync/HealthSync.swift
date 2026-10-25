@@ -54,9 +54,6 @@ final class HealthSync: SyncParticipant {
         return "Die Änderung \(name) wurde nicht übernommen: Es gibt bereits einen anderen Serverstand. Angezeigt wird dieser Stand."
     }
 
-    nonisolated static func isMissingServerSchema(code: String?) -> Bool {
-        HealthServerSchema.isMissingServerSchema(code: code)
-    }
 
     func pendingCount() -> Int {
         (try? store.writer.read { db in
@@ -78,24 +75,18 @@ final class HealthSync: SyncParticipant {
         defer {
             if serverChanges { serverChanges = false; onServerChange?() }
         }
-        do {
-            for table in HealthTable.allCases { try await push(table, backend) }
-            // Einreichungen und Bescheide einschließlich Löschungen kommen vor Rechnungslöschungen an. Wurde eine
-            // Verweislöschung inzwischen durch einen Konflikt zurückgenommen, bleibt die Rechnung erhalten.
-            let restored = try await store.writer.write { try HealthStore.restoreReferencedInvoices(in: $0) }
-            if !restored.isEmpty {
-                serverChanges = true
-                onRejectedChange?(.invoices)
-                try await push(.invoices, backend)
-            }
-            try await push(HealthServerInvoice.self, .invoices, backend, deletedInvoices: true) { try HealthInvoiceParams(row: $0) }
-            for table in HealthTable.allCases { try await pull(table, backend) }
-            if let rejected { throw rejected }
-            try await store.writer.write { try HealthStore.setMeta("server-ready", Data("1".utf8), in: $0) }
-        } catch let error as CloudPushError where Self.isMissingServerSchema(code: error.code) {
-            try await store.writer.write { try $0.execute(sql: "DELETE FROM local_meta WHERE key = 'server-ready'") }
-            throw HealthError.invalid("Gesundheit: Servertabellen fehlen noch (011-gesundheit.sql nicht eingespielt). Einträge bleiben auf diesem Gerät gespeichert.")
+        for table in HealthTable.allCases { try await push(table, backend) }
+        // Einreichungen und Bescheide einschließlich Löschungen kommen vor Rechnungslöschungen an. Wurde eine
+        // Verweislöschung inzwischen durch einen Konflikt zurückgenommen, bleibt die Rechnung erhalten.
+        let restored = try await store.writer.write { try HealthStore.restoreReferencedInvoices(in: $0) }
+        if !restored.isEmpty {
+            serverChanges = true
+            onRejectedChange?(.invoices)
+            try await push(.invoices, backend)
         }
+        try await push(HealthServerInvoice.self, .invoices, backend, deletedInvoices: true) { try HealthInvoiceParams(row: $0) }
+        for table in HealthTable.allCases { try await pull(table, backend) }
+        if let rejected { throw rejected }
     }
 
     // MARK: Hochladen

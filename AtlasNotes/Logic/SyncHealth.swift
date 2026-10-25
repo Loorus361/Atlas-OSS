@@ -3,7 +3,7 @@ import Foundation
 /// Bewertung des Abgleichs für die kleine Statusanzeige (docs/SYNC.md, „Status und Bedienung“).
 public struct SyncSnapshot: Equatable, Sendable {
     public enum Connection: Equatable, Sendable {
-        case notConfigured, signedOut, reachable, offline, failing(since: Date)
+        case starting, signedOut, reachable, offline, failing(since: Date)
     }
     public var connection: Connection
     /// Letzter vollständig erfolgreicher Abgleich (Hochladen und Lesen des Serverstands).
@@ -27,7 +27,7 @@ public enum SyncHealth: Equatable, Sendable {
 
     public static func evaluate(_ s: SyncSnapshot, now: Date) -> SyncHealth {
         switch s.connection {
-        case .notConfigured, .signedOut:
+        case .signedOut:
             return .problem
         case .failing(let since) where now.timeIntervalSince(since) >= failureTolerance:
             return .problem
@@ -43,7 +43,7 @@ public enum SyncHealth: Equatable, Sendable {
     public static func label(_ s: SyncSnapshot, now: Date) -> String {
         if s.conflicts > 0 { return s.conflicts == 1 ? "1 Konflikt" : "\(s.conflicts) Konflikte" }
         switch s.connection {
-        case .notConfigured: return "Nur lokal"
+        case .starting: return "Wird geprüft"
         case .signedOut: return "Nicht angemeldet"
         case .offline: return s.pending > 0 ? "Offline · \(s.pending) ausstehend" : "Offline"
         case .failing: return "Abgleich gestört"

@@ -137,8 +137,4 @@ final class HealthSyncTests: XCTestCase {
             XCTAssertTrue(current.pending); XCTAssertEqual(current.server_version, 2); XCTAssertEqual(current.practice, "Neu")
         }
     }
-    func testMissingSchemaCodes() throws {
-        for code in ["PGRST205", "PGRST202", "42P01", "42883"] { XCTAssertTrue(HealthServerSchema.isMissingServerSchema(code: code)) }
-        for code in [nil, "22023", "42501", ""] { XCTAssertFalse(HealthServerSchema.isMissingServerSchema(code: code)) }
-    }
 }
