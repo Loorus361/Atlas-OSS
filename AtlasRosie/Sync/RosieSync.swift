@@ -1,8 +1,7 @@
 import Foundation
 import GRDB
-import Supabase
 
-/// Abgleich von Fütterung und Medikamenten mit den vier Servertabellen (server/notes-pilot/ROSIE-CONTRACT.md).
+/// Abgleich von Fütterung und Medikamenten über iCloud (vier Tabellen, Regeln in AtlasCloud/Rules).
 /// Läuft im selben Abgleich wie die Notizen mit (gleiche Anmeldung, gleiche Anstöße, ein Statuspunkt).
 /// Reihenfolge: ausstehende Änderungen hochladen, dann je Tabelle alles seit dem eigenen Cursor lesen.
 @MainActor
@@ -49,7 +48,6 @@ final class RosieSync: SyncParticipant {
         }
     }
 
-    let realtimeTables = RosieTable.allCases.map(\.rawValue)
 
     func pendingCount() -> Int {
         (try? store.writer.read { db in
@@ -110,7 +108,7 @@ final class RosieSync: SyncParticipant {
                         throw RosieSyncError.unexpected("\(table.rpc): \(probe.status) bei Löschung ohne Version")
                     }
                     sent.server_version = version
-                } catch let error as PostgrestError where error.code == "22023" && error.message.contains("Cannot create a deleted") {
+                } catch let error as CloudPushError where error.code == "22023" && error.message.contains("Cannot create a deleted") {
                     try await store.writer.write { [sent] db in try Self.settle(sent, with: nil, in: db) }
                     continue
                 }
@@ -118,7 +116,7 @@ final class RosieSync: SyncParticipant {
             let response: RosiePushResponse<S>
             do {
                 response = try await backend.call(table.rpc, params: try params(sent))
-            } catch let error as PostgrestError where error.code == "22023" {
+            } catch let error as CloudPushError where error.code == "22023" {
                 rejected = error  // bleibt ausstehend und sichtbar; nachfolgende Zeilen trotzdem hochladen
                 continue
             }

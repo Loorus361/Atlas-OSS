@@ -2,14 +2,8 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<key>AtlasAnonKey</key>
-	<string>$(ATLAS_ANON_KEY)</string>
 	<key>AtlasAppGroup</key>
 	<string>$(ATLAS_APP_GROUP)</string>
-	<key>AtlasServerHost</key>
-	<string>$(ATLAS_SERVER_HOST)</string>
-	<key>AtlasSyncBackend</key>
-	<string>$(ATLAS_SYNC_BACKEND)</string>
 	<key>BGTaskSchedulerPermittedIdentifiers</key>
 	<array>
 		<string>org.example.Atlas.reminders.refresh</string>

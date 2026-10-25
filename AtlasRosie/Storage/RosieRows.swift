@@ -21,7 +21,7 @@ private func json<T: Encodable>(_ value: T) throws -> String { String(decoding: 
 private func decode<T: Decodable>(_ type: T.Type, _ text: String) throws -> T { try JSONDecoder().decode(type, from: Data(text.utf8)) }
 private func key(_ id: UUID) -> String { id.uuidString.lowercased() }
 
-/// Futtersorte eines Plans in der Form des Serververtrags (server/notes-pilot/ROSIE-CONTRACT.md).
+/// Futtersorte eines Plans in der Form des Serververtrags (früherer Server, Regeln in AtlasCloud/Rules/RosieCloudRules.swift).
 /// Lokal identisch gespeichert, damit Hochladen und Übernehmen nichts umrechnen.
 struct PlanFood: Codable, Equatable, Sendable {
     let id: String, name: String, kind: String

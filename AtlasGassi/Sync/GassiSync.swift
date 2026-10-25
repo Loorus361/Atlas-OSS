@@ -1,12 +1,10 @@
 import Foundation
 import GRDB
-import Supabase
 
 /// Verwendet Anmeldung, Auslöser und Status der gemeinsamen SyncEngine.
 @MainActor
 final class GassiSync: SyncParticipant {
     let store: GassiStore
-    let realtimeTables = ["gassi_walks"]
     var onServerChange: (() -> Void)?
     private static let pageSize = 500
     private var serverChanges = false
@@ -79,7 +77,7 @@ final class GassiSync: SyncParticipant {
                 } else if !serverLacksV2 {
                     do {
                         response = try await backend.call("push_gassi_walk_v2", params: GassiWalkParamsV2(sent), coding: Self.coding)
-                    } catch let error as PostgrestError where Self.isMissingFunction(error) {
+                    } catch let error as CloudPushError where Self.isMissingFunction(error) {
                         serverLacksV2 = true
                         guard !sent.hasMarkedKinds else { rejected = GassiSyncError.serverLacksKinds; continue }
                         response = try await backend.call("push_gassi_walk", params: GassiWalkParams(sent), coding: Self.coding)
@@ -90,7 +88,7 @@ final class GassiSync: SyncParticipant {
                 } else {
                     response = try await backend.call("push_gassi_walk", params: GassiWalkParams(sent), coding: Self.coding)
                 }
-            } catch let error as PostgrestError where error.code == "22023" {
+            } catch let error as CloudPushError where error.code == "22023" {
                 rejected = error
                 continue
             }
@@ -106,7 +104,7 @@ final class GassiSync: SyncParticipant {
             let response: GassiRouteResponse
             do {
                 response = try await backend.call("push_gassi_route", params: GassiRouteParams(sent), coding: Self.coding)
-            } catch let error as PostgrestError where error.code == "22023" {
+            } catch let error as CloudPushError where error.code == "22023" {
                 rejected = error
                 continue
             }
@@ -169,8 +167,8 @@ final class GassiSync: SyncParticipant {
 
 extension GassiSync {
     /// PostgREST kennt die Funktion nicht (PGRST202) bzw. Postgres findet sie nicht (42883).
-    nonisolated static func isMissingFunction(_ error: PostgrestError) -> Bool {
-        ["PGRST202", "42883"].contains(error.code ?? "")
+    nonisolated static func isMissingFunction(_ error: CloudPushError) -> Bool {
+        ["PGRST202", "42883"].contains(error.code)
     }
 }
 

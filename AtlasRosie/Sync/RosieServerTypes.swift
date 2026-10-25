@@ -1,6 +1,6 @@
 import Foundation
 
-/// Datensätze und Aufrufparameter in der Form des Serververtrags (server/notes-pilot/ROSIE-CONTRACT.md).
+/// Datensätze und Aufrufparameter in der Form des Serververtrags (früherer Server, Regeln in AtlasCloud/Rules/RosieCloudRules.swift).
 
 protocol ServerRecord: Decodable, Sendable {
     associatedtype Row: RosieRow

@@ -1,9 +1,8 @@
 import CloudKit
 import Foundation
-import Supabase
 
 /// Abgleich über iCloud (Issue #102). Bildet die früheren Serverfunktionen nach (`CloudReplica`); Fehler tragen
-/// wie bisher Postgres-Codes, damit die Bereiche unverändert reagieren (z. B. abgewiesene Zeile, 22023).
+/// die früheren Postgres-Codes (`CloudPushError`, z. B. abgewiesene Zeile 22023).
 @MainActor final class CloudBackend: SyncBackend {
     let replica: CloudReplica
     private let container: CKContainer?
@@ -60,9 +59,7 @@ import Supabase
     }
 
     func call<R: Decodable>(_ rpc: String, params: some Encodable & Sendable, coding: SyncCoding) async throws -> R {
-        let data: Data
-        do { data = try await replica.call(rpc, params: try coding.encoder.encode(params)) }
-        catch let error as CloudPushError { throw PostgrestError(code: error.code, message: error.message) }
+        let data = try await replica.call(rpc, params: try coding.encoder.encode(params))
         return try coding.decoder.decode(R.self, from: data)
     }
 

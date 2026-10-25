@@ -179,7 +179,7 @@ enum PrivateTable: String, CaseIterable, Sendable {
     var rpc: String { "push_" + local }
 }
 
-/// Auch im Logikpaket prüfbar; PrivateSync selbst benötigt das Supabase-App-Modul.
+/// Auch im Logikpaket prüfbar; PrivateSync selbst kompiliert nur in den Apps.
 enum PrivateServerSchema {
     static func isMissingServerSchema(code: String?) -> Bool {
         guard let code else { return false }

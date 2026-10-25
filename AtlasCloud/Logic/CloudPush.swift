@@ -1,6 +1,6 @@
 import Foundation
 
-/// Nachbildung einer früheren Server-Schreibfunktion (`push_*`, server/notes-pilot/*.sql). Seit dem Wechsel auf iCloud
+/// Nachbildung einer früheren Server-Schreibfunktion (`push_*`, frühere SQL-Migrationen in der Git-Historie). Seit dem Wechsel auf iCloud
 /// (Issue #102) entscheidet das Gerät selbst, was der Server entschieden hat: gleiche Antworten (`ok`, `stale`,
 /// `conflict`), gleiche Versionsregeln, gleiche Löschvermerke. iCloud schützt die Entscheidung, indem nur auf den
 /// zuletzt gesehenen Stand geschrieben werden darf; bei einem neueren Stand wird mit diesem erneut entschieden.

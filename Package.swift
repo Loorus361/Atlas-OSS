@@ -33,7 +33,7 @@ let package = Package(
         // Gemeinsamer Rosie-Kern (AtlasRosie/Logic) plus Mac-Speicher und -Abläufe.
         .target(name: "AtlasLogic", dependencies: [.product(name: "GRDB", package: "GRDB.swift")], path: ".",
                 // Alles außer den drei Quellordnern ausschließen, damit Build-Ausgaben und Daten nicht als Ressourcen gelten.
-                exclude: ["Atlas/Assets.xcassets", "AtlasPhone", "Atlas.xcodeproj", "build", "local-data", "docs", "server", "script", "config"],
+                exclude: ["Atlas/Assets.xcassets", "AtlasPhone", "Atlas.xcodeproj", "build", "local-data", "docs", "script", "config"],
                 sources: ["AtlasRosie/Logic", "AtlasRosie/Storage", "AtlasRosie/Sync/RosieServerTypes.swift", "Atlas/Infrastructure", "Atlas/State"]),
         .testTarget(name: "AtlasLogicTests", dependencies: ["AtlasLogic", "AtlasCloudLogic"], path: "Tests/AtlasLogicTests"),
         // Gemeinsamer Erinnerungskern (Issue #57); die Zustellung (Delivery/) kompiliert nur die iPhone-App.

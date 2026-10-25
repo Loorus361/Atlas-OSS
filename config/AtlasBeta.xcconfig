@@ -1,5 +1,0 @@
-// Atlas Beta (Issue #12): nie mit dem produktiven Server. Seit Issue #102 gleicht die Beta über die
-// iCloud-Entwicklungsumgebung ab (getrennt von den echten Daten in der Produktionsumgebung).
-ATLAS_SERVER_HOST =
-ATLAS_ANON_KEY =
-ATLAS_SYNC_BACKEND = icloud

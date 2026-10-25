@@ -137,37 +137,7 @@ final class HealthSyncTests: XCTestCase {
             XCTAssertTrue(current.pending); XCTAssertEqual(current.server_version, 2); XCTAssertEqual(current.practice, "Neu")
         }
     }
-    func testSQLContractMatchesAllParamsAndPermissions() throws {
-        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-        let sql = try String(contentsOf: root.appendingPathComponent("server/notes-pilot/011-gesundheit.sql"), encoding: .utf8)
-        func check<P: Encodable>(_ params: P, _ table: HealthTable) throws {
-            let keys = Set(try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(params)) as? [String: Any]).keys)
-            let start = try XCTUnwrap(sql.range(of: "CREATE FUNCTION public.\(table.rpc)(\n"))
-            let end = try XCTUnwrap(sql.range(of: ") RETURNS jsonb", range: start.upperBound..<sql.endIndex))
-            let signature = String(sql[start.upperBound..<end.lowerBound])
-            let regex = try NSRegularExpression(pattern: #"\bp_[a-z_]+\b"#)
-            let names = regex.matches(in: signature, range: NSRange(signature.startIndex..., in: signature)).map {
-                String(signature[Range($0.range, in: signature)!])
-            }
-            XCTAssertEqual(Set(names), keys); XCTAssertEqual(names.count, keys.count)
-            let name = table.rawValue
-            for fragment in [
-                "ALTER TABLE public.\(name) ENABLE ROW LEVEL SECURITY;",
-                "REVOKE ALL ON public.\(name) FROM PUBLIC, anon, authenticated, atlas_chatgpt;",
-                "GRANT SELECT ON public.\(name) TO authenticated;",
-                "CREATE POLICY \(name)_read ON public.\(name) FOR SELECT TO authenticated\n  USING ((SELECT atlas_private.actor()) = 'app');",
-                "ALTER TABLE public.\(name) REPLICA IDENTITY FULL;",
-                "ALTER PUBLICATION supabase_realtime ADD TABLE public.\(name);"
-            ] { XCTAssertTrue(sql.contains(fragment), fragment) }
-        }
-        let model = invoice()
-        try check(HealthInvoiceParams(row: HealthInvoiceRow(model)), .invoices)
-        try check(HealthSubmissionParams(row: HealthSubmissionRow(HealthSubmission(payer: .insurer, day: "2026-10-13", invoiceIDs: [model.id]))), .submissions)
-        try check(HealthDecisionParams(row: HealthDecisionRow(HealthDecision(payer: .insurer, day: "2026-10-13", results: [HealthResult(invoiceID: model.id, positionID: model.positions[0].id, reimbursed: 0)]))), .decisions)
-        try check(HealthBonusYearParams(row: HealthBonusYearRow(HealthBonusYear(year: 2026, amount: 0))), .bonusYears)
-        XCTAssertFalse(sql.contains("REFERENCES"))
-        XCTAssertEqual(sql.components(separatedBy: "SECURITY DEFINER SET search_path = ''").count - 1, 4)
-        XCTAssertEqual(sql.components(separatedBy: "existing.version <> p_base_version").count - 1, 4)
+    func testMissingSchemaCodes() throws {
         for code in ["PGRST205", "PGRST202", "42P01", "42883"] { XCTAssertTrue(HealthServerSchema.isMissingServerSchema(code: code)) }
         for code in [nil, "22023", "42501", ""] { XCTAssertFalse(HealthServerSchema.isMissingServerSchema(code: code)) }
     }

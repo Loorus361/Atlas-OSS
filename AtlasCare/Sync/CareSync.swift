@@ -1,8 +1,7 @@
 import Foundation
 import GRDB
-import Supabase
 
-/// Abgleich von Pflege und Gewicht mit den vier Servertabellen (server/notes-pilot/CARE-CONTRACT.md).
+/// Abgleich von Pflege und Gewicht über iCloud (vier Tabellen, Regeln in AtlasCloud/Rules).
 /// Läuft im selben Abgleich wie die Notizen mit (gleiche Anmeldung, gleiche Anstöße, ein Statuspunkt).
 /// Reihenfolge: ausstehende Änderungen hochladen, dann je Tabelle alles seit dem eigenen Cursor lesen.
 @MainActor
@@ -50,7 +49,6 @@ final class CareSync: SyncParticipant {
         }
     }
 
-    let realtimeTables = CareTable.allCases.map(\.rawValue)
 
     func pendingCount() -> Int {
         (try? store.writer.read { db in
@@ -101,7 +99,7 @@ final class CareSync: SyncParticipant {
             let response: CarePushResponse<S>
             do {
                 response = try await backend.call(table.rpc, params: try params(sent))
-            } catch let error as PostgrestError where error.code == "22023" {
+            } catch let error as CloudPushError where error.code == "22023" {
                 rejected = error  // bleibt ausstehend; nachfolgende Zeilen trotzdem hochladen
                 let reason = error.message
                 try await store.writer.write { db in

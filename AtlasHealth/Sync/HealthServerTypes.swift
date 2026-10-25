@@ -234,7 +234,7 @@ enum HealthTable: String, CaseIterable, Sendable {
     var rpc: String { "push_" + local }
 }
 
-/// Auch im Logikpaket prüfbar; HealthSync selbst benötigt das Supabase-App-Modul.
+/// Auch im Logikpaket prüfbar; HealthSync selbst kompiliert nur in den Apps.
 enum HealthServerSchema {
     static func isMissingServerSchema(code: String?) -> Bool {
         guard let code else { return false }

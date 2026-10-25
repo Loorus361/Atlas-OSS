@@ -32,12 +32,10 @@ import OSLog
                 var sources = try [NotesDatabase.defaultURL(), RosieDatabase.defaultURL(), GassiDatabase.defaultURL(),
                                    CareDatabase.defaultURL(), PrivateDatabase.defaultURL(), HealthDatabase.defaultURL()]
                 var additionalFiles: [URL] = []
-                if SyncMode.current == .icloud {
-                    let mirror = try CloudMirror.defaultURL()
-                    sources.append(mirror)
-                    let account = URL(fileURLWithPath: mirror.path + ".account")
-                    if FileManager.default.fileExists(atPath: account.path) { additionalFiles.append(account) }
-                }
+                let mirror = try CloudMirror.defaultURL()
+                sources.append(mirror)
+                let account = URL(fileURLWithPath: mirror.path + ".account")
+                if FileManager.default.fileExists(atPath: account.path) { additionalFiles.append(account) }
                 let backupSources = sources
                 let backupFiles = additionalFiles
                 let root = FileManager.default.homeDirectoryForCurrentUser

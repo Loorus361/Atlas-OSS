@@ -105,74 +105,19 @@ private struct DSyncStatusSection: View {
     }
 }
 
-/// Kontozustand und Anmeldung bleiben an die vorhandene Serverkonfiguration gebunden.
+/// Abgleich über das iCloud-Konto des Geräts.
 private struct DSyncAccountSection: View {
     let sync: SyncEngine
-    @State private var email = ""
-    @State private var password = ""
-    @State private var signingIn = false
-    @State private var signInError: String?
 
     var body: some View {
         Section {
-            if sync.usesICloud {
-                DSyncValueRow(title: "Abgleich", value: "iCloud")
-                Text("Verwendet das iCloud-Konto, mit dem dieses iPhone angemeldet ist.")
-                    .font(.footnote).foregroundStyle(Paper.secondary).fixedSize(horizontal: false, vertical: true)
-            } else {
-            DSyncValueRow(title: "Server", value: sync.serverHost ?? "nicht eingerichtet")
-            if sync.serverHost != nil {
-                if let signed = sync.signedInEmail {
-                    DSyncValueRow(title: "Angemeldet", value: signed)
-                    Button(role: .destructive) {
-                        Task { await sync.signOut() }
-                    } label: {
-                        Text("Auf diesem iPhone abmelden")
-                            .fixedSize(horizontal: false, vertical: true)
-                            .frame(minHeight: 44, alignment: .leading)
-                    }
-                    .foregroundStyle(Paper.overdue).tint(Paper.overdue)
-                } else {
-                    TextField("E-Mail", text: $email)
-                        .textContentType(.username).keyboardType(.emailAddress)
-                        .textInputAutocapitalization(.never).autocorrectionDisabled()
-                        .frame(minHeight: 44)
-                    SecureField("Passwort", text: $password).textContentType(.password)
-                        .frame(minHeight: 44)
-                    Button(action: signIn) {
-                        HStack(spacing: 12) {
-                            Text("Anmelden").fixedSize(horizontal: false, vertical: true)
-                            Spacer(minLength: 8)
-                            if signingIn { ProgressView().tint(Paper.ink) }
-                        }
-                        .frame(minHeight: 44)
-                    }
-                    .disabled(email.isEmpty || password.isEmpty || signingIn)
-                    if let signInError {
-                        Text(signInError).font(.footnote).foregroundStyle(Paper.overdue)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                }
-            }
-            }
+            DSyncValueRow(title: "Abgleich", value: "iCloud")
+            Text("Verwendet das iCloud-Konto, mit dem dieses iPhone angemeldet ist.")
+                .font(.footnote).foregroundStyle(Paper.secondary).fixedSize(horizontal: false, vertical: true)
         } header: {
             Text("Konto")
         }
         .listRowBackground(Paper.card)
-    }
-
-    private func signIn() {
-        signingIn = true
-        signInError = nil
-        Task {
-            do {
-                try await sync.signIn(email: email.trimmingCharacters(in: .whitespaces), password: password)
-                password = ""
-            } catch {
-                signInError = "Anmeldung fehlgeschlagen: \(error.localizedDescription)"
-            }
-            signingIn = false
-        }
     }
 }
 
