@@ -35,6 +35,8 @@ final class CareModel {
     var currentTarget: WeightTarget? { CareDerivation.target(on: today, targets: targets) }
     var latestWeight: WeightEntry? { weights.first }
     func history(for taskID: UUID) -> [CareCompletion] { recentCompletions.filter { $0.taskID == taskID } }
+    /// Heute schon erledigt (auch über ein Gewicht).
+    func doneToday(_ taskID: UUID) -> CareCompletion? { history(for: taskID).first { $0.day == today } }
 
     private func apply(_ snapshot: CareSnapshot) {
         var errors = snapshot.taskErrors

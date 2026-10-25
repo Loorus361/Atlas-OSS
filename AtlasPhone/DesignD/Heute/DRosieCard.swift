@@ -188,15 +188,7 @@ struct DRosieCard: View {
 
     @ViewBuilder private func careRow(_ state: CareTaskState) -> some View {
         let done = care.doneToday(state.id)
-        let control: PaperRow.Control = if done?.weightID != nil {
-            .doneMark
-        } else if done == nil && state.task.recordsWeight {
-            .plus(.rosie, label: "Gewicht eintragen", action: { nav.present(.weighRosie) })
-        } else {
-            .check(done: done != nil,
-                   label: done == nil ? "\(state.task.title) abhaken" : "\(state.task.title) erledigt, zurücknehmen",
-                   action: { toggle(state) })
-        }
+        let control = PaperRow.Control.care(state, done: done, weigh: { nav.present(.weighRosie) }, toggle: { toggle(state) })
         let overdue = if case .overdue = state.status { true } else { false }
         PaperDivider()
         PaperRow(control: control, title: state.task.title, subtitle: done == nil ? "Pflege" : "Pflege · erledigt",
@@ -205,17 +197,9 @@ struct DRosieCard: View {
                  onOpen: { nav.push(.careTask(state.id)) })
     }
 
-    /// Tag vorher auffrischen und die heutige Erledigung neu bestimmen.
     private func toggle(_ state: CareTaskState) {
-        if CareDay.string(.now) != care.today { care.refreshDay() }
-        do {
-            if let done = care.doneToday(state.id) {
-                try withAnimation { try care.undoCompletion(done.id) }
-            } else {
-                _ = try withAnimation { try care.complete(state.id) }
-                careCheckedHere.insert(state.id)
-            }
-        } catch { careError = error.localizedDescription }
+        do { if try care.toggleToday(state.id) { careCheckedHere.insert(state.id) } }
+        catch { careError = error.localizedDescription }
     }
 
     private func warning(_ text: String) -> some View {

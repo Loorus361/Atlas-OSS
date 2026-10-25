@@ -3,7 +3,6 @@ import SwiftUI
 // Pflegeaufgaben am Mac (docs/PFLEGE-UND-GEWICHT.md): einrichten, abhaken, nachtragen, Verlauf.
 
 extension CareModel {
-    func doneToday(_ taskID: UUID) -> CareCompletion? { history(for: taskID).first { $0.day == today } }
     func title(of taskID: UUID) -> String { tasks.first { $0.id == taskID }?.task.title ?? "Entfernte Aufgabe" }
 }
 
