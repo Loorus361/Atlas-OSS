@@ -90,7 +90,7 @@ Zweite Bauvariante derselben iPhone-App für sichere Prüfungen auf iPhone (#12)
 
 ## iCloud-Abgleich
 
-Alle Bereiche gleichen über iCloud ab (#102; Aufbau und Regeln: [SYNC.md](SYNC.md)). Der frühere eigene Server (Supabase auf example-host) ist seit 25.10.2026 abgeschaltet; sein Code liegt nur noch in der Git-Historie. Container `iCloud.org.example.Atlas`, Umgebung über die Berechtigung `com.apple.developer.icloud-container-environment` (Atlas: Production, Beta: Development). Die Mac-App braucht dafür ein automatisch verwaltetes Profil (`CODE_SIGN_STYLE: Automatic`, Bauen mit `-allowProvisioningUpdates`).
+Alle Bereiche gleichen über iCloud ab (#102; Aufbau und Regeln: [SYNC.md](SYNC.md)). Der frühere eigene Server (Supabase) ist seit 25.10.2026 abgeschaltet und gelöscht; sein Code liegt nur noch in der Git-Historie. Container `iCloud.org.example.Atlas`, Umgebung über die Berechtigung `com.apple.developer.icloud-container-environment` (Atlas: Production, Beta: Development). Die Mac-App braucht dafür ein automatisch verwaltetes Profil (`CODE_SIGN_STYLE: Automatic`, Bauen mit `-allowProvisioningUpdates`).
 
 - Prüfinstanzen mit `ATLAS_TEST_STORE` laufen weiterhin mit `ATLAS_NOTES_OFFLINE=1` und berühren iCloud nicht; Abgleichsprüfungen nur mit der Beta.
 - Abbildung des iCloud-Stands je Umgebung: `Application Support/Atlas iCloud/abgleich.sqlite` (Prüfkopie: `<ATLAS_TEST_STORE>.cloud.sqlite`). Sie enthält Migrations- und Wiederaufnahmestand; die zusätzliche Datei `.account` bindet den lokalen Bestand dauerhaft an das bisherige iCloud-Konto. Beides nicht als entbehrlichen Cache löschen.
