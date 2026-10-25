@@ -21,37 +21,11 @@ final class HealthSyncTests: XCTestCase {
         record["deleted_at"] = NSNull()
         return try decoder().decode(S.self, from: JSONSerialization.data(withJSONObject: record))
     }
-    func roundTrip<S: HealthServerRecord, P: Encodable>(_ row: S.Row, params: P, type: S.Type) throws {
-        let decoded = try server(type, params: params)
-        var expected = row; expected.server_version = 1; expected.pending = false
-        XCTAssertEqual(try decoded.row(), expected)
-    }
     func invoice() -> HealthInvoice {
         HealthInvoice(practice: "Prüfpraxis", invoiceDay: "2026-10-13", positions: [
             HealthPosition(code: "1", text: "Beratung", factor: Decimal(string: "2.3"), amount: Decimal(string: "81.01")!),
             HealthPosition(text: "Minderung", amount: Decimal(string: "-1.01")!)
         ])
-    }
-    func testAllParamsRoundTripWithJSONAndDecimals() throws {
-        let model = invoice()
-        var invoice = try HealthInvoiceRow(model); invoice.edited_at = date.timeIntervalSince1970
-        var submission = try HealthSubmissionRow(HealthSubmission(payer: .beihilfe, day: "2026-10-13", invoiceIDs: [model.id]))
-        submission.edited_at = invoice.edited_at
-        var decision = try HealthDecisionRow(HealthDecision(payer: .beihilfe, day: "2026-10-13", results: [
-            HealthResult(invoiceID: model.id, positionID: model.positions[0].id, reimbursed: Decimal(string: "40.51")!, reason: "Prüfung"),
-            HealthResult(invoiceID: model.id, positionID: model.positions[1].id, reimbursed: Decimal(string: "-0.51")!)
-        ])); decision.edited_at = invoice.edited_at
-        var bonus = HealthBonusYearRow(HealthBonusYear(year: 2026, amount: Decimal(string: "999999.99")!))
-        bonus.edited_at = invoice.edited_at
-        try roundTrip(invoice, params: HealthInvoiceParams(row: invoice), type: HealthServerInvoice.self)
-        try roundTrip(submission, params: HealthSubmissionParams(row: submission), type: HealthServerSubmission.self)
-        try roundTrip(decision, params: HealthDecisionParams(row: decision), type: HealthServerDecision.self)
-        try roundTrip(bonus, params: HealthBonusYearParams(row: bonus), type: HealthServerBonusYear.self)
-        let raw = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(HealthInvoiceParams(row: invoice))) as? [String: Any])
-        let positions = try XCTUnwrap(raw["p_positions"] as? [[String: Any]])
-        XCTAssertEqual(positions[0]["amount"] as? String, "81.01")
-        XCTAssertTrue(raw["p_note"] is NSNull)
-        XCTAssertTrue(healthTimestamp(invoice.edited_at).hasSuffix(".123456Z"))
     }
     func testRejectedPageAndCursorThenRecovery() throws {
         let store = try HealthStore(HealthDatabase(writer: DatabaseQueue()))

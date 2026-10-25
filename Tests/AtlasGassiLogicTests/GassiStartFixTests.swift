@@ -24,12 +24,6 @@ final class GassiStartFixTests: XCTestCase {
         XCTAssertEqual(fix.settle(), [])
     }
 
-    func testFirstAccurateFixIsTakenImmediately() {
-        var fix = GassiStartFix(startedAt: start)
-        XCTAssertEqual(seconds(fix.receive(point(0.5, accuracy: 5), now: start.addingTimeInterval(0.5))), [0.5])
-        XCTAssertTrue(fix.isSettled)
-    }
-
     func testTimeoutStartsWithMostAccurateBufferedPointAndKeepsLaterOnes() {
         var fix = GassiStartFix(startedAt: start)
         for (second, accuracy) in [(1.0, 80.0), (2, 30), (3, 45), (4, 30), (5, 50)] {

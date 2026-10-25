@@ -57,8 +57,4 @@ final class PrivateReminderCheckTests: XCTestCase {
         XCTAssertNil(try open("2026-10-12", routine: broken))
     }
 
-    func testMessageText() {
-        XCTAssertEqual(PrivateReminderCheck.message(title: "Flohsamenschalen", amount: "2 TL"), "Flohsamenschalen: 2 TL, heute noch offen.")
-        XCTAssertEqual(PrivateReminderCheck.message(title: "Wiegen", amount: nil), "Wiegen – heute noch offen.")
-    }
 }

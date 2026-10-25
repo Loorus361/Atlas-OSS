@@ -117,7 +117,6 @@ final class GassiManualEntryTests: XCTestCase {
         let withRoute = try store.startWalk(at: date(0), recordRoute: true)
         XCTAssertEqual(withRoute.entryKind, .live); XCTAssertEqual(withRoute.routeSource, .gps)
         XCTAssertNil(withRoute.originBadge)
-        let row = try XCTUnwrap(store.pendingWalks().first)
         try store.finish(withRoute.id, at: date(10))
         let without = try store.startWalk(at: date(20), recordRoute: false)
         XCTAssertNil(without.routeSource, "Keine Route, keine Herkunft")
