@@ -49,7 +49,6 @@ struct GassiCloudTests {
         let response = try coding.decoder.decode(GassiWalkResponse.self, from: data)
         #expect(response.status == "ok")
         let server = try #require(response.gassi_walk)
-        #expect(server.hasOriginFields)
         let back = try server.row()
         #expect(abs(back.started_at - sent.started_at) < 0.000_001 && abs(back.ended_at! - sent.ended_at!) < 0.000_001)
         #expect(abs(back.edited_at - sent.edited_at) < 0.000_001)

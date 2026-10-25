@@ -101,8 +101,7 @@ struct GassiDatabase: Sendable {
             // haben, ohne sie zu speichern. Ausstehende lokale Runden überschreibt das Neulesen nicht.
             try db.execute(sql: "DELETE FROM local_meta WHERE key = 'cursor.gassi_walks'")
             // Bis zum Neulesen kennt keine vorhandene Runde ihre Serverherkunft: NULL heißt hier „unbekannt“, nicht
-            // „zurückgesetzt“. Solche Runden gehen über push_gassi_walk hoch, der die Serverherkunft erhält; das Neulesen
-            // bzw. eine Bestätigung des Servers hebt die Vormerkung auf.
+            // „zurückgesetzt“. Das Neulesen bzw. eine Bestätigung des Abgleichs hebt die Vormerkung auf.
             try db.execute(sql: """
                 INSERT OR REPLACE INTO local_meta (key, value)
                 SELECT 'origin-unknown.' || id, X'31' FROM gassi_walk

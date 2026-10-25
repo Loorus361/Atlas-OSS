@@ -68,20 +68,15 @@ final class GassiSync: SyncParticipant {
         for sent in try store.pendingWalks() {
             let response: GassiWalkResponse
             do {
-                // Herkunft unbekannt (Änderung einer älteren Version): alter Weg, er erhält die Serverherkunft.
-                if try store.hasUnknownOrigin(sent.id) && sent.entry_kind == nil && sent.route_source == nil {
-                    response = try await backend.call("push_gassi_walk", params: GassiWalkParams(sent), coding: Self.coding)
-                } else {
-                    response = try await backend.call("push_gassi_walk_v2", params: GassiWalkParamsV2(sent), coding: Self.coding)
-                }
+                response = try await backend.call("push_gassi_walk_v2", params: GassiWalkParamsV2(sent), coding: Self.coding)
             } catch let error as CloudPushError where error.code == "22023" {
                 rejected = error
                 continue
             }
             guard ["ok", "stale"].contains(response.status), let server = response.gassi_walk else {
-                throw GassiSyncError.unexpected("push_gassi_walk: \(response.status), Serverfassung erforderlich")
+                throw GassiSyncError.unexpected("push_gassi_walk_v2: \(response.status), Serverfassung erforderlich")
             }
-            if try store.settle(sent, with: server.row(), serverKnowsOrigin: server.hasOriginFields) { serverChanges = true }
+            if try store.settle(sent, with: server.row()) { serverChanges = true }
         }
     }
 
@@ -106,8 +101,7 @@ final class GassiSync: SyncParticipant {
             let cursor = try store.cursor(.walks)
             let page: [GassiServerWalk] = try await backend.changes("gassi_walks", after: cursor, limit: Self.pageSize, coding: Self.coding)
             if let last = page.last {
-                try store.applyServerWalks(page.map { try $0.row() }, cursor: last.change_seq,
-                                           serverKnowsOrigin: page.allSatisfy(\.hasOriginFields))
+                try store.applyServerWalks(page.map { try $0.row() }, cursor: last.change_seq)
                 serverChanges = true
             }
             if page.count < Self.pageSize { return }
@@ -130,9 +124,7 @@ final class GassiSync: SyncParticipant {
         for walk in try store.walksWithUnknownOrigin() {
             let rows: [GassiServerWalk] = try await backend.rows("gassi_walks", id: walk.id, coding: Self.coding)
             guard let server = rows.first else { continue }
-            // Alle Antworten derselben Tabelle haben dieselben Spalten. Ohne 008 genügt eine Probe pro Abgleich.
-            guard server.hasOriginFields else { return }
-            if try store.resolveOrigin(of: walk, with: server.row(), serverKnowsOrigin: server.hasOriginFields) {
+            if try store.resolveOrigin(of: walk, with: server.row()) {
                 serverChanges = true
             }
         }

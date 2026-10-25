@@ -1,7 +1,6 @@
 import Foundation
 
-/// Gassi: nachgebildet `push_gassi_walk_v2` und `push_gassi_walk` in der Fassung aus 008-gassi-nachtrag.sql (reicht
-/// die gespeicherte Herkunft an v2 durch) sowie `push_gassi_route` aus 005-gassi-schutz.sql. Last-Write-Wins nach
+/// Gassi: nachgebildet `push_gassi_walk_v2` in der Fassung aus 008-gassi-nachtrag.sql sowie `push_gassi_route` aus 005-gassi-schutz.sql. Last-Write-Wins nach
 /// `edited_at` (keine Versionskonflikte), Antwortschlüssel `gassi_walk` bzw. `gassi_route`. Schutzregeln aus 005: Ein
 /// Löschvermerk bleibt gegen neuere Inhalte bestehen, Löschen setzt nur den Vermerk, eine beendete Runde öffnet nie
 /// wieder. Herkunft aus 008: einmal gesetzt unveränderlich, NULL vom Gerät ist keine Aussage.
@@ -19,12 +18,6 @@ enum GassiCloudRules {
     static let walkV2 = CloudPush(rpc: "push_gassi_walk_v2", table: "gassi_walks", responseKey: "gassi_walk",
                                   params: walkParams.merging(["p_entry_kind": .text, "p_route_source": .text]) { $1 }) { context in
         try decideWalk(context, kind: context.param("entry_kind"), source: context.param("route_source"))
-    }
-
-    /// Ältere Apps: Die Herkunft einer vorhandenen Runde wird gelesen und durchgereicht (bleibt erhalten), neue Runden
-    /// bleiben ohne Herkunft (nicht erfasst).
-    static let walk = CloudPush(rpc: "push_gassi_walk", table: "gassi_walks", responseKey: "gassi_walk", params: walkParams) { context in
-        try decideWalk(context, kind: context.existing?["entry_kind"] ?? .null, source: context.existing?["route_source"] ?? .null)
     }
 
     static let route = CloudPush(rpc: "push_gassi_route", table: "gassi_routes", responseKey: "gassi_route", params: [
@@ -52,11 +45,11 @@ enum GassiCloudRules {
                                                             extra: ["point_count": points, "deleted_at": .null]))
     }
 
-    static let all = [walk, walkV2, route]
+    static let all = [walkV2, route]
 
     // MARK: Runde
 
-    /// Gemeinsame Entscheidung beider Rundenfunktionen (Rumpf von `push_gassi_walk_v2`).
+    /// Rumpf von `push_gassi_walk_v2`.
     private static func decideWalk(_ context: CloudPushContext, kind: CloudJSON, source: CloudJSON) throws -> CloudPushOutcome {
         guard walkValid(context, kind: kind, source: source) else { throw CloudPushError.invalid("Invalid gassi_walk parameters") }
         guard let existing = context.existing else {

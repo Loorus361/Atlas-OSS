@@ -7,7 +7,7 @@ struct GassiRulesTests {
     private let id = "6f1b1d5c-2222-4c8a-9b1e-000000000001"
 
     private func walk(edited: String, ended: String? = "2026-10-20T09:00:00+00:00", notes: String = "", deleted: Bool = false,
-                      kind: String? = nil, source: String? = nil, v2: Bool = true) throws -> Data {
+                      kind: String? = nil, source: String? = nil) throws -> Data {
         var params: [String: Any?] = [
             "p_id": id, "p_started_at": "2026-10-20T08:00:00.123456+00:00", "p_ended_at": ended, "p_time_zone": "Europe/Berlin",
             "p_pauses": [["started_at": 1_792_483_300.5, "ended_at": 1_792_483_400.25]], "p_motivation": 5.5, "p_lameness": nil,
@@ -15,7 +15,7 @@ struct GassiRulesTests {
             "p_with_izzy": true, "p_route_requested": true, "p_extra": ["wetter": ["temp": 12.5]], "p_deleted": deleted,
             "p_edited_at": edited, "p_format": 1, "p_base_version": 0,
         ]
-        if v2 { params["p_entry_kind"] = kind; params["p_route_source"] = source }
+        params["p_entry_kind"] = kind; params["p_route_source"] = source
         return try json(params)
     }
 
@@ -52,17 +52,11 @@ struct GassiRulesTests {
         }
     }
 
-    @Test func olderAppKeepsOriginAndNewRoundsStayUnrecorded() async throws {
-        let replica = try makeReplica()
-        _ = try await call(replica, "push_gassi_walk_v2", try walk(edited: "2026-10-20T09:00:00Z", kind: "manual", source: "drawn"))
-        let (status, row) = try await call(replica, "push_gassi_walk", try walk(edited: "2026-10-20T09:05:00Z", notes: "alt", v2: false))
-        #expect(status == "ok")
-        #expect(row?["entry_kind"] == .string("manual") && row?["route_source"] == .string("drawn") && row?["notes"] == .string("alt"))
-
-        let other = try makeReplica()
-        let (_, created) = try await call(other, "push_gassi_walk", try walk(edited: "2026-10-20T09:00:00Z", v2: false))
+    /// Ohne Herkunft angelegte Runden tragen die Felder trotzdem (NULL = nicht erfasst), nie fehlend.
+    @Test func newRoundWithoutOriginKeepsTheFields() async throws {
+        let (_, created) = try await call(try makeReplica(), "push_gassi_walk_v2", try walk(edited: "2026-10-20T09:00:00Z"))
         #expect(created?["entry_kind"] == .null && created?["route_source"] == .null)
-        #expect(created?.keys.contains("entry_kind") == true)
+        #expect(created?.keys.contains("entry_kind") == true && created?.keys.contains("route_source") == true)
     }
 
     @Test func tombstoneAndFinishedRoundAreProtected() async throws {

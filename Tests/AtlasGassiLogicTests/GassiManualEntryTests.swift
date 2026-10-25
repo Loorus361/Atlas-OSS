@@ -49,11 +49,9 @@ final class GassiManualEntryTests: XCTestCase {
         let store = GassiStore(try GassiDatabase(writer: db))
         XCTAssertTrue(try store.hasUnknownOrigin(gassiKey(pending)), "Alte Änderung: Herkunft unbekannt, nicht zurückgesetzt")
         XCTAssertTrue(try store.hasUnknownOrigin(gassiKey(confirmed)), "Bis zum Neulesen auch bestätigte Runden")
-        // Neulesen von einem Server ohne 008 klärt nichts, mit 008 schon.
+        // Neulesen klärt die Herkunft.
         var pulled = try XCTUnwrap(db.read { try StoredGassiWalkRow.fetchOne($0, key: gassiKey(confirmed)) })
         pulled.route_source = "corrected"
-        try store.applyServerWalks([pulled], cursor: 5, serverKnowsOrigin: false)
-        XCTAssertTrue(try store.hasUnknownOrigin(gassiKey(confirmed)))
         try store.applyServerWalks([pulled], cursor: 6)
         XCTAssertFalse(try store.hasUnknownOrigin(gassiKey(confirmed)))
         XCTAssertEqual(try store.walk(confirmed)?.routeSource, .corrected)
@@ -65,7 +63,7 @@ final class GassiManualEntryTests: XCTestCase {
         XCTAssertEqual(try store.walk(pending)?.routeSource, .drawn, "Serverherkunft bleibt erhalten")
     }
 
-    func testOriginResolvesAfterServerUpgradeEvenWithAdvancedCursor() throws {
+    func testOriginResolvesEvenWithAdvancedCursor() throws {
         let db = try DatabaseQueue()
         try GassiDatabase.migrator.migrate(db, upTo: "v2-doppelte-routenpunkte")
         let id = gassiKey(UUID())
@@ -76,16 +74,12 @@ final class GassiManualEntryTests: XCTestCase {
                 """, arguments: [id])
         }
         let store = GassiStore(try GassiDatabase(writer: db))
-        let old = try XCTUnwrap(store.walksWithUnknownOrigin().first)
-        // Erfolgreicher Pull gegen den alten Server: Cursor fortgeschritten, Herkunft noch ungeklärt.
-        try store.applyServerWalks([old], cursor: 42, serverKnowsOrigin: false)
+        // Cursor schon fortgeschritten, Herkunft noch ungeklärt: gezieltes Neulesen löst den Schutz trotzdem auf.
+        try store.applyServerWalks([], cursor: 42)
         let expected = try XCTUnwrap(store.walksWithUnknownOrigin().first)
-        XCTAssertFalse(try store.resolveOrigin(of: expected, with: old, serverKnowsOrigin: false))
-        XCTAssertTrue(try store.hasUnknownOrigin(id))
-        // 008 verändert weder Version noch Änderungsnummer; gezieltes Neulesen löst den Schutz trotzdem auf.
-        var server = old
+        var server = expected
         server.route_source = "drawn"
-        XCTAssertTrue(try store.resolveOrigin(of: expected, with: server, serverKnowsOrigin: true))
+        XCTAssertTrue(try store.resolveOrigin(of: expected, with: server))
         XCTAssertFalse(try store.hasUnknownOrigin(id))
         XCTAssertTrue(try store.walksWithUnknownOrigin().isEmpty)
         XCTAssertEqual(try store.walk(UUID(uuidString: id)!)?.routeSource, .drawn)
@@ -106,7 +100,7 @@ final class GassiManualEntryTests: XCTestCase {
         }
         let expected = try XCTUnwrap(store.walksWithUnknownOrigin().first)
         try store.updateWalk(walk.id) { $0.notes = "Während der Abfrage geändert" }
-        XCTAssertFalse(try store.resolveOrigin(of: expected, with: server, serverKnowsOrigin: true))
+        XCTAssertFalse(try store.resolveOrigin(of: expected, with: server))
         XCTAssertEqual(try store.walk(walk.id)?.notes, "Während der Abfrage geändert")
         XCTAssertTrue(try store.hasUnknownOrigin(id))
         XCTAssertTrue(try store.walksWithUnknownOrigin().isEmpty, "Ausstehende Änderungen werden über settle geklärt")
@@ -387,29 +381,13 @@ final class GassiManualEntryTests: XCTestCase {
         try gassiServerDecoder().decode(GassiServerWalk.self, from: JSONSerialization.data(withJSONObject: object)).row()
     }
 
-    func testServerWithoutAndWith008() throws {
+    func testServerOriginFields() throws {
         let store = try store()
         let manual = try store.addManualWalk(GassiWalk(startedAt: date(0), endedAt: date(10)), route: [], now: date(20))
         let row = try XCTUnwrap(store.pendingWalks().first)
         var json = try serverJSON(row)
 
-        // Server ohne 008: keine Felder → keine Aussage; lokal bekannte Herkunft bleibt.
-        let decoded = try gassiServerDecoder().decode(GassiServerWalk.self, from: JSONSerialization.data(withJSONObject: json))
-        XCTAssertFalse(decoded.hasOriginFields)
-        let legacy = try decoded.row()
-        XCTAssertNil(legacy.entry_kind); XCTAssertNil(legacy.route_source)
-        var confirmed = legacy; confirmed.server_version = 1
-        XCTAssertTrue(try store.settle(row, with: confirmed, serverKnowsOrigin: false))
-        XCTAssertEqual(try store.walk(manual.id)?.entryKind, .manual, "Antwort ohne 008 löscht die Herkunft nicht")
-        var echoed = confirmed; echoed.notes = "vom Server"
-        try store.applyServerWalks([echoed], cursor: 1, serverKnowsOrigin: false)
-        XCTAssertEqual(try store.walk(manual.id)?.entryKind, .manual)
-        XCTAssertEqual(try store.walk(manual.id)?.notes, "vom Server")
-        var withNull = json; withNull["entry_kind"] = NSNull(); withNull["route_source"] = NSNull()
-        XCTAssertTrue(try gassiServerDecoder().decode(GassiServerWalk.self,
-                                                      from: JSONSerialization.data(withJSONObject: withNull)).hasOriginFields)
-
-        // Mit 008: Kennzeichen kommen an; unbekannte werden abgewiesen und aufbewahrt, nicht umgedeutet.
+        // Kennzeichen kommen an; unbekannte werden abgewiesen und aufbewahrt, nicht umgedeutet.
         json["entry_kind"] = "manual"; json["route_source"] = NSNull()
         XCTAssertEqual(try decode(json).walk().entryKind, .manual)
         json["id"] = gassiKey(UUID()); json["route_source"] = "imported"
