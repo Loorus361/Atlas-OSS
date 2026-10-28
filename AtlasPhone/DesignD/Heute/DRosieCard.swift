@@ -145,7 +145,8 @@ struct DRosieCard: View {
     private func feedingSubtitle(_ snapshot: FeedingSnapshot) -> String {
         var lines: [String] = []
         if !snapshot.open.isEmpty, let proposal = rosie.nextFeeding() {
-            lines.append(proposal.foods.map { "\(proposal.drafts[$0.id] ?? "0") g \($0.name)" }.joined(separator: " · "))
+            lines.append((proposal.foods.map { "\(proposal.drafts[$0.id] ?? "0") g \($0.name)" }
+                + (proposal.showsWater ? ["\(proposal.waterDraft) g Wasser"] : [])).joined(separator: " · "))
         } else {
             lines.append(rosie.feedingStatus(snapshot))
         }
@@ -162,7 +163,7 @@ struct DRosieCard: View {
     }
 
     private func scheduledSubtitle(_ value: ScheduledFeeding, recorded: Bool) -> String {
-        var lines = [RosieText.portions(value.portions)]
+        var lines = [RosieText.portions(value.portions, water: value.waterGrams)]
         if value.day != rosie.feedingDay { lines.append(RosieText.dayTitle(value.day, today: rosie.today)) }
         if recorded { lines.append("Mahlzeit bereits erfasst – Vormerkung prüfen") }
         return lines.joined(separator: "\n")

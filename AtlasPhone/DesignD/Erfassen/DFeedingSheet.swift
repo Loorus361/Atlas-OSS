@@ -129,7 +129,14 @@ struct DFeedingSheet: View {
                          step: { day.adjust(foodID: food.id, by: $0) }, unlock: { day.unlock(foodID: food.id) })
             }
         }
-        if !day.locked.isEmpty {
+        if let target = day.waterTarget {
+            PaperGroup {
+                DWaterRow(text: Binding(get: { day.waterDraft }, set: { day.editWater(text: $0) }),
+                          note: "\(RosieText.water(given: day.waterGiven, target: target)) am Futtertag",
+                          step: { day.adjustWater(by: $0) })
+            }
+        }
+        if !day.locked.isEmpty || day.waterEdited {
             Button("Mengen zurücksetzen") { day.resetSuggestions() }
                 .font(.subheadline.weight(.semibold)).foregroundStyle(Paper.ink)
                 .frame(minHeight: 44).padding(.horizontal, 6)
@@ -217,6 +224,8 @@ struct DGramRow: View {
     @Binding var text: String
     let step: (Double) -> Void
     let unlock: (() -> Void)?
+    /// Ersetzt die Zeile „Art · kcal“ (z. B. beim Wasser, das keine Kalorien hat).
+    var note: String? = nil
     @ScaledMetric(relativeTo: .title3) private var fieldWidth = 58.0
 
     var body: some View {
@@ -236,6 +245,7 @@ struct DGramRow: View {
     }
 
     private var detail: String {
+        if let note { return note }
         let grams = FeedingMath.grams(text) ?? 0
         return "\(RosieText.kind(kind)) · \(RosieText.kcal(grams * kcalPer100g / 100))"
     }
@@ -269,5 +279,16 @@ struct DGramRow: View {
 
     private var capsule: some View {
         PaperStepperCapsule(label: "\(name) um 5 g ändern", step: step)
+    }
+}
+
+/// Wasser zur Mahlzeit (ohne Kalorien, gleicht kein Futter aus); gleiche Bedienung wie eine Futtermenge.
+struct DWaterRow: View {
+    @Binding var text: String
+    let note: String
+    let step: (Double) -> Void
+
+    var body: some View {
+        DGramRow(name: "Wasser", kind: "", kcalPer100g: 0, locked: false, text: $text, step: step, unlock: nil, note: note)
     }
 }

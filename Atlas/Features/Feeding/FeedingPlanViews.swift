@@ -42,6 +42,9 @@ private struct FeedingPlanSummary: View {
         VStack(alignment: .leading, spacing: 12) {
             Text("\(DisplayFormat.number(plan.targetKcal)) kcal am Tag · \(plan.mealCount) Mahlzeiten")
                 .font(.headline)
+            if let water = plan.waterGrams {
+                Text("Dazu \(DisplayFormat.number(water)) g Wasser am Tag").font(.callout).foregroundStyle(Palette.muted)
+            }
             ForEach(plan.foods) { food in
                 HStack {
                     Text(food.name)
@@ -91,6 +94,18 @@ private struct FeedingPlanForm: View {
                     .disabled(draft.foods.count >= 8)
             } footer: {
                 Text("Die Anteile gleichen sich automatisch auf 100 % aus.").foregroundStyle(Palette.muted)
+            }
+            Section {
+                LabeledContent("Wasser pro Tag") {
+                    HStack(spacing: 6) {
+                        TextField("Wasser", text: $draft.water, prompt: Text("keins"))
+                            .labelsHidden().multilineTextAlignment(.trailing).monospacedDigit().frame(width: 80)
+                            .accessibilityLabel("Wasser pro Tag in Gramm")
+                        Text("g").foregroundStyle(Palette.muted)
+                    }
+                }
+            } footer: {
+                Text("Zusätzlich zum Futter, ohne Kalorien. Wird wie das Futter auf die Mahlzeiten verteilt.").foregroundStyle(Palette.muted)
             }
             Section {
                 Picker("Gültig ab", selection: Binding(get: { effectiveChoice }, set: setEffectiveChoice)) {

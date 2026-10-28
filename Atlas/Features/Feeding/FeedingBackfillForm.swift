@@ -34,6 +34,11 @@ struct FeedingBackfillForm: View {
                                   text: Binding(get: { feeding.drafts[food.id] ?? "" }, set: { feeding.edit(foodID: food.id, text: $0) }),
                                   prompt: "Gramm", unit: "g")
                     }
+                    if feeding.showsWater {
+                        UnitField(title: "Wasser",
+                                  text: Binding(get: { feeding.waterDraft }, set: { feeding.editWater(text: $0) }),
+                                  prompt: "Gramm", unit: "g")
+                    }
                     Button("Mengen zurücksetzen") { feeding.resetSuggestions() }
                     Text("\(DisplayFormat.number(feeding.draftKcal)) kcal · bereits \(DisplayFormat.number(feeding.consumed)) kcal")
                         .foregroundStyle(Palette.muted)

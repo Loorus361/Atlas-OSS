@@ -19,6 +19,12 @@ struct DFeedingDayView: View {
                             .monospacedDigit()
                     }
                     .paperRow()
+                    if let water = snapshot.plan.waterGrams {
+                        LabeledContent("Wasser") {
+                            Text(RosieText.water(given: rosie.feedingDayWater, target: water)).monospacedDigit()
+                        }
+                        .paperRow()
+                    }
                     LabeledContent("Offen") {
                         Text(snapshot.open.isEmpty ? "keine" : snapshot.open.map(\.name).joined(separator: " · "))
                             .multilineTextAlignment(.trailing)
@@ -38,7 +44,7 @@ struct DFeedingDayView: View {
                 ForEach(rosie.feedingDayMeals) { meal in
                     Button { nav.present(.mealCorrection(meal)) } label: {
                         DEntryLine(title: meal.name,
-                                   detail: [RosieText.portions(meal.portions), RosieText.kcal(meal.record.kcal)]
+                                   detail: [RosieText.portions(meal.portions, water: meal.waterGrams), RosieText.kcal(meal.record.kcal)]
                                        .filter { !$0.isEmpty }.joined(separator: " · "),
                                    trailing: DayKey.time(meal.recordedAt, on: meal.day),
                                    warning: duplicates.contains(meal.id) ? "Möglicher Doppeleintrag" : nil)
@@ -53,7 +59,7 @@ struct DFeedingDayView: View {
                     ForEach(scheduled) { value in
                         Button { nav.present(.scheduledFeeding(value)) } label: {
                             DEntryLine(title: value.entry.name,
-                                       detail: [RosieText.portions(value.portions),
+                                       detail: [RosieText.portions(value.portions, water: value.waterGrams),
                                                 value.day == rosie.feedingDay ? nil : RosieText.dayTitle(value.day, today: rosie.today)]
                                            .compactMap { $0 }.joined(separator: " · "),
                                        trailing: DayKey.time(value.scheduledAt))
