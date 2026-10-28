@@ -127,22 +127,26 @@ final class RosieSync: SyncParticipant {
             }
             let record = try response.record?.row()
             let status = response.status, rpc = table.rpc
-            let replaced = try await store.writer.write { [sent] db -> Bool in
+            let (replaced, learnedWater) = try await store.writer.write { [sent] db -> (Bool, Bool) in
                 switch status {
                 case "ok", "stale", "conflict":
                     // ok: bestätigt. stale/conflict: Die Serverfassung ist maßgeblich (neuer bzw. andere Grundlage).
                     if let record {
                         let replaced = try Self.settle(sent, with: record, in: db)
-                        if replaced, table.hasWater { try RosieStore.markWaterKnown(table.waterKey(sent.id), in: db) }
-                        return replaced
+                        let key = table.waterKey(sent.id)
+                        // Bisher unbekanntes Wasser kam mit der Antwort: Ansichten müssen es übernehmen, sonst
+                        // speichert ein veralteter Arbeitsstand (Mac) später wieder „kein Wasser“.
+                        let learned = replaced && table.hasWater && (try RosieStore.waterUnknown(db).contains(key))
+                        if learned { try RosieStore.markWaterKnown(key, in: db) }
+                        return (replaced, learned)
                     }
                     try Self.markMissing(sent, in: db)   // Plan/Einnahmezeit fehlt auf dem Server
-                    return false
+                    return (false, false)
                 default:
                     throw RosieSyncError.unexpected("\(rpc): \(status)")
                 }
             }
-            if status != "ok" { serverChanges = true }
+            if status != "ok" || learnedWater { serverChanges = true }
             if status == "conflict", replaced { onRejectedChange?(table) }
         }
     }
