@@ -37,6 +37,21 @@ import Testing
         #expect(again.day?.completed.count == 1)
     }
 
+    /// Ein beim Öffnen gelesener Planbestand, den ein Abgleich inzwischen geändert hat (hier: Wasser nachgeladen),
+    /// wird nicht überschrieben.
+    @Test func stalePlanFormIsRejected() throws {
+        let state = workspace()
+        #expect(state.savePlan(FeedingPlan(effectiveDate: "2026-09-22", targetKcal: 700, mealCount: 2, foods: [food])))
+        let opened = state.document.plans
+        try raw().write { try $0.execute(sql: "UPDATE feeding_plan SET water_grams = 100") }
+        state.reloadFromStore()
+        let edited = FeedingPlan(effectiveDate: "2026-09-22", targetKcal: 650, mealCount: 2, foods: [food])
+        #expect(!state.savePlan(edited, expectedPlans: opened))
+        #expect(state.currentPlan?.waterGrams == 100)
+        state.clearError()
+        #expect(state.savePlan(edited, expectedPlans: state.document.plans))
+    }
+
     @Test func staleWorkspaceDoesNotOverwriteNewerEntriesFromElsewhere() throws {
         let stale = workspace()
         #expect(stale.savePlan(FeedingPlan(effectiveDate: "2026-09-22", targetKcal: 700, mealCount: 2, foods: [food])))

@@ -87,7 +87,9 @@ Zusätzlich zum Futter eine Tagesmenge Wasser in Gramm (Carlos, 28.10.2026): im 
   kein Wasser und lassen es in iCloud beim Ändern unberührt. Die Migration liest Pläne und Fütterungen danach
   einmal neu aus dem Abgleich und merkt alle vorhandenen als „Wasser unbekannt“ vor (`local_meta.water_unknown_v1`):
   Bis ihre iCloud-Fassung übernommen ist, behält das Hochladen leeren Wassers das Wasser in iCloud
-  (`p_water_unknown`), damit eine vor dem Update ausstehende Änderung es nicht löscht.
+  (`p_water_unknown`), damit eine vor dem Update ausstehende Änderung es nicht löscht. Lokal gesetztes oder
+  entferntes Wasser gilt als bekannt. Wie am iPhone weist auch das Mac-Planformular einen seit dem Öffnen
+  geänderten Planbestand ab.
 - Sicherungsexport (JSON) enthält `waterGrams`; ältere App-Stände lehnen solche Sicherungen ab.
 
 ### Futtertag und Tageswechsel 04:00 (Issue #61)

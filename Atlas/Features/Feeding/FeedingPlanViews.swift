@@ -63,6 +63,7 @@ private struct FeedingPlanForm: View {
     let source: FeedingPlan?
     @State private var effective = Date()
     @State private var draft = FeedingPlanDraft(plan: nil)
+    @State private var expectedPlans: [FeedingPlan] = []
     @State private var validation: String?
     @State private var customDate = false
     @Environment(\.dismiss) private var dismiss
@@ -121,6 +122,7 @@ private struct FeedingPlanForm: View {
         .onAppear {
             effective = DayKey.date(max(source?.effectiveDate ?? workspace.today, workspace.today))!
             draft = FeedingPlanDraft(plan: source)
+            expectedPlans = workspace.document.plans
         }
     }
     private var effectiveChoice: Int {
@@ -136,7 +138,7 @@ private struct FeedingPlanForm: View {
     }
     private func save() {
         do {
-            if workspace.savePlan(try draft.plan(effectiveDate: DayKey.string(effective))) { dismiss() }
+            if workspace.savePlan(try draft.plan(effectiveDate: DayKey.string(effective)), expectedPlans: expectedPlans) { dismiss() }
             else { validation = workspace.error; workspace.clearError() }
         } catch { validation = error.localizedDescription }
     }

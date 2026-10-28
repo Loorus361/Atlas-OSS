@@ -21,6 +21,11 @@ private func json<T: Encodable>(_ value: T) throws -> String { String(decoding: 
 private func decode<T: Decodable>(_ type: T.Type, _ text: String) throws -> T { try JSONDecoder().decode(type, from: Data(text.utf8)) }
 private func key(_ id: UUID) -> String { id.uuidString.lowercased() }
 
+/// Zeilen mit Wasser (Plan, Fütterung), für die Markierung „Wasser unbekannt“ (`RosieStore.waterUnknown`).
+protocol RosieWaterRow { var water_grams: Double? { get } }
+extension StoredPlanRow: RosieWaterRow {}
+extension StoredMealRow: RosieWaterRow {}
+
 /// Futtersorte eines Plans in der Form des Serververtrags (früherer Server, Regeln in AtlasCloud/Rules/RosieCloudRules.swift).
 /// Lokal identisch gespeichert, damit Hochladen und Übernehmen nichts umrechnen.
 struct PlanFood: Codable, Equatable, Sendable {

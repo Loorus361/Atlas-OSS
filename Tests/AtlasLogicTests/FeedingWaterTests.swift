@@ -73,7 +73,11 @@ struct FeedingWaterTests {
         // Bis zum erneuten Lesen gilt leeres Wasser vorhandener Zeilen als unbekannt.
         let key = "feeding_plan/" + plan.id.uuidString.lowercased()
         #expect(try writer.read(RosieStore.waterUnknown) == [key])
-        try writer.write { try RosieStore.markWaterKnown(key, in: $0) }
+        // Unverändert leeres Wasser bleibt unbekannt; eine hier gesetzte Menge ist bewusst gewählt.
+        try writer.write { try RosieStore.upsert(try StoredPlanRow(plan), now: now, in: $0) }
+        #expect(try writer.read(RosieStore.waterUnknown) == [key])
+        var watered = plan; watered.waterGrams = 50
+        try writer.write { try RosieStore.upsert(try StoredPlanRow(watered), now: now, in: $0) }
         #expect(try writer.read(RosieStore.waterUnknown).isEmpty)
     }
 }

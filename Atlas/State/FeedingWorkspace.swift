@@ -140,9 +140,14 @@ final class FeedingWorkspace {
             notice = "Historie übernommen. Neue Atlas-Einträge bleiben lokal."
         }
     }
-    @discardableResult func savePlan(_ plan: FeedingPlan) -> Bool {
+    /// `expectedPlans`: Planbestand beim Öffnen des Formulars. Hat ein Abgleich ihn inzwischen geändert (z. B. Wasser
+    /// nachgeladen), wird der veraltete Entwurf abgewiesen statt die neuere Fassung zu überschreiben (wie am iPhone).
+    @discardableResult func savePlan(_ plan: FeedingPlan, expectedPlans: [FeedingPlan]? = nil) -> Bool {
         perform {
             try plan.validate()
+            if let expectedPlans, try Self.planContent(expectedPlans) != Self.planContent(document.plans) {
+                throw FeedingFailure.invalid("Der Futterplan wurde inzwischen geändert. Bitte neu öffnen.")
+            }
             guard plan.effectiveDate >= today else { throw FeedingFailure.invalid("Neue Pläne können ab heute gelten. Historische Tage behalten ihren Plan.") }
             guard plan.effectiveDate == today || (document.days[plan.effectiveDate] == nil && !(archive?.days.contains(plan.effectiveDate) ?? false)) else {
                 throw FeedingFailure.invalid("Für diesen Tag existieren bereits Daten. Wähle einen späteren Beginn.")
@@ -171,6 +176,14 @@ final class FeedingWorkspace {
             try commit(next); select(selectedDay)
             notice = "Futterplan aktualisiert. Bereits erfasste Fütterungen bleiben erhalten."
         }
+    }
+    /// Planinhalt ohne Datensatz-ID (die ID eines neu gespeicherten Plans kann sich beim Neuladen angleichen).
+    private static func planContent(_ plans: [FeedingPlan]) throws -> [StoredPlanRow] {
+        try plans.map { plan in
+            var copy = plan
+            copy.id = UUID(uuid: (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0))
+            return try StoredPlanRow(copy)
+        }.sorted { ($0.effective_date, $0.foods, $0.target_kcal) < ($1.effective_date, $1.foods, $1.target_kcal) }
     }
     func feed(_ id: UUID) {
         _ = perform {

@@ -71,6 +71,11 @@ final class RosieStore: Sendable {
 
     /// Legt an oder übernimmt geänderten Inhalt. Ein gelöschter Datensatz derselben ID wird wiederbelebt.
     static func upsert<R: RosieRow>(_ row: R, now: Date, in db: Database) throws {
+        // Eine hier gesetzte oder entfernte Wassermenge ist bewusst gewählt, nicht mehr „unbekannt“.
+        if let water = row as? any RosieWaterRow,
+           try water.water_grams != nil || (R.fetchOne(db, key: row.id) as? any RosieWaterRow)?.water_grams != nil {
+            try markWaterKnown("\(R.databaseTableName)/\(row.id)", in: db)
+        }
         guard let existing = try R.fetchOne(db, key: row.id) else {
             var fresh = row
             fresh.format = RosieFormat.current; fresh.server_version = 0
