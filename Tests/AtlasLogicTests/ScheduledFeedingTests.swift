@@ -65,15 +65,15 @@ struct ScheduledFeedingTests {
         let scheduled = try store.scheduleMeal(day: "2026-09-22", number: 1, at: now.addingTimeInterval(3600),
                                                portions: portions, now: now)
         let newTime = now.addingTimeInterval(7200)
-        try store.updateScheduledMeal(scheduled, at: newTime, grams: [120], now: now)
+        try store.updateScheduledMeal(scheduled, at: newTime, grams: [120], water: nil, now: now)
         let changed = try #require(store.content().scheduledFeedings.first)
         #expect(changed.id == scheduled.id && changed.scheduledAt == newTime)
         #expect(changed.portions.first?.grams == 120 && changed.portions.first?.food.kcalPer100g == 350)
         #expect(throws: FeedingFailure.self) {
-            try store.updateScheduledMeal(scheduled, at: newTime, grams: [90], now: now)
+            try store.updateScheduledMeal(scheduled, at: newTime, grams: [90], water: nil, now: now)
         }
         #expect(throws: FeedingFailure.self) {
-            try store.updateScheduledMeal(changed, at: newTime, grams: [90], now: newTime)
+            try store.updateScheduledMeal(changed, at: newTime, grams: [90], water: nil, now: newTime)
         }
         try store.cancelScheduledMeal(changed.id)
         #expect(try store.content().scheduledFeedings.isEmpty)

@@ -52,14 +52,16 @@ struct StoredPlanRow: RosieRow {
     var target_kcal: Double
     var meal_count: Int
     var foods: String
+    /// Wasser pro Tag in Gramm (Migration `v5-feeding-water`); leer bei Plänen ohne Wasser.
+    var water_grams: Double?
 
     init(_ plan: FeedingPlan) throws {
         id = key(plan.id); effective_date = plan.effectiveDate; target_kcal = plan.targetKcal
-        meal_count = plan.mealCount; foods = try json(plan.foods.map(PlanFood.init))
+        meal_count = plan.mealCount; foods = try json(plan.foods.map(PlanFood.init)); water_grams = plan.waterGrams
     }
     func plan() throws -> FeedingPlan {
         FeedingPlan(id: UUID(uuidString: id)!, effectiveDate: effective_date, targetKcal: target_kcal,
-                    mealCount: meal_count, foods: try decode([PlanFood].self, foods).map(\.component))
+                    mealCount: meal_count, foods: try decode([PlanFood].self, foods).map(\.component), waterGrams: water_grams)
     }
 }
 
@@ -76,14 +78,18 @@ struct StoredMealRow: RosieRow {
     var name: String
     var recorded_at: Double
     var portions: String
+    /// Mit der Fütterung gegebenes Wasser in Gramm (Migration `v5-feeding-water`); leer = keines.
+    var water_grams: Double?
 
     init(_ meal: MealEntry) throws {
         id = key(meal.id); day = meal.day; meal_number = meal.number; name = meal.name
         recorded_at = meal.recordedAt.timeIntervalSince1970; portions = try json(meal.portions.map(MealPortion.init))
+        water_grams = meal.waterGrams
     }
     func entry() throws -> MealEntry {
         MealEntry(id: UUID(uuidString: id)!, day: day, number: meal_number,
-                  recordedAt: Date(timeIntervalSince1970: recorded_at), portions: try decode([MealPortion].self, portions).map(\.portion))
+                  recordedAt: Date(timeIntervalSince1970: recorded_at), portions: try decode([MealPortion].self, portions).map(\.portion),
+                  waterGrams: water_grams)
     }
 }
 
@@ -156,19 +162,21 @@ struct StoredDoseRow: RosieRow {
 
 extension StoredPlanRow {
     init(id: String, format: Int, server_version: Int, edited_at: Double, deleted_at: Double?,
-         effective_date: String, target_kcal: Double, meal_count: Int, foods: String) {
+         effective_date: String, target_kcal: Double, meal_count: Int, foods: String, water_grams: Double?) {
         self.id = id; self.format = format; self.server_version = server_version; self.edited_at = edited_at
         self.deleted_at = deleted_at; pending = false
         self.effective_date = effective_date; self.target_kcal = target_kcal; self.meal_count = meal_count; self.foods = foods
+        self.water_grams = water_grams
     }
 }
 
 extension StoredMealRow {
     init(id: String, format: Int, server_version: Int, edited_at: Double, deleted_at: Double?,
-         day: String, meal_number: Int?, name: String, recorded_at: Double, portions: String) {
+         day: String, meal_number: Int?, name: String, recorded_at: Double, portions: String, water_grams: Double?) {
         self.id = id; self.format = format; self.server_version = server_version; self.edited_at = edited_at
         self.deleted_at = deleted_at; pending = false
         self.day = day; self.meal_number = meal_number; self.name = name; self.recorded_at = recorded_at; self.portions = portions
+        self.water_grams = water_grams
     }
 }
 

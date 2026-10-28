@@ -36,12 +36,12 @@ struct RosieCloudTests {
                      PlanFood(FoodComponent(id: "wet", name: "Nass", kind: "Nassfutter", kcalPer100g: 92, calorieShare: 2.0 / 3))]
         var plan = StoredPlanRow(id: "6f1b1d5c-4444-4c8a-9b1e-000000000001", format: 1, server_version: 0, edited_at: edited,
                                  deleted_at: nil, effective_date: "2026-10-05", target_kcal: 612.5, meal_count: 3,
-                                 foods: String(decoding: try JSONEncoder().encode(foods), as: UTF8.self))
+                                 foods: String(decoding: try JSONEncoder().encode(foods), as: UTF8.self), water_grams: 100)
         plan.pending = true
         let planBack = try await roundtrip("push_feeding_plan", try PlanParams(row: plan), as: ServerPlan.self, replica: replica)
         #expect(planBack.target_kcal == plan.target_kcal && planBack.meal_count == plan.meal_count && close(planBack.edited_at, edited))
         #expect(try JSONDecoder().decode([PlanFood].self, from: Data(planBack.foods.utf8)) == foods)
-        #expect(planBack.server_version == 1)
+        #expect(planBack.server_version == 1 && planBack.water_grams == 100)
         // Erneut gesendet (nach Übernahme der Antwort): gleicher Inhalt, keine neue Version.
         let again = try await roundtrip("push_feeding_plan", try PlanParams(row: planBack), as: ServerPlan.self, replica: replica)
         #expect(again.server_version == 1)
@@ -49,9 +49,10 @@ struct RosieCloudTests {
         let portions = [MealPortion(FoodPortion(food: foods[0].component, grams: 42.3))]
         let meal = StoredMealRow(id: "6f1b1d5c-4444-4c8a-9b1e-000000000002", format: 1, server_version: 0, edited_at: edited,
                                  deleted_at: nil, day: "2026-10-05", meal_number: nil, name: "Extra", recorded_at: edited - 60,
-                                 portions: String(decoding: try JSONEncoder().encode(portions), as: UTF8.self))
+                                 portions: String(decoding: try JSONEncoder().encode(portions), as: UTF8.self), water_grams: 35)
         let mealBack = try await roundtrip("push_feeding_meal", try MealParams(row: meal), as: ServerMeal.self, replica: replica)
         #expect(mealBack.meal_number == nil && mealBack.name == meal.name && close(mealBack.recorded_at, meal.recorded_at))
+        #expect(mealBack.water_grams == 35)
         #expect(try JSONDecoder().decode([MealPortion].self, from: Data(mealBack.portions.utf8)) == portions)
 
         let schedule = StoredScheduleRow(id: "6f1b1d5c-4444-4c8a-9b1e-000000000003", format: 1, server_version: 0, edited_at: edited,

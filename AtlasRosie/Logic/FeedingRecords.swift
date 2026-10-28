@@ -7,6 +7,8 @@ struct FeedingPlan: Codable, Identifiable {
     var targetKcal: Double
     var mealCount: Int
     var foods: [FoodComponent]
+    /// Wasser pro Tag in Gramm, zusätzlich zum Futter (ohne Kalorien, außerhalb der Anteile); `nil` = kein Wasser im Plan.
+    var waterGrams: Double? = nil
 
     func validate() throws {
         guard DayKey.date(effectiveDate) != nil, targetKcal.isFinite, targetKcal > 0, targetKcal <= 10000,
@@ -17,6 +19,9 @@ struct FeedingPlan: Codable, Identifiable {
                   $0.calorieShare.isFinite && $0.calorieShare >= 0 && $0.calorieShare <= 1 }),
               abs(foods.reduce(0) { $0 + $1.calorieShare } - 1) < 0.0001 else {
             throw FeedingFailure.invalid("Tagesziel, Mahlzeiten und Futteranteile prüfen. Die Anteile müssen zusammen 100 % ergeben.")
+        }
+        guard waterGrams.map({ $0.isFinite && $0 > 0 && $0 <= 2000 }) ?? true else {
+            throw FeedingFailure.invalid("Wasser pro Tag bis 2.000 g angeben oder leer lassen.")
         }
     }
 }

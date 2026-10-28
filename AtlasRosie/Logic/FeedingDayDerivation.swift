@@ -9,10 +9,12 @@ struct MealEntry: Identifiable, Equatable {
     let number: Int?
     let recordedAt: Date
     let portions: [FoodPortion]
+    /// Mit dieser Fütterung gegebenes Wasser in Gramm; `nil` = keines.
+    var waterGrams: Double? = nil
 
     var name: String { number.map { "Mahlzeit \($0)" } ?? "Zusätzliche Fütterung" }
     var record: MealRecord {
-        MealRecord(id: id, name: name, time: DayKey.time(recordedAt), portions: portions, recordedAt: recordedAt)
+        MealRecord(id: id, name: name, time: DayKey.time(recordedAt), portions: portions, recordedAt: recordedAt, waterGrams: waterGrams)
     }
 }
 

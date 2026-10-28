@@ -16,9 +16,9 @@ extension RosieStore {
     }
 
     @discardableResult
-    func scheduleMeal(day: String, number: Int?, at time: Date, portions: [FoodPortion],
+    func scheduleMeal(day: String, number: Int?, at time: Date, portions: [FoodPortion], water: Double? = nil,
                       now: Date = .now) throws -> ScheduledFeeding {
-        let value = ScheduledFeeding(id: UUID(), day: day, number: number, scheduledAt: time, portions: portions)
+        let value = ScheduledFeeding(id: UUID(), day: day, number: number, scheduledAt: time, portions: portions, waterGrams: water)
         try value.validate(now: now, scheduling: true)
         try writer.write { db in
             try Self.checkReservation(day: day, number: number, in: db)
@@ -28,10 +28,11 @@ extension RosieStore {
         return value
     }
 
-    func updateScheduledMeal(_ original: ScheduledFeeding, at time: Date, grams: [Double], now: Date = .now) throws {
+    func updateScheduledMeal(_ original: ScheduledFeeding, at time: Date, grams: [Double], water: Double?, now: Date = .now) throws {
         guard grams.count == original.portions.count else { throw FeedingFailure.invalid("Mengen prüfen.") }
         let value = ScheduledFeeding(id: original.id, day: original.day, number: original.number, scheduledAt: time,
-                                    portions: zip(original.portions, grams).map { FoodPortion(food: $0.food, grams: $1) })
+                                    portions: zip(original.portions, grams).map { FoodPortion(food: $0.food, grams: $1) },
+                                    waterGrams: water)
         try value.validate(now: now, scheduling: true)
         try writer.write { db in
             guard try Self.scheduledFeedings(db).contains(original), original.scheduledAt > now else {

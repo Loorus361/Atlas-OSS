@@ -1,7 +1,8 @@
 import Foundation
 
 /// Rosie (Fütterung, Medikamente): nachgebildet die vier Schreibfunktionen aus 003-rosie.sql, die Einnahmezeit in
-/// der Fassung aus 010-einnahmezeit-uhrzeit.sql. Unterschiede zum häufigen Muster: Die Antwort nennt die Zeile nach
+/// der Fassung aus 010-einnahmezeit-uhrzeit.sql. Wasser (`water_grams`) an Plan und Fütterung kam erst nach der
+/// Serverabschaltung hinzu: Ältere App-Stände kennen die Spalte nicht und lassen sie beim Ändern unberührt. Unterschiede zum häufigen Muster: Die Antwort nennt die Zeile nach
 /// ihrer Art (`feeding_plan` usw.), es gibt kein `stale` für gelöschte Zeilen, Löschen und Wiederherstellen ändern
 /// den ganzen Inhalt mit, und der ursprüngliche Löschzeitpunkt bleibt bei erneutem Löschen erhalten.
 enum RosieCloudRules {
@@ -10,15 +11,16 @@ enum RosieCloudRules {
     ]
 
     static let plan = CloudPush(rpc: "push_feeding_plan", table: "feeding_plans", responseKey: "feeding_plan", params: common.merging([
-        "p_effective_date": .date, "p_target_kcal": .numeric, "p_meal_count": .integer, "p_foods": .json,
+        "p_effective_date": .date, "p_target_kcal": .numeric, "p_meal_count": .integer, "p_foods": .json, "p_water_grams": .numeric,
     ]) { $1 }) { context in
-        try context.rosieVersioned(content: ["effective_date", "target_kcal", "meal_count", "foods", "format"])
+        try context.rosieVersioned(content: ["effective_date", "target_kcal", "meal_count", "foods", "water_grams", "format"])
     }
 
     static let meal = CloudPush(rpc: "push_feeding_meal", table: "feeding_meals", responseKey: "feeding_meal", params: common.merging([
         "p_day": .date, "p_meal_number": .integer, "p_name": .text, "p_recorded_at": .timestamp, "p_portions": .json,
+        "p_water_grams": .numeric,
     ]) { $1 }) { context in
-        context.rosieEvent(content: ["day", "meal_number", "name", "recorded_at", "portions", "format"])
+        context.rosieEvent(content: ["day", "meal_number", "name", "recorded_at", "portions", "water_grams", "format"])
     }
 
     static let schedule = CloudPush(rpc: "push_medication_schedule", table: "medication_schedules", responseKey: "medication_schedule",
