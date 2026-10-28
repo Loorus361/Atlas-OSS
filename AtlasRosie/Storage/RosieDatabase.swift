@@ -130,6 +130,9 @@ struct RosieDatabase: Sendable {
             // Pläne und Fütterungen erneut aus dem Abgleich lesen: Ein älterer App-Stand hat Wasser anderer Geräte
             // übergangen, die Zeilen lägen sonst schon hinter dem Cursor und blieben hier ohne Wasser.
             try db.execute(sql: "DELETE FROM local_meta WHERE key IN ('cursor.feeding_plans', 'cursor.feeding_meals')")
+            // Bis dahin ist ihr Wasser hier unbekannt (nicht „keines“): Hochladen behält das Wasser in iCloud.
+            let unknown = try String.fetchAll(db, sql: "SELECT 'feeding_plan/' || id FROM feeding_plan UNION ALL SELECT 'feeding_meal/' || id FROM feeding_meal")
+            try RosieStore.markWaterUnknown(unknown, in: db)
         }
         return m
     }

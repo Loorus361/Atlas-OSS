@@ -99,10 +99,12 @@ struct RosiePushResponse<S: ServerRecord>: Decodable, Sendable {
 struct PlanParams: Encodable, Sendable {
     let p_id: String, p_effective_date: String, p_target_kcal: Double, p_meal_count: Int, p_foods: [PlanFood]
     let p_water_grams: Double?
+    /// Leeres Wasser einer Zeile aus der Zeit vor dem Wasser heißt „unbekannt“: iCloud behält sein Wasser.
+    let p_water_unknown: Bool
     let p_deleted: Bool, p_edited_at: String, p_format: Int, p_base_version: Int
-    init(row r: StoredPlanRow) throws {
+    init(row r: StoredPlanRow, waterUnknown: Bool = false) throws {
         p_id = r.id; p_effective_date = r.effective_date; p_target_kcal = r.target_kcal; p_meal_count = r.meal_count
-        p_foods = try list(r.foods); p_water_grams = r.water_grams
+        p_foods = try list(r.foods); p_water_grams = r.water_grams; p_water_unknown = waterUnknown && r.water_grams == nil
         p_deleted = r.deleted_at != nil; p_edited_at = rosieTimestamp(r.edited_at)
         p_format = r.format; p_base_version = r.server_version
     }
@@ -112,11 +114,12 @@ struct PlanParams: Encodable, Sendable {
         try c.encode(p_target_kcal, forKey: .p_target_kcal); try c.encode(p_meal_count, forKey: .p_meal_count)
         try c.encode(p_foods, forKey: .p_foods)
         try c.encode(p_water_grams, forKey: .p_water_grams)  // null = kein Wasser (entfernt es auch)
+        if p_water_unknown { try c.encode(true, forKey: .p_water_unknown) }
         try c.encode(p_deleted, forKey: .p_deleted); try c.encode(p_edited_at, forKey: .p_edited_at)
         try c.encode(p_format, forKey: .p_format); try c.encode(p_base_version, forKey: .p_base_version)
     }
     enum CodingKeys: String, CodingKey {
-        case p_id, p_effective_date, p_target_kcal, p_meal_count, p_foods, p_water_grams
+        case p_id, p_effective_date, p_target_kcal, p_meal_count, p_foods, p_water_grams, p_water_unknown
         case p_deleted, p_edited_at, p_format, p_base_version
     }
 }
@@ -124,10 +127,13 @@ struct PlanParams: Encodable, Sendable {
 struct MealParams: Encodable, Sendable {
     let p_id: String, p_day: String, p_meal_number: Int?, p_name: String, p_recorded_at: String, p_portions: [MealPortion]
     let p_water_grams: Double?
+    /// Wie bei `PlanParams`.
+    let p_water_unknown: Bool
     let p_deleted: Bool, p_edited_at: String, p_format: Int
-    init(row r: StoredMealRow) throws {
+    init(row r: StoredMealRow, waterUnknown: Bool = false) throws {
         p_id = r.id; p_day = r.day; p_meal_number = r.meal_number; p_name = r.name
         p_recorded_at = rosieTimestamp(r.recorded_at); p_portions = try list(r.portions); p_water_grams = r.water_grams
+        p_water_unknown = waterUnknown && r.water_grams == nil
         p_deleted = r.deleted_at != nil; p_edited_at = rosieTimestamp(r.edited_at); p_format = r.format
     }
     func encode(to encoder: Encoder) throws {
@@ -136,11 +142,12 @@ struct MealParams: Encodable, Sendable {
         try c.encode(p_meal_number, forKey: .p_meal_number)  // null = zusätzliche Fütterung
         try c.encode(p_name, forKey: .p_name); try c.encode(p_recorded_at, forKey: .p_recorded_at)
         try c.encode(p_portions, forKey: .p_portions); try c.encode(p_water_grams, forKey: .p_water_grams)
+        if p_water_unknown { try c.encode(true, forKey: .p_water_unknown) }
         try c.encode(p_deleted, forKey: .p_deleted)
         try c.encode(p_edited_at, forKey: .p_edited_at); try c.encode(p_format, forKey: .p_format)
     }
     enum CodingKeys: String, CodingKey {
-        case p_id, p_day, p_meal_number, p_name, p_recorded_at, p_portions, p_water_grams, p_deleted, p_edited_at, p_format
+        case p_id, p_day, p_meal_number, p_name, p_recorded_at, p_portions, p_water_grams, p_water_unknown, p_deleted, p_edited_at, p_format
     }
 }
 

@@ -29,6 +29,24 @@ struct RosieCloudTests {
 
     private func close(_ a: Double, _ b: Double) -> Bool { abs(a - b) < 0.000_001 }
 
+    /// Ein Gerät, das das Wasser einer älteren Zeile noch nicht kennt, löscht es beim Hochladen nicht; ein bekanntes
+    /// leeres Wasser entfernt es dagegen.
+    @Test func unknownWaterIsKeptOnUpload() async throws {
+        let replica = CloudReplica(mirror: try CloudMirror(writer: DatabaseQueue()), transport: RosieMemoryCloud(), pushes: CloudRules.all)
+        let portions = String(decoding: try JSONEncoder().encode([MealPortion(FoodPortion(
+            food: FoodComponent(id: "dry", name: "Trocken", kind: "dry", kcalPer100g: 350, calorieShare: 0), grams: 40))]), as: UTF8.self)
+        var meal = StoredMealRow(id: "6f1b1d5c-4444-4c8a-9b1e-000000000009", format: 1, server_version: 0, edited_at: 1_791_000_000,
+                                 deleted_at: nil, day: "2026-10-05", meal_number: 1, name: "Mahlzeit 1", recorded_at: 1_790_999_000,
+                                 portions: portions, water_grams: 35)
+        _ = try await roundtrip("push_feeding_meal", try MealParams(row: meal), as: ServerMeal.self, replica: replica)
+        meal.water_grams = nil; meal.edited_at += 60
+        let kept = try await roundtrip("push_feeding_meal", try MealParams(row: meal, waterUnknown: true), as: ServerMeal.self, replica: replica)
+        #expect(kept.water_grams == 35)
+        meal.edited_at += 60
+        let cleared = try await roundtrip("push_feeding_meal", try MealParams(row: meal), as: ServerMeal.self, replica: replica)
+        #expect(cleared.water_grams == nil)
+    }
+
     @Test func rowsSurviveTheCloudRoundtrip() async throws {
         let replica = CloudReplica(mirror: try CloudMirror(writer: DatabaseQueue()), transport: RosieMemoryCloud(), pushes: CloudRules.all)
         let edited = 1_791_000_000.123456

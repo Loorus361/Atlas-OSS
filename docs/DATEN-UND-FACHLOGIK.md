@@ -85,7 +85,9 @@ Zusätzlich zum Futter eine Tagesmenge Wasser in Gramm (Carlos, 28.10.2026): im 
   Umzuordnen und Vormerkung (#37) behandeln Wasser wie eine Menge (0–2.000 g).
 - Abgleich: `water_grams` in den Regeln für Plan und Fütterung. Ältere App-Stände kennen die Spalte nicht, zeigen
   kein Wasser und lassen es in iCloud beim Ändern unberührt. Die Migration liest Pläne und Fütterungen danach
-  einmal neu aus dem Abgleich, damit übergangenes Wasser nachgeladen wird. Mac und iPhone zeitnah gemeinsam aktualisieren.
+  einmal neu aus dem Abgleich und merkt alle vorhandenen als „Wasser unbekannt“ vor (`local_meta.water_unknown_v1`):
+  Bis ihre iCloud-Fassung übernommen ist, behält das Hochladen leeren Wassers das Wasser in iCloud
+  (`p_water_unknown`), damit eine vor dem Update ausstehende Änderung es nicht löscht.
 - Sicherungsexport (JSON) enthält `waterGrams`; ältere App-Stände lehnen solche Sicherungen ab.
 
 ### Futtertag und Tageswechsel 04:00 (Issue #61)

@@ -103,6 +103,28 @@ final class RosieStore: Sendable {
         try row.update(db)
     }
 
+    // MARK: Wasser noch unbekannt (Migration `v5-feeding-water`)
+
+    private static let waterUnknownKey = "water_unknown_v1"
+
+    /// Zeilen (`<Tabelle>/<id>`) aus der Zeit vor dem Wasser: Ihr Wasser in iCloud ist hier noch nicht gelesen.
+    /// Leeres Wasser bedeutet bei ihnen „unbekannt“; das Hochladen behält dann das Wasser in iCloud.
+    static func waterUnknown(_ db: Database) throws -> Set<String> {
+        try meta(waterUnknownKey, in: db).map { Set(try JSONDecoder().decode([String].self, from: $0)) } ?? []
+    }
+
+    static func markWaterUnknown(_ keys: [String], in db: Database) throws {
+        guard !keys.isEmpty else { return }
+        try setMeta(waterUnknownKey, JSONEncoder().encode(waterUnknown(db).union(keys).sorted()), in: db)
+    }
+
+    /// Nach Übernahme der iCloud-Fassung ist das Wasser bekannt.
+    static func markWaterKnown(_ key: String, in db: Database) throws {
+        var keys = try waterUnknown(db)
+        guard keys.remove(key) != nil else { return }
+        try setMeta(waterUnknownKey, keys.isEmpty ? nil : JSONEncoder().encode(keys.sorted()), in: db)
+    }
+
     // MARK: Nur lokale Werte
 
     static func meta(_ key: String, in db: Database) throws -> Data? {

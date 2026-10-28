@@ -56,7 +56,9 @@ struct FeedingWaterTests {
     /// übergangen hat, nachgeladen wird. Andere Cursor bleiben.
     @Test func upgradeRereadsFeedingRows() throws {
         let writer = try DatabaseQueue()
-        _ = try RosieDatabase(writer: writer)
+        let store = RosieStore(try RosieDatabase(writer: writer))
+        let plan = FeedingPlan(effectiveDate: "2026-10-28", targetKcal: 700, mealCount: 2, foods: [food])
+        try store.writer.write { try RosieStore.upsert(try StoredPlanRow(plan), now: now, in: $0) }
         try writer.write { db in
             try db.execute(sql: """
                 ALTER TABLE feeding_plan DROP COLUMN water_grams; ALTER TABLE feeding_meal DROP COLUMN water_grams;
@@ -67,6 +69,11 @@ struct FeedingWaterTests {
             }
         }
         _ = try RosieDatabase(writer: writer)
-        #expect(try writer.read { try String.fetchAll($0, sql: "SELECT key FROM local_meta ORDER BY key") } == ["cursor.medication_doses"])
+        #expect(try writer.read { try String.fetchAll($0, sql: "SELECT key FROM local_meta WHERE key LIKE 'cursor.%'") } == ["cursor.medication_doses"])
+        // Bis zum erneuten Lesen gilt leeres Wasser vorhandener Zeilen als unbekannt.
+        let key = "feeding_plan/" + plan.id.uuidString.lowercased()
+        #expect(try writer.read(RosieStore.waterUnknown) == [key])
+        try writer.write { try RosieStore.markWaterKnown(key, in: $0) }
+        #expect(try writer.read(RosieStore.waterUnknown).isEmpty)
     }
 }
