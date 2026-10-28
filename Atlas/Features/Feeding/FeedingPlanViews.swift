@@ -121,8 +121,12 @@ private struct FeedingPlanForm: View {
         }
         .onAppear {
             effective = DayKey.date(max(source?.effectiveDate ?? workspace.today, workspace.today))!
-            draft = FeedingPlanDraft(plan: source)
+            // Entwurf und Vergleichsstand aus demselben gespeicherten Stand (der Arbeitsstand kann während eines
+            // Abgleichs noch älter sein, z. B. ohne nachgeladenes Wasser).
             expectedPlans = workspace.planBaseline()
+            draft = FeedingPlanDraft(plan: source.map { source in
+                FeedingDayDerivation.effectivePlans(expectedPlans).first { $0.effectiveDate == source.effectiveDate } ?? source
+            })
         }
     }
     private var effectiveChoice: Int {

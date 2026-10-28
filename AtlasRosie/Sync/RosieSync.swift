@@ -136,7 +136,8 @@ final class RosieSync: SyncParticipant {
                         let key = table.waterKey(sent.id)
                         // Bisher unbekanntes Wasser kam mit der Antwort: Ansichten müssen es übernehmen, sonst
                         // speichert ein veralteter Arbeitsstand (Mac) später wieder „kein Wasser“.
-                        let learned = replaced && table.hasWater && (try RosieStore.waterUnknown(db).contains(key))
+                        var learned = false
+                        if replaced, table.hasWater { learned = try RosieStore.waterUnknown(db).contains(key) }
                         if learned { try RosieStore.markWaterKnown(key, in: db) }
                         return (replaced, learned)
                     }
