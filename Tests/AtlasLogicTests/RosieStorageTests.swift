@@ -42,14 +42,15 @@ import Testing
     @Test func stalePlanFormIsRejected() throws {
         let state = workspace()
         #expect(state.savePlan(FeedingPlan(effectiveDate: "2026-09-22", targetKcal: 700, mealCount: 2, foods: [food])))
-        let opened = state.document.plans
+        let opened = state.planBaseline()
+        // Noch ohne Neuladen des Arbeitsstands (Abgleich läuft): die Prüfung liest die Datenbank.
         try raw().write { try $0.execute(sql: "UPDATE feeding_plan SET water_grams = 100") }
-        state.reloadFromStore()
         let edited = FeedingPlan(effectiveDate: "2026-09-22", targetKcal: 650, mealCount: 2, foods: [food])
         #expect(!state.savePlan(edited, expectedPlans: opened))
-        #expect(state.currentPlan?.waterGrams == 100)
+        #expect(try count("SELECT COUNT(*) FROM feeding_plan WHERE water_grams = 100") == 1)
         state.clearError()
-        #expect(state.savePlan(edited, expectedPlans: state.document.plans))
+        #expect(state.savePlan(edited, expectedPlans: state.planBaseline()))
+        #expect(state.currentPlan?.targetKcal == 650)
     }
 
     @Test func staleWorkspaceDoesNotOverwriteNewerEntriesFromElsewhere() throws {

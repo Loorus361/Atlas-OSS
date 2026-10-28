@@ -44,6 +44,10 @@ struct FeedingWaterTests {
         #expect(throws: FeedingFailure.self) {
             try store.correctMeal(meal, at: at, grams: [100], water: 2500, now: now)
         }
+        // Offene Korrektur (Stand ohne Wasser), inzwischen kam 70 g vom Abgleich: unverändertes Feld überschreibt nicht.
+        try store.writer.write { try $0.execute(sql: "UPDATE feeding_meal SET water_grams = 70") }
+        try store.correctMeal(meal.withWater(nil), at: at, grams: [110], water: nil, now: now)
+        #expect(try store.content().meals.first?.waterGrams == 70)
 
         // Plan ohne Wasser bleibt gültig; 0 g im Entwurf heißt „kein Wasser“.
         var draft = FeedingPlanDraft(plan: plan)
@@ -80,4 +84,8 @@ struct FeedingWaterTests {
         try writer.write { try RosieStore.upsert(try StoredPlanRow(watered), now: now, in: $0) }
         #expect(try writer.read(RosieStore.waterUnknown).isEmpty)
     }
+}
+
+private extension MealEntry {
+    func withWater(_ water: Double?) -> MealEntry { var copy = self; copy.waterGrams = water; return copy }
 }

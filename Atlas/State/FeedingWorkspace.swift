@@ -140,11 +140,23 @@ final class FeedingWorkspace {
             notice = "Historie übernommen. Neue Atlas-Einträge bleiben lokal."
         }
     }
-    /// `expectedPlans`: Planbestand beim Öffnen des Formulars. Hat ein Abgleich ihn inzwischen geändert (z. B. Wasser
-    /// nachgeladen), wird der veraltete Entwurf abgewiesen statt die neuere Fassung zu überschreiben (wie am iPhone).
+    /// Planbestand beim Öffnen des Planformulars (`savePlan(_:expectedPlans:)`).
+    func planBaseline() -> [FeedingPlan] {
+        (repository as? SQLiteFeedingRepository).flatMap { try? $0.allPlans() } ?? document.plans
+    }
+
+    /// `expectedPlans`: Planbestand beim Öffnen des Formulars (`planBaseline()`). Hat ein Abgleich ihn inzwischen
+    /// geändert (z. B. Wasser nachgeladen), wird der veraltete Entwurf abgewiesen statt die neuere Fassung zu
+    /// überschreiben; mit der Rosie-Datenbank atomar wie am iPhone.
     @discardableResult func savePlan(_ plan: FeedingPlan, expectedPlans: [FeedingPlan]? = nil) -> Bool {
         perform {
             try plan.validate()
+            if let expectedPlans, let sqlite = repository as? SQLiteFeedingRepository {
+                try sqlite.savePlan(plan, expectedPlans: expectedPlans, now: now())
+                reloadFromStore(); onCommit?()
+                notice = "Futterplan aktualisiert. Bereits erfasste Fütterungen bleiben erhalten."
+                return
+            }
             if let expectedPlans, try Self.planContent(expectedPlans) != Self.planContent(document.plans) {
                 throw FeedingFailure.invalid("Der Futterplan wurde inzwischen geändert. Bitte neu öffnen.")
             }
@@ -222,6 +234,13 @@ final class FeedingWorkspace {
             let waterText = water.trimmingCharacters(in: .whitespaces)
             guard waterText.isEmpty || FeedingMath.grams(waterText) != nil else { throw FeedingFailure.invalid("Wasser von 0 bis 2.000 g angeben.") }
             let waterGrams = FeedingMath.grams(waterText).flatMap { $0 > 0 ? $0 : nil }
+            // Mit der Rosie-Datenbank atomar über den gemeinsamen Weg (behält u. a. inzwischen nachgeladenes Wasser).
+            if target == key, let sqlite = repository as? SQLiteFeedingRepository {
+                try sqlite.moveMeal(meal, from: key, to: key, grams: portions.map(\.grams), water: waterGrams, at: time, now: now())
+                reloadFromStore(); onCommit?()
+                notice = "Korrektur lokal gespeichert."
+                return
+            }
             if target != key {
                 if let sqlite = repository as? SQLiteFeedingRepository {
                     try sqlite.moveMeal(meal, from: key, to: target, grams: portions.map(\.grams), water: waterGrams, at: time, now: now())

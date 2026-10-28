@@ -122,7 +122,7 @@ private struct FeedingPlanForm: View {
         .onAppear {
             effective = DayKey.date(max(source?.effectiveDate ?? workspace.today, workspace.today))!
             draft = FeedingPlanDraft(plan: source)
-            expectedPlans = workspace.document.plans
+            expectedPlans = workspace.planBaseline()
         }
     }
     private var effectiveChoice: Int {

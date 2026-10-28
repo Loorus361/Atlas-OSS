@@ -37,7 +37,8 @@ extension RosieStore {
     }
 
     /// Korrigiert Mengen, Wasser, Uhrzeit und Futtertag. Futtersorten und damalige Energiedichten bleiben unverändert.
-    /// `water`: gegebenes Wasser nach der Korrektur (`nil` = keines).
+    /// `water`: gegebenes Wasser nach der Korrektur (`nil` = keines). Ist es gegenüber `meal` (Stand beim Öffnen)
+    /// unverändert, bleibt das inzwischen gespeicherte Wasser (z. B. vom Abgleich nachgeladen).
     /// Ein anderer Futtertag (`day`) gibt die Mahlzeit am bisherigen Tag frei und belegt am Zieltag die erste
     /// offene geplante Mahlzeit; ist dort keine mehr offen, zählt sie als zusätzliche Fütterung (Issue #61).
     func correctMeal(_ meal: MealEntry, day: String? = nil, at time: Date, grams: [Double], water: Double?, now: Date = .now) throws {
@@ -46,9 +47,10 @@ extension RosieStore {
         let target = day ?? meal.day
         try Self.checkMeal(day: target, at: time, portions: portions, water: water, now: now)
         try writer.write { db in
-            guard try StoredMealRow.fetchOne(db, key: Self.key(meal.id))?.deleted_at == nil else {
+            guard let stored = try StoredMealRow.fetchOne(db, key: Self.key(meal.id)), stored.deleted_at == nil else {
                 throw FeedingFailure.invalid("Diese Fütterung wurde inzwischen entfernt.")
             }
+            let water = water == meal.waterGrams ? stored.water_grams : water
             let number = target == meal.day ? meal.number : try Self.firstOpenMeal(on: target, excluding: meal.id, in: db)
             let updated = MealEntry(id: meal.id, day: target, number: number, recordedAt: time, portions: portions, waterGrams: water)
             try Self.upsert(try StoredMealRow(updated), now: now, in: db)
