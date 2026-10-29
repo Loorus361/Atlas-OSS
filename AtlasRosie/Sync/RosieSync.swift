@@ -77,9 +77,14 @@ final class RosieSync: SyncParticipant {
     // MARK: Hochladen
 
     private func push(_ table: RosieTable, _ backend: any SyncBackend) async throws {
+        let unknown = try await store.writer.read(RosieStore.waterUnknown)
         switch table {
-        case .plans: try await push(ServerPlan.self, table, backend, versioned: true) { try PlanParams(row: $0) }
-        case .meals: try await push(ServerMeal.self, table, backend, versioned: false) { try MealParams(row: $0) }
+        case .plans: try await push(ServerPlan.self, table, backend, versioned: true) {
+            try PlanParams(row: $0, waterUnknown: unknown.contains(table.waterKey($0.id)))
+        }
+        case .meals: try await push(ServerMeal.self, table, backend, versioned: false) {
+            try MealParams(row: $0, waterUnknown: unknown.contains(table.waterKey($0.id)))
+        }
         case .schedules: try await push(ServerSchedule.self, table, backend, versioned: true) { try ScheduleParams(row: $0) }
         case .doses: try await push(ServerDose.self, table, backend, versioned: false) { try DoseParams(row: $0) }
         }
@@ -122,18 +127,27 @@ final class RosieSync: SyncParticipant {
             }
             let record = try response.record?.row()
             let status = response.status, rpc = table.rpc
-            let replaced = try await store.writer.write { [sent] db -> Bool in
+            let (replaced, learnedWater) = try await store.writer.write { [sent] db -> (Bool, Bool) in
                 switch status {
                 case "ok", "stale", "conflict":
                     // ok: bestätigt. stale/conflict: Die Serverfassung ist maßgeblich (neuer bzw. andere Grundlage).
-                    if let record { return try Self.settle(sent, with: record, in: db) }
+                    if let record {
+                        let replaced = try Self.settle(sent, with: record, in: db)
+                        let key = table.waterKey(sent.id)
+                        // Bisher unbekanntes Wasser kam mit der Antwort: Ansichten müssen es übernehmen, sonst
+                        // speichert ein veralteter Arbeitsstand (Mac) später wieder „kein Wasser“.
+                        var learned = false
+                        if replaced, table.hasWater { learned = try RosieStore.waterUnknown(db).contains(key) }
+                        if learned { try RosieStore.markWaterKnown(key, in: db) }
+                        return (replaced, learned)
+                    }
                     try Self.markMissing(sent, in: db)   // Plan/Einnahmezeit fehlt auf dem Server
-                    return false
+                    return (false, false)
                 default:
                     throw RosieSyncError.unexpected("\(rpc): \(status)")
                 }
             }
-            if status != "ok" { serverChanges = true }
+            if status != "ok" || learnedWater { serverChanges = true }
             if status == "conflict", replaced { onRejectedChange?(table) }
         }
     }
@@ -178,8 +192,12 @@ final class RosieSync: SyncParticipant {
                 var applied = false
                 for row in rows {
                     // Lokal ausstehende Änderungen entscheidet das Hochladen (Versionsvergleich bzw. neuere Bearbeitung).
-                    if let local = try S.Row.fetchOne(db, key: row.id), local.pending || local == row { continue }
+                    if let local = try S.Row.fetchOne(db, key: row.id), local.pending || local == row {
+                        if !local.pending, table.hasWater { try RosieStore.markWaterKnown(table.waterKey(row.id), in: db) }
+                        continue
+                    }
                     try row.save(db)
+                    if table.hasWater { try RosieStore.markWaterKnown(table.waterKey(row.id), in: db) }
                     applied = true
                 }
                 if let last { try RosieStore.setMeta(key, Data(String(last).utf8), in: db) }
@@ -206,6 +224,9 @@ enum RosieTable: String, CaseIterable {
         case .doses: "push_medication_dose"
         }
     }
+    /// Schlüssel für „Wasser noch unbekannt“ (`RosieStore.waterUnknown`).
+    func waterKey(_ id: String) -> String { "\(local)/\(id)" }
+    var hasWater: Bool { self == .plans || self == .meals }
     var local: String {
         switch self {
         case .plans: StoredPlanRow.databaseTableName

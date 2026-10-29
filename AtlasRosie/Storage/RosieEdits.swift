@@ -16,9 +16,10 @@ extension RosieStore {
     /// erfasst (z. B. inzwischen vom Mac übernommen, während das Blatt offen war), wird nichts geschrieben.
     /// Offline auf zwei Geräten entstandene Doppeleinträge bleiben möglich und werden markiert.
     @discardableResult
-    func recordMeal(day: String, number: Int?, at time: Date, portions: [FoodPortion], now: Date = .now, expectedDraft: FeedingDraft? = nil) throws -> MealEntry {
-        try Self.checkMeal(day: day, at: time, portions: portions, now: now)
-        let entry = MealEntry(id: UUID(), day: day, number: number, recordedAt: time, portions: portions)
+    func recordMeal(day: String, number: Int?, at time: Date, portions: [FoodPortion], water: Double? = nil,
+                    now: Date = .now, expectedDraft: FeedingDraft? = nil) throws -> MealEntry {
+        try Self.checkMeal(day: day, at: time, portions: portions, water: water, now: now)
+        let entry = MealEntry(id: UUID(), day: day, number: number, recordedAt: time, portions: portions, waterGrams: water)
         try writer.write { db in
             if let expectedDraft {
                 let content = try Self.content(db)
@@ -35,20 +36,23 @@ extension RosieStore {
         return entry
     }
 
-    /// Korrigiert Mengen, Uhrzeit und Futtertag. Futtersorten und damalige Energiedichten bleiben unverändert.
+    /// Korrigiert Mengen, Wasser, Uhrzeit und Futtertag. Futtersorten und damalige Energiedichten bleiben unverändert.
+    /// `water`: gegebenes Wasser nach der Korrektur (`nil` = keines). Ist es gegenüber `meal` (Stand beim Öffnen)
+    /// unverändert, bleibt das inzwischen gespeicherte Wasser (z. B. vom Abgleich nachgeladen).
     /// Ein anderer Futtertag (`day`) gibt die Mahlzeit am bisherigen Tag frei und belegt am Zieltag die erste
     /// offene geplante Mahlzeit; ist dort keine mehr offen, zählt sie als zusätzliche Fütterung (Issue #61).
-    func correctMeal(_ meal: MealEntry, day: String? = nil, at time: Date, grams: [Double], now: Date = .now) throws {
+    func correctMeal(_ meal: MealEntry, day: String? = nil, at time: Date, grams: [Double], water: Double?, now: Date = .now) throws {
         guard grams.count == meal.portions.count else { throw FeedingFailure.invalid("Mengen passen nicht zur Fütterung.") }
         let portions = zip(meal.portions, grams).map { FoodPortion(food: $0.food, grams: $1) }
         let target = day ?? meal.day
-        try Self.checkMeal(day: target, at: time, portions: portions, now: now)
+        try Self.checkMeal(day: target, at: time, portions: portions, water: water, now: now)
         try writer.write { db in
-            guard try StoredMealRow.fetchOne(db, key: Self.key(meal.id))?.deleted_at == nil else {
+            guard let stored = try StoredMealRow.fetchOne(db, key: Self.key(meal.id)), stored.deleted_at == nil else {
                 throw FeedingFailure.invalid("Diese Fütterung wurde inzwischen entfernt.")
             }
+            let water = water == meal.waterGrams ? stored.water_grams : water
             let number = target == meal.day ? meal.number : try Self.firstOpenMeal(on: target, excluding: meal.id, in: db)
-            let updated = MealEntry(id: meal.id, day: target, number: number, recordedAt: time, portions: portions)
+            let updated = MealEntry(id: meal.id, day: target, number: number, recordedAt: time, portions: portions, waterGrams: water)
             try Self.upsert(try StoredMealRow(updated), now: now, in: db)
         }
     }
@@ -177,7 +181,7 @@ extension RosieStore {
         }
     }
 
-    private static func checkMeal(day: String, at time: Date, portions: [FoodPortion], now: Date) throws {
+    private static func checkMeal(day: String, at time: Date, portions: [FoodPortion], water: Double?, now: Date) throws {
         guard FeedingDayBoundary.allows(day: day, for: time), time <= now else {
             throw FeedingFailure.invalid("Die Uhrzeit muss am Futtertag oder dem Tag danach liegen und nicht in der Zukunft.")
         }
@@ -186,6 +190,13 @@ extension RosieStore {
         }
         guard portions.contains(where: { $0.grams > 0 }) else {
             throw FeedingFailure.invalid("Mindestens eine Menge muss größer als 0 sein.")
+        }
+        try checkWater(water)
+    }
+
+    static func checkWater(_ water: Double?) throws {
+        guard water.map({ $0.isFinite && $0 > 0 && $0 <= 2000 }) ?? true else {
+            throw FeedingFailure.invalid("Wasser von 0 bis 2.000 g angeben.")
         }
     }
 

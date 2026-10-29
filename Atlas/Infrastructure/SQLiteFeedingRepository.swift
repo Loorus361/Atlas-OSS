@@ -50,7 +50,8 @@ final class SQLiteFeedingRepository: FeedingRepository {
     @MainActor func recordMeal(day: String, feeding: FeedingDay, at time: Date, now: Date) throws {
         let portions = feeding.foods.map { FoodPortion(food: $0, grams: FeedingMath.grams(feeding.drafts[$0.id] ?? "") ?? -1) }
         _ = try opened.get().recordMeal(day: day, number: Self.mealNumber(feeding.nextMeal?.name ?? ""), at: time,
-                                       portions: portions, now: now, expectedDraft: FeedingDraft(day: day, feeding: feeding))
+                                       portions: portions, water: feeding.waterAmount, now: now,
+                                       expectedDraft: FeedingDraft(day: day, feeding: feeding))
     }
 
     @MainActor func preparedFeeding(on day: String) throws -> FeedingDay? {
@@ -58,13 +59,23 @@ final class SQLiteFeedingRepository: FeedingRepository {
         guard !content.hasUnreadableMeals,
               let snapshot = FeedingDayDerivation.snapshot(on: day, plans: content.plans, meals: content.mealsWithReservations) else { return nil }
         return FeedingDay(targetKcal: snapshot.plan.targetKcal, foods: snapshot.plan.foods, completed: snapshot.completed,
-                          open: snapshot.open.isEmpty ? [PlannedMeal(name: "Zusätzliche Fütterung")] : snapshot.open)
+                          open: snapshot.open.isEmpty ? [PlannedMeal(name: "Zusätzliche Fütterung")] : snapshot.open,
+                          waterTarget: snapshot.plan.waterGrams)
     }
 
-    func moveMeal(_ meal: MealRecord, from source: String, to target: String, grams: [Double], at time: Date, now: Date) throws {
+    /// Alle gespeicherten Pläne (auch ein zweiter desselben Datums) als Vergleichsstand für das Planformular.
+    func allPlans() throws -> [FeedingPlan] { try opened.get().content().plans }
+
+    /// Wie am iPhone: prüft den beim Öffnen gelesenen Planbestand in derselben Schreibtransaktion.
+    func savePlan(_ plan: FeedingPlan, expectedPlans: [FeedingPlan], now: Date) throws {
+        try opened.get().savePlan(plan, expectedPlans: expectedPlans, now: now)
+    }
+
+    func moveMeal(_ meal: MealRecord, from source: String, to target: String, grams: [Double], water: Double?, at time: Date, now: Date) throws {
         guard let recordedAt = meal.recordedAt else { throw FeedingFailure.invalid("Für diesen Alt-Eintrag fehlt der genaue Zeitpunkt.") }
-        let original = MealEntry(id: meal.id, day: source, number: Self.mealNumber(meal.name), recordedAt: recordedAt, portions: meal.portions)
-        try opened.get().correctMeal(original, day: target, at: time, grams: grams, now: now)
+        let original = MealEntry(id: meal.id, day: source, number: Self.mealNumber(meal.name), recordedAt: recordedAt,
+                                 portions: meal.portions, waterGrams: meal.waterGrams)
+        try opened.get().correctMeal(original, day: target, at: time, grams: grams, water: water, now: now)
     }
 
     /// Liest den gespeicherten Stand, ohne den Vergleichsstand zu verändern.
@@ -145,7 +156,7 @@ final class SQLiteFeedingRepository: FeedingRepository {
             for meal in snapshot.completed {
                 guard let recordedAt = meal.recordedAt else { continue }
                 result[meal.id] = MealEntry(id: meal.id, day: day, number: mealNumber(meal.name),
-                                            recordedAt: recordedAt, portions: meal.portions)
+                                            recordedAt: recordedAt, portions: meal.portions, waterGrams: meal.waterGrams)
             }
         }
         return result

@@ -122,6 +122,18 @@ struct RosieDatabase: Sendable {
             // Uhrzeit einer Einnahmezeit (Issue #84, Server-Migration 010). Leer bei älteren Einnahmezeiten.
             try db.alter(table: "medication_schedule") { t in t.add(column: "due_minute", .integer) }
         }
+        m.registerMigration("v5-feeding-water") { db in
+            // Wasser zusätzlich zum Futter: Tagesmenge im Plan, gegebene Menge je Fütterung. Leer bei allen bisherigen
+            // Einträgen (kein Wasser); Bedeutung und IDs vorhandener Pläne und Fütterungen bleiben unverändert.
+            try db.alter(table: "feeding_plan") { t in t.add(column: "water_grams", .double) }
+            try db.alter(table: "feeding_meal") { t in t.add(column: "water_grams", .double) }
+            // Pläne und Fütterungen erneut aus dem Abgleich lesen: Ein älterer App-Stand hat Wasser anderer Geräte
+            // übergangen, die Zeilen lägen sonst schon hinter dem Cursor und blieben hier ohne Wasser.
+            try db.execute(sql: "DELETE FROM local_meta WHERE key IN ('cursor.feeding_plans', 'cursor.feeding_meals')")
+            // Bis dahin ist ihr Wasser hier unbekannt (nicht „keines“): Hochladen behält das Wasser in iCloud.
+            let unknown = try String.fetchAll(db, sql: "SELECT 'feeding_plan/' || id FROM feeding_plan UNION ALL SELECT 'feeding_meal/' || id FROM feeding_meal")
+            try RosieStore.markWaterUnknown(unknown, in: db)
+        }
         return m
     }
 }

@@ -111,6 +111,7 @@ struct FeedingDayHistory: View {
                     ForEach(meal.portions, id: \.food.id) { portion in
                         Text("\(DisplayFormat.number(portion.grams)) g \(portion.food.name)")
                     }
+                    if let water = meal.waterGrams { Text("\(DisplayFormat.number(water)) g Wasser") }
                     Text("\(DisplayFormat.number(meal.kcal)) kcal").foregroundStyle(Palette.muted)
                     if workspace.duplicateMeals.contains(meal.id) { DuplicateNote() }
                 }
@@ -160,6 +161,7 @@ private struct MealCorrectionForm: View {
     let meal: MealRecord
     let dayKey: String
     @State private var grams: [String: String] = [:]
+    @State private var water = ""
     @State private var time = Date()
     @State private var targetDate = Date()
     @State private var timeValid = true
@@ -167,7 +169,7 @@ private struct MealCorrectionForm: View {
     @Environment(\.dismiss) private var dismiss
     var body: some View {
         FormSheet(title: "Fütterung korrigieren", subtitle: "\(meal.name) · \(DayKey.display(dayKey))",
-                  height: 330 + CGFloat(meal.portions.count) * 34, validation: validation,
+                  height: 330 + CGFloat(meal.portions.count + (showsWater ? 1 : 0)) * 34, validation: validation,
                   primaryTitle: "Korrektur speichern", primaryDisabled: !timeValid, primary: save) {
             Section {
                 DatePicker("Zählt für", selection: $targetDate, in: ...Date.now, displayedComponents: .date)
@@ -191,6 +193,16 @@ private struct MealCorrectionForm: View {
                         }
                     }
                 }
+                if showsWater {
+                    LabeledContent("Wasser") {
+                        HStack(spacing: 6) {
+                            TextField("Gramm", text: $water)
+                                .labelsHidden().multilineTextAlignment(.trailing).monospacedDigit().frame(width: 70)
+                                .accessibilityLabel("Wasser in Gramm")
+                            Text("g").foregroundStyle(Palette.muted)
+                        }
+                    }
+                }
             } header: {
                 Text("Mengen")
             } footer: {
@@ -199,13 +211,18 @@ private struct MealCorrectionForm: View {
         }
         .onAppear {
             grams = Dictionary(uniqueKeysWithValues: meal.portions.map { ($0.food.id, String($0.grams).replacingOccurrences(of: ".", with: ",")) })
+            water = meal.waterGrams.map(FeedingMath.text) ?? ""
             time = meal.recordedAt ?? Date()
             targetDate = DayKey.date(dayKey) ?? time
         }
         .environment(\.timeZone, DayKey.calendar.timeZone)
     }
+    /// Wasserfeld, wenn die Fütterung Wasser hat oder der Plan ihres Futtertags Wasser vorsieht.
+    private var showsWater: Bool {
+        meal.waterGrams != nil || FeedingDayDerivation.plan(on: dayKey, from: workspace.document.plans)?.waterGrams != nil
+    }
     private func save() {
-        if workspace.correct(meal, on: dayKey, to: DayKey.string(targetDate), grams: grams, time: time) { dismiss() }
+        if workspace.correct(meal, on: dayKey, to: DayKey.string(targetDate), grams: grams, water: water, time: time) { dismiss() }
         else { validation = workspace.error; workspace.clearError() }
     }
 }

@@ -42,6 +42,9 @@ private struct FeedingPlanSummary: View {
         VStack(alignment: .leading, spacing: 12) {
             Text("\(DisplayFormat.number(plan.targetKcal)) kcal am Tag · \(plan.mealCount) Mahlzeiten")
                 .font(.headline)
+            if let water = plan.waterGrams {
+                Text("Dazu \(DisplayFormat.number(water)) g Wasser am Tag").font(.callout).foregroundStyle(Palette.muted)
+            }
             ForEach(plan.foods) { food in
                 HStack {
                     Text(food.name)
@@ -60,12 +63,15 @@ private struct FeedingPlanForm: View {
     let source: FeedingPlan?
     @State private var effective = Date()
     @State private var draft = FeedingPlanDraft(plan: nil)
+    @State private var expectedPlans: [FeedingPlan] = []
     @State private var validation: String?
     @State private var customDate = false
+    /// Der künftige Ausgangsplan ist inzwischen entfallen; Speichern würde einen anderen Stand überschreiben.
+    @State private var stale = false
     @Environment(\.dismiss) private var dismiss
     var body: some View {
         FormSheet(title: source == nil ? "Futterplan einrichten" : "Futterplan bearbeiten",
-                  width: 520, height: 640, validation: validation, primaryTitle: "Plan speichern",
+                  width: 520, height: 640, validation: validation, primaryTitle: "Plan speichern", primaryDisabled: stale,
                   note: "Bereits Gefüttertes bleibt erhalten.", primary: save) {
             Section {
                 LabeledContent("Tagesziel") {
@@ -93,6 +99,18 @@ private struct FeedingPlanForm: View {
                 Text("Die Anteile gleichen sich automatisch auf 100 % aus.").foregroundStyle(Palette.muted)
             }
             Section {
+                LabeledContent("Wasser pro Tag") {
+                    HStack(spacing: 6) {
+                        TextField("Wasser", text: $draft.water, prompt: Text("keins"))
+                            .labelsHidden().multilineTextAlignment(.trailing).monospacedDigit().frame(width: 80)
+                            .accessibilityLabel("Wasser pro Tag in Gramm")
+                        Text("g").foregroundStyle(Palette.muted)
+                    }
+                }
+            } footer: {
+                Text("Zusätzlich zum Futter, ohne Kalorien. Wird wie das Futter auf die Mahlzeiten verteilt.").foregroundStyle(Palette.muted)
+            }
+            Section {
                 Picker("Gültig ab", selection: Binding(get: { effectiveChoice }, set: setEffectiveChoice)) {
                     Text("Heute").tag(0)
                     Text("Morgen").tag(1)
@@ -105,7 +123,11 @@ private struct FeedingPlanForm: View {
         }
         .onAppear {
             effective = DayKey.date(max(source?.effectiveDate ?? workspace.today, workspace.today))!
-            draft = FeedingPlanDraft(plan: source)
+            // Entwurf und Vergleichsstand aus demselben gespeicherten Stand (der Arbeitsstand kann während eines
+            // Abgleichs noch älter sein, z. B. ohne nachgeladenes Wasser).
+            expectedPlans = workspace.planBaseline()
+            do { draft = FeedingPlanDraft(plan: try workspace.planForEditing(source, baseline: expectedPlans)) }
+            catch { draft = FeedingPlanDraft(plan: source); stale = true; validation = error.localizedDescription }
         }
     }
     private var effectiveChoice: Int {
@@ -121,7 +143,7 @@ private struct FeedingPlanForm: View {
     }
     private func save() {
         do {
-            if workspace.savePlan(try draft.plan(effectiveDate: DayKey.string(effective))) { dismiss() }
+            if workspace.savePlan(try draft.plan(effectiveDate: DayKey.string(effective)), expectedPlans: expectedPlans) { dismiss() }
             else { validation = workspace.error; workspace.clearError() }
         } catch { validation = error.localizedDescription }
     }

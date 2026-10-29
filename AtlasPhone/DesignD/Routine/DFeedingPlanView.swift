@@ -36,6 +36,13 @@ struct DFeedingPlanView: View {
             }
             Button("Futtersorte hinzufügen", systemImage: "plus") { draft.foods.append(PlanFoodDraft()) }
                 .disabled(draft.foods.count >= 8).frame(minHeight: 44)
+            PaperGroup {
+                PaperFieldRow("Wasser pro Tag (g)") {
+                    TextField("keins", text: $draft.water).keyboardType(.decimalPad).multilineTextAlignment(.trailing)
+                        .accessibilityLabel("Wasser pro Tag in Gramm")
+                }
+            }
+            PaperFootnote("Zusätzlich zum Futter, ohne Kalorien. Wird wie das Futter auf die Mahlzeiten verteilt; leer lassen für kein Wasser.")
             PaperFootnote("Bereits gefütterte Mengen und ihre damaligen Energiewerte bleiben erhalten. Richtzeiten werden getrennt eingestellt.")
             let future = expectedPlans.filter { $0.effectiveDate > rosie.today }
             if !future.isEmpty {

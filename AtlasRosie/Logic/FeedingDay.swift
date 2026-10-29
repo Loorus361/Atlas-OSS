@@ -21,6 +21,8 @@ struct MealRecord: Identifiable, Equatable, Codable {
     let time: String
     let portions: [FoodPortion]
     var recordedAt: Date? = nil
+    /// Mit dieser Mahlzeit gegebenes Wasser in Gramm (ohne Kalorien); `nil` = keines.
+    var waterGrams: Double? = nil
     var kcal: Double { portions.reduce(0) { $0 + $1.kcal } }
 }
 
@@ -33,28 +35,42 @@ struct PlannedMeal: Identifiable, Codable {
 final class FeedingDay {
     let targetKcal: Double
     let foods: [FoodComponent]
+    /// Wasser pro Tag laut Plan; `nil` ohne Wasser. Unabhängig von Kalorien und Futtermengen.
+    let waterTarget: Double?
     private(set) var completed: [MealRecord]
     private(set) var open: [PlannedMeal]
     private(set) var drafts: [String: String] = [:]
     private(set) var locked: Set<String> = []
     private(set) var suggestions: [String: Double] = [:]
     private(set) var mealBudget = 0.0
+    /// Wassermenge dieser Mahlzeit als Eingabetext; Vorschlag = offener Tagesrest, auf offene Mahlzeiten verteilt.
+    private(set) var waterDraft = ""
+    private(set) var waterSuggestion = 0.0
+    /// Manuell geänderte Wassermenge (wird wie eine fixierte Futtermenge als Entwurf behalten).
+    private(set) var waterEdited = false
     @ObservationIgnored var onDraftChange: (() -> Void)?
     var nextMeal: PlannedMeal? { open.first }
     var consumed: Double { completed.reduce(0) { $0 + $1.kcal } }
+    var waterGiven: Double { completed.reduce(0) { $0 + ($1.waterGrams ?? 0) } }
+    /// Wasserzeile nur bei Wasser im Plan.
+    var showsWater: Bool { waterTarget != nil }
+    /// Wasser dieser Mahlzeit; `nil` = keines (leer oder 0 g), auch wenn die Eingabe ungültig ist (siehe `canFeed`).
+    var waterAmount: Double? { FeedingMath.grams(waterDraft).flatMap { $0 > 0 ? $0 : nil } }
     var draftKcal: Double {
         foods.reduce(0) { $0 + (FeedingMath.grams(drafts[$1.id] ?? "") ?? 0) * $1.kcalPer100g / 100 }
     }
     var canFeed: Bool {
         nextMeal != nil && foods.allSatisfy { FeedingMath.grams(drafts[$0.id] ?? "") != nil } && draftKcal > 0
+            && (waterDraft.isEmpty || FeedingMath.grams(waterDraft) != nil)
     }
 
-    init(targetKcal: Double, foods: [FoodComponent], completed: [MealRecord], open: [PlannedMeal]) {
+    init(targetKcal: Double, foods: [FoodComponent], completed: [MealRecord], open: [PlannedMeal], waterTarget: Double? = nil) {
         precondition(targetKcal.isFinite && targetKcal > 0)
         precondition(!foods.isEmpty && Set(foods.map(\.id)).count == foods.count)
         precondition(foods.allSatisfy { $0.kcalPer100g.isFinite && $0.kcalPer100g > 0 && $0.calorieShare.isFinite && $0.calorieShare >= 0 })
         self.targetKcal = targetKcal
         self.foods = foods
+        self.waterTarget = waterTarget
         self.completed = completed
         self.open = open
         proposeNext()
@@ -79,17 +95,31 @@ final class FeedingDay {
         edit(foodID: foodID, text: FeedingMath.text(min(2000, max(0, current + delta))))
     }
 
+    /// Wasser gleicht keine Futtermenge aus und zählt nicht zu den Kalorien.
+    func editWater(text: String) {
+        guard nextMeal != nil, waterDraft != text else { return }
+        waterDraft = text
+        waterEdited = true
+        onDraftChange?()
+    }
+
+    func adjustWater(by delta: Double) {
+        let current = FeedingMath.grams(waterDraft) ?? 0
+        editWater(text: FeedingMath.text(min(2000, max(0, current + delta))))
+    }
+
     func resetSuggestions() { proposeNext(); onDraftChange?() }
 
     /// Ohne erneuten Mengenausgleich: auch unfertige Eingaben exakt wiederherstellen.
-    func restoreDraft(amounts: [String: String], locked: Set<String>) {
+    func restoreDraft(amounts: [String: String], locked: Set<String>, water: String? = nil) {
         self.drafts = amounts; self.locked = locked
+        if let water { waterDraft = water; waterEdited = true }
     }
 
     @discardableResult func feed(mealID: UUID, time: String) -> MealRecord? {
         guard canFeed, let meal = nextMeal, meal.id == mealID else { return nil }
         let portions = foods.map { FoodPortion(food: $0, grams: FeedingMath.grams(drafts[$0.id] ?? "")!) }
-        let record = MealRecord(id: meal.id, name: meal.name, time: time, portions: portions)
+        let record = MealRecord(id: meal.id, name: meal.name, time: time, portions: portions, waterGrams: waterAmount)
         completed.append(record)
         open.removeFirst()
         proposeNext()
@@ -101,7 +131,16 @@ final class FeedingDay {
         drafts = [:]
         suggestions = [:]
         mealBudget = 0
+        waterDraft = ""
+        waterSuggestion = 0
+        waterEdited = false
         guard !open.isEmpty else { return }
+        if let waterTarget {
+            // Wie beim Futter in 5-g-Schritten, frühere Mahlzeiten erhalten den Rest.
+            let units = Int((max(0, waterTarget - waterGiven) / 5).rounded())
+            waterSuggestion = Double(units / open.count + (units % open.count > 0 ? 1 : 0)) * 5
+            waterDraft = FeedingMath.text(waterSuggestion)
+        }
         let residual = max(0, targetKcal - consumed)
         let shareTotal = foods.reduce(0) { $0 + $1.calorieShare }
         let deficits = foods.map { food in

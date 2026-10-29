@@ -111,6 +111,7 @@ final class RosieModel {
     var feedingPlan: FeedingPlan? { FeedingDayDerivation.plan(on: feedingDay, from: content.plans) }
     var feedingDayMeals: [MealEntry] { meals(on: feedingDay) }
     var feedingDayKcal: Double { feedingDayMeals.reduce(0) { $0 + $1.record.kcal } }
+    var feedingDayWater: Double { feedingDayMeals.reduce(0) { $0 + ($1.waterGrams ?? 0) } }
     var lastMeal: MealEntry? { content.meals.max { $0.recordedAt < $1.recordedAt } }
     /// Zeitpunkte aller gespeicherten (also gegebenen) Fütterungen für abgeleitete Anzeigen wie Gassi;
     /// `nil`, wenn der Speicher nicht geöffnet oder gelesen werden konnte oder Fütterungen in neuerem Format
@@ -157,7 +158,7 @@ final class RosieModel {
         guard let snapshot = reservationSnapshot(on: day ?? feedingDay) else { return nil }
         let open = snapshot.open.isEmpty ? [PlannedMeal(name: "Zusätzliche Fütterung")] : snapshot.open
         return FeedingDay(targetKcal: snapshot.plan.targetKcal, foods: snapshot.plan.foods,
-                          completed: snapshot.completed, open: open)
+                          completed: snapshot.completed, open: open, waterTarget: snapshot.plan.waterGrams)
     }
 
     /// Tage, für die das Fütterungsblatt erfassen darf: bis heute (Kalendertag), nie in die Zukunft.
@@ -185,7 +186,8 @@ final class RosieModel {
             day.onDraftChange = { [weak self, weak day] in
                 guard let self, let day else { return }
                 _ = self.performDraft {
-                    try self.openStore().saveFeedingDraft(day.locked.isEmpty ? nil : FeedingDraft(day: key, feeding: day))
+                    let draft = FeedingDraft(day: key, feeding: day)
+                    try self.openStore().saveFeedingDraft(draft.hasManualAmounts ? draft : nil)
                 }
             }
             return day
@@ -211,12 +213,13 @@ final class RosieModel {
                 throw FeedingFailure.invalid("Bitte die Fütterung neu öffnen und die Mengen prüfen.")
             }
             let portions = day.foods.map { FoodPortion(food: $0, grams: FeedingMath.grams(day.drafts[$0.id] ?? "") ?? 0) }
-            try openStore().scheduleMeal(day: dayKey, number: Self.mealNumber(meal.name), at: time, portions: portions)
+            try openStore().scheduleMeal(day: dayKey, number: Self.mealNumber(meal.name), at: time, portions: portions,
+                                         water: day.waterAmount)
         }
     }
 
-    @discardableResult func update(_ value: ScheduledFeeding, grams: [Double], at time: Date) -> Bool {
-        perform { try openStore().updateScheduledMeal(value, at: time, grams: grams) }
+    @discardableResult func update(_ value: ScheduledFeeding, grams: [Double], water: Double?, at time: Date) -> Bool {
+        perform { try openStore().updateScheduledMeal(value, at: time, grams: grams, water: water) }
     }
 
     @discardableResult func cancel(_ value: ScheduledFeeding) -> Bool {
@@ -236,13 +239,14 @@ final class RosieModel {
             }
             guard let meal = day.nextMeal, day.canFeed else { throw FeedingFailure.invalid("Mengen prüfen.") }
             let portions = day.foods.map { FoodPortion(food: $0, grams: FeedingMath.grams(day.drafts[$0.id] ?? "") ?? 0) }
-            try openStore().recordMeal(day: dayKey, number: Self.mealNumber(meal.name), at: time, portions: portions, expectedDraft: FeedingDraft(day: dayKey, feeding: day))
+            try openStore().recordMeal(day: dayKey, number: Self.mealNumber(meal.name), at: time, portions: portions,
+                                       water: day.waterAmount, expectedDraft: FeedingDraft(day: dayKey, feeding: day))
         }
     }
 
-    /// `day`: neuer Futtertag (Umzuordnen); `nil` behält ihn.
-    @discardableResult func correct(_ meal: MealEntry, day: String? = nil, grams: [Double], at time: Date) -> Bool {
-        perform { try openStore().correctMeal(meal, day: day, at: time, grams: grams) }
+    /// `day`: neuer Futtertag (Umzuordnen); `nil` behält ihn. `water`: gegebenes Wasser nach der Korrektur.
+    @discardableResult func correct(_ meal: MealEntry, day: String? = nil, grams: [Double], water: Double?, at time: Date) -> Bool {
+        perform { try openStore().correctMeal(meal, day: day, at: time, grams: grams, water: water) }
     }
 
     @discardableResult func remove(_ meal: MealEntry) -> Bool {
@@ -301,9 +305,13 @@ enum RosieText {
     }
     static func kcal(_ value: Double) -> String { "\(number(value.rounded())) kcal" }
     static func kind(_ kind: String) -> String { kind == "wet" ? "Nassfutter" : "Trockenfutter" }
-    static func portions(_ portions: [FoodPortion]) -> String {
-        portions.filter { $0.grams > 0 }.map { "\(number($0.grams)) g \($0.food.name)" }.joined(separator: " · ")
+    /// „45 g Trocken · 120 g Nass · 35 g Wasser“; Wasser nur, wenn gegeben.
+    static func portions(_ portions: [FoodPortion], water: Double? = nil) -> String {
+        (portions.filter { $0.grams > 0 }.map { "\(number($0.grams)) g \($0.food.name)" }
+            + (water.map { ["\(number($0)) g Wasser"] } ?? [])).joined(separator: " · ")
     }
+    /// „70 / 100 g“ Wasser am Futtertag.
+    static func water(given: Double, target: Double) -> String { "\(number(given)) / \(number(target)) g" }
     static func dose(amount: String, unit: String) -> String { MedicationUnit.display(amount: amount, unit: unit) }
     /// „vor 3 Std. 12 min“, „vor 5 min“, „gerade eben“.
     static func since(_ date: Date, now: Date = .now) -> String {

@@ -74,7 +74,7 @@ enum DHistorySources {
                 let parts = DayKey.calendar.dateComponents([.day, .month], from: meal.recordedAt)
                 actual = String(format: "am %02d.%02d. · ", parts.day ?? 0, parts.month ?? 0)
             }
-            let portions = RosieText.portions(meal.portions)
+            let portions = RosieText.portions(meal.portions, water: meal.waterGrams)
             return DHistoryEntry(
                 id: "meal-\(meal.id)", kind: .meal(meal), at: meal.recordedAt, day: meal.day, area: .rosie,
                 time: DayKey.time(meal.recordedAt), title: meal.name,
@@ -89,7 +89,7 @@ enum DHistorySources {
     static func scheduledFeedings(_ rosie: RosieModel) -> [DHistoryEntry] {
         rosie.content.scheduledFeedings.map { value in
             let recorded = rosie.content.meals.contains { value.number != nil && $0.day == value.day && $0.number == value.number }
-            let portions = RosieText.portions(value.portions)
+            let portions = RosieText.portions(value.portions, water: value.waterGrams)
             let detail = ["Automat · vorgemerkt", portions.isEmpty ? nil : portions,
                           recorded ? "Mahlzeit bereits erfasst – Vormerkung prüfen" : nil].compactMap { $0 }.joined(separator: " · ")
             return DHistoryEntry(

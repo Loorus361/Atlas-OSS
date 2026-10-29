@@ -25,7 +25,7 @@ struct RosieEditsTests {
         #expect(day.completed.first?.recordedAt == earlier)
 
         // Korrektur ändert Menge, nicht die damalige Energiedichte; neuere Planwerte wirken nicht zurück.
-        try store.correctMeal(meal, at: earlier, grams: [120], now: now)
+        try store.correctMeal(meal, at: earlier, grams: [120], water: nil, now: now)
         #expect(try store.content().meals.first?.portions.first?.kcal == 420)
 
         try store.removeMeal(meal.id, now: now)
@@ -33,7 +33,7 @@ struct RosieEditsTests {
         #expect(day.open.map(\.name) == ["Mahlzeit 1", "Mahlzeit 2"])
         let tombstones = try store.writer.read { try Int.fetchOne($0, sql: "SELECT COUNT(*) FROM feeding_meal WHERE deleted_at IS NOT NULL AND pending = 1") }
         #expect(tombstones == 1)
-        #expect(throws: FeedingFailure.self) { try store.correctMeal(meal, at: earlier, grams: [90], now: now) }
+        #expect(throws: FeedingFailure.self) { try store.correctMeal(meal, at: earlier, grams: [90], water: nil, now: now) }
     }
 
     @Test func invalidMealsAreRejected() throws {

@@ -12,11 +12,14 @@ struct FeedingPlanDraft {
     var target = ""
     var mealCount = 3
     var foods: [PlanFoodDraft] = []
+    /// Wasser pro Tag in Gramm; leer = kein Wasser. Zählt nicht zu Tagesziel und Anteilen.
+    var water = ""
 
     init(plan: FeedingPlan?) {
         if let plan {
             target = FeedingMath.text(plan.targetKcal)
             mealCount = plan.mealCount
+            water = plan.waterGrams.map(FeedingMath.text) ?? ""
             foods = plan.foods.map { PlanFoodDraft(id: $0.id, name: $0.name, kind: $0.kind,
                 energy: FeedingMath.text($0.kcalPer100g), percent: FeedingMath.text($0.calorieShare * 100)) }
         } else { foods = [PlanFoodDraft(percent: "100")] }
@@ -51,7 +54,16 @@ struct FeedingPlanDraft {
             return FoodComponent(id: food.id, name: food.name.trimmingCharacters(in: .whitespacesAndNewlines),
                 kind: food.kind, kcalPer100g: energy, calorieShare: percent / 100)
         }
-        let plan = FeedingPlan(effectiveDate: effectiveDate, targetKcal: kcal, mealCount: mealCount, foods: components)
+        let waterText = water.trimmingCharacters(in: .whitespaces)
+        var waterGrams: Double?
+        if !waterText.isEmpty {
+            guard let value = Self.number(waterText), value.isFinite, value >= 0 else {
+                throw FeedingFailure.invalid("Wasser pro Tag als Zahl in Gramm eingeben oder leer lassen.")
+            }
+            waterGrams = value > 0 ? value : nil  // 0 g = kein Wasser
+        }
+        let plan = FeedingPlan(effectiveDate: effectiveDate, targetKcal: kcal, mealCount: mealCount, foods: components,
+                               waterGrams: waterGrams)
         try plan.validate()
         return plan
     }

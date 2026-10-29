@@ -33,6 +33,11 @@ struct FeedingCard: View {
                             unlock: { day.unlock(foodID: food.id) },
                             adjust: { day.adjust(foodID: food.id, by: $0) })
                         }
+                        if let target = day.waterTarget {
+                            FeedingWaterRow(text: Binding(get: { day.waterDraft }, set: { day.editWater(text: $0) }),
+                                            suggested: day.waterSuggestion, given: day.waterGiven, target: target,
+                                            dayWord: dayWord, adjust: { day.adjustWater(by: $0) })
+                        }
                     }
                     HStack(spacing: 8) {
                         Image(systemName: "arrow.triangle.2.circlepath").foregroundStyle(Palette.blue)
@@ -121,6 +126,52 @@ private struct FeedingAmountRow: View {
         Button(delta > 0 ? "+\(delta)" : "−\(-delta)") { adjust(Double(delta)) }
             .buttonStyle(AtlasButtonStyle(compact: true))
             .accessibilityLabel("\(delta > 0 ? "+" : "")\(delta) Gramm \(food.name)")
+    }
+}
+
+/// Wasser zur Mahlzeit: ohne Kalorien, gleicht keine Futtermenge aus.
+private struct FeedingWaterRow: View {
+    @Binding var text: String
+    let suggested: Double
+    let given: Double
+    let target: Double
+    let dayWord: String
+    let adjust: (Double) -> Void
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 16) { identity; Spacer(minLength: 12); controls }
+            VStack(alignment: .leading, spacing: 12) { identity; controls }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(12)
+        .background(Palette.fill, in: .rect(cornerRadius: 10))
+    }
+    private var identity: some View {
+        VStack(alignment: .leading, spacing: 5) {
+            Text("Wasser").font(.headline)
+            Text("Ohne Kalorien · \(DisplayFormat.number(given)) / \(DisplayFormat.number(target)) g \(dayWord)")
+                .font(.caption).foregroundStyle(Palette.muted).monospacedDigit()
+            Label("Empfehlung: \(DisplayFormat.number(suggested)) g", systemImage: "drop")
+                .font(.caption).foregroundStyle(Palette.muted)
+        }
+    }
+    private var controls: some View {
+        HStack(spacing: 6) {
+            ForEach([-10, -1], id: \.self) { delta in adjustButton(delta) }
+            TextField("Gramm", text: $text)
+                .textFieldStyle(.roundedBorder).font(.title3.weight(.semibold)).monospacedDigit()
+                .multilineTextAlignment(.trailing).frame(width: 76)
+                .accessibilityLabel("Wasser in Gramm")
+            Text("g").foregroundStyle(Palette.muted).padding(.trailing, 4)
+            ForEach([1, 10], id: \.self) { delta in adjustButton(delta) }
+            // Platzhalter in Breite des Lösen-Knopfs der Futterzeilen, damit die Felder untereinander stehen.
+            Color.clear.frame(width: 30, height: 1)
+        }.fixedSize()
+    }
+    private func adjustButton(_ delta: Int) -> some View {
+        Button(delta > 0 ? "+\(delta)" : "−\(-delta)") { adjust(Double(delta)) }
+            .buttonStyle(AtlasButtonStyle(compact: true))
+            .accessibilityLabel("\(delta > 0 ? "+" : "")\(delta) Gramm Wasser")
     }
 }
 

@@ -38,12 +38,12 @@ struct FeedingDayBoundaryTests {
         #expect(today.completed.isEmpty)
 
         // Umzuordnen auf den Kalendertag: Mahlzeit 1 am Vortag wieder offen, am Zieltag erste offene belegt, keine Doppelzählung.
-        try store.correctMeal(meal, day: "2026-10-03", at: at, grams: [100], now: at)
+        try store.correctMeal(meal, day: "2026-10-03", at: at, grams: [100], water: nil, now: at)
         let meals = try store.content().meals
         #expect(meals.count == 1 && meals[0].day == "2026-10-03" && meals[0].number == 1 && meals[0].recordedAt == at)
         #expect(FeedingDayDerivation.snapshot(on: "2026-10-02", plans: [plan], meals: meals)?.open.count == 2)
         // Zwei Tage zurück ist kein zulässiger Futtertag für diesen Zeitpunkt.
-        #expect(throws: FeedingFailure.self) { try store.correctMeal(meals[0], day: "2026-10-01", at: at, grams: [100], now: at) }
+        #expect(throws: FeedingFailure.self) { try store.correctMeal(meals[0], day: "2026-10-01", at: at, grams: [100], water: nil, now: at) }
     }
 
     @Test func reassignedMealBecomesAdditionalWhenTargetDayIsComplete() throws {
@@ -54,7 +54,7 @@ struct FeedingDayBoundaryTests {
         try store.recordMeal(day: "2026-10-02", number: 1, at: evening, portions: [FoodPortion(food: food, grams: 100)], now: evening)
         let late = try store.recordMeal(day: "2026-10-03", number: 1, at: night, portions: [FoodPortion(food: food, grams: 50)], now: night)
 
-        try store.correctMeal(late, day: "2026-10-02", at: night, grams: [50], now: night)
+        try store.correctMeal(late, day: "2026-10-02", at: night, grams: [50], water: nil, now: night)
         let moved = try #require(try store.content().meals.first { $0.id == late.id })
         #expect(moved.day == "2026-10-02" && moved.number == nil)
         #expect(DuplicateCheck.meals(try store.content().meals).isEmpty)
@@ -72,7 +72,7 @@ struct FeedingDayBoundaryTests {
             try $0.execute(sql: "UPDATE feeding_meal SET format = ? WHERE id = ?", arguments: [RosieFormat.current + 1, newer.id.uuidString.lowercased()])
         }
 
-        try store.correctMeal(moving, day: "2026-10-03", at: evening.addingTimeInterval(6 * 3600), grams: [100], now: morning)
+        try store.correctMeal(moving, day: "2026-10-03", at: evening.addingTimeInterval(6 * 3600), grams: [100], water: nil, now: morning)
         let moved = try #require(try store.content().meals.first { $0.id == moving.id })
         #expect(moved.day == "2026-10-03" && moved.number == 2)
     }

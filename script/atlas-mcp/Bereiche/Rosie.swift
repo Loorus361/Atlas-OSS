@@ -34,14 +34,18 @@ enum RosieAbfragen {
                     "uhrzeit": DayKey.time(meal.recordedAt, on: day),
                     "kcal": meal.record.kcal.rounded(),
                     "portionen": meal.portions.map { ["futter": $0.food.name, "gramm": $0.grams, "kcal": $0.kcal.rounded()] },
+                    "wasser_gramm": orNull(meal.waterGrams),
                     "doppelt_pruefen": duplicates.contains(meal.id),
                 ] as JSON },
                 // Fehlen unlesbare Fütterungen, sind Summe und offene Mahlzeiten unbekannt; unlesbare Pläne machen den Plan unsicher.
                 "kcal_gegeben": content.hasUnreadableMeals ? NSNull() : kcal.rounded(),
+                // Wasser zusätzlich zum Futter, ohne Kalorien; 0 = an diesem Tag keines erfasst.
+                "wasser_gegeben_gramm": content.hasUnreadableMeals ? NSNull() : meals.reduce(0) { $0 + ($1.waterGrams ?? 0) },
             ]
             if let snapshot, !content.hasUnreadableRecords {
                 json["plan_kcal"] = snapshot.plan.targetKcal
                 json["plan_mahlzeiten"] = snapshot.plan.mealCount
+                json["plan_wasser_gramm"] = orNull(snapshot.plan.waterGrams)
                 json["offen"] = content.hasUnreadableMeals ? NSNull() : snapshot.open.map(\.name)
             } else {
                 json["plan_kcal"] = NSNull()

@@ -8,9 +8,11 @@ struct ScheduledFeeding: Identifiable, Equatable, Codable, Sendable {
     let number: Int?
     let scheduledAt: Date
     let portions: [FoodPortion]
+    /// Wasser zur Automatengabe (von Hand dazuzugeben, zählt beim Eintragen mit); `nil` = keines.
+    var waterGrams: Double? = nil
 
     var entry: MealEntry {
-        MealEntry(id: id, day: day, number: number, recordedAt: scheduledAt, portions: portions)
+        MealEntry(id: id, day: day, number: number, recordedAt: scheduledAt, portions: portions, waterGrams: waterGrams)
     }
 
     func validate(now: Date, scheduling: Bool) throws {
@@ -30,5 +32,6 @@ struct ScheduledFeeding: Identifiable, Equatable, Codable, Sendable {
               portions.contains(where: { $0.grams > 0 }) else {
             throw FeedingFailure.invalid("Mengen von 0 bis 2.000 g, mindestens eine über 0, und gültige Energiedichten angeben.")
         }
+        try RosieStore.checkWater(waterGrams)
     }
 }

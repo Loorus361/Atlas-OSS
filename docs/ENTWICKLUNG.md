@@ -159,6 +159,8 @@ Claude Code an (Bereich „user“, alle Projekte). Nach Änderungen am Server d
 - **Nur lesend:** `<Bereich>Database.openReadOnly` öffnet je Abfrage mit SQLite-Lesemodus, migriert nicht, legt keine
   Datei an und lehnt ein älteres Schema ab (Tests in `GassiReadOnlyTests`). Schreibende Werkzeuge bräuchten Carlos'
   Freigabe.
+- **Fütterung:** `rosie_fuetterung` nennt je Fütterung `wasser_gramm`, je Tag `wasser_gegeben_gramm` und
+  `plan_wasser_gramm` (Wasser ohne Kalorien, [DATEN-UND-FACHLOGIK.md](DATEN-UND-FACHLOGIK.md#wasser-zum-futter)).
 - **Stand:** Die Daten sind so aktuell wie die Mac-App (`stand` = letzte Änderung der Datei); iPhone-Einträge erst nach
   deren Abgleich. Gerätelokale Einstellungen (Richtzeiten, Routinen) fehlen.
 - **Prüfen an Kopien:** `ATLAS_ROSIE_STORE`, `ATLAS_GASSI_STORE`, `ATLAS_CARE_STORE`, `ATLAS_PRIVATE_STORE`,

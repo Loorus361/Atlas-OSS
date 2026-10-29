@@ -71,6 +71,29 @@ Entwurfsbaustein wie am Mac berechnet Anteile und Vorschläge. Ein Plan desselbe
 abgeschlossene Fütterungen behalten ihre Portionen und Energiewerte. Ein seit dem Öffnen veränderter
 Planbestand wird atomar abgewiesen. Richtzeiten bleiben in ihrer bisherigen, gerätelokalen Einstellung.
 
+### Wasser zum Futter
+
+Zusätzlich zum Futter eine Tagesmenge Wasser in Gramm (Carlos, 28.10.2026): im Futterplan „Wasser pro Tag“
+(Mac und iPhone), leer oder 0 = kein Wasser. Ohne Plan-Wasser bleibt alles wie bisher.
+
+- Ohne Kalorien: zählt nicht zu Tagesziel, Anteilen, Kalorienbilanz, Restschwelle (#50) oder Futtererinnerung.
+- Vorschlag je Mahlzeit: offener Tagesrest (Plan minus am Futtertag gegebenes Wasser) in 5-g-Schritten auf die
+  offenen Mahlzeiten verteilt, frühere bekommen den Rest (wie beim Futter). Eine geänderte Wassermenge gleicht kein
+  Futter aus und bleibt im Fütterungsentwurf (#51, Felder `waterTarget`/`water`).
+- Gespeichert je Fütterung (`feeding_meal.water_grams`, leer = keines) und im Plan (`feeding_plan.water_grams`),
+  Migration `v5-feeding-water`; bisherige Pläne und Fütterungen bleiben ohne Wasser. Erfassen, Nachtragen, Korrektur,
+  Umzuordnen und Vormerkung (#37) behandeln Wasser wie eine Menge (0–2.000 g).
+- Abgleich: `water_grams` in den Regeln für Plan und Fütterung. Ältere App-Stände kennen die Spalte nicht, zeigen
+  kein Wasser und lassen es in iCloud beim Ändern unberührt. Die Migration liest Pläne und Fütterungen danach
+  einmal neu aus dem Abgleich und merkt alle vorhandenen als „Wasser unbekannt“ vor (`local_meta.water_unknown_v1`):
+  Bis ihre iCloud-Fassung übernommen ist, behält das Hochladen leeren Wassers das Wasser in iCloud
+  (`p_water_unknown`), damit eine vor dem Update ausstehende Änderung es nicht löscht. Lokal gesetztes oder
+  entferntes Wasser gilt als bekannt. Wie am iPhone prüft auch das Mac-Planformular den beim Öffnen gelesenen
+  Planbestand in der Schreibtransaktion; Entwurf und Vergleichsstand stammen beide aus der Datenbank (heute gültiger
+  bzw. gewählter künftiger Plan, ein entfallener künftiger wird abgewiesen). Eine Korrektur mit unverändertem Wasserfeld behält das inzwischen
+  gespeicherte Wasser; Mac-Korrekturen am selben Futtertag laufen dafür über denselben Speicherweg wie am iPhone.
+- Sicherungsexport (JSON) enthält `waterGrams`; ältere App-Stände lehnen solche Sicherungen ab.
+
 ### Futtertag und Tageswechsel 04:00 (Issue #61)
 
 - Jede Fütterung speichert ihren Futtertag (`feeding_meal.day`) getrennt vom tatsächlichen Zeitpunkt (`recorded_at`). Zulässig ist der Kalendertag des Zeitpunkts oder dessen Vortag; der Zeitpunkt wird nie zurückdatiert. Der Abgleich prüft keinen Zusammenhang.

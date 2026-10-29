@@ -9,6 +9,7 @@ struct DMealCorrectionSheet: View {
     @Environment(\.dismiss) private var dismiss
     let meal: MealEntry
     @State private var grams: [String] = []
+    @State private var water = ""
     @State private var time = Date.now
     @State private var assignedDay = ""
     @State private var confirmRemove = false
@@ -20,9 +21,15 @@ struct DMealCorrectionSheet: View {
     }
     private var values: [Double]? {
         let parsed = grams.map(FeedingMath.grams)
-        guard parsed.allSatisfy({ $0 != nil }), parsed.contains(where: { $0! > 0 }) else { return nil }
+        guard parsed.allSatisfy({ $0 != nil }), parsed.contains(where: { $0! > 0 }),
+              water.isEmpty || FeedingMath.grams(water) != nil else { return nil }
         return parsed.map { $0! }
     }
+    /// Wasserzeile, wenn die Fütterung Wasser hat oder der Plan ihres Futtertags Wasser vorsieht.
+    private var showsWater: Bool {
+        meal.waterGrams != nil || FeedingDayDerivation.plan(on: meal.day, from: rosie.content.plans)?.waterGrams != nil
+    }
+    private var waterAmount: Double? { FeedingMath.grams(water).flatMap { $0 > 0 ? $0 : nil } }
     private var removalHint: String {
         if meal.number == nil { return "Die zusätzliche Fütterung wird entfernt." }
         if rosie.duplicateMeals.contains(meal.id) { return "Der andere Eintrag für \(meal.name) bleibt erhalten." }
@@ -72,6 +79,13 @@ struct DMealCorrectionSheet: View {
                     }
                 }
             }
+            if showsWater {
+                PaperGroup {
+                    DWaterRow(text: $water, note: "Ohne Kalorien", step: { delta in
+                        water = FeedingMath.text(min(2000, max(0, (FeedingMath.grams(water) ?? 0) + delta)))
+                    })
+                }
+            }
             if let values {
                 PaperGroup {
                     PaperFieldRow("Diese Mahlzeit", labelColor: Paper.secondary) {
@@ -86,7 +100,8 @@ struct DMealCorrectionSheet: View {
             PaperDestructiveButton(title: "Fütterung entfernen") { confirmRemove = true }
         } bottom: {
             PaperPrimaryButton(title: "Sichern", disabled: values == nil) {
-                if let values, rosie.correct(meal, day: assignedDay == meal.day ? nil : assignedDay, grams: values, at: time) { dismiss() }
+                if let values, rosie.correct(meal, day: assignedDay == meal.day ? nil : assignedDay, grams: values,
+                                             water: waterAmount, at: time) { dismiss() }
             }
         }
         .confirmationDialog("Fütterung entfernen?", isPresented: $confirmRemove, titleVisibility: .visible) {
@@ -97,6 +112,7 @@ struct DMealCorrectionSheet: View {
         .onAppear {
             guard grams.isEmpty else { return }
             grams = meal.portions.map { FeedingMath.text($0.grams) }
+            water = meal.waterGrams.map(FeedingMath.text) ?? ""
             time = meal.recordedAt
             assignedDay = meal.day
         }
@@ -169,6 +185,7 @@ struct DScheduledFeedingSheet: View {
     let value: ScheduledFeeding
     @State private var time: Date
     @State private var grams: [String: String]
+    @State private var water: String
     @State private var confirmCancel = false
     @State private var error: String?
 
@@ -177,12 +194,17 @@ struct DScheduledFeedingSheet: View {
         self.value = value
         _time = State(initialValue: value.scheduledAt)
         _grams = State(initialValue: Dictionary(uniqueKeysWithValues: value.portions.map { ($0.food.id, FeedingMath.text($0.grams)) }))
+        _water = State(initialValue: value.waterGrams.map(FeedingMath.text) ?? "")
     }
 
     private var amounts: [Double]? {
         let values = value.portions.map { FeedingMath.grams(grams[$0.food.id] ?? "") }
-        guard values.allSatisfy({ $0 != nil }), values.contains(where: { ($0 ?? 0) > 0 }) else { return nil }
+        guard values.allSatisfy({ $0 != nil }), values.contains(where: { ($0 ?? 0) > 0 }),
+              water.isEmpty || FeedingMath.grams(water) != nil else { return nil }
         return values.compactMap { $0 }
+    }
+    private var showsWater: Bool {
+        value.waterGrams != nil || FeedingDayDerivation.plan(on: value.day, from: rosie.content.plans)?.waterGrams != nil
     }
     private var recorded: Bool {
         rosie.content.meals.contains { value.number != nil && $0.day == value.day && $0.number == value.number }
@@ -211,12 +233,20 @@ struct DScheduledFeedingSheet: View {
                              }, unlock: nil)
                 }
             }
+            if showsWater {
+                PaperGroup {
+                    DWaterRow(text: $water, note: "Ohne Kalorien", step: { delta in
+                        water = FeedingMath.text(min(2000, max(0, (FeedingMath.grams(water) ?? 0) + delta)))
+                    })
+                }
+            }
             PaperDestructiveButton(title: "Vormerkung entfernen") { confirmCancel = true }
             PaperFootnote("Keine Verbindung zum Futterautomaten. Fällt die Ausgabe aus, die Vormerkung entfernen oder die eingetragene Fütterung im Verlauf korrigieren.")
         } bottom: {
             PaperPrimaryButton(title: "Sichern", disabled: amounts == nil || time <= .now || value.scheduledAt <= .now) {
                 guard let amounts else { return }
-                if rosie.update(value, grams: amounts, at: time) { dismiss() } else { error = rosie.error; rosie.error = nil }
+                let waterAmount = FeedingMath.grams(water).flatMap { $0 > 0 ? $0 : nil }
+                if rosie.update(value, grams: amounts, water: waterAmount, at: time) { dismiss() } else { error = rosie.error; rosie.error = nil }
             }
         }
         .confirmationDialog("Vormerkung entfernen?", isPresented: $confirmCancel, titleVisibility: .visible) {

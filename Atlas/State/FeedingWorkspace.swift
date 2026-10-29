@@ -122,7 +122,8 @@ final class FeedingWorkspace {
         return FeedingSnapshot(plan: plan, completed: [], open: (1...plan.mealCount).map { PlannedMeal(name: "Mahlzeit \($0)") })
     }
     private static func makeDay(_ snapshot: FeedingSnapshot) -> FeedingDay {
-        FeedingDay(targetKcal: snapshot.plan.targetKcal, foods: snapshot.plan.foods, completed: snapshot.completed, open: snapshot.open)
+        FeedingDay(targetKcal: snapshot.plan.targetKcal, foods: snapshot.plan.foods, completed: snapshot.completed, open: snapshot.open,
+                   waterTarget: snapshot.plan.waterGrams)
     }
     @discardableResult func importArchive(_ data: Data) -> Bool {
         perform {
@@ -139,9 +140,37 @@ final class FeedingWorkspace {
             notice = "Historie übernommen. Neue Atlas-Einträge bleiben lokal."
         }
     }
-    @discardableResult func savePlan(_ plan: FeedingPlan) -> Bool {
+    /// Planbestand beim Öffnen des Planformulars (`savePlan(_:expectedPlans:)`).
+    func planBaseline() -> [FeedingPlan] {
+        (repository as? SQLiteFeedingRepository).flatMap { try? $0.allPlans() } ?? document.plans
+    }
+
+    /// Ausgangsplan des Planformulars aus dem gespeicherten Stand `baseline` (`planBaseline()`), nicht aus dem evtl.
+    /// noch nicht neu geladenen Arbeitsstand: ohne künftigen `source` der heute gültige Plan, sonst der gespeicherte
+    /// Plan desselben künftigen Datums. Ist dieser inzwischen entfallen, wird das Bearbeiten abgewiesen.
+    func planForEditing(_ source: FeedingPlan?, baseline: [FeedingPlan]) throws -> FeedingPlan? {
+        guard let source, source.effectiveDate > today else { return FeedingDayDerivation.plan(on: today, from: baseline) }
+        guard let stored = FeedingDayDerivation.effectivePlans(baseline).first(where: { $0.effectiveDate == source.effectiveDate }) else {
+            throw FeedingFailure.invalid("Der Futterplan wurde inzwischen geändert. Bitte neu öffnen.")
+        }
+        return stored
+    }
+
+    /// `expectedPlans`: Planbestand beim Öffnen des Formulars (`planBaseline()`). Hat ein Abgleich ihn inzwischen
+    /// geändert (z. B. Wasser nachgeladen), wird der veraltete Entwurf abgewiesen statt die neuere Fassung zu
+    /// überschreiben; mit der Rosie-Datenbank atomar wie am iPhone.
+    @discardableResult func savePlan(_ plan: FeedingPlan, expectedPlans: [FeedingPlan]? = nil) -> Bool {
         perform {
             try plan.validate()
+            if let expectedPlans, let sqlite = repository as? SQLiteFeedingRepository {
+                try sqlite.savePlan(plan, expectedPlans: expectedPlans, now: now())
+                reloadFromStore(); onCommit?()
+                notice = "Futterplan aktualisiert. Bereits erfasste Fütterungen bleiben erhalten."
+                return
+            }
+            if let expectedPlans, try Self.planContent(expectedPlans) != Self.planContent(document.plans) {
+                throw FeedingFailure.invalid("Der Futterplan wurde inzwischen geändert. Bitte neu öffnen.")
+            }
             guard plan.effectiveDate >= today else { throw FeedingFailure.invalid("Neue Pläne können ab heute gelten. Historische Tage behalten ihren Plan.") }
             guard plan.effectiveDate == today || (document.days[plan.effectiveDate] == nil && !(archive?.days.contains(plan.effectiveDate) ?? false)) else {
                 throw FeedingFailure.invalid("Für diesen Tag existieren bereits Daten. Wähle einen späteren Beginn.")
@@ -171,6 +200,14 @@ final class FeedingWorkspace {
             notice = "Futterplan aktualisiert. Bereits erfasste Fütterungen bleiben erhalten."
         }
     }
+    /// Planinhalt ohne Datensatz-ID (die ID eines neu gespeicherten Plans kann sich beim Neuladen angleichen).
+    private static func planContent(_ plans: [FeedingPlan]) throws -> [StoredPlanRow] {
+        try plans.map { plan in
+            var copy = plan
+            copy.id = UUID(uuid: (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0))
+            return try StoredPlanRow(copy)
+        }.sorted { ($0.effective_date, $0.foods, $0.target_kcal) < ($1.effective_date, $1.foods, $1.target_kcal) }
+    }
     func feed(_ id: UUID) {
         _ = perform {
             let instant = now()
@@ -182,14 +219,17 @@ final class FeedingWorkspace {
             guard let day = activeDay, let plan = activePlan, day.nextMeal?.id == id, day.canFeed else { return }
             let portions = day.foods.map { FoodPortion(food: $0, grams: FeedingMath.grams(day.drafts[$0.id]!)!) }
             // Eigene neue ID je Fütterung: Erfassen zwei Geräte dieselbe Mahlzeit, bleiben beide unterscheidbar.
-            let meal = MealRecord(id: UUID(), name: day.nextMeal!.name, time: DayKey.time(instant), portions: portions, recordedAt: instant)
+            let meal = MealRecord(id: UUID(), name: day.nextMeal!.name, time: DayKey.time(instant), portions: portions, recordedAt: instant,
+                                  waterGrams: day.waterAmount)
             var next = document
             next.days[activeKey] = FeedingSnapshot(plan: plan, completed: day.completed + [meal], open: Array(day.open.dropFirst()))
             try commit(next); select(selectedDay); notice = "Fütterung lokal gespeichert."
         }
     }
     /// `key`: Futtertag der Fütterung (Standard: gewählter Tag; im Tagesverlauf zwischen 0 und 4 Uhr auch der Vortag).
-    @discardableResult func correct(_ meal: MealRecord, on key: String? = nil, to targetDay: String? = nil, grams: [String: String], time: Date) -> Bool {
+    /// `water`: Wasser nach der Korrektur als Eingabetext; leer oder 0 = keines.
+    @discardableResult func correct(_ meal: MealRecord, on key: String? = nil, to targetDay: String? = nil, grams: [String: String],
+                                    water: String = "", time: Date) -> Bool {
         perform {
             let key = key ?? selectedDay
             let target = targetDay ?? key
@@ -202,9 +242,19 @@ final class FeedingWorkspace {
                 return FoodPortion(food: portion.food, grams: amount)
             }
             guard portions.contains(where: { $0.grams > 0 }) else { throw FeedingFailure.invalid("Mindestens eine Menge muss größer als 0 sein.") }
+            let waterText = water.trimmingCharacters(in: .whitespaces)
+            guard waterText.isEmpty || FeedingMath.grams(waterText) != nil else { throw FeedingFailure.invalid("Wasser von 0 bis 2.000 g angeben.") }
+            let waterGrams = FeedingMath.grams(waterText).flatMap { $0 > 0 ? $0 : nil }
+            // Mit der Rosie-Datenbank atomar über den gemeinsamen Weg (behält u. a. inzwischen nachgeladenes Wasser).
+            if target == key, let sqlite = repository as? SQLiteFeedingRepository {
+                try sqlite.moveMeal(meal, from: key, to: key, grams: portions.map(\.grams), water: waterGrams, at: time, now: now())
+                reloadFromStore(); onCommit?()
+                notice = "Korrektur lokal gespeichert."
+                return
+            }
             if target != key {
                 if let sqlite = repository as? SQLiteFeedingRepository {
-                    try sqlite.moveMeal(meal, from: key, to: target, grams: portions.map(\.grams), at: time, now: now())
+                    try sqlite.moveMeal(meal, from: key, to: target, grams: portions.map(\.grams), water: waterGrams, at: time, now: now())
                     reloadFromStore(); onCommit?()
                 } else {
                     guard let destination = try self.snapshot(on: target) else { throw FeedingFailure.invalid("Für den Zieltag fehlt ein Futterplan.") }
@@ -213,7 +263,7 @@ final class FeedingWorkspace {
                     next.days[key] = FeedingSnapshot(plan: snapshot.plan, completed: remaining,
                         open: remaining.contains(where: { $0.name == meal.name }) ? snapshot.open : [PlannedMeal(name: meal.name)] + snapshot.open)
                     let moved = MealRecord(id: meal.id, name: destination.open.first?.name ?? "Zusätzliche Fütterung",
-                                           time: DayKey.time(time), portions: portions, recordedAt: time)
+                                           time: DayKey.time(time), portions: portions, recordedAt: time, waterGrams: waterGrams)
                     next.days[target] = FeedingSnapshot(plan: destination.plan, completed: destination.completed + [moved],
                                                         open: Array(destination.open.dropFirst()))
                     try commit(next); select(selectedDay)
@@ -221,7 +271,8 @@ final class FeedingWorkspace {
                 notice = "Fütterung einem anderen Tag zugeordnet."
                 return
             }
-            let updated = MealRecord(id: meal.id, name: meal.name, time: DayKey.time(time), portions: portions, recordedAt: time)
+            let updated = MealRecord(id: meal.id, name: meal.name, time: DayKey.time(time), portions: portions, recordedAt: time,
+                                     waterGrams: waterGrams)
             var next = document
             next.days[key] = FeedingSnapshot(plan: snapshot.plan, completed: snapshot.completed.map { $0.id == meal.id ? updated : $0 }, open: snapshot.open)
             try commit(next); select(selectedDay); notice = "Korrektur lokal gespeichert."
@@ -233,7 +284,8 @@ final class FeedingWorkspace {
         if let sqlite = repository as? SQLiteFeedingRepository { return try? sqlite.preparedFeeding(on: key) }
         guard let snapshot = try? snapshot(on: key) else { return nil }
         return FeedingDay(targetKcal: snapshot.plan.targetKcal, foods: snapshot.plan.foods, completed: snapshot.completed,
-                          open: snapshot.open.isEmpty ? [PlannedMeal(name: "Zusätzliche Fütterung")] : snapshot.open)
+                          open: snapshot.open.isEmpty ? [PlannedMeal(name: "Zusätzliche Fütterung")] : snapshot.open,
+                          waterTarget: snapshot.plan.waterGrams)
     }
 
     @discardableResult func recordFeeding(_ feeding: FeedingDay, on key: String, at time: Date) -> Bool {
@@ -250,7 +302,8 @@ final class FeedingWorkspace {
                     throw FeedingFailure.invalid("Der Fütterungsstand hat sich geändert. Bitte neu öffnen.")
                 }
                 let portions = feeding.foods.map { FoodPortion(food: $0, grams: FeedingMath.grams(feeding.drafts[$0.id] ?? "")!) }
-                let meal = MealRecord(id: UUID(), name: feeding.nextMeal!.name, time: DayKey.time(time), portions: portions, recordedAt: time)
+                let meal = MealRecord(id: UUID(), name: feeding.nextMeal!.name, time: DayKey.time(time), portions: portions, recordedAt: time,
+                                      waterGrams: feeding.waterAmount)
                 var next = document
                 next.days[key] = FeedingSnapshot(plan: snapshot.plan, completed: snapshot.completed + [meal], open: Array(snapshot.open.dropFirst()))
                 try commit(next); select(selectedDay)
