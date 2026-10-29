@@ -113,18 +113,18 @@ enum DHistorySources {
         }
     }
 
-    /// Runden nach Start. Die Strecke ergänzt erst die angezeigte Zeile (`DHistoryRow`), damit nicht für jede Runde
-    /// die Route gelesen wird, bevor Filter und Tagesgrenze greifen.
-    /// Beobachtungen (Lahmheit, Motivation, Begleitung, Stationen) sind durchsuchbar; die Zeile zeigt nur die Notiz.
+    /// Runden nach Start. `detail` ist nur die Dauer; Strecke und Wetter ergänzt erst die angezeigte Zeile
+    /// (`DHistoryRow`), damit nicht für jede Runde die Route gelesen wird, bevor Filter und Tagesgrenze greifen. Die
+    /// Notiz steht dort in einer eigenen Zeile. Beobachtungen (Lahmheit, Motivation, Begleitung, Stationen) sind nur
+    /// durchsuchbar.
     static func walks(_ gassi: GassiModel) -> [DHistoryEntry] {
         gassi.walks.map { walk in
             let duration = walk.endedAt.map { GassiText.duration(walk.totalDuration(at: $0)) } ?? (walk.routeRequested ? "" : "läuft")
             let note = walk.notes.trimmingCharacters(in: .whitespacesAndNewlines)
-            let detail = [duration, note].filter { !$0.isEmpty }.joined(separator: " · ")
             let title = walk.isRunning ? "Gassi läuft" : "Gassi"
             return DHistoryEntry(
                 id: "walk-\(walk.id)", kind: .walk(walk), at: walk.startedAt, day: DayKey.string(walk.startedAt),
-                area: .rosie, time: DayKey.time(walk.startedAt), title: title, detail: detail, symbol: "figure.walk",
+                area: .rosie, time: DayKey.time(walk.startedAt), title: title, detail: duration, symbol: "figure.walk",
                 searchText: "Gassi Runde \(note) \(observations(walk))")
         }
     }
@@ -269,8 +269,14 @@ struct DHistoryRow: View {
                 }
                 Text(entry.title).foregroundStyle(Paper.ink)
                 if !detail.isEmpty {
+                    // Die Werte einer Runde werden nie abgeschnitten, nur umbrochen.
                     Text(detail).font(.footnote).foregroundStyle(Paper.secondary).monospacedDigit()
-                        .lineLimit(typeSize.isAccessibilitySize ? nil : 3)
+                        .lineLimit(isWalk || typeSize.isAccessibilitySize ? nil : 3)
+                        .fixedSize(horizontal: false, vertical: isWalk)
+                }
+                if let note = walkNote {
+                    Text(note).font(.footnote).italic().foregroundStyle(Paper.secondary)
+                        .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
                 }
                 if entry.isDuplicate {
                     Label("Möglicher Doppeleintrag", systemImage: "exclamationmark.triangle.fill")
@@ -284,14 +290,28 @@ struct DHistoryRow: View {
         .contentShape(.rect)
     }
 
-    /// Angaben; bei Runden mit Route kommt die Strecke (laufend: bis jetzt) erst hier dazu.
+    private var isWalk: Bool {
+        if case .walk = entry.kind { return true }
+        return false
+    }
+
+    /// Angaben; bei Runden Dauer, Strecke (laufend: bis jetzt) und Wetter. Die Herkunft (nachgetragen, nachgezeichnet,
+    /// korrigiert) zeigt nur das Rundenblatt. Zahlen bleiben bei ihrer Einheit („8,5 °C“), umbrochen wird nach dem Punkt.
     private var detail: String {
         guard case .walk(let walk) = entry.kind else { return entry.detail }
         var parts = [entry.detail]
         if walk.routeRequested { parts.append(GassiText.distance(gassi.summary(walk).distanceMeters, of: walk)) }
-        if let badge = walk.originBadge { parts.append(badge.title) }
-        if let weather = walk.weather { parts.append(weather.compactSummary) }
-        return parts.filter { !$0.isEmpty }.joined(separator: " · ")
+        if let weather = walk.weather { parts += weather.compactSummary.components(separatedBy: " · ") }
+        return parts.filter { !$0.isEmpty }
+            .map { $0.contains(where: \.isNumber) ? $0.replacingOccurrences(of: " ", with: "\u{00A0}") : $0 }
+            .joined(separator: "\u{00A0}· ")
+    }
+
+    /// Notiz einer Runde als eigene, leisere Zeile; ohne Notiz `nil`.
+    private var walkNote: String? {
+        guard case .walk(let walk) = entry.kind else { return nil }
+        let note = walk.notes.trimmingCharacters(in: .whitespacesAndNewlines)
+        return note.isEmpty ? nil : note
     }
 }
 
