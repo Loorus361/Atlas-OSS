@@ -89,7 +89,8 @@ Zusätzlich zum Futter eine Tagesmenge Wasser in Gramm (Carlos, 28.10.2026): im 
   Bis ihre iCloud-Fassung übernommen ist, behält das Hochladen leeren Wassers das Wasser in iCloud
   (`p_water_unknown`), damit eine vor dem Update ausstehende Änderung es nicht löscht. Lokal gesetztes oder
   entferntes Wasser gilt als bekannt. Wie am iPhone prüft auch das Mac-Planformular den beim Öffnen gelesenen
-  Planbestand in der Schreibtransaktion. Eine Korrektur mit unverändertem Wasserfeld behält das inzwischen
+  Planbestand in der Schreibtransaktion; Entwurf und Vergleichsstand stammen beide aus der Datenbank (heute gültiger
+  bzw. gewählter künftiger Plan, ein entfallener künftiger wird abgewiesen). Eine Korrektur mit unverändertem Wasserfeld behält das inzwischen
   gespeicherte Wasser; Mac-Korrekturen am selben Futtertag laufen dafür über denselben Speicherweg wie am iPhone.
 - Sicherungsexport (JSON) enthält `waterGrams`; ältere App-Stände lehnen solche Sicherungen ab.
 

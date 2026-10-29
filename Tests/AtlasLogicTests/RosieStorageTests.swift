@@ -53,6 +53,25 @@ import Testing
         #expect(state.currentPlan?.targetKcal == 650)
     }
 
+    /// Planformular während eines Abgleichs: Der Arbeitsstand zeigt noch Plan A von gestern, gespeichert ist schon
+    /// Plan B ab heute mit Wasser. Bearbeitet wird B, nicht A; ein entfallener künftiger Plan wird abgewiesen.
+    @Test func planFormStartsFromStoredPlan() throws {
+        let store = RosieStore(try RosieDatabase.open(at: url))
+        try store.writer.write { try RosieStore.upsert(try StoredPlanRow(FeedingPlan(effectiveDate: "2026-09-21", targetKcal: 700,
+                                                                                         mealCount: 2, foods: [food])), now: instant, in: $0) }
+        let state = workspace()
+        let shown = try #require(state.currentPlan)
+        try store.writer.write { try RosieStore.upsert(try StoredPlanRow(FeedingPlan(effectiveDate: "2026-09-22", targetKcal: 650, mealCount: 2,
+                                                                                         foods: [food], waterGrams: 100)), now: instant, in: $0) }
+        let baseline = state.planBaseline()
+        let start = try state.planForEditing(shown, baseline: baseline)
+        #expect(start?.effectiveDate == "2026-09-22" && start?.waterGrams == 100)
+        #expect(try state.planForEditing(nil, baseline: baseline)?.waterGrams == 100)
+        #expect(throws: FeedingFailure.self) {
+            try state.planForEditing(FeedingPlan(effectiveDate: "2026-09-30", targetKcal: 700, mealCount: 2, foods: [food]), baseline: baseline)
+        }
+    }
+
     @Test func staleWorkspaceDoesNotOverwriteNewerEntriesFromElsewhere() throws {
         let stale = workspace()
         #expect(stale.savePlan(FeedingPlan(effectiveDate: "2026-09-22", targetKcal: 700, mealCount: 2, foods: [food])))

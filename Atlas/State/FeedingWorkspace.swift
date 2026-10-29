@@ -145,6 +145,17 @@ final class FeedingWorkspace {
         (repository as? SQLiteFeedingRepository).flatMap { try? $0.allPlans() } ?? document.plans
     }
 
+    /// Ausgangsplan des Planformulars aus dem gespeicherten Stand `baseline` (`planBaseline()`), nicht aus dem evtl.
+    /// noch nicht neu geladenen Arbeitsstand: ohne künftigen `source` der heute gültige Plan, sonst der gespeicherte
+    /// Plan desselben künftigen Datums. Ist dieser inzwischen entfallen, wird das Bearbeiten abgewiesen.
+    func planForEditing(_ source: FeedingPlan?, baseline: [FeedingPlan]) throws -> FeedingPlan? {
+        guard let source, source.effectiveDate > today else { return FeedingDayDerivation.plan(on: today, from: baseline) }
+        guard let stored = FeedingDayDerivation.effectivePlans(baseline).first(where: { $0.effectiveDate == source.effectiveDate }) else {
+            throw FeedingFailure.invalid("Der Futterplan wurde inzwischen geändert. Bitte neu öffnen.")
+        }
+        return stored
+    }
+
     /// `expectedPlans`: Planbestand beim Öffnen des Formulars (`planBaseline()`). Hat ein Abgleich ihn inzwischen
     /// geändert (z. B. Wasser nachgeladen), wird der veraltete Entwurf abgewiesen statt die neuere Fassung zu
     /// überschreiben; mit der Rosie-Datenbank atomar wie am iPhone.
