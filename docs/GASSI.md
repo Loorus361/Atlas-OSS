@@ -211,8 +211,9 @@ der Mac zeigt korrigierte Routen unverändert an, die Mac-Korrektur folgt in #72
   `v3-gassi-herkunft`, abgeglichen nach `008-gassi-nachtrag.sql`. Neue
   Runden: `live`, mit Aufzeichnung `gps`. Korrektur (#70) setzt `corrected`, „Original wiederherstellen“ die Herkunft
   von vorher. Ältere Runden bleiben NULL = nicht erfasst, ohne Symbol, nie als „aufgezeichnet“ gedeutet. Symbol an
-  der Runde (iPhone: Verlauf und Rundenblatt; Mac: Tageszeile und Gassi-Seite): nachgetragen, Route nachgezeichnet
-  oder Route korrigiert; je Runde höchstens eins.
+  der Runde (iPhone: Rundenblatt; Mac: Tageszeile und Gassi-Seite): nachgetragen, Route nachgezeichnet
+  oder Route korrigiert; je Runde höchstens eins. Der iPhone-Verlauf zeigt je Runde „Gassi“, darunter ungekürzt
+  Dauer · Strecke · Temperatur · Wetter und darunter leiser die Notiz (höchstens zwei Zeilen), ohne Herkunft.
 - **Nicht still überschreiben:** Nachzeichnen und Korrigieren sichern nur, wenn Runde und Route noch dem Stand beim
   Öffnen entsprechen (sonst „inzwischen geändert“). Zwischen Geräten gilt weiter Last-Write-Wins nach Bearbeitungszeit
   (siehe Bekannte Grenzen).
