@@ -1,7 +1,8 @@
 import Foundation
 
 /// Die fünf lokalen Datenbanken der Mac-App. Pfade wie in den Apps: `ATLAS_<…>_STORE` setzt eine einzelne Datei
-/// (z. B. eine Prüfkopie), sonst Application Support. Hier wird nie ein Ordner oder eine Datei angelegt.
+/// (z. B. eine Prüfkopie), `ATLAS_TEST_STORE` legt sie daneben (auch Atlas Beta), sonst Application Support. Hier wird
+/// nie ein Ordner oder eine Datei angelegt.
 enum Speicher: String, CaseIterable {
     case rosie, gassi, pflege, privat, notizen
 
@@ -25,9 +26,29 @@ enum Speicher: String, CaseIterable {
         }
     }
 
-    var url: URL {
-        if let custom = ProcessInfo.processInfo.environment[environmentKey], !custom.isEmpty {
+    private var testSuffix: String {
+        switch self {
+        case .rosie: ".rosie.sqlite"
+        case .gassi: ".gassi.sqlite"
+        case .pflege: ".pflege.sqlite"
+        case .privat: ".privat.sqlite"
+        case .notizen: ".notes.sqlite"
+        }
+    }
+
+    var url: URL { url(environment: ProcessInfo.processInfo.environment) }
+
+    func url(environment: [String: String]) -> URL {
+        if let custom = environment[environmentKey], !custom.isEmpty {
             return URL(fileURLWithPath: custom)
+        }
+        if let test = environment["ATLAS_TEST_STORE"], !test.isEmpty {
+            return URL(fileURLWithPath: test + testSuffix)
+        }
+        // Prüfinstanz ohne eigenen Speicher für diesen Bereich: nie auf die echte Datei zurückfallen. Diesen Pfad kann es
+        // nicht geben, die Abfrage endet also mit „nicht gefunden“.
+        if MCPControl.isTestEnvironment(environment) {
+            return URL(fileURLWithPath: "/dev/null/atlas-\(rawValue).sqlite")
         }
         return FileManager.default.homeDirectoryForCurrentUser
             .appending(path: "Library/Application Support/\(defaultPath)")

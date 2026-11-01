@@ -1,5 +1,7 @@
 import Foundation
+#if SWIFT_PACKAGE
 @testable import AtlasGassiLogic
+#endif
 
 /// Gassirunden mit den Regeln der Apps: aktive Dauer ohne Pausen, Strecke aus der abgeleiteten Route,
 /// letzte Fütterung zur Abfragezeit aus den Rosie-Fütterungen (Issue #15).

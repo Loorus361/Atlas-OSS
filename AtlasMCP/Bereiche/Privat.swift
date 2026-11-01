@@ -1,5 +1,7 @@
 import Foundation
+#if SWIFT_PACKAGE
 @testable import AtlasPrivateLogic
+#endif
 
 /// Privat: Einnahmen-Tracker und eigenes Gewicht mit den Regeln des Privat-Kerns.
 enum PrivatAbfragen {

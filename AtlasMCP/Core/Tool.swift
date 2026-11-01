@@ -3,11 +3,11 @@ import Foundation
 typealias JSON = [String: Any]
 
 /// Ein festes, fachlich vorgegebenes Werkzeug; kein freies SQL.
-struct Tool {
+struct Tool: @unchecked Sendable {
     let name: String
     let description: String
     var properties: JSON = [:]
-    let run: (Args) throws -> Any
+    let run: @Sendable (Args) throws -> Any
 
     var listing: JSON {
         ["name": name, "description": description,

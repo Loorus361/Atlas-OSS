@@ -1,5 +1,7 @@
 import Foundation
+#if SWIFT_PACKAGE
 @testable import AtlasNotesLogic
+#endif
 
 /// Notizen mit der Suche der Apps (Text oder `#Tag`); sichtbar sind dieselben Notizen wie in der Liste.
 enum NotizenAbfragen {

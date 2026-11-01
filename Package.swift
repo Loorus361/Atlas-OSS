@@ -42,10 +42,11 @@ let package = Package(
         // Abgleichsregeln der iPhone-Notizen; dieselben Dateien kompiliert Xcode in beide Apps.
         .target(name: "AtlasNotesLogic", dependencies: [.product(name: "GRDB", package: "GRDB.swift")], path: "AtlasNotes", sources: ["Logic", "Storage"]),
         .testTarget(name: "AtlasNotesLogicTests", dependencies: ["AtlasNotesLogic"], path: "Tests/AtlasNotesLogicTests"),
-        // Lokaler, rein lesender MCP-Server für Claude (Issue #88); nutzt die Fachkerne über `@testable import`,
-        // deshalb nur als Debug-Build (`swift build --product AtlasMCP`). Kein App-Bestandteil.
-        .executableTarget(name: "AtlasMCP", dependencies: ["AtlasLogic", "AtlasGassiLogic", "AtlasCareLogic", "AtlasPrivateLogic",
-                                                          "AtlasNotesLogic", "AtlasRhythmLogic"],
-                          path: "script/atlas-mcp")
+        // Lokaler, rein lesender MCP-Server; läuft in der Mac-App, die dieselben Dateien kompiliert. Hier nur für Tests.
+        // Nutzt die Fachkerne über `@testable import` (in der App ein Modul).
+        .target(name: "AtlasMCPLogic", dependencies: ["AtlasLogic", "AtlasGassiLogic", "AtlasCareLogic", "AtlasPrivateLogic",
+                                                      "AtlasNotesLogic", "AtlasRhythmLogic"],
+                path: "AtlasMCP"),
+        .testTarget(name: "AtlasMCPTests", dependencies: ["AtlasMCPLogic"], path: "Tests/AtlasMCPTests")
     ]
 )
