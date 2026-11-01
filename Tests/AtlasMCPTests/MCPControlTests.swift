@@ -1,7 +1,6 @@
 import Foundation
 import Testing
-@testable import AtlasMCP
-@testable import AtlasMCPControlLogic
+@testable import AtlasMCPLogic
 
 @Suite struct MCPControlTests {
     private func makeControl() -> MCPControl {
@@ -92,5 +91,21 @@ import Testing
         #expect(tools.first == 11)
         #expect(tools.count > 2 && tools.count < 12)
         #expect(tools == tools.sorted(by: >))
+    }
+
+    @Test func zugangsschluesselBleibtGleichUndIstGeschuetzt() throws {
+        let control = makeControl()
+        defer { try? FileManager.default.removeItem(at: control.directory) }
+        let token = try control.accessToken()
+        #expect(token.count == 64)
+        #expect(try control.accessToken() == token)
+        let file = control.directory.appending(path: "zugang").path
+        #expect(try FileManager.default.attributesOfItem(atPath: file)[.posixPermissions] as? Int == 0o600)
+    }
+
+    @Test func betaLiestNieDieEchtenDatenbanken() {
+        for store in Speicher.allCases {
+            #expect(store.url(environment: ["ATLAS_TEST_STORE": "/private/tmp/a"]).path.hasPrefix("/private/tmp/a."))
+        }
     }
 }

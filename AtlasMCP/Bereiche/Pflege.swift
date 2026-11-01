@@ -1,6 +1,8 @@
 import Foundation
+#if SWIFT_PACKAGE
 @testable import AtlasCareLogic
 import AtlasRhythmLogic
+#endif
 
 /// Rosies Pflegeaufgaben und Gewicht mit den Regeln des Pflegekerns (Fälligkeit, gültiges Zielgewicht, Veränderung).
 enum PflegeAbfragen {

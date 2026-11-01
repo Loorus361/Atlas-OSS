@@ -146,15 +146,20 @@ Ein noch nicht vorhandener Pfad startet leer. Für historische Abläufe eine Kop
 
 ## MCP-Server für Claude
 
-Lokaler, rein lesender MCP-Server (Issue #88), damit Claude am Mac
-Atlas-Daten abfragen kann. Quelle `script/atlas-mcp/` (Paketziel `AtlasMCP`), Einrichtung mit
-`./script/install_atlas_mcp.sh`: baut, legt `~/.local/bin/atlas-mcp` ab und meldet ihn einmalig als `atlas` in
-Claude Code an (Bereich „user“, alle Projekte). Nach Änderungen am Server das Skript erneut ausführen.
+Lokaler, rein lesender MCP-Server in der Mac-App (Issues #88, #121), damit KI-Programme am Mac
+Atlas-Daten abfragen können. Quelle `AtlasMCP/`, Transport HTTP nach dem MCP-Weg „Streamable HTTP“ (einfache JSON-Antworten).
 
+- **Bedienung:** Einstellungen → KI-Zugriff zeigt Schalter, Status, Adresse und Zugriffsprotokoll und kopiert den
+  Einrichtungsbefehl. Einmalig im Terminal ausführen; Atlas muss für jede Abfrage laufen.
+- **Erreichbarkeit:** nur `127.0.0.1:47821/mcp`, nicht von anderen Geräten. Jede Anfrage braucht den Zugangsschlüssel;
+  Host und Origin werden geprüft, damit Webseiten den Server nicht über den Browser ansprechen können.
+- **Ordner:** `~/Library/Application Support/Atlas MCP/`, nur für den Benutzer lesbar: Schlüssel (`zugang`), Schalter
+  (`ausgeschaltet`), Protokoll. Das Protokoll hält Werkzeug, Parameter und Ergebnis fest, keine Antworten. Lässt es sich
+  nicht schreiben, gibt der Server keine Daten heraus. Nach dem Ausschalten gehen auch laufende Abfragen nicht mehr hinaus.
 - **Werkzeuge:** `atlas_ueberblick`, `gassi_letzte_runde`, `gassi_runden`, `rosie_fuetterung`, `rosie_medikamente`,
   `rosie_pflege`, `rosie_gewicht`, `privat`, `notizen` (Suche Text oder `#Tag`). Zeiträume über `tage` (letzte n Tage
   einschließlich heute) oder `von`/`bis`. Feste Abfragen statt freiem SQL.
-- **Fachlogik:** über die Kerne (`@testable import`, deshalb nur Debug-Build): Futtertag 04:00, maßgeblicher Plan,
+- **Fachlogik:** über die Kerne: Futtertag 04:00, maßgeblicher Plan,
   aktive Gassidauer, Strecke aus der Route, Fälligkeit der Pflege, Notizsuche wie in der App.
 - **Nur lesend:** `<Bereich>Database.openReadOnly` öffnet je Abfrage mit SQLite-Lesemodus, migriert nicht, legt keine
   Datei an und lehnt ein älteres Schema ab (Tests in `GassiReadOnlyTests`). Schreibende Werkzeuge bräuchten Carlos'
@@ -163,16 +168,9 @@ Claude Code an (Bereich „user“, alle Projekte). Nach Änderungen am Server d
   `plan_wasser_gramm` (Wasser ohne Kalorien, [DATEN-UND-FACHLOGIK.md](DATEN-UND-FACHLOGIK.md#wasser-zum-futter)).
 - **Stand:** Die Daten sind so aktuell wie die Mac-App (`stand` = letzte Änderung der Datei); iPhone-Einträge erst nach
   deren Abgleich. Gerätelokale Einstellungen (Richtzeiten, Routinen) fehlen.
-- **Sichtbar in der Mac-App:** Einstellungen → KI-Zugriff zeigt Status, laufende Sitzungen und das Zugriffsprotokoll
-  und schaltet den Zugriff an und aus. Der Server bleibt ein eigenes Programm, das Claude startet; App und Server teilen
-  sich `~/Library/Application Support/Atlas MCP/` (`AtlasMCPControl/`). Der Server prüft den Schalter bei jedem Aufruf,
-  aus heißt: jede Datenabfrage wird abgelehnt und protokolliert, auch bei geschlossener App. Das Protokoll hält Werkzeug,
-  Parameter und Ergebnis fest, keine Antworten; es ist das Einzige, was der Server schreibt. Lässt es sich nicht
-  schreiben, gibt der Server keine Daten heraus. Der Schalter ist eine
-  Bedienhilfe, keine Sicherheitsgrenze: Programme mit Dateizugriff erreichen die Datenbanken auch ohne Server. Laufende
-  Sitzungen behalten bis zum Neustart die Serverfassung, mit der sie gestartet wurden.
-- **Prüfen an Kopien:** Schalter und Protokoll liegen dann neben dem ersten gesetzten Speicher (`<Speicher>-mcp`) oder in `ATLAS_MCP_DIR`; die Seite zeigt „Prüfinstanz“. `ATLAS_ROSIE_STORE`, `ATLAS_GASSI_STORE`, `ATLAS_CARE_STORE`, `ATLAS_PRIVATE_STORE`,
-  `ATLAS_NOTES_STORE` auf Kopien in `/private/tmp/` setzen (z. B. `claude mcp add … -e ATLAS_GASSI_STORE=…`).
+- **Prüfen an Kopien:** Mit `ATLAS_TEST_STORE` (auch Atlas Beta), einem `ATLAS_<Bereich>_STORE` oder `ATLAS_MCP_DIR` gilt
+  die App als Prüfinstanz: eigener Ordner (`<Speicher>-mcp`), Port 47822 (`ATLAS_MCP_PORT`), eigener Schlüssel, und der
+  Server startet erst nach dem Einschalten von Hand.
 
 ## Quellen und Werkzeuge
 

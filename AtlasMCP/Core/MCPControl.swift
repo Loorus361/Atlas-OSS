@@ -10,37 +10,39 @@ struct MCPAccessEntry: Codable, Identifiable, Equatable, Sendable {
     let outcome: Outcome
 }
 
-/// Schalter und Zugriffsprotokoll, geteilt zwischen Mac-App und MCP-Server (zwei getrennte Programme): Der Server wird
-/// von Claude gestartet, nicht von der App; beide verständigen sich über diesen Ordner. Der Server prüft den Schalter
-/// bei jedem Aufruf, er wirkt also sofort und auch, wenn die App geschlossen ist.
+/// Schalter, Zugangsschlüssel und Zugriffsprotokoll des MCP-Servers in einem Ordner, der nur für Carlos' Benutzer lesbar ist.
 struct MCPControl: Sendable {
     let directory: URL
     var maxLogBytes = 256 * 1024
 
     /// Eigener Ordner statt des echten: Der Schalter steuert dann nicht den Server, den Claude nutzt.
     let isTestInstance: Bool
+    let port: UInt16
 
-    init(directory: URL, isTestInstance: Bool = false) {
+    init(directory: URL, isTestInstance: Bool = false, port: UInt16 = 47821) {
         self.directory = directory
         self.isTestInstance = isTestInstance
+        self.port = port
     }
 
-    /// `ATLAS_MCP_DIR` setzt den Ordner. Jeder Prüfspeicher (auch Atlas Beta) bekommt einen eigenen neben seinen Daten,
+    /// `ATLAS_MCP_DIR` setzt den Ordner, `ATLAS_MCP_PORT` den Port. Jeder Prüfspeicher (auch Atlas Beta) bekommt einen eigenen neben seinen Daten,
     /// damit eine Prüfung nie den echten Schalter oder das echte Protokoll berührt.
     static func standard(environment: [String: String] = ProcessInfo.processInfo.environment,
                          home: URL = FileManager.default.homeDirectoryForCurrentUser) -> MCPControl {
+        let testPort = environment["ATLAS_MCP_PORT"].flatMap(UInt16.init) ?? 47822
         if let custom = environment["ATLAS_MCP_DIR"], !custom.isEmpty {
-            return MCPControl(directory: URL(fileURLWithPath: custom), isTestInstance: true)
+            return MCPControl(directory: URL(fileURLWithPath: custom), isTestInstance: true, port: testPort)
         }
         let stores = ["ATLAS_TEST_STORE", "ATLAS_ROSIE_STORE", "ATLAS_GASSI_STORE", "ATLAS_CARE_STORE",
                       "ATLAS_PRIVATE_STORE", "ATLAS_HEALTH_STORE", "ATLAS_NOTES_STORE"]
         if let store = stores.lazy.compactMap({ environment[$0] }).first(where: { !$0.isEmpty }) {
-            return MCPControl(directory: URL(fileURLWithPath: store + "-mcp"), isTestInstance: true)
+            return MCPControl(directory: URL(fileURLWithPath: store + "-mcp"), isTestInstance: true, port: testPort)
         }
         return MCPControl(directory: home.appending(path: "Library/Application Support/Atlas MCP"))
     }
 
     private var lockFile: URL { directory.appending(path: "ausgeschaltet") }
+    private var tokenFile: URL { directory.appending(path: "zugang") }
     private var logFile: URL { directory.appending(path: "zugriffe.jsonl") }
     private var oldLogFile: URL { directory.appending(path: "zugriffe.alt.jsonl") }
 
@@ -53,6 +55,18 @@ struct MCPControl: Sendable {
             try prepareDirectory()
             try Data().write(to: lockFile)
         }
+    }
+
+    /// Der Schlüssel, ohne den der Server nicht antwortet; beim ersten Mal erzeugt (Standard-Zufall, kryptografisch sicher).
+    func accessToken() throws -> String {
+        if let saved = try? String(contentsOf: tokenFile, encoding: .utf8), !saved.isEmpty { return saved }
+        try prepareDirectory()
+        let token = (0..<4).map { _ in String(format: "%016llx", UInt64.random(in: .min ... .max)) }.joined()
+        guard FileManager.default.createFile(atPath: tokenFile.path, contents: Data(token.utf8),
+                                             attributes: [.posixPermissions: 0o600]) else {
+            throw CocoaError(.fileWriteUnknown)
+        }
+        return token
     }
 
     /// Schreibt eine Zeile, `false` wenn das nicht gelang. Mehrere Server können gleichzeitig laufen: Die Sperrdatei hält
@@ -84,7 +98,7 @@ struct MCPControl: Sendable {
     }
 
     private func prepareDirectory() throws {
-        // Nur für Carlos' Benutzer lesbar: Das Protokoll enthält z. B. Suchbegriffe.
+        // Nur für Carlos' Benutzer lesbar: Hier liegen Schlüssel und Suchbegriffe.
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true,
                                                 attributes: [.posixPermissions: 0o700])
     }

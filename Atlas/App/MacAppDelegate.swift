@@ -5,6 +5,7 @@ final class MacAppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.registerForRemoteNotifications()
         DailyBackup.start()
+        MCPServerHost.shared.startAtLaunch()
     }
 
     func applicationDidBecomeActive(_ notification: Notification) {

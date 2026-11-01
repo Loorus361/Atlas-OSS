@@ -7,7 +7,7 @@ und ruhige Schreibflächen ist Bear. Seit 26. September 2026 produktiv mit echte
 **Bereiche:** Rosie (Fütterung, Medikamente, Gassi, Pflege, Gewicht, Erinnerungen), Privat (Einnahmen-Tracker,
 eigenes Gewicht, Routinen), Gesundheit (Arztrechnungen, Beihilfe, Barmenia), Notizen bereichsübergreifend. Jeder
 Bereich hat eine eigene lokale Datenbank (SQLite/GRDB); Mac und iPhone gleichen über iCloud ab ([SYNC.md](docs/SYNC.md)).
-Ein lokaler, rein lesender MCP-Server gibt Claude am Mac Zugriff ([Entwicklung](docs/ENTWICKLUNG.md#mcp-server-für-claude)); Status, Schalter und Protokoll stehen in den Einstellungen der Mac-App.
+Ein rein lesender MCP-Server in der Mac-App gibt KI-Programmen auf demselben Mac Zugriff ([Entwicklung](docs/ENTWICKLUNG.md#mcp-server-für-claude)); Status, Schalter und Protokoll stehen in den Einstellungen der Mac-App.
 
 Aufgaben, Ideen und offene Entscheidungen stehen als [Issues](https://github.com/Loorus361/Atlas-OSS/issues), geordnet im
 [Projekt „Atlas“](https://github.com/Loorus361/Atlas-OSS). Anschluss und offene Prüfungen: [Übergabe](docs/UEBERGABE.md).
@@ -44,7 +44,7 @@ Details, Prüfwege und Beta: [ENTWICKLUNG.md](docs/ENTWICKLUNG.md).
 | `AtlasCloud/` | iCloud-Transport, atomarer Abgleich, Fachregeln aller Bereiche |
 | `AtlasPhoneWidgets/` | Live Activity und Gassi-Schalter |
 | `Tests/` | Gezielte Logik- und Speichertests je Kern |
-| `script/` | Bauen, Installieren, Beta-Daten, MCP-Server |
+| `script/` | Bauen, Installieren, Beta-Daten |
 | `local-data/` | Private Importquellen und Sicherungen; nicht in Git |
 
 `project.yml` ist die Quelle des Xcode-Projekts. Die Bundle-ID `org.example.Atlas.Layouts` bleibt aus

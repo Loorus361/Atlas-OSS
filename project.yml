@@ -27,7 +27,7 @@ targets:
   Atlas:
     type: application
     platform: macOS
-    sources: [Atlas, AtlasMCPControl, AtlasNotes, AtlasCare, AtlasRhythm, AtlasRosie, AtlasGassi, AtlasPrivate, AtlasHealth, AtlasCloud]
+    sources: [Atlas, AtlasMCP, AtlasNotes, AtlasCare, AtlasRhythm, AtlasRosie, AtlasGassi, AtlasPrivate, AtlasHealth, AtlasCloud]
     info:
       path: Atlas/Info.plist
       properties:

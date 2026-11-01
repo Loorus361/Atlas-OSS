@@ -1,5 +1,7 @@
 import Foundation
+#if SWIFT_PACKAGE
 @testable import AtlasLogic
+#endif
 
 /// Fütterung und Medikamente mit den Regeln des Rosie-Kerns: Futtertag mit Wechsel um 04:00 (gespeichert je Fütterung),
 /// maßgeblicher Plan je Tag, offene Mahlzeiten, Doppeleinträge; zurückgenommene Gaben erscheinen nicht im Verlauf.

@@ -1,27 +1,19 @@
 import Foundation
-@testable import AtlasMCPControlLogic
 
-/// Minimaler MCP-Server über stdio (JSON-RPC 2.0, eine Nachricht je Zeile). Nur die Teile, die Werkzeuge brauchen:
-/// `initialize`, `tools/list`, `tools/call`, `ping`. Ausgaben auf stdout sind ausschließlich Protokollnachrichten,
-/// Hinweise gehen nach stderr.
-struct MCPServer {
+/// Minimaler MCP-Server (JSON-RPC 2.0), unabhängig vom Transportweg (`MCPHTTPGate`). Nur die Teile, die Werkzeuge
+/// brauchen: `initialize`, `tools/list`, `tools/call`, `ping`.
+struct MCPServer: Sendable {
     let name: String
     let version: String
     let instructions: String
     let tools: [Tool]
     let control: MCPControl
 
-    func run() {
-        while let line = readLine(strippingNewline: true) {
-            guard !line.trimmingCharacters(in: .whitespaces).isEmpty else { continue }
-            if let reply = handle(line) { send(reply) }
-        }
-    }
 
     /// Unterstützte MCP-Versionen, neueste zuerst; der Client erhält eine davon (Versionsaushandlung).
     static let protocolVersions = ["2025-06-18", "2025-03-26", "2024-11-05"]
 
-    /// Antwort auf eine Zeile oder `nil` bei Benachrichtigungen.
+    /// Antwort auf eine Nachricht oder `nil` bei Benachrichtigungen.
     func handle(_ line: String) -> [String: Any]? {
         guard let data = line.data(using: .utf8), let parsed = try? JSONSerialization.jsonObject(with: data) else {
             return error(id: NSNull(), code: -32700, message: "Ungültiges JSON")
@@ -117,9 +109,6 @@ struct MCPServer {
         ["jsonrpc": "2.0", "id": id, "error": ["code": code, "message": message]]
     }
 
-    private func send(_ message: [String: Any]) {
-        FileHandle.standardOutput.write(Data((JSONText.string(message) + "\n").utf8))
-    }
 }
 
 enum JSONText {

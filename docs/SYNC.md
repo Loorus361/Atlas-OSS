@@ -1,7 +1,7 @@
 # Geräteabgleich
 
 Mac und iPhone gleichen über iCloud ab (Carlos, 20. Oktober 2026, #102; ersetzt den früheren eigenen Server). Zugang von
-außen (KI, andere Dienste) nur über den lokalen MCP-Server am Mac; er sieht den zuletzt abgeglichenen Mac-Stand.
+außen (KI, andere Dienste) nur über den MCP-Server in der Mac-App; er sieht den zuletzt abgeglichenen Mac-Stand.
 
 ## Grundsätze
 
