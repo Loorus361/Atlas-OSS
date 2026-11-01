@@ -8,7 +8,7 @@ import Testing
         MCPControl(directory: FileManager.default.temporaryDirectory.appending(path: "atlas-mcp-\(UUID().uuidString)"))
     }
 
-    private func call(_ server: inout MCPServer, arguments: String = "{}") -> [String: Any]? {
+    private func call(_ server: MCPServer, arguments: String = "{}") -> [String: Any]? {
         let line = #"{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"test","arguments":\#(arguments)}}"#
         return server.handle(line)?["result"] as? [String: Any]
     }
@@ -17,24 +17,58 @@ import Testing
         let control = makeControl()
         defer { try? FileManager.default.removeItem(at: control.directory) }
         nonisolated(unsafe) var runs = 0
-        var server = MCPServer(name: "t", version: "1", instructions: "", tools: [
+        let server = MCPServer(name: "t", version: "1", instructions: "", tools: [
             Tool(name: "test", description: "", properties: ["tage": ["type": "integer"]]) { _ in runs += 1; return ["a": 1] },
         ], control: control)
 
         try control.setEnabled(false)
-        #expect(call(&server)?["isError"] as? Bool == true)
+        #expect(call(server)?["isError"] as? Bool == true)
         #expect(runs == 0)
         #expect(control.recentEntries().first?.outcome == .gesperrt)
 
         try control.setEnabled(true)
-        #expect(call(&server, arguments: #"{"tage":7}"#)?["isError"] == nil)
+        #expect(call(server, arguments: #"{"tage":7}"#)?["isError"] == nil)
         #expect(runs == 1)
         #expect(control.recentEntries().first?.outcome == .ok)
         #expect(control.recentEntries().first?.arguments == "tage=7")
     }
 
+    @Test func waehrendDerAbfrageAusgeschaltetGibtKeineDatenHeraus() throws {
+        let control = makeControl()
+        defer { try? FileManager.default.removeItem(at: control.directory) }
+        let server = MCPServer(name: "t", version: "1", instructions: "", tools: [
+            Tool(name: "test", description: "") { _ in try control.setEnabled(false); return ["geheim": 1] },
+        ], control: control)
+        let reply = call(server)
+        #expect(reply?["isError"] as? Bool == true)
+        #expect(!"\(reply ?? [:])".contains("geheim"))
+        #expect(control.recentEntries().first?.outcome == .gesperrt)
+    }
+
+    @Test func ohneProtokollKeineDaten() throws {
+        let control = makeControl()
+        defer { try? FileManager.default.removeItem(at: control.directory) }
+        try Data().write(to: control.directory) // Datei statt Ordner: Das Protokoll lässt sich nicht schreiben.
+        let server = MCPServer(name: "t", version: "1", instructions: "", tools: [
+            Tool(name: "test", description: "") { _ in ["geheim": 1] },
+        ], control: control)
+        let reply = call(server)
+        #expect(reply?["isError"] as? Bool == true)
+        #expect(!"\(reply ?? [:])".contains("geheim"))
+    }
+
+    @Test func jederPruefspeicherBekommtEigenenOrdner() {
+        let home = URL(fileURLWithPath: "/Users/x")
+        #expect(!MCPControl.standard(environment: [:], home: home).isTestInstance)
+        for key in ["ATLAS_TEST_STORE", "ATLAS_ROSIE_STORE", "ATLAS_NOTES_STORE"] {
+            let control = MCPControl.standard(environment: [key: "/private/tmp/a"], home: home)
+            #expect(control.isTestInstance)
+            #expect(control.directory.path == "/private/tmp/a-mcp")
+        }
+    }
+
     private func entry(_ tool: String) -> MCPAccessEntry {
-        MCPAccessEntry(time: .now, tool: tool, arguments: nil, client: nil, outcome: .ok)
+        MCPAccessEntry(time: .now, tool: tool, arguments: nil, outcome: .ok)
     }
 
     @Test func kaputteZeilenWerdenUebersprungen() throws {

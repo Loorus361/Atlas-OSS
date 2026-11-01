@@ -60,7 +60,7 @@ let tools: [Tool] = [
     },
 ]
 
-var server = MCPServer(
+MCPServer(
     name: "atlas",
     version: "1.0",
     instructions: """
@@ -70,5 +70,4 @@ var server = MCPServer(
         """,
     tools: tools,
     control: .standard()
-)
-server.run()
+).run()

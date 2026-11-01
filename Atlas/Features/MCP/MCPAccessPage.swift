@@ -25,8 +25,10 @@ struct MCPAccessPage: View {
                             Label(state.statusText, systemImage: "circle.fill")
                                 .labelStyle(MCPStatusLabelStyle(color: state.statusColor))
                         }
-                        LabeledContent("Laufende Sitzungen", value: "\(state.sessions)")
-                        if !state.installed {
+                        if !state.isTestInstance {
+                            LabeledContent("Laufende Sitzungen", value: "\(state.sessions)")
+                        }
+                        if !state.isTestInstance, !state.installed {
                             Text("Einrichten mit script/install_atlas_mcp.sh.").font(.callout).foregroundStyle(Palette.muted)
                         }
                     }
@@ -53,10 +55,17 @@ struct MCPAccessPage: View {
         }
         .task {
             // Der Server ist ein anderes Programm und meldet sich nicht bei der App, daher Nachsehen, solange die Seite offen ist.
-            let registered = await Task.detached { MCPAccessState.isRegisteredInClaude() }.value
+            var registered = false
             while !Task.isCancelled {
                 let control = control
-                state = await Task.detached { MCPAccessState.load(control: control, registered: registered) }.value
+                let known = registered
+                var loaded = await Task.detached {
+                    MCPAccessState.load(control: control, registered: known || MCPAccessState.isRegisteredInClaude())
+                }.value
+                registered = loaded.registered
+                // Erst nach dem Warten lesen, damit ein Klick währenddessen nicht überschrieben wird.
+                loaded.enabled = control.isEnabled
+                state = loaded
                 try? await Task.sleep(for: .seconds(2))
             }
         }
@@ -111,18 +120,21 @@ private struct MCPAccessRow: View {
 /// Was die Seite anzeigt; wird außerhalb des Hauptthreads gelesen.
 private struct MCPAccessState: Sendable {
     var enabled: Bool
+    let isTestInstance: Bool
+    let registered: Bool
     let installed: Bool
     let sessions: Int
     let entries: [MCPAccessEntry]
 
     var statusText: String {
+        if isTestInstance { return enabled ? "Prüfinstanz, der echte Server bleibt unberührt" : "Prüfinstanz, ausgeschaltet" }
         if !enabled { return "Ausgeschaltet" }
         if !installed { return "Nicht eingerichtet" }
         return sessions > 0 ? "Verbunden" : "Bereit, Claude startet den Server bei Bedarf"
     }
 
     var statusColor: Color {
-        if !enabled { return Palette.muted }
+        if isTestInstance || !enabled { return Palette.muted }
         if !installed { return Palette.orange }
         return Palette.green
     }
@@ -130,6 +142,8 @@ private struct MCPAccessState: Sendable {
     static func load(control: MCPControl, registered: Bool) -> MCPAccessState {
         let binary = FileManager.default.homeDirectoryForCurrentUser.appending(path: ".local/bin/atlas-mcp")
         return MCPAccessState(enabled: control.isEnabled,
+                              isTestInstance: control.isTestInstance,
+                              registered: registered,
                               installed: registered && FileManager.default.isExecutableFile(atPath: binary.path),
                               sessions: runningServers(),
                               entries: control.recentEntries())
