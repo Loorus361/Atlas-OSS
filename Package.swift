@@ -44,8 +44,11 @@ let package = Package(
         .testTarget(name: "AtlasNotesLogicTests", dependencies: ["AtlasNotesLogic"], path: "Tests/AtlasNotesLogicTests"),
         // Lokaler, rein lesender MCP-Server für Claude (Issue #88); nutzt die Fachkerne über `@testable import`,
         // deshalb nur als Debug-Build (`swift build --product AtlasMCP`). Kein App-Bestandteil.
-        .executableTarget(name: "AtlasMCP", dependencies: ["AtlasLogic", "AtlasGassiLogic", "AtlasCareLogic", "AtlasPrivateLogic",
+        .executableTarget(name: "AtlasMCP", dependencies: ["AtlasMCPControlLogic", "AtlasLogic", "AtlasGassiLogic", "AtlasCareLogic", "AtlasPrivateLogic",
                                                           "AtlasNotesLogic", "AtlasRhythmLogic"],
-                          path: "script/atlas-mcp")
+                          path: "script/atlas-mcp"),
+        // Schalter und Zugriffsprotokoll; dieselbe Datei kompiliert Xcode in die Mac-App.
+        .target(name: "AtlasMCPControlLogic", path: "AtlasMCPControl", sources: ["Logic"]),
+        .testTarget(name: "AtlasMCPTests", dependencies: ["AtlasMCP", "AtlasMCPControlLogic"], path: "Tests/AtlasMCPTests")
     ]
 )

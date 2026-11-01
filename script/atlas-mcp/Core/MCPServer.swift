@@ -1,4 +1,5 @@
 import Foundation
+@testable import AtlasMCPControlLogic
 
 /// Minimaler MCP-Server über stdio (JSON-RPC 2.0, eine Nachricht je Zeile). Nur die Teile, die Werkzeuge brauchen:
 /// `initialize`, `tools/list`, `tools/call`, `ping`. Ausgaben auf stdout sind ausschließlich Protokollnachrichten,
@@ -8,8 +9,11 @@ struct MCPServer {
     let version: String
     let instructions: String
     let tools: [Tool]
+    let control: MCPControl
+    /// Name des Programms, das den Server gestartet hat (aus `initialize`); steht im Zugriffsprotokoll.
+    var client: String?
 
-    func run() {
+    mutating func run() {
         while let line = readLine(strippingNewline: true) {
             guard !line.trimmingCharacters(in: .whitespaces).isEmpty else { continue }
             if let reply = handle(line) { send(reply) }
@@ -20,7 +24,7 @@ struct MCPServer {
     static let protocolVersions = ["2025-06-18", "2025-03-26", "2024-11-05"]
 
     /// Antwort auf eine Zeile oder `nil` bei Benachrichtigungen.
-    func handle(_ line: String) -> [String: Any]? {
+    mutating func handle(_ line: String) -> [String: Any]? {
         guard let data = line.data(using: .utf8), let parsed = try? JSONSerialization.jsonObject(with: data) else {
             return error(id: NSNull(), code: -32700, message: "Ungültiges JSON")
         }
@@ -44,6 +48,7 @@ struct MCPServer {
         }
         switch method {
         case "initialize":
+            client = (params["clientInfo"] as? [String: Any])?["name"] as? String
             let requested = params["protocolVersion"] as? String
             let version = requested.flatMap { Self.protocolVersions.contains($0) ? $0 : nil } ?? Self.protocolVersions[0]
             return result(id: id, [
@@ -66,19 +71,35 @@ struct MCPServer {
             case let value as [String: Any]: arguments = value
             default: return error(id: id, code: -32602, message: "„arguments“ muss ein Objekt sein")
             }
+            // Der Schalter in der Mac-App gilt je Aufruf, also auch für bereits laufende Sitzungen.
+            guard control.isEnabled else {
+                log(tool, arguments, .gesperrt)
+                return result(id: id, ["content": [["type": "text", "text": "Der Zugriff auf Atlas ist in der Mac-App ausgeschaltet (Einstellungen → KI-Zugriff)."]], "isError": true])
+            }
             // Unbekannte Parameter abweisen statt still den Standardzeitraum abzufragen.
             if let unknown = arguments.keys.sorted().first(where: { tool.properties[$0] == nil }) {
+                log(tool, arguments, .fehler)
                 return result(id: id, ["content": [["type": "text", "text": "Unbekannter Parameter „\(unknown)“."]], "isError": true])
             }
             do {
                 let value = try tool.run(Args(arguments))
+                log(tool, arguments, .ok)
                 return result(id: id, ["content": [["type": "text", "text": JSONText.string(value)]]])
             } catch {
+                log(tool, arguments, .fehler)
                 return result(id: id, ["content": [["type": "text", "text": error.localizedDescription]], "isError": true])
             }
         default:
             return error(id: id, code: -32601, message: "Methode nicht unterstützt: \(method)")
         }
+    }
+
+    /// Nur Parameter, die das Werkzeug kennt, gekürzt; nie die Antwort.
+    private func log(_ tool: Tool, _ arguments: [String: Any], _ outcome: MCPAccessEntry.Outcome) {
+        let known = arguments.keys.sorted().filter { tool.properties[$0] != nil }.map { "\($0)=\(arguments[$0] ?? "")" }
+        let text = String(known.joined(separator: ", ").prefix(120))
+        control.record(MCPAccessEntry(time: .now, tool: tool.name, arguments: text.isEmpty ? nil : text,
+                                      client: client, outcome: outcome))
     }
 
     private func result(id: Any, _ value: [String: Any]) -> [String: Any] {

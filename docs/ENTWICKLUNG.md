@@ -163,7 +163,14 @@ Claude Code an (Bereich „user“, alle Projekte). Nach Änderungen am Server d
   `plan_wasser_gramm` (Wasser ohne Kalorien, [DATEN-UND-FACHLOGIK.md](DATEN-UND-FACHLOGIK.md#wasser-zum-futter)).
 - **Stand:** Die Daten sind so aktuell wie die Mac-App (`stand` = letzte Änderung der Datei); iPhone-Einträge erst nach
   deren Abgleich. Gerätelokale Einstellungen (Richtzeiten, Routinen) fehlen.
-- **Prüfen an Kopien:** `ATLAS_ROSIE_STORE`, `ATLAS_GASSI_STORE`, `ATLAS_CARE_STORE`, `ATLAS_PRIVATE_STORE`,
+- **Sichtbar in der Mac-App:** Einstellungen → KI-Zugriff zeigt Status, laufende Sitzungen und das Zugriffsprotokoll
+  und schaltet den Zugriff an und aus. Der Server bleibt ein eigenes Programm, das Claude startet; App und Server teilen
+  sich `~/Library/Application Support/Atlas MCP/` (`AtlasMCPControl/`). Der Server prüft den Schalter bei jedem Aufruf,
+  aus heißt: jede Abfrage wird abgelehnt und protokolliert, auch bei geschlossener App. Das Protokoll hält Werkzeug,
+  Parameter und Ergebnis fest, keine Antworten; es ist das Einzige, was der Server schreibt. Der Schalter ist eine
+  Bedienhilfe, keine Sicherheitsgrenze: Programme mit Dateizugriff erreichen die Datenbanken auch ohne Server. Laufende
+  Sitzungen behalten bis zum Neustart die Serverfassung, mit der sie gestartet wurden.
+- **Prüfen an Kopien:** `ATLAS_MCP_DIR` für Schalter und Protokoll, `ATLAS_ROSIE_STORE`, `ATLAS_GASSI_STORE`, `ATLAS_CARE_STORE`, `ATLAS_PRIVATE_STORE`,
   `ATLAS_NOTES_STORE` auf Kopien in `/private/tmp/` setzen (z. B. `claude mcp add … -e ATLAS_GASSI_STORE=…`).
 
 ## Quellen und Werkzeuge

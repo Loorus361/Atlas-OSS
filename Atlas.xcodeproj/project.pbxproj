@@ -120,6 +120,7 @@
 		4001F92847B92241B6BA701D /* HealthRecords.swift in Sources */ = {isa = PBXBuildFile; fileRef = E03D17090CE760E3F6403A1F /* HealthRecords.swift */; };
 		40CC7B0E717C1103EF3259BE /* FeedingRemainder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9852D1298EC802B3F851B063 /* FeedingRemainder.swift */; };
 		40E05D7A91DD3EC5877F9DE5 /* NotesCloudRules.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA60816EF5A8ED2F6C4A1B70 /* NotesCloudRules.swift */; };
+		410FE540F7633AF142E2C420 /* MCPAccessPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = D306E2A307C51A7C3923BC80 /* MCPAccessPage.swift */; };
 		4110AD11EF7576E6B1E4F3AF /* HealthRows.swift in Sources */ = {isa = PBXBuildFile; fileRef = 797C5F6C120602DF1E136F4D /* HealthRows.swift */; };
 		41135C140B073B7B401E5EB5 /* DManualWalkSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 64C4B65A00D41D11544B2082 /* DManualWalkSheet.swift */; };
 		41259AA7390BB4C8E022B492 /* WorkspaceAreaSwitcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4927A3B71D1E6CCD67F838C /* WorkspaceAreaSwitcher.swift */; };
@@ -439,6 +440,7 @@
 		FA6C7B55FD0217F8AEF4EF7D /* DFeedingSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 995FE0623E6921133D2E2E82 /* DFeedingSheet.swift */; };
 		FAAFE25BBA4CC0F5BF26BDB7 /* GassiManualEntry.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07F0A55C41B8B6535BEDE1DE /* GassiManualEntry.swift */; };
 		FB13E18B1B1EBE5F51CBE3F8 /* GassiPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2EF20C5104C0E88C18B4DA7E /* GassiPage.swift */; };
+		FC70B0F5AA7652B6DAA1625A /* MCPControl.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A78E8F241473AE8A6BB263B /* MCPControl.swift */; };
 		FC720C242374F18B3E46453C /* DisplayFormat.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0032B3EAAF4E6656250A4C96 /* DisplayFormat.swift */; };
 		FD84C8170D7EB8E556554203 /* DMealTimesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B1DA4B1D84F2A7563F188B0 /* DMealTimesView.swift */; };
 		FE50AD295E4BEA3BBF801ED8 /* DTrashView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F92CEF7E7954441F19D867B0 /* DTrashView.swift */; };
@@ -496,6 +498,7 @@
 		0855B8F3E1BD366AEB764798 /* GassiModel+Correction.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "GassiModel+Correction.swift"; sourceTree = "<group>"; };
 		0907EA5061118781BC4242A3 /* MedicationUnitPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MedicationUnitPicker.swift; sourceTree = "<group>"; };
 		091D79F2CBB50A7706FF344E /* GassiServerTypes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GassiServerTypes.swift; sourceTree = "<group>"; };
+		0A78E8F241473AE8A6BB263B /* MCPControl.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MCPControl.swift; sourceTree = "<group>"; };
 		0A965868EE199658B3A7336A /* DCareTaskForm.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DCareTaskForm.swift; sourceTree = "<group>"; };
 		0A97829D1589CAD93973D9D0 /* DTodayView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DTodayView.swift; sourceTree = "<group>"; };
 		0BBDCFDDB074753FD3B926B8 /* CareDatabase.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CareDatabase.swift; sourceTree = "<group>"; };
@@ -740,6 +743,7 @@
 		D11E8826FAB2468ADDB8DFDB /* RosieMedicationSchedules.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RosieMedicationSchedules.swift; sourceTree = "<group>"; };
 		D1B05F94508481D1F8BD3B4A /* GassiRouteCorrection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GassiRouteCorrection.swift; sourceTree = "<group>"; };
 		D2EF05084D4A34074159D6D9 /* DHealthClaimSheets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DHealthClaimSheets.swift; sourceTree = "<group>"; };
+		D306E2A307C51A7C3923BC80 /* MCPAccessPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MCPAccessPage.swift; sourceTree = "<group>"; };
 		D4927A3B71D1E6CCD67F838C /* WorkspaceAreaSwitcher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkspaceAreaSwitcher.swift; sourceTree = "<group>"; };
 		D5DECBDFFCBAFDA493E2D536 /* CloudKitTransport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloudKitTransport.swift; sourceTree = "<group>"; };
 		D66B68C9732B3A7819C21E78 /* FeedingBackfillForm.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeedingBackfillForm.swift; sourceTree = "<group>"; };
@@ -967,6 +971,7 @@
 				3F07D733104242525DF381BB /* Feeding */,
 				3F86164CE32030999F589FD2 /* Gassi */,
 				D87F6F75DD5C1729E3BBFBFD /* Health */,
+				A98D067A238F90587A0288BB /* MCP */,
 				E855F9C5AECDAE544A530D03 /* Medications */,
 				E226779AB73511E4064FA854 /* Notes */,
 				2690D8E2CD52318C1A5FC68E /* Private */,
@@ -1140,6 +1145,14 @@
 			path = Gassi;
 			sourceTree = "<group>";
 		};
+		48E2300E13D496F633738231 /* AtlasMCPControl */ = {
+			isa = PBXGroup;
+			children = (
+				508482AD3C5A70D652C3F084 /* Logic */,
+			);
+			path = AtlasMCPControl;
+			sourceTree = "<group>";
+		};
 		4C4D83A8E76BF050CDC54457 /* Care */ = {
 			isa = PBXGroup;
 			children = (
@@ -1165,8 +1178,15 @@
 				DB5FF28AF94C5650DFE67CD7 /* GassiIntents.swift */,
 				9713E2129139D10F599E3959 /* GassiWidgetSnapshot.swift */,
 			);
-			name = Shared;
-			path = AtlasPhoneWidgets/Shared;
+			path = Shared;
+			sourceTree = "<group>";
+		};
+		508482AD3C5A70D652C3F084 /* Logic */ = {
+			isa = PBXGroup;
+			children = (
+				0A78E8F241473AE8A6BB263B /* MCPControl.swift */,
+			);
+			path = Logic;
 			sourceTree = "<group>";
 		};
 		52AD89CA7A4DAEF6FDE18E5A /* UI */ = {
@@ -1318,6 +1338,7 @@
 				8BA8FE42482C7B459C07D412 /* AtlasCloud */,
 				11E48598209E9CFD9EBD4111 /* AtlasGassi */,
 				371A9A280FE31AF87DC4539C /* AtlasHealth */,
+				48E2300E13D496F633738231 /* AtlasMCPControl */,
 				6CF72845E3ED64019B9E2723 /* AtlasNotes */,
 				F39BEA2AD12A5268EB0E538C /* AtlasPhone */,
 				CBB2933C575C6D006C320A9B /* AtlasPhoneTests */,
@@ -1326,7 +1347,6 @@
 				17892DBEF1978337EAF9E7D3 /* AtlasReminders */,
 				FA5E5C605E3EF5933A8E3CD7 /* AtlasRhythm */,
 				949E9D0A55C1771395F1A1F5 /* AtlasRosie */,
-				4FA69FDE165C27B2A582C5F4 /* Shared */,
 				130CF3A05859A5DC7CAD603F /* Frameworks */,
 				8BC05A2DCB0F814BEC46CBFF /* Products */,
 			);
@@ -1598,6 +1618,14 @@
 				0F63B8FD06D4CD172E259C0E /* WalkNotesAutosave.swift */,
 			);
 			path = UI;
+			sourceTree = "<group>";
+		};
+		A98D067A238F90587A0288BB /* MCP */ = {
+			isa = PBXGroup;
+			children = (
+				D306E2A307C51A7C3923BC80 /* MCPAccessPage.swift */,
+			);
+			path = MCP;
 			sourceTree = "<group>";
 		};
 		B964924506B2B30F0F90FC75 /* Storage */ = {
@@ -2119,6 +2147,8 @@
 				E14A708887FB88575E768E14 /* HealthText.swift in Sources */,
 				396AE4EE504EF6091E969094 /* HealthWorkspaceContent.swift in Sources */,
 				9E28B3B3C73156CBFD4D0008 /* IntakesPage.swift in Sources */,
+				410FE540F7633AF142E2C420 /* MCPAccessPage.swift in Sources */,
+				FC70B0F5AA7652B6DAA1625A /* MCPControl.swift in Sources */,
 				5DFF07E2DC3CCBFE3F1F9BB6 /* MacAppDelegate.swift in Sources */,
 				2FF18D139E23220617888B55 /* MacBeta.swift in Sources */,
 				70109EE00E3C78965725B404 /* MacNoteEditor.swift in Sources */,

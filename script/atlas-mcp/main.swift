@@ -1,4 +1,5 @@
 import Foundation
+@testable import AtlasMCPControlLogic
 
 // Lokaler, rein lesender MCP-Server für Atlas (Issue #88). Öffnet die Datenbanken der Mac-App je Abfrage nur lesend
 // und beantwortet feste, fachlich vorgegebene Abfragen. Einrichtung: docs/ENTWICKLUNG.md#mcp-server-fuer-claude.
@@ -59,7 +60,7 @@ let tools: [Tool] = [
     },
 ]
 
-MCPServer(
+var server = MCPServer(
     name: "atlas",
     version: "1.0",
     instructions: """
@@ -67,5 +68,7 @@ MCPServer(
         null bedeutet nicht erfasst oder unbekannt, nie 0 oder nein. „stand“ zeigt, wann die Mac-App die Datenbank \
         zuletzt geändert hat; neuere Einträge vom iPhone fehlen bis zum nächsten Abgleich der Mac-App.
         """,
-    tools: tools
-).run()
+    tools: tools,
+    control: .standard()
+)
+server.run()
