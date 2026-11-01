@@ -150,11 +150,11 @@ Lokaler, rein lesender MCP-Server in der Mac-App (Issues #88, #121), damit KI-Pr
 Atlas-Daten abfragen können. Quelle `AtlasMCP/`, Transport HTTP nach dem MCP-Weg „Streamable HTTP“ (einfache JSON-Antworten).
 
 - **Bedienung:** Einstellungen → KI-Zugriff zeigt Schalter, Status, Adresse und Zugriffsprotokoll und kopiert den
-  Einrichtungsbefehl. Einmalig im Terminal ausführen (ersetzt eine frühere Anmeldung); Atlas muss für jede Abfrage laufen. Ist der Port belegt, versucht der Server es alle 5 Sekunden erneut.
+  Einrichtungsbefehl. Einmalig im Terminal ausführen (ersetzt eine frühere Anmeldung; scheitert er, einfach wiederholen, der Schlüssel bleibt gleich); Atlas muss für jede Abfrage laufen. Ist der Port belegt, versucht der Server es alle 5 Sekunden erneut.
 - **Erreichbarkeit:** nur `127.0.0.1:47821/mcp`, nicht von anderen Geräten. Jede Anfrage braucht den Zugangsschlüssel;
   Host und Origin werden geprüft, damit Webseiten den Server nicht über den Browser ansprechen können.
 - **Ordner:** `~/Library/Application Support/Atlas MCP/`, nur für den Benutzer lesbar: Schlüssel (`zugang`), Schalter
-  (`ausgeschaltet`), Protokoll. Das Protokoll hält Werkzeug, Parameter und Ergebnis fest sowie Anfragen ohne gültigen Schlüssel, keine Antworten. Lässt es sich
+  (`ausgeschaltet`), Protokoll. Das Protokoll hält Werkzeug, Parameter und Ergebnis fest sowie Anfragen ohne gültigen Schlüssel (höchstens eine je Minute), keine Antworten. Lässt es sich
   nicht schreiben, gibt der Server keine Daten heraus. Nach dem Ausschalten gehen auch laufende Abfragen nicht mehr hinaus.
 - **Werkzeuge:** `atlas_ueberblick`, `gassi_letzte_runde`, `gassi_runden`, `rosie_fuetterung`, `rosie_medikamente`,
   `rosie_pflege`, `rosie_gewicht`, `privat`, `notizen` (Suche Text oder `#Tag`). Zeiträume über `tage` (letzte n Tage

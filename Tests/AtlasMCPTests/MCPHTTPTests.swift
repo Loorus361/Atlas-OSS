@@ -37,6 +37,14 @@ import Testing
         #expect(gate.respond(to: request(path: "/anderes")).status == 404)
     }
 
+    @Test func fehlversucheVerdraengenKeineEchtenZugriffe() {
+        let control = makeControl()
+        defer { try? FileManager.default.removeItem(at: control.directory) }
+        let gate = gate(control)
+        for _ in 0..<50 { #expect(gate.respond(to: request(authorization: "Bearer falsch")).status == 401) }
+        #expect(control.recentEntries().count == 1)
+    }
+
     @Test func parserLehntMehrdeutigesUndZuGrossesAb() {
         func status(_ text: String) -> Int? {
             if case .rejected(let status) = MCPHTTPParser.parse(Data(text.utf8)) { return status }

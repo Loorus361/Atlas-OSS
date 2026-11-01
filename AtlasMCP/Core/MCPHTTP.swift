@@ -74,6 +74,7 @@ struct MCPHTTPGate: Sendable {
     let token: String
     let port: UInt16
     let server: MCPServer
+    private let badKeyLog = MCPLogThrottle()
 
     func respond(to request: MCPHTTPRequest) -> MCPHTTPResponse {
         let hosts = ["127.0.0.1:\(port)", "localhost:\(port)"]
@@ -83,7 +84,9 @@ struct MCPHTTPGate: Sendable {
         }
         guard request.path == "/mcp" else { return MCPHTTPResponse(status: 404) }
         guard authorized(request.headers["authorization"]) else {
-            server.control.record(MCPAccessEntry(time: .now, tool: MCPAccessEntry.badKeyTool, arguments: nil, outcome: .gesperrt))
+            if badKeyLog.allowed(at: .now) {
+                server.control.record(MCPAccessEntry(time: .now, tool: MCPAccessEntry.badKeyTool, arguments: nil, outcome: .gesperrt))
+            }
             return MCPHTTPResponse(status: 401, extraHeaders: [("WWW-Authenticate", "Bearer")])
         }
         guard request.method == "POST" else {
@@ -103,5 +106,20 @@ struct MCPHTTPGate: Sendable {
         let given = Array(header.utf8), expected = Array("Bearer \(token)".utf8)
         guard given.count == expected.count else { return false }
         return zip(given, expected).reduce(UInt8(0)) { $0 | ($1.0 ^ $1.1) } == 0
+    }
+}
+
+/// Höchstens ein Eintrag je Minute für Anfragen ohne Schlüssel: Wer den Schlüssel nicht kennt, soll echte Zugriffe nicht
+/// aus dem Protokoll drängen können.
+private final class MCPLogThrottle: @unchecked Sendable {
+    private let lock = NSLock()
+    private var last: Date?
+
+    func allowed(at now: Date) -> Bool {
+        lock.withLock {
+            if let last, now.timeIntervalSince(last) < 60 { return false }
+            last = now
+            return true
+        }
     }
 }
