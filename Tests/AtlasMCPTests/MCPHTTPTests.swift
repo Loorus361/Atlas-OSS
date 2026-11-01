@@ -23,10 +23,13 @@ import Testing
     }
 
     @Test func nurMitSchluesselUndLokalerAdresse() {
-        let gate = gate(makeControl())
+        let control = makeControl()
+        defer { try? FileManager.default.removeItem(at: control.directory) }
+        let gate = gate(control)
         #expect(gate.respond(to: request()).status == 200)
         #expect(gate.respond(to: request(authorization: nil)).status == 401)
         #expect(gate.respond(to: request(authorization: "Bearer falsch")).status == 401)
+        #expect(control.recentEntries().first?.tool == MCPAccessEntry.badKeyTool)
         // Eine Webseite, die per DNS-Trick auf den Mac zeigt, oder ein Aufruf aus dem Browser.
         #expect(gate.respond(to: request(host: "boese.example:47999")).status == 403)
         #expect(gate.respond(to: request(origin: "https://boese.example")).status == 403)

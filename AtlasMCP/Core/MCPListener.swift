@@ -1,8 +1,8 @@
 import Foundation
 import Network
 
-/// Lauscht nur auf 127.0.0.1, ist also von anderen Geräten nicht erreichbar. Alles läuft auf einer eigenen seriellen
-/// Warteschlange, damit Abfragen die Oberfläche nicht bremsen.
+/// Lauscht nur auf 127.0.0.1, ist also von anderen Geräten nicht erreichbar. Verbindungen laufen auf einer eigenen seriellen
+/// Warteschlange, Abfragen daneben: Eine lange Abfrage bremst weder Oberfläche noch andere Anfragen noch das Ausschalten.
 final class MCPListener: @unchecked Sendable {
     enum State: Sendable {
         case running
@@ -84,7 +84,10 @@ final class MCPListener: @unchecked Sendable {
             let buffer = buffer + (data ?? Data())
             switch MCPHTTPParser.parse(buffer) {
             case .complete(let request):
-                self.finish(connection, with: self.gate.respond(to: request))
+                let gate = self.gate
+                DispatchQueue.global(qos: .userInitiated).async {
+                    self.finish(connection, with: gate.respond(to: request))
+                }
             case .rejected(let status):
                 self.finish(connection, with: MCPHTTPResponse(status: status))
             case .incomplete:

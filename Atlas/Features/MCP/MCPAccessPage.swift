@@ -84,8 +84,12 @@ struct MCPAccessPage: View {
 
     private func copyCommand() {
         do {
-            NSPasteboard.general.clearContents()
-            NSPasteboard.general.setString(try host.claudeCommand(), forType: .string)
+            let command = try host.claudeCommand()
+            // Enthält den Schlüssel: nicht aufs iPhone übertragen und von Zwischenablage-Programmen nicht festhalten lassen.
+            let board = NSPasteboard.general
+            board.prepareForNewContents(with: .currentHostOnly)
+            board.setString(command, forType: .string)
+            board.setString("", forType: NSPasteboard.PasteboardType("org.nspasteboard.ConcealedType"))
             failure = nil
             copied = true
             Task {
@@ -136,6 +140,7 @@ private struct MCPAccessRow: View {
 private enum MCPToolTitle {
     static func text(_ tool: String) -> String {
         switch tool {
+        case MCPAccessEntry.badKeyTool: "Anfrage ohne gültigen Schlüssel"
         case "atlas_ueberblick": "Überblick"
         case "gassi_letzte_runde": "Letzte Gassirunde"
         case "gassi_runden": "Gassirunden"

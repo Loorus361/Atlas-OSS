@@ -103,6 +103,17 @@ import Testing
         #expect(try FileManager.default.attributesOfItem(atPath: file)[.posixPermissions] as? Int == 0o600)
     }
 
+    @Test func pruefinstanzFaelltNieAufEchteDatenZurueck() {
+        for environment in [["ATLAS_NOTES_STORE": "/private/tmp/n"], ["ATLAS_HEALTH_STORE": "/private/tmp/h"], ["ATLAS_MCP_DIR": "/private/tmp/m"]] {
+            for store in Speicher.allCases where !(store == .notizen && environment["ATLAS_NOTES_STORE"] != nil) {
+                #expect(!FileManager.default.fileExists(atPath: store.url(environment: environment).path))
+                #expect(!store.url(environment: environment).path.contains("Application Support"))
+            }
+        }
+        #expect(Speicher.notizen.url(environment: ["ATLAS_NOTES_STORE": "/private/tmp/n"]).path == "/private/tmp/n")
+        #expect(Speicher.rosie.url(environment: [:]).path.hasSuffix("Application Support/Rosie/rosie.sqlite"))
+    }
+
     @Test func betaLiestNieDieEchtenDatenbanken() {
         for store in Speicher.allCases {
             #expect(store.url(environment: ["ATLAS_TEST_STORE": "/private/tmp/a"]).path.hasPrefix("/private/tmp/a."))

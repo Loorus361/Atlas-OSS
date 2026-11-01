@@ -3,6 +3,8 @@ import Foundation
 /// Ein Zugriff über den MCP-Server. Antworten werden nie gespeichert, nur was gefragt wurde.
 struct MCPAccessEntry: Codable, Identifiable, Equatable, Sendable {
     enum Outcome: String, Codable, Sendable { case ok, fehler, gesperrt }
+    /// Steht statt eines Werkzeugs im Protokoll, wenn jemand ohne gültigen Schlüssel fragt.
+    static let badKeyTool = "ungueltiger_schluessel"
     var id = UUID()
     let time: Date
     let tool: String
@@ -25,6 +27,13 @@ struct MCPControl: Sendable {
         self.port = port
     }
 
+    private static let testStoreKeys = ["ATLAS_TEST_STORE", "ATLAS_ROSIE_STORE", "ATLAS_GASSI_STORE", "ATLAS_CARE_STORE",
+                                        "ATLAS_PRIVATE_STORE", "ATLAS_HEALTH_STORE", "ATLAS_NOTES_STORE"]
+
+    static func isTestEnvironment(_ environment: [String: String]) -> Bool {
+        (testStoreKeys + ["ATLAS_MCP_DIR"]).contains { !(environment[$0] ?? "").isEmpty }
+    }
+
     /// `ATLAS_MCP_DIR` setzt den Ordner, `ATLAS_MCP_PORT` den Port. Jeder Prüfspeicher (auch Atlas Beta) bekommt einen eigenen neben seinen Daten,
     /// damit eine Prüfung nie den echten Schalter oder das echte Protokoll berührt.
     static func standard(environment: [String: String] = ProcessInfo.processInfo.environment,
@@ -33,9 +42,7 @@ struct MCPControl: Sendable {
         if let custom = environment["ATLAS_MCP_DIR"], !custom.isEmpty {
             return MCPControl(directory: URL(fileURLWithPath: custom), isTestInstance: true, port: testPort)
         }
-        let stores = ["ATLAS_TEST_STORE", "ATLAS_ROSIE_STORE", "ATLAS_GASSI_STORE", "ATLAS_CARE_STORE",
-                      "ATLAS_PRIVATE_STORE", "ATLAS_HEALTH_STORE", "ATLAS_NOTES_STORE"]
-        if let store = stores.lazy.compactMap({ environment[$0] }).first(where: { !$0.isEmpty }) {
+        if let store = testStoreKeys.lazy.compactMap({ environment[$0] }).first(where: { !$0.isEmpty }) {
             return MCPControl(directory: URL(fileURLWithPath: store + "-mcp"), isTestInstance: true, port: testPort)
         }
         return MCPControl(directory: home.appending(path: "Library/Application Support/Atlas MCP"))
@@ -59,7 +66,12 @@ struct MCPControl: Sendable {
 
     /// Der Schlüssel, ohne den der Server nicht antwortet; beim ersten Mal erzeugt (Standard-Zufall, kryptografisch sicher).
     func accessToken() throws -> String {
-        if let saved = try? String(contentsOf: tokenFile, encoding: .utf8), !saved.isEmpty { return saved }
+        // Nur eine fehlende Datei führt zu einem neuen Schlüssel, sonst flögen eingerichtete Programme still heraus.
+        if FileManager.default.fileExists(atPath: tokenFile.path) {
+            let saved = try String(contentsOf: tokenFile, encoding: .utf8)
+            guard !saved.isEmpty else { throw CocoaError(.fileReadCorruptFile) }
+            return saved
+        }
         try prepareDirectory()
         let token = (0..<4).map { _ in String(format: "%016llx", UInt64.random(in: .min ... .max)) }.joined()
         guard FileManager.default.createFile(atPath: tokenFile.path, contents: Data(token.utf8),
@@ -69,8 +81,8 @@ struct MCPControl: Sendable {
         return token
     }
 
-    /// Schreibt eine Zeile, `false` wenn das nicht gelang. Mehrere Server können gleichzeitig laufen: Die Sperrdatei hält
-    /// Schreiben und Umbenennen eines zu großen Protokolls zusammen, sonst überschriebe einer die ältere Generation.
+    /// Schreibt eine Zeile, `false` wenn das nicht gelang. Abfragen laufen gleichzeitig: Die Sperrdatei hält Schreiben und
+    /// Umbenennen eines zu großen Protokolls zusammen, sonst überschriebe eine Abfrage die ältere Generation.
     @discardableResult
     func record(_ entry: MCPAccessEntry) -> Bool {
         guard (try? prepareDirectory()) != nil, let data = try? Self.encoder.encode(entry) else { return false }

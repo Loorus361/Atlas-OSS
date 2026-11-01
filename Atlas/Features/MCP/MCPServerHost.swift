@@ -15,7 +15,7 @@ final class MCPServerHost {
     private(set) var status = Status.off
     private var listener: MCPListener?
 
-    var isOn: Bool { status != .off }
+    var isOn: Bool { status == .starting || status == .running }
     var address: String { "http://127.0.0.1:\(control.port)/mcp" }
 
     /// Prüfinstanzen starten nur auf Wunsch: Sie dürfen nie unbemerkt Daten anbieten.
@@ -24,18 +24,21 @@ final class MCPServerHost {
     }
 
     func setEnabled(_ enabled: Bool) {
+        // Ausschalten wirkt auch dann, wenn sich der Schalter nicht speichern lässt.
+        if !enabled { stop() }
         do {
             try control.setEnabled(enabled)
-            if enabled { start() } else { stop() }
+            if enabled { start() }
         } catch {
             status = .failed(error.localizedDescription)
         }
     }
 
-    /// Fertiger Befehl zum einmaligen Einrichten in Claude Code, einschließlich Zugangsschlüssel.
+    /// Fertiger Befehl zum einmaligen Einrichten in Claude Code, einschließlich Zugangsschlüssel. Ersetzt eine frühere
+    /// Anmeldung gleichen Namens, sonst lehnt Claude Code das Anlegen ab und nutzt weiter die alte.
     func claudeCommand() throws -> String {
         let token = try control.accessToken()
-        return "claude mcp add --scope user --transport http atlas \(address) --header \"Authorization: Bearer \(token)\""
+        return "claude mcp remove atlas --scope user >/dev/null 2>&1; claude mcp add --scope user --transport http atlas \(address) --header \"Authorization: Bearer \(token)\""
     }
 
     private func start() {
@@ -54,11 +57,20 @@ final class MCPServerHost {
                     case .failed(let message):
                         self.listener = nil
                         self.status = .failed(message)
+                        self.retry()
                     }
                 }
             }
         } catch {
             status = .failed(error.localizedDescription)
+        }
+    }
+
+    /// Z. B. wenn der Port gerade noch belegt ist. Danach kommt der Server von selbst wieder, solange niemand ausschaltet.
+    private func retry() {
+        Task {
+            try? await Task.sleep(for: .seconds(5))
+            if case .failed = status, control.isEnabled { start() }
         }
     }
 

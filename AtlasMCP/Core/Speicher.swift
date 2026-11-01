@@ -45,6 +45,11 @@ enum Speicher: String, CaseIterable {
         if let test = environment["ATLAS_TEST_STORE"], !test.isEmpty {
             return URL(fileURLWithPath: test + testSuffix)
         }
+        // Prüfinstanz ohne eigenen Speicher für diesen Bereich: nie auf die echte Datei zurückfallen. Diesen Pfad kann es
+        // nicht geben, die Abfrage endet also mit „nicht gefunden“.
+        if MCPControl.isTestEnvironment(environment) {
+            return URL(fileURLWithPath: "/dev/null/atlas-\(rawValue).sqlite")
+        }
         return FileManager.default.homeDirectoryForCurrentUser
             .appending(path: "Library/Application Support/\(defaultPath)")
     }

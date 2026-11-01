@@ -83,6 +83,7 @@ struct MCPHTTPGate: Sendable {
         }
         guard request.path == "/mcp" else { return MCPHTTPResponse(status: 404) }
         guard authorized(request.headers["authorization"]) else {
+            server.control.record(MCPAccessEntry(time: .now, tool: MCPAccessEntry.badKeyTool, arguments: nil, outcome: .gesperrt))
             return MCPHTTPResponse(status: 401, extraHeaders: [("WWW-Authenticate", "Bearer")])
         }
         guard request.method == "POST" else {
