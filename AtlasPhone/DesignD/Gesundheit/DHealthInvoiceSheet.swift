@@ -331,7 +331,7 @@ struct DPositionEditor: View {
             }
             .padding(.leading, 16).padding(.trailing, 4).frame(minHeight: 52)
             PaperDivider().padding(.leading, 16)
-            HStack(spacing: 12) {
+            HStack(alignment: .top, spacing: 12) {
                 labeled("GOÄ", TextField("—", text: code).keyboardType(.numbersAndPunctuation))
                 labeled("Faktor", factorButton)
                 labeled("Betrag €", TextField("0,00", text: $position.amount).keyboardType(.numbersAndPunctuation)
@@ -346,7 +346,11 @@ struct DPositionEditor: View {
     }
 
     private var factorButton: some View {
-        Button { choosingFactor = true } label: {
+        Button {
+            // Sonst deckt die Tastatur das Formular neben dem Rad zu.
+            UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+            choosingFactor = true
+        } label: {
             Text(position.factor.isEmpty ? "—" : position.factor)
                 .foregroundStyle(position.factor.isEmpty ? Paper.secondary : Paper.ink)
                 .frame(maxWidth: .infinity, alignment: .leading).contentShape(.rect)
@@ -384,6 +388,7 @@ private struct DFactorWheel: View {
             .pickerStyle(.wheel).frame(width: 180, height: 150)
             HStack {
                 TextField("Anderer Wert", text: $factor).keyboardType(.decimalPad).monospacedDigit()
+                    .textFieldStyle(.roundedBorder)
                 Button("Ohne") { factor = "" }
             }
             .padding(.horizontal, 12).padding(.bottom, 10)
