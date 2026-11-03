@@ -2,15 +2,6 @@ import SwiftUI
 
 /// GOÄ-Ziffern nachschlagen (docs/GESUNDHEIT.md): Suche nach Ziffer oder Stichwort im amtlichen Gebührenverzeichnis.
 /// Der Katalog liegt in der App, die Suche braucht kein Netz.
-extension GoaeCatalog {
-    static let bundled = Result {
-        guard let url = Bundle.main.url(forResource: "goae-katalog", withExtension: "json") else {
-            throw HealthError.invalid("Der GOÄ-Katalog fehlt in der App.")
-        }
-        return try GoaeCatalog(json: Data(contentsOf: url))
-    }
-}
-
 struct GoaeSearchPage: View {
     private static let shownLimit = 100
 

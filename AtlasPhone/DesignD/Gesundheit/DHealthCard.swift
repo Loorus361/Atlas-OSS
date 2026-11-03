@@ -159,13 +159,5 @@ struct DHealthPayerSummary: View {
         .accessibilityElement(children: .combine)
     }
 
-    static func detail(_ a: HealthAmounts) -> String {
-        var parts: [String] = []
-        if a.pending != 0 { parts.append("eingereicht \(HealthText.money(a.pending))") }
-        if a.due != 0 { parts.append("nachzureichen \(HealthText.money(a.due))") }
-        if a.notSubmitted != 0 { parts.append("nicht eingereicht \(HealthText.money(a.notSubmitted))") }
-        if a.held != 0 { parts.append("zurückgehalten \(HealthText.money(a.held))") }
-        if a.shortfall != 0 { parts.append("abgelehnt \(HealthText.money(a.shortfall))") }
-        return parts.isEmpty ? "Nichts offen" : parts.joined(separator: " · ")
-    }
+    static func detail(_ a: HealthAmounts) -> String { HealthText.amounts(a) }
 }

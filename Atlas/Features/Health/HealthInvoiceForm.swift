@@ -3,7 +3,7 @@ import UniformTypeIdentifiers
 
 /// Rechnung am Mac erfassen oder bearbeiten, wie am iPhone (DHealthInvoiceSheet): PDF oder Bild befüllt die Felder vor,
 /// die Summe der Positionen wird gegen den Betrag laut Beleg geprüft, ohne Positionen genügt der Rechnungsbetrag.
-/// Zusätzlich am Mac: Die GOÄ-Ziffer bringt Leistung und üblichen Faktor mit, „Zahlbar bis“ schlägt einen Monat vor.
+/// Die GOÄ-Ziffer bringt Leistung, üblichen Faktor und Betrag mit, „Zahlbar bis“ schlägt einen Monat vor.
 struct HealthInvoiceForm: View {
     let editing: HealthInvoice?
     @Environment(HealthModel.self) private var health
@@ -239,9 +239,14 @@ private struct HealthPositionRow: View {
     @Binding var position: HealthPositionDraft
     let remove: () -> Void
 
-    /// Eigene Bindung statt `onChange`: Nur Eingaben von Hand übernehmen Text und Faktor aus dem Katalog.
+    private static var catalog: GoaeCatalog? { try? GoaeCatalog.bundled.get() }
+
+    /// Eigene Bindungen statt `onChange`: Nur Eingaben von Hand übernehmen Vorschläge aus dem Katalog.
     private var code: Binding<String> {
-        Binding(get: { position.code }, set: { position.setCode($0, catalog: try? GoaeCatalog.bundled.get()) })
+        Binding(get: { position.code }, set: { position.setCode($0, catalog: Self.catalog) })
+    }
+    private var factor: Binding<String> {
+        Binding(get: { position.factor }, set: { position.setFactor($0, catalog: Self.catalog) })
     }
 
     var body: some View {
@@ -250,9 +255,9 @@ private struct HealthPositionRow: View {
                 TextField("GOÄ", text: code, prompt: Text("—")).frame(width: HealthPositionHeader.codeWidth)
                 TextField("Leistung", text: $position.text, prompt: Text("Leistung"))
                 HStack(spacing: 2) {
-                    TextField("Faktor", text: $position.factor, prompt: Text("—")).monospacedDigit()
-                    Stepper("Faktor ändern", onIncrement: { position.stepFactor(up: true) },
-                            onDecrement: { position.stepFactor(up: false) })
+                    TextField("Faktor", text: factor, prompt: Text("—")).monospacedDigit()
+                    Stepper("Faktor ändern", onIncrement: { position.stepFactor(up: true, catalog: Self.catalog) },
+                            onDecrement: { position.stepFactor(up: false, catalog: Self.catalog) })
                 }
                 .frame(width: HealthPositionHeader.factorWidth)
                 TextField("Betrag", text: $position.amount, prompt: Text("0,00")).frame(width: HealthPositionHeader.amountWidth).monospacedDigit()

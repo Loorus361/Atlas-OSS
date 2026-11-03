@@ -7,8 +7,11 @@ zwischen den Geräten.
 
 - In Atlas, eigener Bereich, keine eigene App; Arztrechnungen dürfen in der eigenen iCloud liegen.
 - Mac und iPhone erfassen Rechnungen, Einreichungen und Bescheide. Nur am iPhone: Kamera und Beitragsrückerstattung
-  eintragen, Rechnung löschen. Nur am Mac: GOÄ-Ziffern nachschlagen; im Formular bringt die Ziffer Leistung und üblichen
-  Faktor mit (änderbar), „Zahlbar bis“ schlägt einen Monat nach dem Rechnungsdatum vor.
+  eintragen, Rechnung löschen. Nur am Mac: GOÄ-Ziffern nachschlagen.
+- Im Formular (beide Geräte) bringt die GOÄ-Ziffer Leistung, üblichen Faktor und daraus berechneten Betrag mit; „Zahlbar
+  bis“ schlägt einen Monat nach dem Rechnungsdatum vor. Vorschläge bleiben änderbar, eigene Eingaben werden nicht
+  überschrieben, Laden und Einlesen eines Belegs lösen nichts aus. Faktor: Mac mit Pfeilen, iPhone mit Rad, bis 10,0, von
+  Hand mehr.
 - Scannen mit Vorbefüllung; Belege werden nicht abgelegt.
 - Beitragsrückerstattung einfach: möglicher Betrag je Jahr von Hand, Vergleich mit den zurückgehaltenen Anteilen.
 - Kein Selbstbehalt. Aufteilung fest 50/50 (kein Eingabefeld), je Rechnung gespeichert.
@@ -59,7 +62,7 @@ amtlichen Abrechnungsbestimmungen zu dieser Ziffer. Allgemeine Bestimmungen eine
 
 - Quelle ist nur das amtliche Gebührenverzeichnis (`gesetze-im-internet.de/go__1982/xml.zip`). Texte kommerzieller
   Seiten werden nicht übernommen.
-- `Atlas/Resources/goae-katalog.json` wird von `script/goae_katalog.py <entpackte XML>` erzeugt und mitgeliefert, die
+- `AtlasHealth/Resources/goae-katalog.json` wird von `script/goae_katalog.py <entpackte XML>` erzeugt und mitgeliefert, die
   Suche braucht kein Netz. Das Skript bricht ab, wenn sich der amtliche Wortlaut der Rahmenregeln ändert.
 - Beträge: Punktzahl × 5,82873 Cent × Faktor. Rahmen nach § 5 GOÄ: üblich bis 2,3 (höchstens 3,5); Abschnitte A, E, O
   bis 1,8 (2,5); Abschnitt M und Nummer 437 bis 1,15 (1,3); Zuschläge laut Bestimmungen nur einfach.

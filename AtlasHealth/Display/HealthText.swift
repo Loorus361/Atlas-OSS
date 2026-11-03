@@ -72,6 +72,17 @@ enum HealthText {
         }
     }
 
+    /// Stand eines Kostenträgers in Beträgen: „eingereicht 5,36 € · nachzureichen 2,36 €“.
+    static func amounts(_ a: HealthAmounts) -> String {
+        var parts: [String] = []
+        if a.pending != 0 { parts.append("eingereicht \(money(a.pending))") }
+        if a.due != 0 { parts.append("nachzureichen \(money(a.due))") }
+        if a.notSubmitted != 0 { parts.append("nicht eingereicht \(money(a.notSubmitted))") }
+        if a.held != 0 { parts.append("zurückgehalten \(money(a.held))") }
+        if a.shortfall != 0 { parts.append("abgelehnt \(money(a.shortfall))") }
+        return parts.isEmpty ? "Nichts offen" : parts.joined(separator: " · ")
+    }
+
     static func phase(_ phase: HealthPhase) -> String {
         switch phase {
         case .open: "Zu erledigen"
@@ -111,6 +122,8 @@ struct HealthPositionDraft: Identifiable, Equatable {
     var factor = ""
     var amount = ""
     var day: String?
+    /// Zuletzt aus dem GOÄ-Katalog vorgeschlagener Betrag; eine eigene Eingabe weicht davon ab und bleibt stehen.
+    var suggestedAmount: String?
 
     init() {}
     init(_ p: HealthPosition) {

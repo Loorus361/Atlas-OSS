@@ -6,7 +6,7 @@ import Testing
 struct GoaeCatalogTests {
     private static let bundled: GoaeCatalog = {
         let file = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-            .appending(path: "Atlas/Resources/goae-katalog.json")
+            .appending(path: "AtlasHealth/Resources/goae-katalog.json")
         return try! GoaeCatalog(json: Data(contentsOf: file))
     }()
 
@@ -76,20 +76,50 @@ struct GoaeCatalogTests {
 
     @Test func factorStepsStayInRange() {
         var draft = HealthPositionDraft()
-        draft.stepFactor(up: true)
+        draft.stepFactor(up: true, catalog: nil)
         #expect(draft.factor == "1,0")
-        draft.stepFactor(up: false)
+        draft.stepFactor(up: false, catalog: nil)
         #expect(draft.factor == "1,0")
         draft.factor = "2,3"
-        draft.stepFactor(up: true)
+        draft.stepFactor(up: true, catalog: nil)
         #expect(draft.factor == "2,4")
         draft.factor = "10"
-        draft.stepFactor(up: true)
+        draft.stepFactor(up: true, catalog: nil)
         #expect(draft.factor == "10,0")
     }
 
     @Test func dueDaySuggestionIsOneMonthLater() throws {
         let january = try HealthDay.date("2026-01-31")
         #expect(HealthDay.string(HealthDay.oneMonth(after: january)) == "2026-02-28")
+    }
+
+    @Test func amountFollowsCodeAndFactorUntilOwnInput() {
+        var draft = HealthPositionDraft()
+        draft.setCode("1", catalog: Self.bundled)
+        #expect(draft.amount == "10,72")
+        draft.setFactor("3,5", catalog: Self.bundled)
+        #expect(draft.amount == "16,32")
+        // Halbfertige Eingabe lässt den Betrag stehen und bricht das Mitrechnen nicht ab.
+        draft.setFactor("2,", catalog: Self.bundled)
+        #expect(draft.amount == "16,32")
+        draft.setFactor("2,3", catalog: Self.bundled)
+        #expect(draft.amount == "10,72")
+        draft.amount = "12,00"
+        draft.setFactor("3,5", catalog: Self.bundled)
+        #expect(draft.amount == "12,00")
+    }
+
+    @Test func savedAmountsStayWhenTheFormOpens() {
+        var draft = HealthPositionDraft(HealthPosition(code: "1", text: "Beratung", factor: 2, amount: 9))
+        #expect(draft.amount == "9,00")
+        draft.setFactor("2,3", catalog: Self.bundled)
+        #expect(draft.amount == "9,00")
+    }
+
+    @Test func factorWheelReachesLabAndKeepsUnusualValues() {
+        let plain = HealthPositionDraft.factorChoices(including: "")
+        #expect(plain.first == "1,0" && plain.last == "10,0")
+        #expect(plain.contains("1,15") && plain.contains("2,3"))
+        #expect(HealthPositionDraft.factorChoices(including: "12,5").last == "12,5")
     }
 }

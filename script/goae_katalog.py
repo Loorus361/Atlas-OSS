@@ -11,7 +11,7 @@ import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-DEFAULT_OUTPUT = Path(__file__).resolve().parent.parent / "Atlas/Resources/goae-katalog.json"
+DEFAULT_OUTPUT = Path(__file__).resolve().parent.parent / "AtlasHealth/Resources/goae-katalog.json"
 CODE = re.compile(r"^(\d{1,4}[a-z]?(\.H\d?)?|[A-K]|K ?[12])$")
 POINTS = re.compile(r"^\d[\d.]*$")
 RANGE = re.compile(r"^(\w+(?: \d)?) bis (\w+(?: \d)?)$")

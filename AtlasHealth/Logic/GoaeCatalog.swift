@@ -74,6 +74,14 @@ struct GoaeCatalog: Sendable {
         let text: String
         let notes: String
     }
+    /// Der mitgelieferte Katalog (Mac und iPhone); wird beim ersten Zugriff gelesen.
+    static let bundled = Result {
+        guard let url = Bundle.main.url(forResource: "goae-katalog", withExtension: "json") else {
+            throw HealthError.invalid("Der GOÄ-Katalog fehlt in der App.")
+        }
+        return try GoaeCatalog(json: Data(contentsOf: url))
+    }
+
     private let items: [Indexed]
     private let byCode: [String: GoaeEntry]
 
@@ -117,11 +125,11 @@ struct GoaeCatalog: Sendable {
 }
 
 extension HealthPositionDraft {
-    /// Höchster Wert der Pfeile am Faktorfeld; von Hand ist mehr möglich (`HealthText.parseFactor`).
+    /// Höchster Wert der Pfeile und des Rads am Faktorfeld; von Hand ist mehr möglich (`HealthText.parseFactor`).
     static let factorStepLimit: Decimal = 10
 
-    /// Der Nutzer ändert die Ziffer: Leistung und üblicher Faktor kommen aus dem Katalog. Eigene Eingaben bleiben, nur
-    /// leere oder noch vorgeschlagene Felder folgen der Ziffer.
+    /// Der Nutzer ändert die Ziffer: Leistung, üblicher Faktor und Betrag kommen aus dem Katalog. Eigene Eingaben bleiben,
+    /// nur leere oder noch vorgeschlagene Felder folgen der Ziffer.
     mutating func setCode(_ new: String, catalog: GoaeCatalog?) {
         let before = catalog?.entry(code: code)
         let after = catalog?.entry(code: new)
@@ -131,12 +139,37 @@ extension HealthPositionDraft {
         if factor.isEmpty || factor == before.map({ HealthText.factorInput($0.rate.regularFactor) }) {
             factor = after.map { HealthText.factorInput($0.rate.regularFactor) } ?? ""
         }
+        refreshAmount(catalog: catalog)
+    }
+
+    /// Der Nutzer ändert den Faktor; ein noch vorgeschlagener Betrag rechnet mit. Halbfertige Eingaben („2,“) ändern nichts.
+    mutating func setFactor(_ new: String, catalog: GoaeCatalog?) {
+        factor = new
+        if HealthText.parseFactor(new) != nil { refreshAmount(catalog: catalog) }
     }
 
     /// Faktor um 0,1 ändern, zwischen 1,0 und `factorStepLimit`. Ein leeres Feld beginnt bei 1,0.
-    mutating func stepFactor(up: Bool) {
-        guard let current = HealthText.parseFactor(factor) else { factor = HealthText.factorInput(1); return }
+    mutating func stepFactor(up: Bool, catalog: GoaeCatalog?) {
         let step = Decimal(string: "0.1")!
-        factor = HealthText.factorInput(min(Self.factorStepLimit, max(1, up ? current + step : current - step)))
+        let next = HealthText.parseFactor(factor).map { min(Self.factorStepLimit, max(1, up ? $0 + step : $0 - step)) } ?? 1
+        setFactor(HealthText.factorInput(next), catalog: catalog)
+    }
+
+    /// Werte des Faktor-Rads in 0,05-Schritten; ein abweichender aktueller Wert wird einsortiert.
+    static func factorChoices(including current: String) -> [String] {
+        var values = (20...Int(truncating: factorStepLimit * 20 as NSDecimalNumber)).map { Decimal($0) / 20 }
+        if let value = HealthText.parseFactor(current), !values.contains(value) {
+            values.append(value)
+            values.sort()
+        }
+        return values.map(HealthText.factorInput)
+    }
+
+    /// Betrag aus Punkten und Faktor, solange er leer ist oder noch dem letzten Vorschlag entspricht.
+    private mutating func refreshAmount(catalog: GoaeCatalog?) {
+        guard amount.isEmpty || amount == suggestedAmount else { return }
+        let fee = catalog?.entry(code: code).flatMap { entry in HealthText.parseFactor(factor).flatMap(entry.fee(factor:)) }
+        suggestedAmount = fee.map(HealthText.moneyInput)
+        amount = suggestedAmount ?? ""
     }
 }
