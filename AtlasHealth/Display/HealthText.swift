@@ -102,3 +102,29 @@ enum HealthText {
         }
     }
 }
+
+/// Bearbeitbare Position (Texte bis zum Sichern).
+struct HealthPositionDraft: Identifiable, Equatable {
+    var id = UUID()
+    var code = ""
+    var text = ""
+    var factor = ""
+    var amount = ""
+    var day: String?
+
+    init() {}
+    init(_ p: HealthPosition) {
+        id = p.id; code = p.code ?? ""; text = p.text; factor = p.factor.map(HealthText.factorInput) ?? ""
+        amount = HealthText.moneyInput(p.amount); day = p.day
+    }
+    var isValid: Bool {
+        !text.trimmingCharacters(in: .whitespaces).isEmpty && HealthText.parseMoney(amount) != nil
+            && (factor.isEmpty || HealthText.parseFactor(factor) != nil)
+    }
+    var position: HealthPosition? {
+        guard isValid, let value = HealthText.parseMoney(amount) else { return nil }
+        let cleanCode = code.trimmingCharacters(in: .whitespaces)
+        return HealthPosition(id: id, code: cleanCode.isEmpty ? nil : cleanCode, text: text.trimmingCharacters(in: .whitespaces),
+                              factor: factor.isEmpty ? nil : HealthText.parseFactor(factor), amount: value, day: day)
+    }
+}

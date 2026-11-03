@@ -1,12 +1,13 @@
 # Gesundheit: Arztrechnungen, Beihilfe und Barmenia
 
-Issue #82. Eigener Bereich „Gesundheit“ neben Rosie, Privat und Arbeit. Erfasst wird am
-iPhone, der Mac zeigt nur an. Abgleich zwischen den Geräten.
+Issue #82. Eigener Bereich „Gesundheit“ neben Rosie, Privat und Arbeit. Rechnungen entstehen am iPhone oder am Mac,
+Einreichungen und Bescheide nur am iPhone. Abgleich zwischen den Geräten.
 
 ## Entscheidungen (Carlos, 13.10.2026)
 
 - In Atlas, eigener Bereich, keine eigene App; Arztrechnungen dürfen in der eigenen iCloud liegen.
-- iPhone kann alles (Erfassen, Scannen, Einreichen, Bescheid); Mac nur lesend.
+- iPhone kann alles (Erfassen, Scannen, Einreichen, Bescheid). Mac: Rechnungen erfassen und bearbeiten, PDF oder Bild
+  einlesen, GOÄ-Ziffern nachschlagen; sonst lesend.
 - Scannen mit Vorbefüllung; Belege werden nicht abgelegt.
 - Beitragsrückerstattung einfach: möglicher Betrag je Jahr von Hand, Vergleich mit den zurückgehaltenen Anteilen.
 - Kein Selbstbehalt. Aufteilung fest 50/50 (kein Eingabefeld), je Rechnung gespeichert.
@@ -45,10 +46,22 @@ eines Vorjahres mit zurückgehaltenen Rechnungen prüfen. Die Werte stehen fest 
 
 ## Scannen
 
-Kamera (VisionKit) oder PDF/Bild aus Dateien; Texterkennung auf dem Gerät (Vision, Deutsch). PDF-Seiten werden
+Am iPhone Kamera (VisionKit) oder PDF/Bild aus Dateien, am Mac PDF/Bild; Texterkennung auf dem Gerät (Vision, Deutsch). PDF-Seiten werden
 gerendert und wie Fotos gelesen. Textstücke gleicher Höhe ergeben eine Zeile; `HealthInvoiceParser` schlägt Praxis,
 Datum, Nummer, Zahlungsziel („innerhalb von n Tagen“), Positionen und Rechnungsbetrag vor. Bekannte Praxen werden in
 ihrer bisherigen Schreibweise übernommen. Nichts wird gespeichert, bevor Carlos sichert.
+
+## GOÄ-Ziffern (Mac)
+
+Seite „GOÄ-Ziffern“: Suche nach Ziffer oder Stichwort, je Ziffer Leistungstext, Abschnitt, Punkte, Beträge und die
+amtlichen Abrechnungsbestimmungen zu dieser Ziffer. Allgemeine Bestimmungen eines Abschnitts und Analogziffern fehlen.
+
+- Quelle ist nur das amtliche Gebührenverzeichnis (`gesetze-im-internet.de/go__1982/xml.zip`). Texte kommerzieller
+  Seiten werden nicht übernommen.
+- `Atlas/Resources/goae-katalog.json` wird von `script/goae_katalog.py <entpackte XML>` erzeugt und mitgeliefert, die
+  Suche braucht kein Netz. Das Skript bricht ab, wenn sich der amtliche Wortlaut der Rahmenregeln ändert.
+- Beträge: Punktzahl × 5,82873 Cent × Faktor. Rahmen nach § 5 GOÄ: üblich bis 2,3 (höchstens 3,5); Abschnitte A, E, O
+  bis 1,8 (2,5); Abschnitt M und Nummer 437 bis 1,15 (1,3); Zuschläge laut Bestimmungen nur einfach.
 
 ## Speicher und Abgleich
 
@@ -58,7 +71,7 @@ ihrer bisherigen Schreibweise übernommen. Nichts wird gespeichert, bevor Carlos
 - Positionen, Rechnungskennungen einer Einreichung und Ergebnisse eines Bescheids als JSON-Liste (Beträge als Text,
   nie `Double`); unbekannte Felder werden abgewiesen statt verworfen.
 - Alle vier Tabellen versionsgeprüft (bei Konflikt gilt die gespeicherte Fassung, Hinweis „Gesundheit“). Der Abgleich erzwingt
-  keine Verweise zwischen den Tabellen; das iPhone verhindert Löschen von Rechnungen mit Einreichung oder Bescheid und
+  keine Verweise zwischen den Tabellen; die App verhindert Löschen von Rechnungen mit Einreichung oder Bescheid und
   das Entfernen beschiedener Positionen.
 - Regeln in `AtlasCloud/Rules/`.
 

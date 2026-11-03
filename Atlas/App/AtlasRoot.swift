@@ -101,6 +101,7 @@ struct AtlasRoot: View {
         case "mein-gewicht": area = .personal; navigate(.personal(.weight))
         case "erstattungen": area = .health; navigate(.health(.overview))
         case "rechnungen": area = .health; navigate(.health(.invoices))
+        case "goae": area = .health; navigate(.health(.goae))
         default: break
         }
         if let day = value("-atlas-day"), DayKey.date(day) != nil { workspace.select(day) }

@@ -1,7 +1,7 @@
 import SwiftUI
 
-// Bereich Gesundheit am Mac (docs/GESUNDHEIT.md): nur lesend. Rechnungen, Einreichungen und Bescheide werden am
-// iPhone erfasst; der Mac zeigt Erstattungen (offene Beträge, Fälliges, Beitragsrückerstattung) und Rechnungen.
+// Bereich Gesundheit am Mac (docs/GESUNDHEIT.md): Erstattungen (offene Beträge, Fälliges, Beitragsrückerstattung),
+// Rechnungen erfassen und bearbeiten, GOÄ-Ziffern nachschlagen. Einreichungen und Bescheide nur am iPhone.
 
 struct HealthWorkspaceContent: View {
     let page: HealthPage
@@ -10,6 +10,7 @@ struct HealthWorkspaceContent: View {
             switch page {
             case .overview: PageScroll { HealthOverviewPage() }
             case .invoices: PageScroll { HealthInvoicesPage() }
+            case .goae: PageScroll { GoaeSearchPage() }
             }
         }
         .id(page)
@@ -38,7 +39,7 @@ private struct HealthOverviewPage: View {
                 }
                 if let error = health.loadError { HealthLoadError(text: error) }
                 if health.invoices.isEmpty && health.loadError == nil {
-                    Text("Noch keine Rechnungen. Erfasst wird am iPhone im Bereich Gesundheit.").foregroundStyle(Palette.muted)
+                    Text("Noch keine Rechnungen. Erfassen unter „Rechnungen“ oder am iPhone.").foregroundStyle(Palette.muted)
                 }
                 ForEach(HealthPayer.allCases, id: \.self) { payer in
                     let amounts = health.amounts(payer)
@@ -112,12 +113,18 @@ private struct MacPayerRow: View {
 /// Rechnungen nach Stand; aufklappbar mit Positionen und Stand je Kostenträger.
 private struct HealthInvoicesPage: View {
     @Environment(HealthModel.self) private var health
+    @State private var creating = false
 
     var body: some View {
         let byPhase = Dictionary(grouping: health.statuses, by: \.phase)
         Surface(padding: 24) {
             VStack(alignment: .leading, spacing: 12) {
-                Label("Rechnungen", systemImage: "doc.text").font(.title2.weight(.semibold))
+                HStack {
+                    Label("Rechnungen", systemImage: "doc.text").font(.title2.weight(.semibold))
+                    Spacer()
+                    Button("Rechnung erfassen", systemImage: "plus") { creating = true }
+                        .buttonStyle(AtlasButtonStyle()).disabled(health.store == nil)
+                }
                 if let error = health.loadError { HealthLoadError(text: error) }
                 if health.invoices.isEmpty { Text("Noch keine Rechnungen.").foregroundStyle(Palette.muted) }
                 ForEach([HealthPhase.open, .inProgress, .held, .done], id: \.self) { phase in
@@ -128,12 +135,14 @@ private struct HealthInvoicesPage: View {
                 }
             }
         }
+        .sheet(isPresented: $creating) { HealthInvoiceForm(editing: nil) }
     }
 }
 
 private struct MacInvoiceRow: View {
     let status: HealthInvoiceStatus
     @State private var expanded = false
+    @State private var editing = false
 
     var body: some View {
         DisclosureGroup(isExpanded: $expanded) {
@@ -153,8 +162,13 @@ private struct MacInvoiceRow: View {
                         Text(HealthText.money(line.position.amount)).monospacedDigit()
                     }
                 }
-                Text("Zurück \(HealthText.money(status.total.reimbursed)) · ausstehend \(HealthText.money(status.total.outstanding)) · Eigenanteil \(HealthText.money(status.ownShare))")
-                    .font(.callout).foregroundStyle(Palette.muted).padding(.top, 4)
+                HStack(alignment: .firstTextBaseline) {
+                    Text("Zurück \(HealthText.money(status.total.reimbursed)) · ausstehend \(HealthText.money(status.total.outstanding)) · Eigenanteil \(HealthText.money(status.ownShare))")
+                        .font(.callout).foregroundStyle(Palette.muted)
+                    Spacer()
+                    Button("Bearbeiten") { editing = true }.buttonStyle(.link)
+                }
+                .padding(.top, 4)
             }
             .padding(.leading, 8).padding(.vertical, 6)
         } label: {
@@ -168,5 +182,6 @@ private struct MacInvoiceRow: View {
                 Text(HealthText.money(status.invoice.total)).monospacedDigit()
             }
         }
+        .sheet(isPresented: $editing) { HealthInvoiceForm(editing: status.invoice) }
     }
 }

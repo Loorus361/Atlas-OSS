@@ -76,6 +76,7 @@
 		22BF677C3652BE8C3FC9A476 /* HealthReminders.swift in Sources */ = {isa = PBXBuildFile; fileRef = 72461FDB53D3D45CAA806C89 /* HealthReminders.swift */; };
 		22C15B6C5CAD0EE6ECDC1B2D /* DFinishedWalkView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E364607CEB5652D9C2D788A /* DFinishedWalkView.swift */; };
 		22D2E022BF9D983EE09CF9A2 /* ScheduledFeeding.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A853301D84AB739B393EDD0 /* ScheduledFeeding.swift */; };
+		22D8E58C77DCA04A51CCD3E1 /* goae-katalog.json in Resources */ = {isa = PBXBuildFile; fileRef = B6DE58FEC2143F13CC71D7D8 /* goae-katalog.json */; };
 		245A3128D5DD7CAD87AB7C61 /* GassiSync.swift in Sources */ = {isa = PBXBuildFile; fileRef = 90C5E0315D53428F2169EECE /* GassiSync.swift */; };
 		246CC8A9C55F40686C628DD9 /* DAreaOrder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32D28A14AFF01C4DD08DAC90 /* DAreaOrder.swift */; };
 		248F3E0D84FC38506AAC2B5D /* DPrivateCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6447C527943A5086E329CC89 /* DPrivateCard.swift */; };
@@ -111,6 +112,7 @@
 		38785316C56DDD28EE5BCDA2 /* WeatherHomePreview.swift in Sources */ = {isa = PBXBuildFile; fileRef = 24A3E9F10F6022E55A8DE820 /* WeatherHomePreview.swift */; };
 		39374269E9EE9D9FCDFA75DC /* PaperColors.swift in Sources */ = {isa = PBXBuildFile; fileRef = 50F250F5B81F7D9F93AC4D95 /* PaperColors.swift */; };
 		396AE4EE504EF6091E969094 /* HealthWorkspaceContent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6706867FE34777E5ECD53B5F /* HealthWorkspaceContent.swift */; };
+		39E9FC1101FCDAEBBC4D7A21 /* HealthTextReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 80BD01EF8709BB8A34BF131F /* HealthTextReader.swift */; };
 		3A20CE5E3905A567E8722DEB /* DRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = EFF3A1BBE965F6F0A500B32D /* DRouter.swift */; };
 		3AF9F1549EB5C7C6EAE4C50B /* HealthDatabase.swift in Sources */ = {isa = PBXBuildFile; fileRef = 78AE4E439FA56B1D86DE5FB1 /* HealthDatabase.swift */; };
 		3B01C6FE2A8EB8938365803B /* HealthRows.swift in Sources */ = {isa = PBXBuildFile; fileRef = 797C5F6C120602DF1E136F4D /* HealthRows.swift */; };
@@ -257,6 +259,7 @@
 		8DD2A4FFF3F34149594282C0 /* NoteTagsEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00BEDAE5F62BE54FBA34CB77 /* NoteTagsEditor.swift */; };
 		8DE97B69C2DAE2EE9B5E97E0 /* WorkspaceSidebar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 47E7FBE72B5B72844957CFD8 /* WorkspaceSidebar.swift */; };
 		8E051FCF5F3B89D1EC9FAE91 /* PrivateRoutineStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F84EA223C3DE824E3659624 /* PrivateRoutineStore.swift */; };
+		8E12AD76BE15556363EEA335 /* GoaeCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2E9725CEF2176213134ECE2E /* GoaeCatalog.swift */; };
 		8E456D5DC201614ABD46627F /* PrivateDerivation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00F5C48BD462FDE3A3B36DC5 /* PrivateDerivation.swift */; };
 		8E7728B1587EA14955AD8AD6 /* PhoneAppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 99208C10839E619A07374D77 /* PhoneAppDelegate.swift */; };
 		90023B46C7D90A4DF44BB0D5 /* CloudLegacyImport.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD9F53F8886B20AF21FEF0A8 /* CloudLegacyImport.swift */; };
@@ -300,6 +303,7 @@
 		A19E8BBC958A6C86C455B786 /* FeedingEntryRules.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3C6EB3B735F65AEA8E92DB7 /* FeedingEntryRules.swift */; };
 		A2506D3894D90A51082CD210 /* NoteTrash.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3B3167BFE179D5B243D3494A /* NoteTrash.swift */; };
 		A35496CFFF0D4A23C0DEDC2C /* RosieRows.swift in Sources */ = {isa = PBXBuildFile; fileRef = B8969D1901FDCE648451E247 /* RosieRows.swift */; };
+		A4945106D8779C2BDD72B275 /* HealthTextReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 80BD01EF8709BB8A34BF131F /* HealthTextReader.swift */; };
 		A5C02730D6D4C7F302FCC62E /* NotesPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9242463F452FCA15B2FE2274 /* NotesPage.swift */; };
 		A68B32C5B122373FD97A9293 /* HealthInvoiceParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE40DB99BB68C0EBA803C6A5 /* HealthInvoiceParser.swift */; };
 		A74046EC1B5989EE8BD0BC15 /* FeedingTimePicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 107BA9A3E955936EADBDAEA7 /* FeedingTimePicker.swift */; };
@@ -333,6 +337,7 @@
 		B379146B56F42E68294FB694 /* RosiePlanEdits.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE0EDDF66252DF0DAD01DFC3 /* RosiePlanEdits.swift */; };
 		B43A43305D2EFD980274B5FF /* GassiRows.swift in Sources */ = {isa = PBXBuildFile; fileRef = 508F27EFC7C8606A2D721B44 /* GassiRows.swift */; };
 		B466819E9810E4C5F04DE126 /* NotesCloudRules.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA60816EF5A8ED2F6C4A1B70 /* NotesCloudRules.swift */; };
+		B47E029AC44353BF49EB7C40 /* HealthInvoiceForm.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7CA0E80FFBDF8D2BAAF36328 /* HealthInvoiceForm.swift */; };
 		B5678DC3ADC0660EA4DD51AF /* Rhythm.swift in Sources */ = {isa = PBXBuildFile; fileRef = 139F633081F0E37068F4B22B /* Rhythm.swift */; };
 		B583A07F3EC8E998522D7B64 /* MedicationDoseCorrection.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5BA87A3088823DE834283B6 /* MedicationDoseCorrection.swift */; };
 		B60356B185C30A4C1AD8E933 /* Weather.swift in Sources */ = {isa = PBXBuildFile; fileRef = 001E4994A2A925F6C26B5F9E /* Weather.swift */; };
@@ -425,7 +430,9 @@
 		EA748AED2FD8FDA99FE344F0 /* CareDisplay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C639FBF091EC8277473DE0B /* CareDisplay.swift */; };
 		EBC18379CDA633366F5065EB /* RosieServerTypes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11F5FA55E6BEE0E89A2E262E /* RosieServerTypes.swift */; };
 		ED241DD5C30B1C72A2231184 /* CareText.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1AB4D8C70EDEE3FEA47AB7DB /* CareText.swift */; };
+		ED3CDFDE7BA1A5824D32079B /* GoaeSearchPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 85AB7C351716BD673CC8840F /* GoaeSearchPage.swift */; };
 		EDDC054479548B7B1AB058A9 /* PrivateRows.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5109EE3BEBD865DEF5C4D4D3 /* PrivateRows.swift */; };
+		EE2A2F768C7B35EE68E9D598 /* GoaeCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2E9725CEF2176213134ECE2E /* GoaeCatalog.swift */; };
 		EE9BE336B9657DB8852C323F /* DHistoryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DB15FAD1E69B185D8AA635C6 /* DHistoryView.swift */; };
 		EF04AEB8A01F88FAFB9CF2EE /* GassiWeatherStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 827ECE5A2C3E79565D1D001C /* GassiWeatherStore.swift */; };
 		EFBE4500B4BFCFFDFA2DDD0D /* MedicationUnitPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0907EA5061118781BC4242A3 /* MedicationUnitPicker.swift */; };
@@ -561,6 +568,7 @@
 		2CB03C527EBA4C47BAE36490 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		2D1E91CDDF3D99025CAF1EF2 /* AtlasPhone.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = AtlasPhone.entitlements; sourceTree = "<group>"; };
 		2D639EFD38F94E0A6D024EC9 /* MCPServer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MCPServer.swift; sourceTree = "<group>"; };
+		2E9725CEF2176213134ECE2E /* GoaeCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GoaeCatalog.swift; sourceTree = "<group>"; };
 		2EF20C5104C0E88C18B4DA7E /* GassiPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GassiPage.swift; sourceTree = "<group>"; };
 		311D5F95C3F9A3993BC4DF14 /* PrivateServerTypes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrivateServerTypes.swift; sourceTree = "<group>"; };
 		32D28A14AFF01C4DD08DAC90 /* DAreaOrder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DAreaOrder.swift; sourceTree = "<group>"; };
@@ -663,7 +671,9 @@
 		79546FBF268816617156EE35 /* GassiPresentation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GassiPresentation.swift; sourceTree = "<group>"; };
 		797C5F6C120602DF1E136F4D /* HealthRows.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HealthRows.swift; sourceTree = "<group>"; };
 		7A853301D84AB739B393EDD0 /* ScheduledFeeding.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScheduledFeeding.swift; sourceTree = "<group>"; };
+		7CA0E80FFBDF8D2BAAF36328 /* HealthInvoiceForm.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HealthInvoiceForm.swift; sourceTree = "<group>"; };
 		7E937AC791EF28385354EA36 /* DHealthInvoiceSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DHealthInvoiceSheet.swift; sourceTree = "<group>"; };
+		80BD01EF8709BB8A34BF131F /* HealthTextReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HealthTextReader.swift; sourceTree = "<group>"; };
 		8221A707BBE9D2AB3F7CC104 /* SQLiteFeedingRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SQLiteFeedingRepository.swift; sourceTree = "<group>"; };
 		827971929131C3045DDDD0C8 /* CloudReplica.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloudReplica.swift; sourceTree = "<group>"; };
 		827ECE5A2C3E79565D1D001C /* GassiWeatherStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GassiWeatherStore.swift; sourceTree = "<group>"; };
@@ -671,6 +681,7 @@
 		84BE589AEE1EEE5C3B650C29 /* PrivateSync.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrivateSync.swift; sourceTree = "<group>"; };
 		84F1D7F0EBC7F1A2BE752F0E /* PhoneTestHostTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneTestHostTests.swift; sourceTree = "<group>"; };
 		85AA2687548464CD85C082D7 /* Gassi.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Gassi.swift; sourceTree = "<group>"; };
+		85AB7C351716BD673CC8840F /* GoaeSearchPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GoaeSearchPage.swift; sourceTree = "<group>"; };
 		87A14BEF6E52F6F5505EC93E /* FeedingMath.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeedingMath.swift; sourceTree = "<group>"; };
 		894A11BC0FC5745A573C3CA1 /* AtlasApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AtlasApp.swift; sourceTree = "<group>"; };
 		896BAEA57135B55F58D29722 /* CareServerTypes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CareServerTypes.swift; sourceTree = "<group>"; };
@@ -733,6 +744,7 @@
 		B3E41F3F1BCB788F4884023D /* PrivateReminderCheck.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrivateReminderCheck.swift; sourceTree = "<group>"; };
 		B46E4466ADE4AB62BCEC6E66 /* MedicationTodayCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MedicationTodayCard.swift; sourceTree = "<group>"; };
 		B5478DE3B9C9CB288B3E9F36 /* ReminderSettingsStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReminderSettingsStore.swift; sourceTree = "<group>"; };
+		B6DE58FEC2143F13CC71D7D8 /* goae-katalog.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "goae-katalog.json"; sourceTree = "<group>"; };
 		B78778EA89FF252B5BE13C96 /* PrivateCloudRules.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrivateCloudRules.swift; sourceTree = "<group>"; };
 		B8969D1901FDCE648451E247 /* RosieRows.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RosieRows.swift; sourceTree = "<group>"; };
 		B8C69A1E4B6B9F97F7A11938 /* FeedingPlanDraft.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeedingPlanDraft.swift; sourceTree = "<group>"; };
@@ -906,6 +918,7 @@
 				E7EF6727EBEA95765F6C0E20 /* Design */,
 				1CECB4E2A4B4693120D2C9E8 /* Features */,
 				B9AF0B6765C9B368279F3505 /* Infrastructure */,
+				D31C3F19C9E477535FFFB67D /* Resources */,
 				D6A928932FA5CA722CA4003E /* State */,
 			);
 			path = Atlas;
@@ -1093,6 +1106,7 @@
 		30F146896BA273AD7455AF9D /* Logic */ = {
 			isa = PBXGroup;
 			children = (
+				2E9725CEF2176213134ECE2E /* GoaeCatalog.swift */,
 				DBBB1D0E02BF848D8869131B /* HealthDay.swift */,
 				91B2BB1680AA92BFFABEE140 /* HealthDerivation.swift */,
 				FE40DB99BB68C0EBA803C6A5 /* HealthInvoiceParser.swift */,
@@ -1134,6 +1148,7 @@
 			children = (
 				015A087D32A79418E63DDE58 /* Display */,
 				30F146896BA273AD7455AF9D /* Logic */,
+				F00DBB6BD1B1CF4C8381A517 /* Scan */,
 				01B5DB4931E38D3F607E158F /* State */,
 				6A3D9E83C9DE4EA476BD8CF7 /* Storage */,
 				A4E16ADAD4647990CD6FC962 /* Sync */,
@@ -1722,6 +1737,14 @@
 			path = Sync;
 			sourceTree = "<group>";
 		};
+		D31C3F19C9E477535FFFB67D /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				B6DE58FEC2143F13CC71D7D8 /* goae-katalog.json */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
 		D6A928932FA5CA722CA4003E /* State */ = {
 			isa = PBXGroup;
 			children = (
@@ -1734,6 +1757,8 @@
 		D87F6F75DD5C1729E3BBFBFD /* Health */ = {
 			isa = PBXGroup;
 			children = (
+				85AB7C351716BD673CC8840F /* GoaeSearchPage.swift */,
+				7CA0E80FFBDF8D2BAAF36328 /* HealthInvoiceForm.swift */,
 				6706867FE34777E5ECD53B5F /* HealthWorkspaceContent.swift */,
 			);
 			path = Health;
@@ -1849,6 +1874,14 @@
 				94A99D689A16313FFB987272 /* Sync */,
 			);
 			path = AtlasCare;
+			sourceTree = "<group>";
+		};
+		F00DBB6BD1B1CF4C8381A517 /* Scan */ = {
+			isa = PBXGroup;
+			children = (
+				80BD01EF8709BB8A34BF131F /* HealthTextReader.swift */,
+			);
+			path = Scan;
 			sourceTree = "<group>";
 		};
 		F39BEA2AD12A5268EB0E538C /* AtlasPhone */ = {
@@ -2068,6 +2101,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				8D28FE030C7EE76B688E65BB /* Assets.xcassets in Resources */,
+				22D8E58C77DCA04A51CCD3E1 /* goae-katalog.json in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -2181,10 +2215,13 @@
 				092509179F9E79C258E91384 /* GassiWalkFlag.swift in Sources */,
 				C905DCBAA64B2F8AD2C3175E /* GassiWeatherDetails.swift in Sources */,
 				468F5D351DC9C1E2E383CC60 /* GassiWeatherStore.swift in Sources */,
+				8E12AD76BE15556363EEA335 /* GoaeCatalog.swift in Sources */,
+				ED3CDFDE7BA1A5824D32079B /* GoaeSearchPage.swift in Sources */,
 				15603D5A3495A32C7716601C /* HealthCloudRules.swift in Sources */,
 				1F6CE6DEC21E13A324AA532A /* HealthDatabase.swift in Sources */,
 				25CB4EC6AE14311283BA703F /* HealthDay.swift in Sources */,
 				8C7723912CD7BC21991C66FE /* HealthDerivation.swift in Sources */,
+				B47E029AC44353BF49EB7C40 /* HealthInvoiceForm.swift in Sources */,
 				B2C0ADE65929E479481F525F /* HealthInvoiceParser.swift in Sources */,
 				4CDF738DCABE29E995095B66 /* HealthModel.swift in Sources */,
 				1E6DD056D367222961AE561E /* HealthRecords.swift in Sources */,
@@ -2194,6 +2231,7 @@
 				B1F38547007745168900626E /* HealthSync.swift in Sources */,
 				1931ABBAEAF510939AA97269 /* HealthSyncSupport.swift in Sources */,
 				E14A708887FB88575E768E14 /* HealthText.swift in Sources */,
+				39E9FC1101FCDAEBBC4D7A21 /* HealthTextReader.swift in Sources */,
 				396AE4EE504EF6091E969094 /* HealthWorkspaceContent.swift in Sources */,
 				9E28B3B3C73156CBFD4D0008 /* IntakesPage.swift in Sources */,
 				410FE540F7633AF142E2C420 /* MCPAccessPage.swift in Sources */,
@@ -2435,6 +2473,7 @@
 				3766AC46DC5DEFE297F969EF /* GassiWeatherDetails.swift in Sources */,
 				EF04AEB8A01F88FAFB9CF2EE /* GassiWeatherStore.swift in Sources */,
 				AC37BEF0301A9706416B6488 /* GassiWidgetSnapshot.swift in Sources */,
+				EE2A2F768C7B35EE68E9D598 /* GoaeCatalog.swift in Sources */,
 				F1CA3835241FA752486E0914 /* HealthCloudRules.swift in Sources */,
 				3AF9F1549EB5C7C6EAE4C50B /* HealthDatabase.swift in Sources */,
 				E499636B8A22C3C137831F12 /* HealthDay.swift in Sources */,
@@ -2450,6 +2489,7 @@
 				0B46EF279860CF25E3ED55A2 /* HealthSync.swift in Sources */,
 				7E5B2A7178997437B9861503 /* HealthSyncSupport.swift in Sources */,
 				4C66AC233658EFDBA559F4E0 /* HealthText.swift in Sources */,
+				A4945106D8779C2BDD72B275 /* HealthTextReader.swift in Sources */,
 				E030E4D3548EAFEA7FF2A413 /* HoldableSegment.swift in Sources */,
 				C9C11952D2444268766E10C3 /* MealTargetTime.swift in Sources */,
 				C4E2F404F4F78A7ADD469F4A /* MealTargetTimeStore.swift in Sources */,

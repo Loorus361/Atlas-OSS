@@ -19,7 +19,7 @@ struct DHealthInvoiceSheet: View {
     @State private var dueDay = Date.now
     @State private var paid = false
     @State private var paidDay = Date.now
-    @State private var positions: [DPositionDraft] = []
+    @State private var positions: [HealthPositionDraft] = []
     @State private var totalText = ""
     @State private var held = false
     @State private var neutral = false
@@ -154,7 +154,7 @@ struct DHealthInvoiceSheet: View {
                 DPositionEditor(position: $position) { positions.removeAll { $0.id == position.id } }
             }
             Button {
-                withAnimation(.snappy) { positions.append(DPositionDraft()) }
+                withAnimation(.snappy) { positions.append(HealthPositionDraft()) }
             } label: {
                 Label("Position hinzufügen", systemImage: "plus").foregroundStyle(Paper.secondary)
                     .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading).padding(.horizontal, 16)
@@ -230,7 +230,7 @@ struct DHealthInvoiceSheet: View {
             if let d = editing.treatmentDay.flatMap(day) { hasTreatmentDay = true; treatmentDay = d }
             if let d = editing.dueDay.flatMap(day) { hasDueDay = true; dueDay = d }
             if let d = editing.paidDay.flatMap(day) { paid = true; paidDay = d }
-            positions = editing.positions.map(DPositionDraft.init)
+            positions = editing.positions.map(HealthPositionDraft.init)
             totalText = HealthText.moneyInput(editing.total)
             held = editing.insurerHeld; neutral = editing.bonusNeutral; note = editing.note ?? ""
         } else if scan {
@@ -261,7 +261,7 @@ struct DHealthInvoiceSheet: View {
             if let d = draft.invoiceDay.flatMap(day) { invoiceDay = d }
             if let d = draft.treatmentDay.flatMap(day) { hasTreatmentDay = true; treatmentDay = d }
             if let d = draft.dueDay.flatMap(day) { hasDueDay = true; dueDay = d }
-            if !draft.positions.isEmpty { positions = draft.positions.map(DPositionDraft.init) }
+            if !draft.positions.isEmpty { positions = draft.positions.map(HealthPositionDraft.init) }
             if let value = draft.total { totalText = HealthText.moneyInput(value) }
         }
         let found = draft.positions.count
@@ -287,35 +287,9 @@ struct DHealthInvoiceSheet: View {
     }
 }
 
-/// Bearbeitbare Position (Texte bis zum Sichern).
-struct DPositionDraft: Identifiable, Equatable {
-    var id = UUID()
-    var code = ""
-    var text = ""
-    var factor = ""
-    var amount = ""
-    var day: String?
-
-    init() {}
-    init(_ p: HealthPosition) {
-        id = p.id; code = p.code ?? ""; text = p.text; factor = p.factor.map(HealthText.factorInput) ?? ""
-        amount = HealthText.moneyInput(p.amount); day = p.day
-    }
-    var isValid: Bool {
-        !text.trimmingCharacters(in: .whitespaces).isEmpty && HealthText.parseMoney(amount) != nil
-            && (factor.isEmpty || HealthText.parseFactor(factor) != nil)
-    }
-    var position: HealthPosition? {
-        guard isValid, let value = HealthText.parseMoney(amount) else { return nil }
-        let cleanCode = code.trimmingCharacters(in: .whitespaces)
-        return HealthPosition(id: id, code: cleanCode.isEmpty ? nil : cleanCode, text: text.trimmingCharacters(in: .whitespaces),
-                              factor: factor.isEmpty ? nil : HealthText.parseFactor(factor), amount: value, day: day)
-    }
-}
-
 /// Eine Position: Leistung oben, darunter Ziffer, Faktor und Betrag.
 struct DPositionEditor: View {
-    @Binding var position: DPositionDraft
+    @Binding var position: HealthPositionDraft
     let remove: () -> Void
 
     var body: some View {
