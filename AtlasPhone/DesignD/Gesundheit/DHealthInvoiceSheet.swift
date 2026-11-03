@@ -19,7 +19,7 @@ struct DHealthInvoiceSheet: View {
     @State private var dueDay = Date.now
     @State private var paid = false
     @State private var paidDay = Date.now
-    @State private var positions: [DPositionDraft] = []
+    @State private var positions: [HealthPositionDraft] = []
     @State private var totalText = ""
     @State private var held = false
     @State private var neutral = false
@@ -128,14 +128,32 @@ struct DHealthInvoiceSheet: View {
 
     private var datesGroup: some View {
         PaperGroup {
-            PaperFieldRow("Rechnungsdatum") { DatePicker("Rechnungsdatum", selection: $invoiceDay, displayedComponents: .date).labelsHidden() }
+            PaperFieldRow("Rechnungsdatum") { DatePicker("Rechnungsdatum", selection: invoiceDayFollowedByDueDay, displayedComponents: .date).labelsHidden() }
             PaperDivider().padding(.leading, 16)
             optionalDate("Behandlungsdatum", on: $hasTreatmentDay, date: $treatmentDay)
             PaperDivider().padding(.leading, 16)
-            optionalDate("Zahlbar bis", on: $hasDueDay, date: $dueDay)
+            optionalDate("Zahlbar bis", on: dueDaySwitch, date: $dueDay)
             PaperDivider().padding(.leading, 16)
             optionalDate("Bezahlt", on: $paid, date: $paidDay)
         }
+    }
+
+    /// Einschalten schlägt einen Monat nach dem Rechnungsdatum vor. Eigene Bindungen statt `onChange`, damit Laden und
+    /// Einlesen eines Belegs nichts überschreiben.
+    private var dueDaySwitch: Binding<Bool> {
+        Binding(get: { hasDueDay }, set: { on in
+            if on { dueDay = HealthDay.oneMonth(after: invoiceDay) }
+            hasDueDay = on
+        })
+    }
+    /// „Zahlbar bis“ folgt dem Rechnungsdatum, solange es dem Vorschlag entspricht.
+    private var invoiceDayFollowedByDueDay: Binding<Date> {
+        Binding(get: { invoiceDay }, set: { new in
+            if hasDueDay, HealthDay.string(dueDay) == HealthDay.string(HealthDay.oneMonth(after: invoiceDay)) {
+                dueDay = HealthDay.oneMonth(after: new)
+            }
+            invoiceDay = new
+        })
     }
 
     private func optionalDate(_ label: String, on: Binding<Bool>, date: Binding<Date>) -> some View {
@@ -154,7 +172,7 @@ struct DHealthInvoiceSheet: View {
                 DPositionEditor(position: $position) { positions.removeAll { $0.id == position.id } }
             }
             Button {
-                withAnimation(.snappy) { positions.append(DPositionDraft()) }
+                withAnimation(.snappy) { positions.append(HealthPositionDraft()) }
             } label: {
                 Label("Position hinzufügen", systemImage: "plus").foregroundStyle(Paper.secondary)
                     .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading).padding(.horizontal, 16)
@@ -230,7 +248,7 @@ struct DHealthInvoiceSheet: View {
             if let d = editing.treatmentDay.flatMap(day) { hasTreatmentDay = true; treatmentDay = d }
             if let d = editing.dueDay.flatMap(day) { hasDueDay = true; dueDay = d }
             if let d = editing.paidDay.flatMap(day) { paid = true; paidDay = d }
-            positions = editing.positions.map(DPositionDraft.init)
+            positions = editing.positions.map(HealthPositionDraft.init)
             totalText = HealthText.moneyInput(editing.total)
             held = editing.insurerHeld; neutral = editing.bonusNeutral; note = editing.note ?? ""
         } else if scan {
@@ -261,7 +279,7 @@ struct DHealthInvoiceSheet: View {
             if let d = draft.invoiceDay.flatMap(day) { invoiceDay = d }
             if let d = draft.treatmentDay.flatMap(day) { hasTreatmentDay = true; treatmentDay = d }
             if let d = draft.dueDay.flatMap(day) { hasDueDay = true; dueDay = d }
-            if !draft.positions.isEmpty { positions = draft.positions.map(DPositionDraft.init) }
+            if !draft.positions.isEmpty { positions = draft.positions.map(HealthPositionDraft.init) }
             if let value = draft.total { totalText = HealthText.moneyInput(value) }
         }
         let found = draft.positions.count
@@ -287,36 +305,18 @@ struct DHealthInvoiceSheet: View {
     }
 }
 
-/// Bearbeitbare Position (Texte bis zum Sichern).
-struct DPositionDraft: Identifiable, Equatable {
-    var id = UUID()
-    var code = ""
-    var text = ""
-    var factor = ""
-    var amount = ""
-    var day: String?
-
-    init() {}
-    init(_ p: HealthPosition) {
-        id = p.id; code = p.code ?? ""; text = p.text; factor = p.factor.map(HealthText.factorInput) ?? ""
-        amount = HealthText.moneyInput(p.amount); day = p.day
-    }
-    var isValid: Bool {
-        !text.trimmingCharacters(in: .whitespaces).isEmpty && HealthText.parseMoney(amount) != nil
-            && (factor.isEmpty || HealthText.parseFactor(factor) != nil)
-    }
-    var position: HealthPosition? {
-        guard isValid, let value = HealthText.parseMoney(amount) else { return nil }
-        let cleanCode = code.trimmingCharacters(in: .whitespaces)
-        return HealthPosition(id: id, code: cleanCode.isEmpty ? nil : cleanCode, text: text.trimmingCharacters(in: .whitespaces),
-                              factor: factor.isEmpty ? nil : HealthText.parseFactor(factor), amount: value, day: day)
-    }
-}
-
 /// Eine Position: Leistung oben, darunter Ziffer, Faktor und Betrag.
 struct DPositionEditor: View {
-    @Binding var position: DPositionDraft
+    @Binding var position: HealthPositionDraft
     let remove: () -> Void
+    @State private var choosingFactor = false
+
+    private static var catalog: GoaeCatalog? { try? GoaeCatalog.bundled.get() }
+
+    /// Eigene Bindung statt `onChange`: Nur Eingaben von Hand übernehmen Vorschläge aus dem Katalog.
+    private var code: Binding<String> {
+        Binding(get: { position.code }, set: { position.setCode($0, catalog: Self.catalog) })
+    }
 
     var body: some View {
         PaperGroup {
@@ -331,9 +331,9 @@ struct DPositionEditor: View {
             }
             .padding(.leading, 16).padding(.trailing, 4).frame(minHeight: 52)
             PaperDivider().padding(.leading, 16)
-            HStack(spacing: 12) {
-                labeled("GOÄ", TextField("—", text: $position.code).keyboardType(.numbersAndPunctuation))
-                labeled("Faktor", TextField("—", text: $position.factor).keyboardType(.decimalPad))
+            HStack(alignment: .top, spacing: 12) {
+                labeled("GOÄ", TextField("—", text: code).keyboardType(.numbersAndPunctuation))
+                labeled("Faktor", factorButton)
                 labeled("Betrag €", TextField("0,00", text: $position.amount).keyboardType(.numbersAndPunctuation)
                     .foregroundStyle(HealthText.parseMoney(position.amount) == nil && !position.amount.isEmpty ? Paper.overdue : Paper.ink))
             }
@@ -345,11 +345,54 @@ struct DPositionEditor: View {
         }
     }
 
+    private var factorButton: some View {
+        Button {
+            // Sonst deckt die Tastatur das Formular neben dem Rad zu.
+            UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+            choosingFactor = true
+        } label: {
+            Text(position.factor.isEmpty ? "—" : position.factor)
+                .foregroundStyle(position.factor.isEmpty ? Paper.secondary : Paper.ink)
+                .frame(maxWidth: .infinity, alignment: .leading).contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Faktor \(position.factor.isEmpty ? "nicht gesetzt" : position.factor)")
+        .popover(isPresented: $choosingFactor) {
+            DFactorWheel(factor: Binding(get: { position.factor },
+                                         set: { position.setFactor($0, catalog: Self.catalog) }),
+                         usual: Self.catalog?.entry(code: position.code).map { HealthText.factorInput($0.rate.regularFactor) } ?? "1,0")
+                .presentationCompactAdaptation(.popover)
+        }
+    }
+
     private func labeled(_ label: String, _ field: some View) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(label).font(.caption.weight(.semibold)).foregroundStyle(Paper.secondary)
             field.monospacedDigit()
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// Faktor wählen: Rad von 1,0 bis 10,0; höhere oder krumme Werte von Hand, „Ohne“ für Positionen ohne Faktor.
+private struct DFactorWheel: View {
+    @Binding var factor: String
+    let usual: String
+
+    var body: some View {
+        let shown = factor.isEmpty ? usual : (HealthText.parseFactor(factor).map(HealthText.factorInput) ?? usual)
+        VStack(spacing: 8) {
+            Picker("Faktor", selection: Binding(get: { shown }, set: { factor = $0 })) {
+                ForEach(HealthPositionDraft.factorChoices(including: shown), id: \.self) { Text($0).monospacedDigit() }
+            }
+            .pickerStyle(.wheel).frame(width: 180, height: 150)
+            HStack {
+                TextField("Anderer Wert", text: $factor).keyboardType(.decimalPad).monospacedDigit()
+                    .textFieldStyle(.roundedBorder)
+                Button("Ohne") { factor = "" }
+            }
+            .padding(.horizontal, 12).padding(.bottom, 10)
+        }
+        .frame(width: 200)
     }
 }

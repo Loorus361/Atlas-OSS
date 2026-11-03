@@ -82,11 +82,12 @@ struct AtlasApp: App {
         privateSync = sync
     }
 
-    /// Gesundheit nur empfangen: Der Mac zeigt Rechnungen und Erstattungen an, erfasst wird am iPhone (docs/GESUNDHEIT.md).
+    /// Gesundheit: Mac und iPhone schreiben gleichberechtigt (docs/GESUNDHEIT.md).
     private func connectHealth() {
         guard healthSync == nil, let store = health.store else { return }
         let sync = HealthSync(store: store)
         sync.onRejectedChange = { [workspace] table in workspace.showNotice(HealthSync.rejectionText(table)) }
+        health.onCommit = { [notes] in notes.sync.localChange() }
         notes.sync.add(sync)
         healthSync = sync
     }

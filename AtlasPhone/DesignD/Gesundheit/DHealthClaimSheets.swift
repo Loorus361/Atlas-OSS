@@ -1,17 +1,5 @@
 import SwiftUI
 
-enum DHealthClaims {
-    /// Beschieden, aber weniger erstattet als erwartet und nicht an die Ergänzung weitergegeben: erneut einreichbar
-    /// (z. B. nach Rückfrage der Beihilfe).
-    static func resubmittable(_ status: HealthInvoiceStatus, payer: HealthPayer) -> Bool {
-        status.positions.contains { line in
-            guard case .settled(let value, _, _)? = line.claims[payer] else { return false }
-            let forwarded = payer == .beihilfe ? (line.expected[.supplement] ?? 0) : 0
-            return value + forwarded < (line.expected[payer] ?? 0)
-        }
-    }
-}
-
 /// Kostenträger-Auswahl der Einreichung: „Beide“ legt je eine Einreichung bei Beihilfe und Barmenia an.
 private enum DSubmissionTarget: Hashable {
     case one(HealthPayer), both
@@ -65,7 +53,7 @@ struct DHealthSubmissionSheet: View {
         .confirmationDialog("Einreichung entfernen?", isPresented: $confirmDelete, titleVisibility: .visible) {
             Button("Entfernen", role: .destructive) {
                 guard let editing else { return }
-                do { try health.deleteSubmission(editing.id); dismiss() } catch { self.error = error.localizedDescription }
+                do { try health.deleteSubmission(editing.id, basedOn: editing); dismiss() } catch { self.error = error.localizedDescription }
             }
         } message: { Text("Die Rechnungen gelten dann bei diesem Kostenträger wieder als nicht eingereicht.") }
         .onAppear(perform: load)
@@ -83,7 +71,7 @@ struct DHealthSubmissionSheet: View {
                     case .notSubmitted, .held, .due: true
                     default: false
                     }
-                } || DHealthClaims.resubmittable(status, payer: payer)
+                } || status.isResubmittable(to: payer)
             }
         }
     }
@@ -223,7 +211,7 @@ struct DHealthDecisionSheet: View {
         .confirmationDialog("Bescheid entfernen?", isPresented: $confirmDelete, titleVisibility: .visible) {
             Button("Entfernen", role: .destructive) {
                 guard let editing else { return }
-                do { try health.deleteDecision(editing.id); dismiss() } catch { self.error = error.localizedDescription }
+                do { try health.deleteDecision(editing.id, basedOn: editing); dismiss() } catch { self.error = error.localizedDescription }
             }
         }
         .onAppear(perform: load)

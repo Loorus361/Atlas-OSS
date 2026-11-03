@@ -101,10 +101,10 @@ final class HealthModel {
     func saveSubmission(_ submission: HealthSubmission, basedOn: HealthSubmission? = nil) throws {
         try commit { try $0.saveSubmission(submission, basedOn: basedOn) }
     }
-    func deleteSubmission(_ id: UUID) throws { try commit { try $0.deleteSubmission(id) } }
+    func deleteSubmission(_ id: UUID, basedOn: HealthSubmission? = nil) throws { try commit { try $0.deleteSubmission(id, basedOn: basedOn) } }
     func saveDecision(_ decision: HealthDecision, basedOn: HealthDecision? = nil) throws {
         try commit { try $0.saveDecision(decision, basedOn: basedOn) }
     }
-    func deleteDecision(_ id: UUID) throws { try commit { try $0.deleteDecision(id) } }
+    func deleteDecision(_ id: UUID, basedOn: HealthDecision? = nil) throws { try commit { try $0.deleteDecision(id, basedOn: basedOn) } }
     func setBonus(year: Int, amount: Decimal?) throws { try commit { try $0.setBonus(year: year, amount: amount) } }
 }

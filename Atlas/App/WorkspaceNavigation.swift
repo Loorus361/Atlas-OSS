@@ -17,7 +17,6 @@ enum WorkspaceArea: String, CaseIterable, Identifiable {
         case .rosie: RosiePage.allCases.map(WorkspacePage.rosie)
         // Privat hat noch keine Übersicht; die Fachseiten genügen (Issue #47).
         case .personal: PersonalPage.allCases.map(WorkspacePage.personal)
-        // Gesundheit am Mac nur lesend; erfasst wird am iPhone (Issue #82).
         case .health: HealthPage.allCases.map(WorkspacePage.health)
         case .work: []
         }
@@ -37,11 +36,12 @@ enum PersonalPage: String, CaseIterable, Hashable {
 
 /// Seiten des Bereichs Gesundheit (docs/GESUNDHEIT.md).
 enum HealthPage: String, CaseIterable, Hashable {
-    case overview = "Erstattungen", invoices = "Rechnungen"
+    case overview = "Erstattungen", invoices = "Rechnungen", goae = "GOÄ-Ziffern"
     var symbol: String {
         switch self {
         case .overview: "chart.bar.xaxis"
         case .invoices: "doc.text"
+        case .goae: "magnifyingglass"
         }
     }
 }
