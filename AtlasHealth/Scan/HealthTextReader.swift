@@ -38,7 +38,7 @@ enum HealthTextReader {
         for index in 0..<min(document.pageCount, 6) {
             guard let page = document.page(at: index) else { continue }
             let bounds = page.bounds(for: .mediaBox)
-            let scale: CGFloat = 2.5
+            let scale: CGFloat = 4
             guard let context = CGContext(data: nil, width: Int(bounds.width * scale), height: Int(bounds.height * scale),
                                           bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(),
                                           bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { continue }

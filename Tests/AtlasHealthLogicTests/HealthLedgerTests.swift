@@ -166,7 +166,12 @@ final class HealthStoreTests: XCTestCase {
         var edited = invoice; edited.positions.removeFirst()
         XCTAssertThrowsError(try store.saveInvoice(edited))
         XCTAssertThrowsError(try store.deleteInvoice(invoice.id))
-        try store.deleteDecision(decision.id)
+        // Ein offenes Formular entfernt keine inzwischen geänderte Fassung.
+        var newer = decision; newer.reference = "Korrektur"
+        try store.saveDecision(newer, basedOn: decision)
+        XCTAssertThrowsError(try store.deleteDecision(decision.id, basedOn: decision))
+        XCTAssertEqual(try store.snapshot().decisions.count, 1)
+        try store.deleteDecision(newer.id, basedOn: newer)
         try store.deleteInvoice(invoice.id)
         XCTAssertTrue(try store.snapshot().invoices.isEmpty)
     }

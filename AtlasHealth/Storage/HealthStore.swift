@@ -142,8 +142,11 @@ struct HealthStore: Sendable {
             try Self.save(row, in: db)
         }
     }
-    func deleteSubmission(_ id: UUID) throws {
-        try writer.write { db in try Self.remove(Self.require(HealthSubmissionRow.self, id, in: db), in: db) }
+    func deleteSubmission(_ id: UUID, basedOn: HealthSubmission? = nil) throws {
+        try writer.write { db in
+            try Self.checkBase(HealthSubmissionRow.self, id: id, basedOn: basedOn, in: db) { try $0.model() }
+            try Self.remove(Self.require(HealthSubmissionRow.self, id, in: db), in: db)
+        }
     }
 
     // MARK: Bescheide
@@ -170,8 +173,11 @@ struct HealthStore: Sendable {
             try Self.save(row, in: db)
         }
     }
-    func deleteDecision(_ id: UUID) throws {
-        try writer.write { db in try Self.remove(Self.require(HealthDecisionRow.self, id, in: db), in: db) }
+    func deleteDecision(_ id: UUID, basedOn: HealthDecision? = nil) throws {
+        try writer.write { db in
+            try Self.checkBase(HealthDecisionRow.self, id: id, basedOn: basedOn, in: db) { try $0.model() }
+            try Self.remove(Self.require(HealthDecisionRow.self, id, in: db), in: db)
+        }
     }
 
     // MARK: Beitragsrückerstattung

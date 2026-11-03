@@ -120,6 +120,8 @@ def parse(content):
                 if len(cells) == 3:
                     if POINTS.match(cells[1]):  # Gruppenkopf: die folgenden Katalogziffern teilen sich die Punktzahl.
                         group, current = {"text": cells[0], "points": int(cells[1].replace(".", "")), "prefix": None}, None
+                    elif cells[0].endswith(".") and current:
+                        current["notes"].append(cells[0])  # Bestimmung über die ganze Zeilenbreite
                     elif cells[0] and cells[0] != "Katalog":
                         group, current = None, None  # Zwischenüberschrift
                     continue

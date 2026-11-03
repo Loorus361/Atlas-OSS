@@ -98,7 +98,7 @@ struct HealthSubmissionForm: View {
         .confirmationDialog("Einreichung entfernen?", isPresented: $confirmDelete, titleVisibility: .visible) {
             Button("Entfernen", role: .destructive) {
                 guard let editing else { return }
-                do { try health.deleteSubmission(editing.id); dismiss() } catch { validation = error.localizedDescription }
+                do { try health.deleteSubmission(editing.id, basedOn: editing); dismiss() } catch { validation = error.localizedDescription }
             }
         } message: { Text("Die Rechnungen gelten dann bei diesem Kostenträger wieder als nicht eingereicht.") }
         .onAppear(perform: load)
@@ -205,7 +205,7 @@ struct HealthDecisionForm: View {
         .confirmationDialog("Bescheid entfernen?", isPresented: $confirmDelete, titleVisibility: .visible) {
             Button("Entfernen", role: .destructive) {
                 guard let editing else { return }
-                do { try health.deleteDecision(editing.id); dismiss() } catch { validation = error.localizedDescription }
+                do { try health.deleteDecision(editing.id, basedOn: editing); dismiss() } catch { validation = error.localizedDescription }
             }
         }
         .onAppear(perform: load)

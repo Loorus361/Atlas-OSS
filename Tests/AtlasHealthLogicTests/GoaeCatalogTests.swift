@@ -122,4 +122,11 @@ struct GoaeCatalogTests {
         #expect(plain.contains("1,15") && plain.contains("2,3"))
         #expect(HealthPositionDraft.factorChoices(including: "12,5").last == "12,5")
     }
+
+    @Test func notesAcrossTheWholeRowAreKept() throws {
+        let laser = try #require(Self.bundled.entry(code: "441"))
+        #expect(laser.notes.contains { $0.contains("100 v.H.") })
+        let lab = try #require(Self.bundled.entry(code: "437"))
+        #expect(lab.notes.contains { $0.contains("Abschnitt M") })
+    }
 }
