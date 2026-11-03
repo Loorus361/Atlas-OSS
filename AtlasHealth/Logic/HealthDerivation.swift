@@ -318,3 +318,28 @@ struct HealthBonusVerdict: Equatable, Sendable {
                                   allHeldCount: allHeld.count, possible: bonus?.amount, kind: kind)
     }
 }
+
+extension HealthInvoiceStatus {
+    /// Beschieden, aber weniger erstattet als erwartet und nicht an die Ergänzung weitergegeben: erneut einreichbar
+    /// (z. B. nach Rückfrage der Beihilfe).
+    func isResubmittable(to payer: HealthPayer) -> Bool {
+        positions.contains { line in
+            guard case .settled(let value, _, _)? = line.claims[payer] else { return false }
+            let forwarded = payer == .beihilfe ? (line.expected[.supplement] ?? 0) : 0
+            return value + forwarded < (line.expected[payer] ?? 0)
+        }
+    }
+    /// Beim Kostenträger noch offen, nachzureichen oder erneut einreichbar.
+    func isSubmittable(to payer: HealthPayer) -> Bool {
+        claims(payer).contains { claim in
+            switch claim {
+            case .notSubmitted, .held, .due: true
+            default: false
+            }
+        } || isResubmittable(to: payer)
+    }
+    /// Eingereicht, der Bescheid steht aus.
+    func isAwaitingDecision(from payer: HealthPayer) -> Bool {
+        claims(payer).contains { if case .submitted = $0 { true } else { false } }
+    }
+}

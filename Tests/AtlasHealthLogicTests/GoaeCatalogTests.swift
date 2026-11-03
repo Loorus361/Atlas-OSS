@@ -48,4 +48,48 @@ struct GoaeCatalogTests {
         // Katalogziffer ohne eigene Punktzahl erbt sie vom Gruppenkopf.
         #expect(try entry("4020").points == 250)
     }
+
+    @Test func codeBringsTextAndFactorButKeepsOwnInput() {
+        var draft = HealthPositionDraft()
+        draft.setCode("1", catalog: Self.bundled)
+        #expect(draft.text.hasPrefix("Beratung"))
+        #expect(draft.factor == "2,3")
+        // Weiter tippen: Vorschläge folgen der Ziffer.
+        draft.setCode("3501", catalog: Self.bundled)
+        #expect(draft.factor == "1,15")
+        // Eigene Eingaben bleiben, auch wenn die Ziffer danach unbekannt ist.
+        draft.text = "Eigene Leistung"; draft.factor = "2,8"
+        draft.setCode("1", catalog: Self.bundled)
+        draft.setCode("9999", catalog: Self.bundled)
+        #expect(draft.text == "Eigene Leistung")
+        #expect(draft.factor == "2,8")
+    }
+
+    @Test func longOfficialTextsStillFitAPosition() throws {
+        let entry = try #require(Self.bundled.entry(code: "30"))
+        #expect(entry.text.utf8.count > 500)
+        #expect(entry.positionText.utf8.count <= 500)
+        var invoice = HealthInvoice(practice: "Dr. Test", invoiceDay: "2026-11-03", positions: [])
+        invoice.positions = [HealthPosition(code: "30", text: entry.positionText, amount: 10)]
+        try HealthValidation.invoice(invoice)
+    }
+
+    @Test func factorStepsStayInRange() {
+        var draft = HealthPositionDraft()
+        draft.stepFactor(up: true)
+        #expect(draft.factor == "1,0")
+        draft.stepFactor(up: false)
+        #expect(draft.factor == "1,0")
+        draft.factor = "2,3"
+        draft.stepFactor(up: true)
+        #expect(draft.factor == "2,4")
+        draft.factor = "10"
+        draft.stepFactor(up: true)
+        #expect(draft.factor == "10,0")
+    }
+
+    @Test func dueDaySuggestionIsOneMonthLater() throws {
+        let january = try HealthDay.date("2026-01-31")
+        #expect(HealthDay.string(HealthDay.oneMonth(after: january)) == "2026-02-28")
+    }
 }

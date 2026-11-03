@@ -1,7 +1,7 @@
 import SwiftUI
 
 // Bereich Gesundheit am Mac (docs/GESUNDHEIT.md): Erstattungen (offene Beträge, Fälliges, Beitragsrückerstattung),
-// Rechnungen erfassen und bearbeiten, GOÄ-Ziffern nachschlagen. Einreichungen und Bescheide nur am iPhone.
+// Rechnungen, Einreichungen und Bescheide erfassen und bearbeiten, GOÄ-Ziffern nachschlagen.
 
 struct HealthWorkspaceContent: View {
     let page: HealthPage
@@ -60,7 +60,6 @@ private struct HealthOverviewPage: View {
                             Spacer()
                         }
                     }
-                    Text("Erledigen am iPhone im Bereich Gesundheit.").font(.callout).foregroundStyle(Palette.muted)
                 }
             }
         }
@@ -114,6 +113,7 @@ private struct MacPayerRow: View {
 private struct HealthInvoicesPage: View {
     @Environment(HealthModel.self) private var health
     @State private var creating = false
+    @State private var claimSheet: HealthClaimSheet?
 
     var body: some View {
         let byPhase = Dictionary(grouping: health.statuses, by: \.phase)
@@ -124,6 +124,17 @@ private struct HealthInvoicesPage: View {
                     Spacer()
                     Button("Rechnung erfassen", systemImage: "plus") { creating = true }
                         .buttonStyle(AtlasButtonStyle()).disabled(health.store == nil)
+                }
+                if !health.invoices.isEmpty {
+                    HStack(spacing: 8) {
+                        Button("Einreichen", systemImage: "paperplane") {
+                            claimSheet = .submission(payer: nil, invoiceIDs: [], editing: nil)
+                        }
+                        Button("Bescheid erfassen", systemImage: "envelope.open") {
+                            claimSheet = .decision(payer: nil, invoiceIDs: [], editing: nil)
+                        }
+                    }
+                    .disabled(health.store == nil)
                 }
                 if let error = health.loadError { HealthLoadError(text: error) }
                 if health.invoices.isEmpty { Text("Noch keine Rechnungen.").foregroundStyle(Palette.muted) }
@@ -136,6 +147,7 @@ private struct HealthInvoicesPage: View {
             }
         }
         .sheet(isPresented: $creating) { HealthInvoiceForm(editing: nil) }
+        .sheet(item: $claimSheet) { $0.form }
     }
 }
 
@@ -143,6 +155,8 @@ private struct MacInvoiceRow: View {
     let status: HealthInvoiceStatus
     @State private var expanded = false
     @State private var editing = false
+    @State private var claimSheet: HealthClaimSheet?
+    @Environment(HealthModel.self) private var health
 
     var body: some View {
         DisclosureGroup(isExpanded: $expanded) {
@@ -169,6 +183,8 @@ private struct MacInvoiceRow: View {
                     Button("Bearbeiten") { editing = true }.buttonStyle(.link)
                 }
                 .padding(.top, 4)
+                nextSteps
+                history
             }
             .padding(.leading, 8).padding(.vertical, 6)
         } label: {
@@ -183,5 +199,42 @@ private struct MacInvoiceRow: View {
             }
         }
         .sheet(isPresented: $editing) { HealthInvoiceForm(editing: status.invoice) }
+        .sheet(item: $claimSheet) { $0.form }
+    }
+
+    /// Nächster Schritt je Kostenträger, wie am iPhone.
+    @ViewBuilder private var nextSteps: some View {
+        let id = status.invoice.id
+        HStack(spacing: 8) {
+            ForEach(HealthPayer.allCases, id: \.self) { payer in
+                if status.isSubmittable(to: payer) {
+                    Button("Bei \(HealthText.payer(payer)) einreichen") {
+                        claimSheet = .submission(payer: payer, invoiceIDs: [id], editing: nil)
+                    }
+                } else if status.isAwaitingDecision(from: payer) {
+                    Button("Bescheid \(HealthText.payer(payer))") {
+                        claimSheet = .decision(payer: payer, invoiceIDs: [id], editing: nil)
+                    }
+                }
+            }
+        }
+        .controlSize(.small)
+    }
+
+    /// Einreichungen und Bescheide dieser Rechnung; ein Klick öffnet sie zum Bearbeiten oder Entfernen.
+    @ViewBuilder private var history: some View {
+        let id = status.invoice.id
+        ForEach(health.decisions(for: id)) { decision in
+            Button("Bescheid \(HealthText.payer(decision.payer)) · \(HealthText.day(decision.day))") {
+                claimSheet = .decision(payer: decision.payer, invoiceIDs: [], editing: decision)
+            }
+            .buttonStyle(.link).font(.callout)
+        }
+        ForEach(health.submissions(for: id)) { submission in
+            Button("Eingereicht \(HealthText.payer(submission.payer)) · \(HealthText.day(submission.day))") {
+                claimSheet = .submission(payer: submission.payer, invoiceIDs: [], editing: submission)
+            }
+            .buttonStyle(.link).font(.callout)
+        }
     }
 }

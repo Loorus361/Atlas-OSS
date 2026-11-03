@@ -81,7 +81,7 @@ struct DHealthInvoiceView: View {
         let amounts = status.amounts[payer] ?? HealthAmounts()
         let waiting = claims.contains { if case .submitted = $0 { true } else { false } }
         let submittable = claims.contains(.notSubmitted) || claims.contains(.held) || claims.contains(.due)
-            || DHealthClaims.resubmittable(status, payer: payer)
+            || status.isResubmittable(to: payer)
         VStack(alignment: .leading, spacing: 0) {
             PaperRow(control: submittable
                         ? .plus(.gesundheit, label: "Bei \(HealthText.payer(payer)) (erneut) einreichen") {

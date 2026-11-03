@@ -2,6 +2,10 @@ import Foundation
 
 /// Kalendertage in Berlin als „JJJJ-MM-TT“; Fristen rechnen in Kalendertagen und -jahren, nie in Sekunden.
 enum HealthDay {
+    /// Standardfrist für „Zahlbar bis“: ein Monat nach dem Rechnungsdatum (31.01. → 28.02.).
+    static func oneMonth(after date: Date) -> Date {
+        calendar.date(byAdding: .month, value: 1, to: date) ?? date
+    }
     static var calendar: Calendar {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(identifier: "Europe/Berlin")!

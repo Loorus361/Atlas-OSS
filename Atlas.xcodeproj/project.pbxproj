@@ -95,6 +95,7 @@
 		2F7DCB11853BBADA34BC66B6 /* DCareTaskForm.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A965868EE199658B3A7336A /* DCareTaskForm.swift */; };
 		2F8E3DC9081010EE0758D75C /* CloudRules.swift in Sources */ = {isa = PBXBuildFile; fileRef = E555C7F8AE8BCC1AFF97BB67 /* CloudRules.swift */; };
 		2F9629E111CEE748CEB6F1F5 /* WeightText.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8C28B6DBFCAE05D5DAA99F28 /* WeightText.swift */; };
+		2FBA4D3B457D3B55B9AC5067 /* HealthClaimForms.swift in Sources */ = {isa = PBXBuildFile; fileRef = D983EA99452B23A68544B144 /* HealthClaimForms.swift */; };
 		2FF18D139E23220617888B55 /* MacBeta.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8AB3BB3843C6A4307DDD51AE /* MacBeta.swift */; };
 		314A738A9F30DA1783D7A10A /* TrashPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 410361E8B3BA5E3C376EC2EB /* TrashPage.swift */; };
 		32AD73DF80C2FE7572CEEF81 /* RosieEdits.swift in Sources */ = {isa = PBXBuildFile; fileRef = EFC65B2C14822A208E092940 /* RosieEdits.swift */; };
@@ -781,6 +782,7 @@
 		D4927A3B71D1E6CCD67F838C /* WorkspaceAreaSwitcher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkspaceAreaSwitcher.swift; sourceTree = "<group>"; };
 		D5DECBDFFCBAFDA493E2D536 /* CloudKitTransport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloudKitTransport.swift; sourceTree = "<group>"; };
 		D66B68C9732B3A7819C21E78 /* FeedingBackfillForm.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeedingBackfillForm.swift; sourceTree = "<group>"; };
+		D983EA99452B23A68544B144 /* HealthClaimForms.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HealthClaimForms.swift; sourceTree = "<group>"; };
 		DA4A25D7AC819E5E07F76125 /* AtlasPhoneApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AtlasPhoneApp.swift; sourceTree = "<group>"; };
 		DA5ABCBED04224EBFE54DA10 /* TrashText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrashText.swift; sourceTree = "<group>"; };
 		DB15FAD1E69B185D8AA635C6 /* DHistoryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DHistoryView.swift; sourceTree = "<group>"; };
@@ -1758,6 +1760,7 @@
 			isa = PBXGroup;
 			children = (
 				85AB7C351716BD673CC8840F /* GoaeSearchPage.swift */,
+				D983EA99452B23A68544B144 /* HealthClaimForms.swift */,
 				7CA0E80FFBDF8D2BAAF36328 /* HealthInvoiceForm.swift */,
 				6706867FE34777E5ECD53B5F /* HealthWorkspaceContent.swift */,
 			);
@@ -2217,6 +2220,7 @@
 				468F5D351DC9C1E2E383CC60 /* GassiWeatherStore.swift in Sources */,
 				8E12AD76BE15556363EEA335 /* GoaeCatalog.swift in Sources */,
 				ED3CDFDE7BA1A5824D32079B /* GoaeSearchPage.swift in Sources */,
+				2FBA4D3B457D3B55B9AC5067 /* HealthClaimForms.swift in Sources */,
 				15603D5A3495A32C7716601C /* HealthCloudRules.swift in Sources */,
 				1F6CE6DEC21E13A324AA532A /* HealthDatabase.swift in Sources */,
 				25CB4EC6AE14311283BA703F /* HealthDay.swift in Sources */,

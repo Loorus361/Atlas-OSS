@@ -82,7 +82,7 @@ struct AtlasApp: App {
         privateSync = sync
     }
 
-    /// Gesundheit: Rechnungen schreiben Mac und iPhone, Einreichungen und Bescheide nur das iPhone (docs/GESUNDHEIT.md).
+    /// Gesundheit: Mac und iPhone schreiben gleichberechtigt (docs/GESUNDHEIT.md).
     private func connectHealth() {
         guard healthSync == nil, let store = health.store else { return }
         let sync = HealthSync(store: store)

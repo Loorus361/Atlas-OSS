@@ -1,13 +1,14 @@
 # Gesundheit: Arztrechnungen, Beihilfe und Barmenia
 
-Issue #82. Eigener Bereich „Gesundheit“ neben Rosie, Privat und Arbeit. Rechnungen entstehen am iPhone oder am Mac,
-Einreichungen und Bescheide nur am iPhone. Abgleich zwischen den Geräten.
+Issue #82. Eigener Bereich „Gesundheit“ neben Rosie, Privat und Arbeit. Erfasst wird am iPhone oder am Mac, Abgleich
+zwischen den Geräten.
 
 ## Entscheidungen (Carlos, 13.10.2026)
 
 - In Atlas, eigener Bereich, keine eigene App; Arztrechnungen dürfen in der eigenen iCloud liegen.
-- iPhone kann alles (Erfassen, Scannen, Einreichen, Bescheid). Mac: Rechnungen erfassen und bearbeiten, PDF oder Bild
-  einlesen, GOÄ-Ziffern nachschlagen; sonst lesend.
+- Mac und iPhone erfassen Rechnungen, Einreichungen und Bescheide. Nur am iPhone: Kamera und Beitragsrückerstattung
+  eintragen, Rechnung löschen. Nur am Mac: GOÄ-Ziffern nachschlagen; im Formular bringt die Ziffer Leistung und üblichen
+  Faktor mit (änderbar), „Zahlbar bis“ schlägt einen Monat nach dem Rechnungsdatum vor.
 - Scannen mit Vorbefüllung; Belege werden nicht abgelegt.
 - Beitragsrückerstattung einfach: möglicher Betrag je Jahr von Hand, Vergleich mit den zurückgehaltenen Anteilen.
 - Kein Selbstbehalt. Aufteilung fest 50/50 (kein Eingabefeld), je Rechnung gespeichert.

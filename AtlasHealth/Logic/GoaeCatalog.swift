@@ -44,6 +44,19 @@ struct GoaeEntry: Identifiable, Codable, Equatable, Sendable {
 
     var id: String { code }
 
+    /// Vorschlag für das Feld „Leistung“ einer Rechnungsposition; längere amtliche Texte werden gekürzt, weil eine
+    /// Position höchstens 500 Bytes fasst (`HealthValidation`).
+    var positionText: String {
+        guard text.utf8.count > 500 else { return text }
+        var cut = ""
+        for word in text.split(separator: " ") {
+            let next = cut.isEmpty ? String(word) : "\(cut) \(word)"
+            guard next.utf8.count <= 496 else { break }
+            cut = next
+        }
+        return cut + " …"
+    }
+
     /// Gebühr in Euro: Punktzahl × 5,82873 Cent × Faktor, kaufmännisch auf Cent gerundet (§ 5 Abs. 1 GOÄ).
     func fee(factor: Decimal) -> Decimal? {
         guard let points else { return nil }
@@ -62,18 +75,24 @@ struct GoaeCatalog: Sendable {
         let notes: String
     }
     private let items: [Indexed]
+    private let byCode: [String: GoaeEntry]
 
     init(entries: [GoaeEntry]) {
         items = entries.map {
             Indexed(entry: $0, code: Self.fold($0.code), text: Self.fold($0.text),
                     notes: Self.fold($0.notes.joined(separator: " ")))
         }
+        byCode = Dictionary(items.map { ($0.code, $0.entry) }, uniquingKeysWith: { first, _ in first })
     }
     init(json: Data) throws {
         try self.init(entries: JSONDecoder().decode([GoaeEntry].self, from: json))
     }
 
     var count: Int { items.count }
+
+    func entry(code: String) -> GoaeEntry? {
+        byCode[Self.fold(code.trimmingCharacters(in: .whitespaces))]
+    }
 
     /// Treffer in dieser Reihenfolge: genaue Ziffer, Ziffer beginnt so, alle Wörter im Leistungstext, alle Wörter
     /// in den Bestimmungen. Innerhalb einer Stufe bleibt die amtliche Reihenfolge.
@@ -94,5 +113,30 @@ struct GoaeCatalog: Sendable {
     /// Angleichung, damit „rontgen“ und „Röntgen“ dasselbe finden.
     private static func fold(_ text: String) -> String {
         text.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: Locale(identifier: "de_DE"))
+    }
+}
+
+extension HealthPositionDraft {
+    /// Höchster Wert der Pfeile am Faktorfeld; von Hand ist mehr möglich (`HealthText.parseFactor`).
+    static let factorStepLimit: Decimal = 10
+
+    /// Der Nutzer ändert die Ziffer: Leistung und üblicher Faktor kommen aus dem Katalog. Eigene Eingaben bleiben, nur
+    /// leere oder noch vorgeschlagene Felder folgen der Ziffer.
+    mutating func setCode(_ new: String, catalog: GoaeCatalog?) {
+        let before = catalog?.entry(code: code)
+        let after = catalog?.entry(code: new)
+        code = new
+        let trimmed = text.trimmingCharacters(in: .whitespaces)
+        if trimmed.isEmpty || trimmed == before?.positionText { text = after?.positionText ?? "" }
+        if factor.isEmpty || factor == before.map({ HealthText.factorInput($0.rate.regularFactor) }) {
+            factor = after.map { HealthText.factorInput($0.rate.regularFactor) } ?? ""
+        }
+    }
+
+    /// Faktor um 0,1 ändern, zwischen 1,0 und `factorStepLimit`. Ein leeres Feld beginnt bei 1,0.
+    mutating func stepFactor(up: Bool) {
+        guard let current = HealthText.parseFactor(factor) else { factor = HealthText.factorInput(1); return }
+        let step = Decimal(string: "0.1")!
+        factor = HealthText.factorInput(min(Self.factorStepLimit, max(1, up ? current + step : current - step)))
     }
 }

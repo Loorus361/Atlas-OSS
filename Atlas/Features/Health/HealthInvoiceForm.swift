@@ -3,6 +3,7 @@ import UniformTypeIdentifiers
 
 /// Rechnung am Mac erfassen oder bearbeiten, wie am iPhone (DHealthInvoiceSheet): PDF oder Bild befüllt die Felder vor,
 /// die Summe der Positionen wird gegen den Betrag laut Beleg geprüft, ohne Positionen genügt der Rechnungsbetrag.
+/// Zusätzlich am Mac: Die GOÄ-Ziffer bringt Leistung und üblichen Faktor mit, „Zahlbar bis“ schlägt einen Monat vor.
 struct HealthInvoiceForm: View {
     let editing: HealthInvoice?
     @Environment(HealthModel.self) private var health
@@ -39,7 +40,7 @@ struct HealthInvoiceForm: View {
 
     var body: some View {
         FormSheet(title: editing == nil ? "Rechnung erfassen" : "Rechnung bearbeiten", subtitle: editing?.practice,
-                  width: 680, height: 720, validation: validation, primaryTitle: "Sichern", primaryDisabled: !canSave,
+                  width: 700, height: 720, validation: validation, primaryTitle: "Sichern", primaryDisabled: !canSave,
                   primary: save) {
             Section {
                 HStack {
@@ -64,9 +65,9 @@ struct HealthInvoiceForm: View {
                 TextField("Rechnungsnummer", text: $number, prompt: Text("Optional"))
             }
             Section {
-                dateRow("Rechnungsdatum", date: $invoiceDay)
+                dateRow("Rechnungsdatum", date: invoiceDayFollowedByDueDay)
                 optionalDateRow("Behandlungsdatum", on: $hasTreatmentDay, date: $treatmentDay)
-                optionalDateRow("Zahlbar bis", on: $hasDueDay, date: $dueDay)
+                optionalDateRow("Zahlbar bis", on: dueDaySwitch, date: $dueDay)
                 optionalDateRow("Bezahlt", on: $paid, date: $paidDay)
             }
             Section {
@@ -117,6 +118,24 @@ struct HealthInvoiceForm: View {
             }
         }
         .onAppear(perform: load)
+    }
+
+    /// Einschalten schlägt einen Monat nach dem Rechnungsdatum vor. Eigene Bindungen statt `onChange`, damit Laden und
+    /// Einlesen eines Belegs nichts überschreiben.
+    private var dueDaySwitch: Binding<Bool> {
+        Binding(get: { hasDueDay }, set: { on in
+            if on { dueDay = HealthDay.oneMonth(after: invoiceDay) }
+            hasDueDay = on
+        })
+    }
+    /// „Zahlbar bis“ folgt dem Rechnungsdatum, solange es dem Vorschlag entspricht.
+    private var invoiceDayFollowedByDueDay: Binding<Date> {
+        Binding(get: { invoiceDay }, set: { new in
+            if hasDueDay, HealthDay.string(dueDay) == HealthDay.string(HealthDay.oneMonth(after: invoiceDay)) {
+                dueDay = HealthDay.oneMonth(after: new)
+            }
+            invoiceDay = new
+        })
     }
 
     private var suggestions: [String] {
@@ -201,7 +220,7 @@ struct HealthInvoiceForm: View {
 
 /// Spaltentitel über den Positionen; ausgefüllte Felder zeigen ihren Platzhalter nicht mehr.
 private struct HealthPositionHeader: View {
-    static let codeWidth: CGFloat = 64, factorWidth: CGFloat = 60, amountWidth: CGFloat = 84
+    static let codeWidth: CGFloat = 64, factorWidth: CGFloat = 82, amountWidth: CGFloat = 84
 
     var body: some View {
         HStack(spacing: 8) {
@@ -220,12 +239,22 @@ private struct HealthPositionRow: View {
     @Binding var position: HealthPositionDraft
     let remove: () -> Void
 
+    /// Eigene Bindung statt `onChange`: Nur Eingaben von Hand übernehmen Text und Faktor aus dem Katalog.
+    private var code: Binding<String> {
+        Binding(get: { position.code }, set: { position.setCode($0, catalog: try? GoaeCatalog.bundled.get()) })
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 8) {
-                TextField("GOÄ", text: $position.code, prompt: Text("—")).frame(width: HealthPositionHeader.codeWidth)
-                TextField("Leistung", text: $position.text)
-                TextField("Faktor", text: $position.factor, prompt: Text("—")).frame(width: HealthPositionHeader.factorWidth).monospacedDigit()
+                TextField("GOÄ", text: code, prompt: Text("—")).frame(width: HealthPositionHeader.codeWidth)
+                TextField("Leistung", text: $position.text, prompt: Text("Leistung"))
+                HStack(spacing: 2) {
+                    TextField("Faktor", text: $position.factor, prompt: Text("—")).monospacedDigit()
+                    Stepper("Faktor ändern", onIncrement: { position.stepFactor(up: true) },
+                            onDecrement: { position.stepFactor(up: false) })
+                }
+                .frame(width: HealthPositionHeader.factorWidth)
                 TextField("Betrag", text: $position.amount, prompt: Text("0,00")).frame(width: HealthPositionHeader.amountWidth).monospacedDigit()
                     .foregroundStyle(HealthText.parseMoney(position.amount) == nil && !position.amount.isEmpty ? Palette.orange : .primary)
                 Button("Position entfernen", systemImage: "minus.circle", action: remove)
