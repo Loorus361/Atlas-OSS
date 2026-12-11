@@ -9,7 +9,7 @@ Native SwiftUI-Apps; einzige zusätzliche Bibliothek ist GRDB, Version fest in `
 | Ort unter `Atlas/` | Verantwortung |
 | --- | --- |
 | `App/` | Hauptfenster, Einstellungsfenster, Menübefehle, allgemeiner Rahmen (`NavigationSplitView`), Seitenleiste mit Bereichswechsel und Navigation |
-| `Features/Rosie/` | Zusammenstellung von Übersicht und Rosie-Seiten; Platzhalter ohne Beispieldaten |
+| `Features/Rosie/` | Rosie-Übersicht und Navigation zu den Fachseiten |
 | `Features/Feeding/` | Futterkarte, Plan, Tagesverlauf, Korrektur, Daten-/Sicherungsoberfläche |
 | `Features/Medications/` | Einnahmezeiten, Bestätigung, Einzelgabe und Korrektur |
 | `Design/` | Farben mit Hell/Dunkel-Varianten, Flächen, native Schaltflächen, Formularvorlage für Bearbeitungsfenster, Kalender, Uhrzeiteingabe und Anzeigeformatierung; Akzentfarbe im Asset-Katalog |
@@ -17,9 +17,19 @@ Native SwiftUI-Apps; einzige zusätzliche Bibliothek ist GRDB, Version fest in `
 | `Infrastructure/` | Repository, SQLite-Anschluss an die Rosie-Datenbank (Standard), JSON-Dateiadapter (Sicherungen, alte Datei) und Web-Import |
 | `Assets.xcassets/` | Verwendetes App-Icon; Master und Herkunft unter [design/](design/APP-ICON.md) |
 
-Gemeinsam mit dem iPhone: `AtlasRosie/Logic/`: Fachmodelle, Gramm-/Energieberechnung, Planentwurf, Datum und Uhrzeit, Tagesberechnung aus Einzeleinträgen und Doppeleintragserkennung; `AtlasRosie/Storage/`: lokale Rosie-Datenbank (GRDB) mit Abgleichsvermerken. `RosieEdits.swift` enthält die Einzelerfassungen des iPhones. `AtlasGassi/`: Gassi-Kern mit `Logic/`, `Storage/`, `Sync/` und `Display/` (Anzeigeformate); iPhone-Oberfläche und Laufzeit (GPS, Live Activity) unter `AtlasPhone/Gassi/`, nur lesende Mac-Anzeige unter `Atlas/Features/Gassi/`, Extension `AtlasPhoneWidgets/` ([GASSI.md](GASSI.md)). `AtlasCare/`: Pflege- und Gewichtskern mit `Logic/`, `Storage/`, `State/` (`CareModel` für beide Apps), `Sync/` und `Display/` (Anzeigeformate, gemeinsame Gewichtskurve); Oberfläche unter `AtlasPhone/Care/` und `Atlas/Features/Care/` ([PFLEGE-UND-GEWICHT.md](PFLEGE-UND-GEWICHT.md)). `AtlasPrivate/`: Kern des Bereichs Privat (Einnahmen-Tracker, eigenes Gewicht) mit `Logic/`, `Storage/`, `State/` (`PrivateModel`), `Sync/` und `Display/`; Oberfläche unter `Atlas/Features/Private/` und `AtlasPhone/Private/`, Gewichtskurve über den gemeinsamen Baustein `WeightCurve` ([PRIVAT.md](PRIVAT.md)). `AtlasRhythm/`: gemeinsamer Rhythmus und Fälligkeit für Pflege und Privat (im Logikpaket eigenes Ziel `AtlasRhythmLogic`, in den Apps Teil des App-Moduls). `AtlasReminders/`: gemeinsamer Erinnerungskern (`Logic/`, `Storage/`) und Zustellung über `UNUserNotificationCenter` (`Delivery/`), nur in der iPhone-App ([ERINNERUNGEN.md](ERINNERUNGEN.md)). Von beiden Apps kompiliert; iPhone-Oberfläche unter `AtlasPhone/Rosie/` (Modell `RosieModel`, Heute/Rosie, Fütterungsblätter) und `AtlasPhone/History/` (Verlauf).
+Mac und iPhone verwenden dieselben Fachkerne. Jeder Kern besitzt eine lokale Datenbank und nimmt am [Abgleich](SYNC.md) teil.
 
-App-Rahmen und Seitenleiste besitzen keine Demo-Datensätze. Fütterung und Medikamente haben eigene Datensätze in der gemeinsamen Rosie-Datenbank; jeder weitere Bereich (Gassi, Pflege, Privat, Gesundheit) hat einen eigenen Kern mit eigener Datenbank und nimmt am gemeinsamen Abgleich teil.
+| Kern | Fachlogik | Oberfläche |
+| --- | --- | --- |
+| `AtlasRosie/` | [Fütterung und Medikamente](DATEN-UND-FACHLOGIK.md) | Mac unter `Features/Feeding/` und `Features/Medications/`, iPhone unter `DesignD/Heute/`, `DesignD/Erfassen/` und `DesignD/Routine/` |
+| `AtlasGassi/` | [Runden, Routen und Auswertung](GASSI.md) | Mac unter `Features/Gassi/`, iPhone unter `DesignD/Gassi/`. Aufzeichnung unter `AtlasPhone/Gassi/Runtime/`, Live-Anzeige in `AtlasPhoneWidgets/` |
+| `AtlasCare/` | [Pflege und Gewicht](PFLEGE-UND-GEWICHT.md) | Mac unter `Features/Care/`, iPhone unter `DesignD/Bereiche/` und `DesignD/Erfassen/` |
+| `AtlasPrivate/` | [Einnahmen, Gewicht und Routinen](PRIVAT.md) | Mac unter `Features/Private/`, iPhone unter `DesignD/Bereiche/` und `DesignD/Routine/` |
+| `AtlasHealth/` | [Rechnungen, Belegerkennung und Erstattung](GESUNDHEIT.md) | Mac unter `Features/Health/`, iPhone unter `DesignD/Gesundheit/`, Kamera unter `AtlasPhone/Health/` |
+
+Die Oberflächenpfade beziehen sich auf `Atlas/` bzw. `AtlasPhone/`. Verlauf und Suche liegen in
+`AtlasPhone/DesignD/Suche/`. `AtlasRhythm/` berechnet Fälligkeiten für Pflege und Privat.
+`AtlasReminders/` bündelt die [Erinnerungen](ERINNERUNGEN.md). Die iPhone-App stellt sie über `UNUserNotificationCenter` zu.
 
 Die schreibenden Datenbankverbindungen für Rosie, Gassi, Pflege, Privat, Gesundheit und das
 iCloud-Abbild warten bei einer vorübergehenden SQLite-Sperre bis zu fünf Sekunden. Längere Sperren
@@ -52,20 +62,17 @@ Ziel und Scheme `AtlasPhone` in `project.yml`, iOS 27, Quellen in `AtlasPhone/`.
 Testlauf öffnet die App nur leere Prüfspeicher im temporären Ordner und gleicht nicht ab, `AtlasPhone/PhoneTestHost.swift`):
 `xcodebuild test -project Atlas.xcodeproj -scheme AtlasPhone -destination "platform=iOS Simulator,name=<Gerät>" -only-testing:AtlasPhoneTests`. Build nach `/private/tmp/AtlasPhone-build`, Protokoll `/private/tmp/AtlasPhone-build.log`. Einziger Simulator ist iPhone 17 mit iOS 27; Bedienprüfungen dort sind ausgesetzt (AGENTS.md). Startargumente stehen oben in der Quelldatei. Datenbanken liegen im App-Container unter `Application Support/<Bereich>/`.
 
-Auf Carlos' iPhone: `./script/install_iphone.sh` (Gerätebuild mit automatischer Signierung, datenerhaltendes Update über `devicectl`) Die App enthält die Widget-Extension `AtlasPhoneWidgets` (Bundle `…iPhonePrototype.Widgets`) und die App Group `group.org.example.Atlas.gassi`. Signierung automatisch mit dem Team aus `project.yml` (nicht nur in Xcode einstellen, sonst überschreibt XcodeGen es). Seit 16. Oktober 2026 bezahlter Entwickler-Account (gleiche Team-ID, daher keine Neuinstallation): Profile gelten ein Jahr und werden beim Bauen mit `-allowProvisioningUpdates` erneuert; die installierte App läuft bis zum Ablauf ihres eingebetteten Profils (prüfen: `security cms -D -i <App>/embedded.mobileprovision`, Feld `ExpirationDate`).
+Vor dem Update der regulären App [iPhone sichern](#prüfwege-und-sicherungen).
+`./script/install_iphone.sh` baut Atlas für iPhone und aktualisiert die vorhandene App über `devicectl`.
+Die Daten bleiben erhalten. Die App nie deinstallieren. Das Skript baut die Beta nur mit dem Argument `beta`.
+
+App und Widget besitzen eigene Signierungsprofile. Die App Group der regulären App heißt
+`group.org.example.Atlas.gassi`. Team und automatische Signierung stehen in `project.yml`.
+Der Build kann Profile mit `-allowProvisioningUpdates` erneuern. Für den Ablauf zählt deshalb
+`ExpirationDate` im tatsächlich eingebetteten Profil der jeweiligen App bzw. Erweiterung.
+Das Profil lässt sich mit `security cms -D -i <Paket>/embedded.mobileprovision` auslesen.
 
 ## Atlas Beta (iPhone und Mac)
-
-Am 16. Oktober 2026 aus den tatsächlich eingebetteten Profilen gelesen (`ExpirationDate`, UTC):
-
-| Profil | Ablauf |
-|---|---|
-| Atlas iPhone | 16.10.2027, 12:53:25 UTC |
-| Atlas Widgets | 16.10.2027, 12:53:27 UTC |
-| Atlas Beta | 16.10.2027, 12:51:08 UTC |
-| Atlas Beta Widgets | 16.10.2027, 12:51:10 UTC |
-
-Diese Daten gelten für diese Profile; nach einer Erneuerung das eingebettete Profil erneut auslesen.
 
 Zweite Bauvariante derselben iPhone-App für sichere Prüfungen auf iPhone (#12); kein eigener Projektordner, kein doppelter Code. Build-Konfiguration `Beta` in `project.yml`:
 
@@ -83,9 +90,9 @@ Zweite Bauvariante derselben iPhone-App für sichere Prüfungen auf iPhone (#12)
 ./script/beta_daten.sh leer            # Beta-Daten zurücksetzen
 ```
 
-**Oberfläche:** Design D (#79) in `AtlasPhone/DesignD/` (`App/` Rahmen, Leiste, Router; `Heute/`, `Erfassen/`, `Gassi/`, `Bereiche/`, `Suche/`, `Einstellungen/`, `Routine/`), Papier-Bausteine in `AtlasPhone/Design/Papier/` ([GESTALTUNG.md](design/GESTALTUNG.md)); gilt für alle Konfigurationen. Die frühere Tab-Oberfläche liegt in Git (Tag `beta-vor-design-d`).
+**Oberfläche:** Design D (#79) in `AtlasPhone/DesignD/` (`App/` Rahmen, Leiste, Router; `Heute/`, `Erfassen/`, `Gassi/`, `Bereiche/`, `Gesundheit/`, `Suche/`, `Einstellungen/`, `Routine/`), Papier-Bausteine in `AtlasPhone/Design/Papier/` ([GESTALTUNG.md](design/GESTALTUNG.md)); gilt für alle Konfigurationen. Die frühere Tab-Oberfläche liegt in Git (Tag `beta-vor-design-d`).
 
-`beta_daten.sh` liest die fünf Datenbanken für Rosie, Gassi, Pflege, Privat und Gesundheit nur (`devicectl copy from`), erzeugt saubere Kopien (`VACUUM INTO`, `integrity_check`) unter `/private/tmp`, beendet die Beta und ersetzt deren ganzen Ordner `Application Support`. Nicht übernommen werden die Laufzeitdateien der Gassiaufzeichnung (`gassi.sqlite.runtime`) und Einstellungen wie Erinnerungen. `beta-datenstand.txt` im Beta-Ordner nennt Art und Zeit des letzten Befüllens. Die Beta hat wie Atlas Profile mit einem Jahr Laufzeit.
+`beta_daten.sh` liest die fünf Datenbanken für Rosie, Gassi, Pflege, Privat und Gesundheit nur (`devicectl copy from`), erzeugt saubere Kopien (`VACUUM INTO`, `integrity_check`) unter `/private/tmp`, beendet die Beta und ersetzt deren ganzen Ordner `Application Support`. Nicht übernommen werden die Laufzeitdateien der Gassiaufzeichnung (`gassi.sqlite.runtime`) und Einstellungen wie Erinnerungen. `beta-datenstand.txt` im Beta-Ordner nennt Art und Zeit des letzten Befüllens. Das Installationsskript allein kopiert keine Daten aus der regulären App.
 
 **Atlas Beta am Mac (#102):** `./script/build_and_run.sh --beta` baut die Konfiguration `Beta` als eigene App „Atlas Beta“ (`org.example.Atlas.Beta`, `Atlas/AtlasBeta.entitlements`) nach `build/Atlas Beta.app`. Sie legt ihre Daten unter `~/Library/Application Support/Atlas Beta/` ab (`Atlas/App/MacBeta.swift` setzt `ATLAS_TEST_STORE`, bevor ein Speicher geöffnet wird) und gleicht wie die iPhone-Beta über die iCloud-Entwicklungsumgebung ab. Mac-Beta und iPhone-Beta sehen also dieselben Testdaten.
 
@@ -102,20 +109,23 @@ Alle Bereiche gleichen über iCloud ab ([SYNC.md](SYNC.md)). Die Fachregeln lieg
 - Tägliche Sicherung der aktiven Mac-Datenbanken nach `~/Projekte/Atlas-Backup/Mac-Datenbanken/<Datum>/` (30 Tage). `DailyBackup` prüft beim Start, Aktivieren und stündlich; fehlgeschlagene Kopien werden wiederholt. `DatabaseBackup` erzeugt lesbare SQLite-Snapshots und prüft deren Integrität, bevor der Tagesordner veröffentlicht wird. Die App muss für die Sicherung laufen; Time Machine muss den Zielordner tatsächlich einschließen. Abgleichsdatenbank und vorhandene Kontobindungsdatei mitgesichert. Beta und isolierte Prüfspeicher sind ausgeschlossen. Die alte Notizdatei bleibt unverändert erhalten und ist nicht mehr Teil der täglichen Sicherung.
 
 ```sh
-swift test --filter AtlasCloudLogicTests   # Abgleich aller Bereiche, Konflikte, Transaktionen und Neustart
+ATLAS_NOTES_OFFLINE=1 swift test --filter AtlasCloudLogicTests   # Abgleich aller Bereiche, Konflikte, Transaktionen und Neustart
 ```
 
 ## Fachlogik prüfen
 
 ```sh
-CLANG_MODULE_CACHE_PATH=/private/tmp/AtlasModuleCache \
-ATLAS_IMPORT_FIXTURE="$PWD/local-data/imports/rosies-tagebuch-2026-09-22.json" \
-swift test --disable-sandbox --scratch-path /private/tmp/AtlasLogic-tests
+# In einer eigenen Shell mit einem leeren Prüfordner arbeiten.
+export ATLAS_NOTES_OFFLINE=1
+export ATLAS_TEST_STORE="$(mktemp -d /private/tmp/Atlas-Tests.XXXXXX)/atlas"
+unset ATLAS_IMPORT_FIXTURE
+swift test --filter 'SyncEngineTests|HealthTextReaderTests'
 ```
 
-Die Rundlauftests aller fünf Bereiche liegen in `Tests/AtlasCloudLogicTests/` und verwenden dieselbe lokale `FakeCloud`. Für die mehrseitige Belegerkennung auf dem Mac läuft `swift test --filter HealthTextReaderTests` mit künstlichen Seiten.
-
-Ohne `ATLAS_IMPORT_FIXTURE` wird der echte Importfall ausgelassen. Übrige Tests nutzen isolierte temporäre Daten. Geprüft werden insbesondere Vorschläge/manuelle Fixierungen, abgeschlossene Snapshots, Planänderungen, Fehler beim Schreiben, Import/Wiederherstellung, Schemawechsel, Medikamentenkorrekturen sowie Kalender-/Uhrzeitgrenzen.
+Die Abgleichstests aller fünf Bereiche nutzen eine gemeinsame lokale `FakeCloud`.
+`HealthTextReaderTests` prüft künstliche PDF-Seiten, leere Rückseiten, Kamerabilder und ein gedrehtes Foto.
+Ohne `ATLAS_IMPORT_FIXTURE` bleibt der optionale Importtest deaktiviert. Für Importtests nur künstliche
+Exporte oder ausdrücklich freigegebene Prüfkopien unter `/private/tmp/` verwenden.
 
 Pflege: `swift test --disable-sandbox --filter AtlasCareLogicTests`; Prüfdaten für die Bedienprüfung erzeugt `CARE_CHECK_SEED=/private/tmp/<Ordner>/pflege.sqlite swift test --disable-sandbox --filter CareCheckSeed` (nur unter `/private/tmp`); Mac-Prüfkopie liest sie als `<ATLAS_TEST_STORE>.pflege.sqlite`, der Simulator über `SIMCTL_CHILD_ATLAS_CARE_STORE`. Startargumente: Mac `-atlas-page pflege|gewicht`, iPhone `-sheet weigh`.
 
@@ -131,7 +141,7 @@ Gassi: `swift test --disable-sandbox --filter AtlasGassiLogicTests` ([GASSI.md](
 Einen eigenen Prüfspeicher vorbereiten und über das Startskript öffnen:
 
 ```sh
-ATLAS_TEST_STORE=/private/tmp/atlas-ui-check/feeding.json ./script/build_and_run.sh --verify
+ATLAS_NOTES_OFFLINE=1 ATLAS_TEST_STORE="$(mktemp -d /private/tmp/Atlas-UI.XXXXXX)/feeding.json" ./script/build_and_run.sh --verify
 ```
 
 Ein noch nicht vorhandener Pfad startet leer. Für historische Abläufe eine Kopie der Nutzerdatei verwenden; die Kopfzeile muss „Prüfkopie“ zeigen. Vorher/nachher Prüfsummen des Originals vergleichen. Anschließend Test-App beenden und `build/Atlas.app` regulär ohne Testvariable öffnen. Native Bedienung über Computer Use, nicht AppleScript. Shell-Sandboxfehler bei Xcode-Makros oder App-Start nicht als Codefehler deuten.
@@ -150,7 +160,7 @@ Ein noch nicht vorhandener Pfad startet leer. Für historische Abläufe eine Kop
   `xcrun devicectl device copy from --device <UDID> --domain-type appDataContainer --domain-identifier org.example.Atlas.iPhonePrototype --source "Library/Application Support/<Bereich>/<datei>.sqlite" --destination local-data/backups/iPhone-vor-update-<Zeit>/`
   (Bereiche Rosie, Gassi, Pflege, Privat, Gesundheit), danach `pragma integrity_check` und `SHA256SUMS`. Absturzberichte:
   `xcrun devicectl device info files --device <UDID> --domain-type systemCrashLogs`.
-- Nach größeren Runden Build-Ordner (`/private/tmp/Atlas*-build`, `AtlasLogic-tests*`) löschen; die Platte ist knapp.
+- Nach größeren Arbeiten nur die selbst erzeugten temporären Build- und Testordner unter `/private/tmp/` entfernen. Zuvor laufende Builds und fremde Änderungen prüfen. In `build/` können neben den Apps Exporte liegen. `local-data/` immer erhalten.
 
 ## MCP-Server für Claude
 

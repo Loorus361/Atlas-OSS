@@ -1,34 +1,33 @@
 # Atlas
 
-Persönliche native App für Mac und iPhone, die Informationen aus mehreren Lebens- und Arbeitsbereichen bündelt.
-Spezial-Apps, die zu aufwendig nachzubauen wären, werden angebunden statt nachgebaut. Seit 26. September 2026 produktiv mit echten Daten.
+Atlas bündelt Rosie, Privat und Gesundheit auf Mac und iPhone. Einträge lassen sich offline erfassen und später über iCloud abgleichen.
 
 **Bereiche:** Rosie (Fütterung, Medikamente, Gassi, Pflege, Gewicht, Erinnerungen), Privat (Einnahmen-Tracker,
-eigenes Gewicht, Routinen), Gesundheit (Arztrechnungen, Beihilfe, Barmenia). Jeder
-Bereich hat eine eigene lokale Datenbank (SQLite/GRDB); Mac und iPhone gleichen über iCloud ab ([SYNC.md](docs/SYNC.md)).
+eigenes Gewicht, Routinen), Gesundheit (Arztrechnungen, Beihilfe, Barmenia). Die fünf lokalen Datenbanken für Rosie, Gassi, Pflege, Privat und Gesundheit nutzen SQLite mit GRDB. [So funktioniert der Geräteabgleich](docs/SYNC.md).
 Ein rein lesender MCP-Server in der Mac-App gibt KI-Programmen auf demselben Mac Zugriff ([Entwicklung](docs/ENTWICKLUNG.md#mcp-server-für-claude)); Status, Schalter und Protokoll stehen in den Einstellungen der Mac-App.
 
 Aufgaben, Ideen und offene Entscheidungen stehen als [Issues](https://github.com/Loorus361/Atlas-OSS/issues), geordnet im
-[Projekt „Atlas“](https://github.com/Loorus361/Atlas-OSS). Anschluss und offene Prüfungen: [Übergabe](docs/UEBERGABE.md).
+[Projekt „Atlas“](https://github.com/Loorus361/Atlas-OSS). Offene Prüfungen in der [Übergabe](docs/UEBERGABE.md).
 
-## Starten
+## Bauen und starten
 
 ```sh
-./script/build_and_run.sh          # Mac-App bauen und starten
-./script/install_iphone.sh beta    # Atlas Beta auf iPhone
+./script/build_and_run.sh               # Mac-App bauen und starten
+./script/build_and_run.sh --build-only  # Mac-App aktualisieren, ohne sie zu starten
+./script/install_iphone.sh beta         # Atlas Beta auf iPhone aktualisieren
 ```
 
-Details, Prüfwege und Beta: [ENTWICKLUNG.md](docs/ENTWICKLUNG.md).
+Die [Entwicklungsanleitung](docs/ENTWICKLUNG.md) beschreibt die Prüfwege und die Sicherung vor einem Update der regulären iPhone-App.
 
 ## Orientierung
 
 | Datei / Ordner | Zweck |
 | --- | --- |
 | [AGENTS.md](AGENTS.md) | Arbeitsregeln |
-| [docs/UEBERGABE.md](docs/UEBERGABE.md) | Aktueller Anschluss, Offenes, Sicherungen |
+| [docs/UEBERGABE.md](docs/UEBERGABE.md) | Offene Prüfungen und Entscheidungen |
 | [docs/ENTWICKLUNG.md](docs/ENTWICKLUNG.md) | Aufbau, Build, Beta, Tests, Prüfwege, Werkzeuge |
 | [docs/SYNC.md](docs/SYNC.md) | Geräteabgleich über iCloud: Aufbau und Regeln |
-| [docs/DATEN-UND-FACHLOGIK.md](docs/DATEN-UND-FACHLOGIK.md) | Speicher, Übernahmen, Fütterung, Medikamente |
+| [docs/DATEN-UND-FACHLOGIK.md](docs/DATEN-UND-FACHLOGIK.md) | Speicher, Sicherungen, Übernahmen, Fütterung, Medikamente |
 | [docs/GASSI.md](docs/GASSI.md) | Gassi: Fachregeln, GPS, Routenkorrektur, Live Activity |
 | [docs/PFLEGE-UND-GEWICHT.md](docs/PFLEGE-UND-GEWICHT.md) | Pflegeaufgaben und Gewicht (Rosie) |
 | [docs/PRIVAT.md](docs/PRIVAT.md) | Privat: Einnahmen-Tracker, eigenes Gewicht, Rhythmus |

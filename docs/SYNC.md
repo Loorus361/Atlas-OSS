@@ -1,7 +1,7 @@
 # Geräteabgleich
 
-Mac und iPhone gleichen über iCloud ab (Carlos, 20. Oktober 2026, #102; ersetzt den früheren eigenen Server). Zugang von
-außen (KI, andere Dienste) nur über den MCP-Server in der Mac-App; er sieht den zuletzt abgeglichenen Mac-Stand.
+Mac und iPhone gleichen die fünf lokalen Datenbanken über die private iCloud-Datenbank ab.
+Der rein lesende [MCP-Server](ENTWICKLUNG.md#mcp-server-für-claude) zeigt den zuletzt auf dem Mac verfügbaren Stand.
 
 ## Grundsätze
 
@@ -15,10 +15,10 @@ außen (KI, andere Dienste) nur über den MCP-Server in der Mac-App; er sieht de
 
 ## Aufbau
 
-Die früheren Serverfunktionen `push_*` sind auf dem Gerät nachgebildet (`AtlasCloud/Rules/`, je Bereich eine Datei):
-gleiche Antworten (`ok`, `stale`, `conflict`), gleiche Versions-, Lösch- und Konfliktregeln, gleiche Fehlercodes.
-Die Regeln sind seit der Serverabschaltung die einzige Fassung (frühere SQL-Migrationen in der Git-Historie); Rundlauftests je Bereich prüfen Parameter und Antworten. iCloud (CloudKit,
-private Datenbank, Zone „Atlas“, je Zeile ein Datensatz `AtlasRow`) ist nur der Speicher.
+`AtlasCloud/Sync/SyncEngine.swift` koordiniert alle Bereiche. Die Fachregeln in `AtlasCloud/Rules/`
+entscheiden auf dem Gerät, ob eine Änderung übernommen, als veraltet verworfen oder als Konflikt
+gemeldet wird (`ok`, `stale`, `conflict`). CloudKit speichert pro Zeile einen Datensatz vom Typ
+`AtlasRow` in der privaten Zone „Atlas“. Die gemeinsamen Abgleichstests liegen in `Tests/AtlasCloudLogicTests/`.
 
 - **Schreiben:** Entscheidung auf einem vollständig eingelesenen Stand mit gemeinsamer Revisionszeile. Hauptänderung,
   abhängige Änderungen und neue Revision gehen in einem atomaren Batch (`ifServerRecordUnchanged`). Schreibt ein anderes
@@ -44,7 +44,7 @@ private Datenbank, Zone „Atlas“, je Zeile ein Datensatz `AtlasRow`) ist nur 
   Anmerkungen an einzelnen Einträgen bleiben Bestandteil des jeweiligen Bereichs.
 - **Abgelehnte Einträge** – Bei ungültigen Werten (`22023`) laufen die übrigen Bereiche weiter.
   Der Gesamtabgleich bleibt gestört. Konto-, Netz- und Revisionsfehler stoppen den Durchlauf.
-- **Sicherung:** iCloud ist kein Backup; die Mac-App sichert täglich alle Datenbanken ([Entwicklung](ENTWICKLUNG.md#icloud-abgleich)).
+- **Sicherung:** Die Mac-App [sichert täglich](ENTWICKLUNG.md#icloud-abgleich) die aktiven Datenbanken samt Abgleichsstand und Kontobindung. iCloud ersetzt diese Sicherung nicht.
 
 Gerätelokal, nicht abgeglichen: geplante Fütterungen (Vormerkungen), Richtzeiten, private Routinen-Einstellungen,
 Erinnerungen.

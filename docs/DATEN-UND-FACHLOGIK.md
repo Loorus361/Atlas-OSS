@@ -10,12 +10,19 @@ Fütterung und Medikamente liegen in der Rosie-Datenbank und werden zwischen Mac
 - Unbekannte Atlas-Felder/-Versionen und beschädigte Dateien werden abgewiesen. Es entsteht kein leerer schreibbarer Ersatzbestand. Die eingebettete Web-Quelle bleibt dagegen vollständig und bytegetreu einschließlich unbekannter Felder erhalten.
 - Sicherungsexport enthält Importquelle, Pläne, Tage, Einnahmezeiten und Gaben. Wiederherstellung ist nur in einen leeren oder nicht lesbaren Arbeitsstand möglich.
 - Alte App-Versionen dürfen Schema 2 nicht bearbeiten. Wiederherstellung einer alten Sicherung würde spätere Änderungen ausschließen und darf nie automatisch erfolgen.
-- `FeedingWorkspace` übernimmt Änderungen erst nach erfolgreichem Speichern in den sichtbaren Zustand. Medikamente sind eigene Ereignisse, liegen in eigenen Tabellen derselben Rosie-Datenbank.
+- `FeedingWorkspace` übernimmt Änderungen erst nach erfolgreichem Speichern in den sichtbaren Zustand. Medikamentengaben sind eigene Ereignisse und liegen in eigenen Tabellen derselben Rosie-Datenbank.
 
-Private Projektdateien, sämtlich außerhalb von Git:
+Die [tägliche Mac-Sicherung](ENTWICKLUNG.md#icloud-abgleich) umfasst die fünf aktiven Datenbanken,
+das lokale iCloud-Abbild und die vorhandene Kontodatei. Für iPhone gibt es einen eigenen
+[Sicherungsweg vor dem Update](ENTWICKLUNG.md#prüfwege-und-sicherungen).
+
+Private Projektdateien außerhalb von Git
 
 | Ort | Bedeutung |
 | --- | --- |
+| `local-data/backups/iPhone-vor-update-*/` | Geprüfte Datenbankkopien von iPhone mit Prüfsummen |
+| `local-data/backups/vor-icloud-umstellung-20261021-112947/` | Sicherung von Mac und iPhone vor dem iCloud-Umstieg |
+| `local-data/backups/server-final-20261025T110857Z/` | Letzter Datenbankexport des früheren Servers. Ältere Serversicherungen unter `~/Projekte/Atlas-Backup/` |
 | `local-data/imports/rosies-tagebuch-2026-09-22.json` | Unveränderte Importquelle |
 | `local-data/backups/2026-09-22_22-12-35-atlas-feierabend.json` | Sicherung des damaligen echten Nutzerstands, kein aktueller Ersatz |
 | `local-data/imports/Rosie-Gassi-Backup-2026-09-26-233627.json` | Unveränderte Rosie-Gassi-Quelle (107 Runden), dauerhaft aufbewahren |

@@ -4,7 +4,7 @@ Mac: abgenommener Stand. iPhone: Entwurf D „Heute mit Erfassen-Leiste“ in de
 mit Bereichsfarben“, gewählt in #66, umgesetzt in
 #79 und am 12. Oktober 2026 übernommen; die frühere Tab-Oberfläche ist
 entfernt (liegt in Git, Tag `beta-vor-design-d`). App-Symbol: [APP-ICON.md](APP-ICON.md). Entwurfsquelle: `~/Projekte/Atlas-Design/`
-(README mit Entscheidungen, Artboards D1–D18). Brief für den Neuentwurf: [claude-design/](claude-design/00-AUFTRAG.md).
+(README mit Entscheidungen, Artboards D1–D18). Der [ursprüngliche Designauftrag](claude-design/00-AUFTRAG.md) beschreibt auch frühere Funktionen wie eigenständige Notizen und den Bereich „Arbeit“. Für den heutigen Funktionsumfang gilt die [Projektübersicht](../../README.md).
 
 ## Grundsätze
 
