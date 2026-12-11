@@ -101,7 +101,7 @@ struct DRhythmView: View {
             PaperPrimaryButton(title: "Sichern", disabled: !canSave) { save() }
         }
         .onAppear(perform: load)
-        .privateAlert($error)
+        .saveErrorAlert($error)
     }
 
     private var todayText: String {

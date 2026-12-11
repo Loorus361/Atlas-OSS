@@ -27,8 +27,8 @@ struct FeedingDataPage: View {
             Surface {
                 VStack(alignment: .leading, spacing: 16) {
                     Text("Lokaler Arbeitsstand").font(.title2.weight(.semibold))
-                    Text("Fütterungen, Korrekturen und Medikamentengaben werden auf diesem Mac gespeichert. Es findet kein Austausch mit der Web-App statt.")
-                    Text("Lokale Änderungen bleiben erhalten. Für den späteren Wechsel von der Web-App wird die Übernahme gesondert abgestimmt.")
+                    Text("Atlas speichert Fütterungen, Korrekturen und Medikamentengaben zuerst auf diesem Mac.")
+                    Text("Über iCloud gleicht Atlas die Einträge mit dem iPhone ab. Ohne Netz bleiben Änderungen auf dem Mac, bis der Abgleich wieder möglich ist.")
                         .font(.callout).foregroundStyle(Palette.muted)
                     Text("\(workspace.document.days.count) lokal gespeicherte Tage · \(workspace.document.administrations.filter { $0.voidedAt == nil }.count) lokale Medikamentengaben")
                         .font(.callout)

@@ -10,26 +10,24 @@ struct AtlasDashboard: View {
     @Environment(HealthModel.self) private var health
 
     var body: some View {
-        TimelineView(.everyMinute) { context in
-            PageScroll {
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 340), spacing: 18, alignment: .top)], alignment: .leading, spacing: 18) {
-                    rosieCard(at: context.date)
-                    privateCard
-                    healthCard
-                }
+        PageScroll {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 340), spacing: 18, alignment: .top)], alignment: .leading, spacing: 18) {
+                rosieCard
+                privateCard
+                healthCard
             }
         }
     }
 
-    @ViewBuilder private func rosieCard(at now: Date) -> some View {
+    @ViewBuilder private var rosieCard: some View {
         let walks = gassi.walks(on: workspace.today)
-        let due = workspace.document.schedules.filter {
-            $0.applies(to: workspace.today) && $0.isDue(at: now)
-        }.filter { schedule in
-            !workspace.document.administrations.contains { $0.scheduleID == schedule.id && $0.day == workspace.today && $0.voidedAt == nil }
+        let open = workspace.document.schedules.filter { schedule in
+            schedule.applies(to: workspace.today) && !workspace.document.administrations.contains {
+                $0.scheduleID == schedule.id && $0.day == workspace.today && $0.voidedAt == nil
+            }
         }
         let tasks = care.tasks.filter { $0.status.rank < 2 && care.doneToday($0.id) == nil }
-        if workspace.currentPlan != nil || !due.isEmpty || !tasks.isEmpty || !walks.isEmpty
+        if workspace.currentPlan != nil || !tasks.isEmpty || !walks.isEmpty
             || care.loadError != nil || gassi.error != nil {
             dashboardCard("Rosie", symbol: "dog.fill") {
                 HStack(alignment: .top, spacing: 18) {
@@ -42,8 +40,10 @@ struct AtlasDashboard: View {
                 if let day = workspace.activeDay, day.nextMeal != nil {
                     link(day.nextMeal?.name ?? "Fütterung", detail: "\(DisplayFormat.number(day.draftKcal)) kcal vorgeschlagen", to: .rosie(.feeding))
                 }
-                ForEach(due) { schedule in
-                    link(schedule.name, detail: "\(schedule.dueTime) · \(MedicationUnit.display(amount: schedule.amount, unit: schedule.unit))", to: .rosie(.medications))
+                if !open.isEmpty {
+                    TimelineView(.everyMinute) { context in
+                        medicationLinks(open.filter { $0.isDue(at: context.date) })
+                    }
                 }
                 ForEach(tasks) { state in
                     link(state.task.title, detail: CareText.status(state.status), to: .rosie(.care))
@@ -58,6 +58,23 @@ struct AtlasDashboard: View {
                 if let error = gassi.error { warning(error) }
                 Button("Verlauf öffnen") { navigate(.rosie(.history)) }.buttonStyle(.link)
             }
+        } else if !open.isEmpty {
+            // Ohne andere Inhalte erscheint die Karte erst mit der ersten fälligen Gabe.
+            TimelineView(.everyMinute) { context in
+                let due = open.filter { $0.isDue(at: context.date) }
+                if !due.isEmpty {
+                    dashboardCard("Rosie", symbol: "dog.fill") {
+                        medicationLinks(due)
+                        Button("Verlauf öffnen") { navigate(.rosie(.history)) }.buttonStyle(.link)
+                    }
+                }
+            }
+        }
+    }
+
+    private func medicationLinks(_ due: [MedicationSchedule]) -> some View {
+        ForEach(due) { schedule in
+            link(schedule.name, detail: "\(schedule.dueTime) · \(MedicationUnit.display(amount: schedule.amount, unit: schedule.unit))", to: .rosie(.medications))
         }
     }
 

@@ -11,7 +11,7 @@ protocol RosieRow: Codable, Equatable, Sendable, FetchableRecord, PersistableRec
     var pending: Bool { get set }
 }
 
-/// Aktuelle Formatversion der Datensätze. Eine App liest nur, was sie kennt (docs/FUETTERUNG-ABGLEICH.md).
+/// Aktuelle Formatversion der Datensätze. Eine App liest nur, was sie kennt (docs/SYNC.md).
 enum RosieFormat {
     static let current = 1
 }

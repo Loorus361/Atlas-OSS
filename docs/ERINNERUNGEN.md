@@ -1,8 +1,7 @@
 # Erinnerungen
 
 Gemeinsame Grundlage (Issue #57) und erste Anwendung: Rosies Erinnerungen an offenes Futter und
-Medikamente (Issue #58), mehrere frei wählbare Uhrzeiten (Carlos, 05.10.2026). Zweite Anwendung: Routinen in Privat
-(Carlos, 12.10.2026, mit Entwurf D, #79); alle Erinnerungen an einer Stelle in den Einstellungen. Fachregeln für Futter und Medikamente bleiben in [DATEN-UND-FACHLOGIK.md](DATEN-UND-FACHLOGIK.md).
+Medikamente (Issue #58), mehrere frei wählbare Uhrzeiten (Carlos, 05.10.2026). Auch Routinen in Privat und fällige Gesundheitsaufgaben verwenden diese Planung. Alle Erinnerungen stehen in den Einstellungen. Fachregeln für Futter und Medikamente bleiben in [DATEN-UND-FACHLOGIK.md](DATEN-UND-FACHLOGIK.md).
 
 ## Aufbau
 
@@ -14,7 +13,8 @@ Medikamente (Issue #58), mehrere frei wählbare Uhrzeiten (Carlos, 05.10.2026). 
 | Rosie-Anbindung | `AtlasPhone/Rosie/RosieReminders.swift` | Einstellungen und Neuplanung bei Änderungen |
 | Routinen-Fachlogik | `AtlasPrivate/Logic/PrivateReminderCheck.swift` | Reine Funktion „ist die Routine zum Zeitpunkt X offen?“ und Meldungstext |
 | Routinen-Anbindung | `AtlasPhone/Private/PrivateReminders.swift` | Je Routine eine Uhrzeit, Neuplanung bei jeder Änderung des Privat-Stands |
-| Oberfläche D | `AtlasPhone/DesignD/Einstellungen/DRemindersView.swift` | Einstellungen → Erinnerungen: Abschnitte Rosie und Routinen |
+| Gesundheit | `AtlasPhone/Health/HealthReminders.swift` | Eine tägliche Uhrzeit für fällige Aufgaben im Bereich Gesundheit |
+| Oberfläche D | `AtlasPhone/DesignD/Einstellungen/DRemindersView.swift` | Einstellungen → Erinnerungen: Abschnitte Rosie, Routinen und Gesundheit |
 
 Ein weiterer Bereich (Pflege #3, Kündigungsalarm #52) braucht nur eine eigene Offen-Funktion, eigene Optionen bzw.
 `ReminderDefinition`s mit Kennungen „<bereich>.…“ und eine kleine Anbindung wie `RosieReminders`; Planung und Zustellung
@@ -23,8 +23,8 @@ Regeln (alle n Tage, Wochentage, Frist) kommen als Fälle von `ReminderRule` hin
 
 ## Technische Entscheidung
 
-- **Lokale Systembenachrichtigungen, kein Server/Push.** Push bräuchte Serverdienst, Zertifikate und eine
-  Signierungsänderung, ohne dass der Abend-Fall es erfordert.
+- **Lokale Systembenachrichtigungen.** iOS stellt die vorab geplanten Erinnerungen ohne Netz zu.
+  Stille iCloud-Mitteilungen dienen dem Geräteabgleich und können dadurch die lokale Planung aktualisieren.
 - **Nur das iPhone stellt zu.** Der Mac plant keine Erinnerungen, damit nichts doppelt erscheint; eine Einstellung
   am Mac gibt es deshalb nicht.
 - **Mehrere Erinnerungen, je eigene Kennung.** Jede Erinnerung hat eine stabile, von der Uhrzeit unabhängige Kennung
@@ -40,10 +40,10 @@ Regeln (alle n Tage, Wochentage, Frist) kommen als Fälle von `ReminderRule` hin
   (Fütterung/Gabe erfasst, korrigiert, entfernt; Vormerkung; Pläne/Einnahmezeiten oder Erledigungen vom Mac über den
   Abgleich), Einstellungsänderung und Tageswechsel (Kalendertag und Futtertag). Gleiche Kennung ersetzt, nicht mehr
   gewünschte eigene Kennungen werden entfernt; dadurch keine Doppelten.
-- **iOS-Grenze 64 wartende Meldungen je App.** Die Bereiche teilen sich 56 (`ReminderPlanner.areaBudget`) in festen
+- **iOS-Grenze 64 wartende Meldungen je App.** Rosie und Routinen teilen sich 56 (`ReminderPlanner.areaBudget`) in festen
   Anteilen, damit die Reihenfolge der Neuplanung keinen Bereich verdrängt: Rosie 36 (`rosieShare`), Routinen 20
   (`privateShare`), jeweils verringert um bereits wartende fremde Meldungen (andere Bereiche, Prüfinstanz im
-  Simulator). Rosie: bis 5 aktive Erinnerungen je 7 Tage Vorlauf, darüber weniger (12, die Höchstzahl, je 3 Tage);
+  Simulator). Gesundheit nutzt bis zu sieben weitere Plätze aus der Reserve. Rosie: bis 5 aktive Erinnerungen je 7 Tage Vorlauf, darüber weniger (12, die Höchstzahl, je 3 Tage);
   Routinen: bis 2 je 7 Tage, darüber weniger. Kürzerer
   Vorlauf heißt: Die App muss entsprechend öfter geöffnet werden oder im Hintergrund laufen.
 - **Höchstens eine Meldung je Erinnerung und Tag.** Ein Protokoll für Rosies Erinnerungen (`ReminderLedger`, lokal
@@ -54,8 +54,8 @@ Regeln (alle n Tage, Wochentage, Frist) kommen als Fälle von `ReminderRule` hin
   Pläne, Einnahmezeiten oder Gaben in neuerem Format, bleibt die bisherige Planung stehen (unbekannt ist nicht
   „nichts offen“). Wartende Meldungen gelöschter oder ausgeschalteter Erinnerungen werden trotzdem entfernt.
 - **Hintergrundaktualisierung (`BGAppRefreshTask`, Info.plist-Modus „fetch“, keine Entitlement-Änderung).** Verlängert
-  das Planungsfenster, wenn die App länger nicht geöffnet wird; liest nur den lokalen Stand, gleicht nicht mit dem
-  Server ab. iOS entscheidet selbst, ob und wann sie läuft; die Erinnerung hängt nicht davon ab.
+  das Planungsfenster, wenn die App länger nicht geöffnet wird; liest nur den lokalen Stand, startet keinen
+  iCloud-Abgleich. iOS entscheidet selbst, ob und wann sie läuft; die Erinnerung hängt nicht davon ab.
 
 ## Verhalten
 
@@ -68,14 +68,14 @@ Regeln (alle n Tage, Wochentage, Frist) kommen als Fälle von `ReminderRule` hin
   (`reminders.rosie.reminders`) übernommen: Schalter, Uhrzeit, Futter/Medikamente und Kennung `rosie.daily`; das
   Protokoll ebenso. Die alte Einstellung bleibt unverändert liegen. Ohne frühere Einstellung: aus, eine Erinnerung um 20:00.
 - **Einstellungen (Entwurf D):** Heute → Einstellungen → „Erinnerungen“ mit den Abschnitten Rosie (Schalter „Futter und
-  Medikamente“ und Uhrzeiten wie unten) und Routinen (je Routine Schalter und Uhrzeit, Standard 20:00). Die Seite einer
+  Medikamente“ und Uhrzeiten wie unten) sowie Routinen (je Routine Schalter und Uhrzeit, Standard 20:00) und Gesundheit. Die Seite einer
   Routine und die Gewichtsseite zeigen die Uhrzeit und führen dorthin.
 - **Rosie-Abschnitt:** Schalter „Futter und Medikamente“, darunter die Uhrzeiten
   (nach Uhrzeit sortiert, mit Auswahl als Text), Wischen zum Löschen, „Erinnerung hinzufügen“ (erste freie Uhrzeit aus
   20:00, 14:00, 08:00). Antippen öffnet eine Seite mit Uhrzeit, Futter, Medikamente und „Erinnerung löschen“.
 - **Verweigerte Berechtigung:** Es wird nichts zugestellt. Die Seite Erinnerungen zeigt „Mitteilungen für Atlas sind
   ausgeschaltet“ und einen Link zu den Mitteilungseinstellungen. Die Abfrage erscheint einmalig beim Einschalten.
-- **Antippen:** öffnet Atlas auf „Heute“ (offene Fütterung, fällige Medikamente bzw. fällige Routinen).
+- **Antippen:** öffnet Atlas auf „Heute“ (offene Fütterung, fällige Medikamente, Routinen und Gesundheitsaufgaben).
 - **Tageswechsel, Zeitzone, Sommerzeit:** Uhrzeit und Tage gelten in Berliner Zeit wie alle Rosie-Regeln, auch wenn das
   iPhone in einer anderen Zeitzone ist. Die Meldung wird als absoluter Zeitpunkt geplant. Bei Zeitumstellung bleibt die
   Wanduhrzeit (20:00 bleibt 20:00); eine Uhrzeit in der Frühjahrslücke (02:00–02:59) gilt an diesem Tag zur nächsten

@@ -67,7 +67,7 @@ struct DIntakeSheet: View {
                 amountFocused = showsAmount
             }
         }
-        .privateAlert($error)
+        .saveErrorAlert($error)
     }
 
     private func store() throws {
@@ -149,7 +149,7 @@ struct DTrackerSheet: View {
             title = editing.title; unit = editing.unit ?? ""; amount = editing.defaultAmount.map(PrivateText.number) ?? ""
             withAmount = editing.unit != nil || editing.defaultAmount != nil
         }
-        .privateAlert($error)
+        .saveErrorAlert($error)
     }
 
     private func field(_ label: String, _ prompt: String, text: Binding<String>) -> some View {

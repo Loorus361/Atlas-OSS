@@ -8,10 +8,15 @@ final class GassiArchive {
     let store: GassiStore?
     private(set) var walks: [GassiWalk] = []
     private(set) var error: String?
-    /// Steigt bei jeder Speicheränderung; Ansichten, die Strecke oder Karte lesen, hängen daran.
-    private(set) var revision = 0
-    /// Strecke und Kartenlinie je Runde; bei jeder Speicheränderung verworfen.
-    @ObservationIgnored private var geometryCache: [UUID: GassiGeometry] = [:]
+    /// Änderungen der Runde selbst können auch ohne neue GPS-Punkte die Auswertung ändern.
+    private struct CachedRoute {
+        let drawn: Bool
+        let accuracy: Double
+        let pauses: [GassiPause]
+        let geometry: GassiGeometry
+    }
+    private var stamps: [UUID: GassiRouteStamp] = [:]
+    @ObservationIgnored private var geometryCache: [UUID: CachedRoute] = [:]
     @ObservationIgnored private var observation: Task<Void, Never>?
 
     static func makeDefault() -> GassiArchive {
@@ -40,9 +45,13 @@ final class GassiArchive {
     private func reload() {
         guard let store else { return }
         do {
-            geometryCache = [:]
-            revision += 1
-            walks = try store.walks()
+            let current = try store.walks()
+            let next = try store.routeStamps()
+            if next != stamps {
+                geometryCache = geometryCache.filter { id, _ in next[id] != nil && next[id] == stamps[id] }
+                stamps = next
+            }
+            if current != walks { walks = current }
             error = nil
         } catch {
             self.error = error.localizedDescription
@@ -55,20 +64,18 @@ final class GassiArchive {
     }
 
     func geometry(_ walk: GassiWalk) -> GassiGeometry {
-        _ = revision
-        if let cached = geometryCache[walk.id] { return cached }
-        guard walk.routeRequested, let store else { return .none }
+        guard walk.routeRequested, let store, let stamp = stamps[walk.id], !stamp.deleted else { return .none }
+        let accuracy = walk.effectiveRouteMaxAccuracyMeters
+        if let cached = geometryCache[walk.id], cached.drawn == walk.hasDrawnRoute,
+           cached.accuracy == accuracy, cached.pauses == walk.pauses { return cached.geometry }
         // Eine nicht lesbare Route zeigt keine Strecke statt einer erfundenen.
-        let value: GassiGeometry
-        if let route = (try? store.route(walk.id)) ?? nil {
-            let derived = route.estimatedGeometry(for: walk)
-            value = GassiGeometry(distanceMeters: derived.distanceMeters, segments: derived.segments.map {
-                $0.map { CLLocationCoordinate2D(latitude: $0.latitude, longitude: $0.longitude) }
-            }, dwells: walk.dwells(in: route))
-        } else {
-            value = .none
-        }
-        geometryCache[walk.id] = value
+        guard let route = try? store.route(walk.id) else { return .none }
+        let derived = route.estimatedGeometry(for: walk)
+        let value = GassiGeometry(distanceMeters: derived.distanceMeters, segments: derived.segments.map {
+            $0.map { CLLocationCoordinate2D(latitude: $0.latitude, longitude: $0.longitude) }
+        }, dwells: walk.dwells(in: route))
+        geometryCache[walk.id] = CachedRoute(drawn: walk.hasDrawnRoute, accuracy: accuracy,
+                                              pauses: walk.pauses, geometry: value)
         return value
     }
 }

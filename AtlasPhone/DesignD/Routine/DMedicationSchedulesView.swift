@@ -101,7 +101,7 @@ struct DMedicationScheduleEditor: View {
         } message: {
             Text("\(original?.name ?? "Das Medikament") und alle zugehörigen Einnahmezeiten werden entfernt. Es wurden noch keine Gaben erfasst.")
         }
-        .feedingErrorAlert($error)
+        .saveErrorAlert($error)
         .onAppear(perform: load)
     }
 

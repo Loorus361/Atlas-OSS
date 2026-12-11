@@ -260,7 +260,7 @@ struct DHealthBonusView: View {
             Button("Entfernen", role: .destructive) { save(remove: true) }
             Button("Abbrechen", role: .cancel) { editingYear = nil }
         }
-        .privateAlert($error)
+        .saveErrorAlert($error)
     }
 
     private func save(remove: Bool = false) {

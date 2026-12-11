@@ -57,7 +57,7 @@ struct DHealthSubmissionSheet: View {
             }
         } message: { Text("Die Rechnungen gelten dann bei diesem Kostenträger wieder als nicht eingereicht.") }
         .onAppear(perform: load)
-        .privateAlert($error)
+        .saveErrorAlert($error)
     }
 
     private var payers: [HealthPayer] { editing.map { [$0.payer] } ?? target.payers }
@@ -65,14 +65,7 @@ struct DHealthSubmissionSheet: View {
     /// Offen beim gewählten Kostenträger, dazu bereits gewählte und bei Bearbeitung die enthaltenen Rechnungen.
     private var candidates: [HealthInvoiceStatus] {
         health.statuses.filter { status in
-            selected.contains(status.id) || payers.contains { payer in
-                status.claims(payer).contains { claim in
-                    switch claim {
-                    case .notSubmitted, .held, .due: true
-                    default: false
-                    }
-                } || status.isResubmittable(to: payer)
-            }
+            selected.contains(status.id) || payers.contains { status.isSubmittable(to: $0) }
         }
     }
 
@@ -223,13 +216,13 @@ struct DHealthDecisionSheet: View {
             amounts = [:]; reasons = [:]
             selected = waitingInvoices.map(\.id).filter { invoiceIDs.contains($0) || invoiceIDs.isEmpty }
         }
-        .privateAlert($error)
+        .saveErrorAlert($error)
     }
 
     /// Rechnungen, die beim Kostenträger auf einen Bescheid warten.
     private var waitingInvoices: [HealthInvoiceStatus] {
         health.statuses.filter { status in
-            status.claims(chosenPayer).contains { if case .submitted = $0 { true } else { false } }
+            status.isAwaitingDecision(from: chosenPayer)
         }
     }
 

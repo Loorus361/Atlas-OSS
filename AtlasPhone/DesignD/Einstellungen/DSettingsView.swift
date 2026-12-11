@@ -7,11 +7,13 @@ struct DSettingsView: View {
     @Environment(DNavigation.self) private var nav
     @Environment(RosieReminders.self) private var rosieReminders
     @Environment(PrivateReminders.self) private var privateReminders
+    @Environment(HealthReminders.self) private var healthReminders
     @AppStorage(DAreaOrder.storageKey) private var orderRaw = DAreaOrder.defaultValue
 
     /// „Aus“ oder Anzahl aktiver Erinnerungen über alle Bereiche.
     private var reminderSummary: String {
         let count = rosieReminders.definitions.filter(\.isEnabled).count + privateReminders.definitions.count
+            + (healthReminders.hasEnabled ? 1 : 0)
         return count == 0 ? "Aus" : "\(count) aktiv"
     }
 
@@ -61,7 +63,7 @@ struct DSettingsView: View {
             } header: {
                 Text("Abgleich")
             } footer: {
-                Text("Futterplan und Pflegeaufgaben werden am Mac eingerichtet.")
+                Text("Atlas gleicht die Einträge über iCloud mit dem Mac ab.")
             }
             .listRowBackground(Paper.card)
         }

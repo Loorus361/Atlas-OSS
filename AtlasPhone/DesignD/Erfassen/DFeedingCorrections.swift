@@ -256,6 +256,6 @@ struct DScheduledFeedingSheet: View {
         } message: {
             Text("Diese Fütterung wird nicht automatisch eingetragen.")
         }
-        .feedingErrorAlert($error)
+        .saveErrorAlert($error)
     }
 }

@@ -49,7 +49,7 @@ struct DCareTaskForm: View {
         }
         .presentationDetents([.large])
         .environment(\.timeZone, CareDay.calendar.timeZone)
-        .careAlert($error)
+        .saveErrorAlert($error)
         .onAppear {
             guard !loaded else { return }; loaded = true
             guard let original else { return }

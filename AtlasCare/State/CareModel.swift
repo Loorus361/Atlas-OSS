@@ -55,7 +55,9 @@ final class CareModel {
         loadError = errors.isEmpty ? nil : errors.joined(separator: "\n")
     }
     func refreshDay(now: Date = .now) {
-        today = CareDay.string(now)
+        let day = CareDay.string(now)
+        guard day != today else { return }
+        today = day
         guard let store else { return }
         do { apply(try store.snapshot()) } catch { loadError = error.localizedDescription }
     }

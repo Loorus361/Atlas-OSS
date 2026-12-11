@@ -6,7 +6,8 @@ options:
     macOS: "27.0"
     iOS: "27.0"
 # Beta: zweite Bauvariante („Atlas Beta“, Issue #12) mit eigener Bundle-ID, eigenem Speicher und Abgleich über die
-# iCloud-Entwicklungsumgebung (Issue #102), nie mit den echten Daten. Am Mac legt die Beta ihre Daten unter
+# iCloud-Entwicklungsumgebung (Issue #102). Die Beta kann Kopien aus Atlas enthalten, schreibt aber nicht in den
+# Produktionsbestand. Am Mac legt sie ihre Daten unter
 # „Application Support/Atlas Beta“ ab (Atlas/App/MacBeta.swift).
 configs:
   Debug: debug
@@ -107,7 +108,7 @@ targets:
       gatherCoverageData: false
       testTargets: [AtlasPhoneTests]
   AtlasPhoneTests:
-    # Kleine Tests der iPhone-Oberflächenlogik (Verlaufsfilter #105); laufen im Simulator mit der App als Wirt.
+    # Tests mit App als Wirt. Auf Carlos’ Mac nur auf ausdrücklichen Wunsch im Simulator ausführen.
     type: bundle.unit-test
     platform: iOS
     sources: [Tests/AtlasPhoneTests]

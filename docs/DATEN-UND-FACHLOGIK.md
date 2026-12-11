@@ -10,7 +10,7 @@ Fütterung und Medikamente liegen in der Rosie-Datenbank und werden zwischen Mac
 - Unbekannte Atlas-Felder/-Versionen und beschädigte Dateien werden abgewiesen. Es entsteht kein leerer schreibbarer Ersatzbestand. Die eingebettete Web-Quelle bleibt dagegen vollständig und bytegetreu einschließlich unbekannter Felder erhalten.
 - Sicherungsexport enthält Importquelle, Pläne, Tage, Einnahmezeiten und Gaben. Wiederherstellung ist nur in einen leeren oder nicht lesbaren Arbeitsstand möglich.
 - Alte App-Versionen dürfen Schema 2 nicht bearbeiten. Wiederherstellung einer alten Sicherung würde spätere Änderungen ausschließen und darf nie automatisch erfolgen.
-- `FeedingWorkspace` übernimmt Änderungen erst nach erfolgreichem Speichern in den sichtbaren Zustand. Medikamente sind eigene Ereignisse, verwenden derzeit dieselbe Steuerung und Datei.
+- `FeedingWorkspace` übernimmt Änderungen erst nach erfolgreichem Speichern in den sichtbaren Zustand. Medikamente sind eigene Ereignisse, liegen in eigenen Tabellen derselben Rosie-Datenbank.
 
 Private Projektdateien, sämtlich außerhalb von Git:
 
@@ -59,7 +59,7 @@ Einmalig mit dem Übernahmeprogramm `RosieWebImport` (inzwischen entfernt, liegt
 - Abgeschlossene Mahlzeiten bewahren Mengen, damalige Energiegehalte und IDs. Eine Planänderung ab heute verändert nur offene Mahlzeiten. Explizite Mengenkorrekturen gleichen andere Mengen nicht automatisch aus.
 - Energieversionen gelten nach Datum. Fehlende oder uneindeutige Werte werden nicht geraten. Alte Gramm-Pläne bleiben lesbar, sind aber nicht vollständig nachgerechnet oder bearbeitbar.
 - Der Planeditor verteilt Anteile proportional auf 100 % mit Hundertstelprozent-Rundung. Entfernen einer Sorte erhält die übrigen Identitäten. Diese Funktion wurde für Atlas ergänzt.
-- Derselbe Mahlzeitabschluss darf nicht zweimal gespeichert werden. Zusätzliche Fütterungen sind nach den geplanten möglich. Am Mac neue Einträge nur für den laufenden Futtertag; am iPhone für jeden Tag bis heute (siehe Futtertag). Korrekturen bearbeiten einen bestehenden Eintrag.
+- Derselbe Mahlzeitabschluss darf nicht zweimal gespeichert werden. Zusätzliche Fütterungen sind nach den geplanten möglich. Am Mac gilt die Erfassungskarte dem laufenden Futtertag. Im Verlauf sind auch Nachträge für frühere Tage möglich. Korrekturen bearbeiten einen bestehenden Eintrag.
 - iPhone „Heute“ zeigt nach allen geplanten Mahlzeiten die zusätzliche Fütterung samt „X von Y kcal gefüttert“ nur bei mehr als 10 % offenem Tagesziel (Issue #50). Der zentrale Schwellenwert liegt in `FeedingRemainder.threshold` (`AtlasRosie/Logic/FeedingRemainder.swift`) und gilt auch für die Futtererinnerung (#58); gerechnet wird mit ungerundeten Kalorien. Offene geplante Mahlzeiten und der Zugang im Bereich Rosie bleiben unabhängig davon erreichbar.
 - Tageszuordnung `Europe/Berlin`. Uhrzeiteingabe prüft Wertebereiche und Sommerzeitlücken; unverändert eingegebene doppelte Herbst-Uhrzeiten behalten ihren ursprünglichen Zeitpunkt.
 
@@ -102,7 +102,7 @@ Zusätzlich zum Futter eine Tagesmenge Wasser in Gramm (Carlos, 28.10.2026): im 
 - iPhone-Erfassung: „Zählt für Heute / Gestern / Datum“. Heute/Gestern behalten „jetzt“ als Zeitpunkt, sofern zulässig; ein früheres Datum ist ein echter Nachtrag mit Uhrzeit nur an jenem Datum (Auswahl entsprechend begrenzt). Vorschlag, offene Mahlzeit und Entwurf gehören zum gewählten Tag; die Schreibprüfung gegen den Stand des Tages verhindert Doppelzählung.
 - Umzuordnen in der iPhone-Korrektur: Kalendertag oder Vortag. Am bisherigen Tag wird die Mahlzeit wieder offen; am Zieltag belegt sie die erste offene geplante Mahlzeit (gespeicherte Fütterungen einschließlich neuerer Formate und Vormerkungen zählen), sonst zählt sie als zusätzliche Fütterung.
 - Vormerkungen (#37) gelten für den laufenden Futtertag bis zu dessen Ende (03:59 am Folgetag). Medikamente bleiben beim Kalendertag. Verlauf ordnet Fütterungen nach Futtertag und zeigt bei abweichendem Kalendertag das tatsächliche Datum (Rosie-Liste und Mac „03.10., 00:30“, iPhone-Verlauf „am 03.10.“).
-- Mac: eigene Erfassungskarte für den Futtertag (`FeedingWorkspace.activeDay`), unabhängig vom gewählten Tag; keine Tagesauswahl beim Erfassen, kein Umzuordnen. Zwischen 0 und 4 Uhr zeigt auch der Tagesverlauf für heute (Seiten Futter und Verlauf) den laufenden Futtertag, gekennzeichnet wie die Karte, darunter nur falls vorhanden die für den Kalendertag gezählten Fütterungen (`historyFeedingDays`; Carlos, 05.10.2026). Korrigieren und Zurücknehmen wirken auf den angezeigten Futtertag; Medikamente und Gassi bleiben beim Kalendertag. Die Karte wechselt um 04:00 über die Minutenprüfung in `AtlasRoot`; eine Bestätigung auf der noch alten Karte wird abgewiesen und gemeldet, die Karte neu berechnet. Futter-Erinnerungen (#58) verwenden `FeedingDayBoundary` ([ERINNERUNGEN.md](ERINNERUNGEN.md)).
+- Mac: eigene Erfassungskarte für den Futtertag (`FeedingWorkspace.activeDay`), unabhängig vom gewählten Tag; Tagesauswahl und Umordnen im Verlauf. Zwischen 0 und 4 Uhr zeigt auch der Tagesverlauf für heute (Seiten Futter und Verlauf) den laufenden Futtertag, gekennzeichnet wie die Karte, darunter nur falls vorhanden die für den Kalendertag gezählten Fütterungen (`historyFeedingDays`; Carlos, 05.10.2026). Korrigieren und Zurücknehmen wirken auf den angezeigten Futtertag; Medikamente und Gassi bleiben beim Kalendertag. Die Karte wechselt um 04:00 über die Minutenprüfung in `AtlasRoot`; eine Bestätigung auf der noch alten Karte wird abgewiesen und gemeldet, die Karte neu berechnet. Futter-Erinnerungen (#58) verwenden `FeedingDayBoundary` ([ERINNERUNGEN.md](ERINNERUNGEN.md)).
 
 Zuständigkeiten: `AtlasRosie/Logic/FeedingDayBoundary.swift` (Grenze und Zulässigkeit), `RosieEdits.swift` (Erfassen/Umzuordnen), `RosieModel.swift` und `FeedingSheets.swift` (iPhone), `FeedingWorkspace.swift` (Mac).
 
@@ -115,12 +115,12 @@ Die Mengen lassen sich wie bisher ändern. Keine Wochentagsregeln, keine Verbind
 
 - Vormerkungen (`ScheduledFeeding`) liegen ausschließlich in der lokalen Rosie-Datenbank des jeweiligen iPhones,
   Tabelle `scheduled_feeding` (Migration v2). Sie erscheinen in Heute und Rosie unter „Vorgemerkt“ und lassen sich
-  vor Fälligkeit ändern oder entfernen. Sie sind noch keine gegebenen Fütterungen: kein Eintrag im Verlauf,
+  vor Fälligkeit ändern oder entfernen. Sie sind noch keine gegebenen Fütterungen: im Verlauf als Vormerkung gekennzeichnet,
   keine verbrauchten Kalorien und keine Änderung von „Letzte Fütterung“ oder Gassi-Ableitungen.
 - Für den nächsten Mengenvorschlag werden ihre Mahlzeitnummer und Kalorien bereits reserviert. Planänderungen
   verändern vorgemerkte Mengen und damalige Energiedichten nicht. Ein veraltetes Erfassungsblatt darf eine
   reservierte Mahlzeit nicht erneut erfassen.
-- Beim Start/Aktivieren und während der Nutzung alle 30 Sekunden trägt das iPhone fällige Vormerkungen nach.
+- Beim Start und beim Aktivieren verarbeitet das iPhone fällige Vormerkungen. Während der Nutzung läuft die Prüfung alle 30 Sekunden, solange Vormerkungen vorliegen. Sonst genügt der Minutentakt für Medikamente und Tageswechsel.
   Maßgeblich bleiben vorgemerkter Tag und Uhrzeit, auch nach Mitternacht oder mehreren Tagen ohne App-Nutzung.
   Erst diese normale Fütterung wird über den vorhandenen Abgleich übertragen. Keine garantierte Ausführung bei
   geschlossener App; automatisches Nachtragen beim nächsten Öffnen ist von Carlos ausdrücklich akzeptiert.
@@ -144,7 +144,7 @@ Zuständigkeiten: `AtlasRosie/Logic/ScheduledFeeding.swift` (Snapshot und Regeln
 - Heute (Atlas Beta, Entwurf D): Die nächste offene Mahlzeit steht erst ab ihrer Richtzeit oben, vorher unter „Später“
   mit „ab hh:mm“ (dort weiter eintragbar). Ohne Richtzeit wie bisher (`showsTodayFeeding`). Vorschläge, Vormerkungen,
   Erinnerungen und Mac bleiben unverändert.
-- **Vorläufig nur auf dem iPhone**, eingerichtet in Atlas Beta (Routine „Richtzeiten“), nicht abgeglichen und nicht im
+- **Vorläufig nur auf dem iPhone**, eingerichtet im Bereich Rosie (Routine „Richtzeiten“), nicht abgeglichen und nicht im
   Sicherungsexport: Der abgeglichene Plan hat kein Feld dafür, `foods` lässt keine Zusatzfelder zu. Lokale
   Tabelle `meal_target_time` (Migration `v3-local-meal-target-times`, Spalten `meal_number`, `format`, `minute`);
   unbekanntes Format gilt als ohne Richtzeit und wird nicht überschrieben. Ältere App-Stände übergehen die Migration.
@@ -166,9 +166,9 @@ Zulässig bleiben der Kalendertag des Zeitpunkts oder sein Vortag; zukünftige E
 
 - Einheiten aus fester Auswahl (`AtlasRosie/Logic/MedicationUnit.swift`): Tablette, Kapsel, Teelöffel, Esslöffel, Messlöffel (Packungslöffel), Tropfen, ml, g, Stück, Beutel; bei Löffeln Füllung ohne Angabe/gestrichen/gehäuft. Gespeichert als Text in der Einzahl (z. B. „gestrichener Messlöffel“), Plural nur in der Anzeige. Die Einheit gehört zum Medikament; Korrekturen ändern nur Uhrzeit und Menge. Ältere Freitexte bleiben lesbar. Am 26. September auf Carlos' Freigabe bereinigt: Magenschonpulver „Löffel“/„Löfflchen“ → „Messlöffel“ (5 Gaben), Phosphatbinder „gestrichene Löffel“ → „gestrichener Messlöffel“ (13 Gaben); Sicherung davor in `local-data/backups/2026-09-26-vor-einheiten-bereinigung/`.
 - Medikamente sind unabhängig von Mahlzeiten. Einnahmeplanung, tatsächliche Gabe, Korrektur und Rücknahme bleiben getrennt. Einzelgaben brauchen weder Zeitplan noch Tageszeitkategorie.
-- Einnahmezeiten haben eine **Uhrzeit** (Issue #84, Carlos 12.10.2026; `MedicationSchedule.dueMinute`, Minuten nach Mitternacht Berlin, Server-Spalte `due_minute` ab Migration 010). Ab ihr gilt die Einnahme als anstehend. Die Tageszeit (`slot`) wird daraus abgeleitet (`MedicationSlot.containing`) und weiter gespeichert, weil Abgleichsregeln und Gaben sie verlangen; maßgeblich ist die Uhrzeit. Einrichten, Ändern, Beenden und Löschen am Mac und am iPhone (Rosie → Medikamente → Einnahmezeiten) über dieselben Regeln (`AtlasRosie/Logic/MedicationScheduleRules.swift`).
+- Einnahmezeiten haben eine **Uhrzeit** (Issue #84, Carlos 12.10.2026; `MedicationSchedule.dueMinute`, Minuten nach Mitternacht Berlin, Abgleichsfeld `due_minute`). Ab ihr gilt die Einnahme als anstehend. Die Tageszeit (`slot`) wird daraus abgeleitet (`MedicationSlot.containing`) und weiter gespeichert, weil Abgleichsregeln und Gaben sie verlangen; maßgeblich ist die Uhrzeit. Einrichten, Ändern, Beenden und Löschen am Mac und am iPhone (Rosie → Medikamente → Einnahmezeiten) über dieselben Regeln (`AtlasRosie/Logic/MedicationScheduleRules.swift`).
 - Ältere Einnahmezeiten ohne Uhrzeit bleiben lesbar und gelten ab der Grenze ihrer Tageszeit (Issue #10): Morgens ab Tagesbeginn, Mittags ab 10:30, Nachmittags ab 13:30, Abends und „Zur Nacht“ ab 17:30 (`MedicationSlot.dueMinute`). Beim Bearbeiten bekommen sie eine Uhrzeit.
-- „Heute“ (iPhone) zeigt nur offene Einnahmezeiten, die anstehen; frühere, noch nicht gegebene bleiben stehen (vergessen ist nicht erledigt), darunter ein Hinweis auf die nächste spätere. Die Mac-Übersicht zeigt den ganzen Tag nach Uhrzeit (Issue #18): anstehende offene mit „Gegeben“, gegebene mit Uhrzeit, spätere grau mit „ab …“.
+- „Heute“ (iPhone) zeigt nur offene Einnahmezeiten, die anstehen; frühere, noch nicht gegebene bleiben stehen (vergessen ist nicht erledigt), darunter ein Hinweis auf die nächste spätere. Die globale Mac-Übersicht zeigt fällige offene Gaben. Die Medikamentenseite zeigt den ganzen Tag nach Uhrzeit (Issue #18): anstehende offene mit „Gegeben“, gegebene mit Uhrzeit, spätere grau mit „ab …“.
 - Doppelprüfung: dasselbe Medikament zur selben Uhrzeit (ältere: zur selben Tageszeit) nicht zweimal im selben Zeitraum; zwei Uhrzeiten in derselben Tageszeit sind erlaubt.
 - Importierte `given_at` bestimmen bestätigte Gaben; `meal_id` bleibt Herkunft. Ohne Zeitstempel keine Bestätigung und aus Mahlzeitnummern keinen Einnahmeplan erfinden.
 - Importierte Namen und eindeutige Plandosierungen dienen als Formularvorgabe, nicht als medizinische Empfehlung. Tageszeiten legt eigene Daten fest.

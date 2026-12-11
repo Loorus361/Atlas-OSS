@@ -62,7 +62,7 @@ struct DWeighSheet: View {
             else { focused = onArm ? .alone : .direct }
         }
         .onChange(of: mode) { focused = onArm ? .alone : .direct }
-        .careAlert($error)
+        .saveErrorAlert($error)
     }
 
     @ViewBuilder private var directSection: some View {
@@ -192,7 +192,7 @@ struct DPrivateWeighSheet: View {
             if let entry { text = WeightText.number(entry.kg); at = entry.measuredAt; note = entry.note ?? "" }
             else { focused = true }
         }
-        .privateAlert($error)
+        .saveErrorAlert($error)
     }
 
     private func store() throws {
@@ -242,7 +242,7 @@ struct DPrivateTargetSheet: View {
         }
         .presentationDetents([.medium, .large])
         .environment(\.timeZone, PrivateDay.calendar.timeZone)
-        .privateAlert($error)
+        .saveErrorAlert($error)
     }
 
     private func save() {

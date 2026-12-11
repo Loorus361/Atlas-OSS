@@ -13,14 +13,14 @@ anderes steht.
   Notiz; die bisherigen Ja/Nein-Felder „Futter vor Gassi“ (nur noch historisch, siehe unten) und „mit Izzy“ als feste
   Felder; Live Activity mit Pause/Weiter und Beenden; Schalter „Gassi“.
 - **Nicht übernommen (vorerst):** frei definierbare eigene Felder und Schnellvermerk, Auswertung,
-  großes Heute-Widget, rundes Sperrbildschirm-Widget, Backup/CSV-Export der App (Server und Serverbackup ersetzen ihn),
+  großes Heute-Widget, rundes Sperrbildschirm-Widget, Backup/CSV-Export der früheren App (Atlas sichert am Mac die lokalen Datenbanken),
   Bearbeitungsfreigabe fünf Minuten nach Rundenende (Atlas bearbeitet im eigenen Blatt; bewusste Handlung genügt).
   Historische Wetterdaten und eigene Felder bleiben unverändert in `extra` erhalten.
 - **Wetter (Issue #76):** historische und neue Snapshots aus `extra.weather` erscheinen im Verlauf und in den
   Rundendetails auf beiden Geräten (Temperatur, Wetterlage; darunter Niederschlag, Wind, Datenstand, Quelle; keine
   Koordinaten). Das Modell, Open-Meteo-Parsing, Ortsregeln und der Zuhause-Cache stammen aus
   RosieGassi (`RosieCore/Weather.swift`, `WeatherHomePreview.swift`); die Start-Erfassung verwendet Atlas-Speicher
-  und den vorhandenen GPS-Strom. Keine weitere Servermigration oder Wetterkopie.
+  und den vorhandenen GPS-Strom. Das Wetter gehört zum abgeglichenen Rundeninhalt.
   Unter Einstellungen → Gassi ist eine eigene ausdrückliche Wetterfreigabe nötig, unabhängig von GPS.
   Sie gilt lokal für neue Runden und die Zuhause-Zeile innerhalb der Rosie-Karte auf Heute. Übertragen wird nur
   die benötigte Koordinate an Open-Meteo, keine Route. Abschalten beendet laufende Abfragen; alte Snapshots bleiben.
@@ -29,7 +29,7 @@ anderes steht.
   Zuhause nutzt den bereits hinterlegten Startpunkt; die Heute-Abfrage läuft nur bei sichtbarer Seite im
   Vordergrund (15 Sekunden Frist, 15 Minuten Cache, manuelles Auffrischen). Wetterfehler blockieren keine Runde.
   Der Mac liest nur gespeicherte Daten. Unbekannte Wetterobjekte und weitere Zusatzfelder werden nicht überschrieben.
-- **Neu in Atlas (Issue #23):** Ja/Nein-Merkmal „mit anderem Hund“ unter „mit Izzy“. Ohne eigene Serverspalte als
+- **Neu in Atlas (Issue #23):** Ja/Nein-Merkmal „mit anderem Hund“ unter „mit Izzy“. Ohne eigenes Abgleichsfeld als
   Schlüssel `with_other_dog` (true/false) im JSON-Objekt `extra` der Runde (`GassiWalkFlag`); fehlt der Schlüssel, ist
   der Wert unbekannt (ältere Runden); neue Runden starten mit „Nein“. Setzen/Zurücksetzen ändert nur diesen Schlüssel, alle übrigen
   bleiben erhalten; ein fremder Werttyp darunter wird nicht überschrieben. Weitere Merkmale: neuer Fall in
@@ -67,7 +67,7 @@ anderes steht.
   reiner Zeitpunktvergleich, Fütterung genau zum Start zählt). Nichts wird gespeichert, deshalb wirken Korrekturen und
   Löschungen sofort. Letzte Fütterung älter als 24 Std. → „Keine in 24 Std. davor“; keine Fütterung bis zum Start
   oder Rosie-Speicher nicht (vollständig) lesbar → „–“ (unbekannt, nicht „nein“). Medikamente zählen nicht. Das Feld `food_before`
-  bleibt in Speicher und Serververtrag unverändert: Neue Runden lassen es leer, gespeicherte Werte alter Runden stehen
+  bleibt in Speicher und Abgleichsformat unverändert: Neue Runden lassen es leer, gespeicherte Werte alter Runden stehen
   weiter als „Futter vor Gassi (erfasst)“ (nur lesend). Runden, die mit der kurzzeitigen Vorbelegung (ab 27.09.)
   angelegt wurden, zeigen dort „Nein“, auch ohne bewusste Angabe; unterscheiden lässt sich das nicht. Keine
   Rückrechnung: alte Werte bleiben, wie sie sind (Carlos, 27.09.).
@@ -92,7 +92,7 @@ anderes steht.
 - Startpunkt zu Hause (Issue #48): Im Bereich Rosie „…“ → Gassi-Aufzeichnung (nur bei „Route aufzeichnen“) „Aktuellen Standort als
   Startpunkt übernehmen“ (nur mit höchstens 20 m Genauigkeit, sonst Hinweis mit erreichter Genauigkeit; Suche bis
   20 s) und „Startpunkt entfernen“. Nur auf dem Gerät (`UserDefaults`, Prüf-Store mit eigener Suite), kein Abgleich,
-  keine Server- oder Schemaänderung. Regeln (`GassiStartPhase`/`GassiHomeStart`, Konstanten dort):
+  keine Änderung am Abgleichsformat. Regeln (`GassiStartPhase`/`GassiHomeStart`, Konstanten dort):
   - Gilt nur für den ersten Sensorstart einer Runde: noch keine gespeicherten Punkte, keine Pause und Sensorstart
     höchstens 10 s nach Rundenstart (nicht nach Fortsetzen oder einem späteren Neustart der App).
   - Ein genauer Fix (≤ 20 m) schlägt den festen Punkt immer: Die Route beginnt dann wie in #44 mit diesem echten
@@ -136,16 +136,16 @@ anderes steht.
   „1,00 km“). Tempo bleibt min/km. Die Widget-Extension kompiliert dafür `AtlasGassi/Display/GassiText.swift` mit.
 - Lokal werden Punkte einzeln angehängt (`gassi_route_point`), nicht die ganze Route neu geschrieben. Mindestabstand
   zweier Punkte 1 ms: Ein erneut gelieferter Messpunkt weicht nach dem Lesen nur um Rundungsreste ab und wurde sonst
-  doppelt gespeichert (Server lehnte die Route ab, 27.09.). Migration `v2-doppelte-routenpunkte` entfernt einmalig
+  doppelt gespeichert und beim Abgleich abgewiesen. Migration `v2-doppelte-routenpunkte` entfernt einmalig
   nur Punkte, die ihrem Vorgänger in Zeit, Ort, Genauigkeit und Segment exakt gleichen (verstandene Formate), und
   stellt die Route zum Hochladen an.
-- Anzeige: Strecke und Karte werden nur neu berechnet, wenn sich der Stempel der Route ändert (Punktzahl,
-  Bearbeitungszeit, Löschvermerk); die Notiz speichert nach 0,7 s Tipppause statt bei jedem Buchstaben.
+- Der Routenstempel enthält Punktzahl, Bearbeitungszeit und Löschvermerk. Eine Notiz ändert ihn nicht.
+  Die App speichert die Notiz nach 0,7 s Tipppause.
 
 ## Routenkorrektur (Issue #70, iPhone)
 
 Eine aufgezeichnete Route nachträglich auf der Karte ausbessern (ungenaues GPS, Linie quer durchs Haus). Nur iPhone;
-der Mac zeigt korrigierte Routen unverändert an, die Mac-Korrektur folgt in #72. Keine Server- oder Schemaänderung.
+der Mac zeigt korrigierte Routen unverändert an, die Mac-Korrektur folgt in #72. Unverändertes Abgleichsformat.
 
 - **Bedienung:** Rundenblatt einer beendeten Runde mit Kartenlinie → „Route korrigieren“ (Vollbild mit großer Karte).
   Die App schlägt höchstens 50 Wegpunkte aus der Kartenlinie vor (bei sehr vielen Teilstücken je Teilstück
@@ -182,10 +182,10 @@ der Mac zeigt korrigierte Routen unverändert an, die Mac-Korrektur folgt in #72
   Abschnitte unter 10 m bleiben gerade. Ohne Weg oder bei einem Umweg (länger als 2,5 × Luftlinie + 50 m) bleibt der
   Abschnitt, wie er ist; ebenso, wenn die Ecken nicht mehr in die Grenze von 10.000 Punkten passen. Schnittstelle `GassiWalkingRouter` (`AtlasPhone/Gassi/Runtime/`), Logik ohne MapKit.
 - **Sichern** (`GassiCorrectionStore`): nur beendete Runden; die beim Öffnen gelesene Route muss noch gespeichert sein
-  (sonst „inzwischen geändert“). Geprüft wie der Serververtrag plus: alle Messzeiten vorhanden, Punkte innerhalb der
+  (sonst „inzwischen geändert“). Geprüft wie beim Abgleich plus: alle Messzeiten vorhanden, Punkte innerhalb der
   Runde. Route wird `pending` mit neuem Bearbeitungszeitpunkt und geht über `push_gassi_route` hoch; die Runde (Zeiten,
   Pausen, Beobachtungen) bleibt unverändert. Strecke ergibt sich aus der vorhandenen Ableitung neu.
-- **Original:** beim ersten Sichern als `local_meta/correction-original.<id>` (Routenformat wie Server) nur auf diesem
+- **Original:** beim ersten Sichern als `local_meta/correction-original.<id>` (Routenformat wie beim Abgleich) nur auf diesem
   Gerät, 7 Tage ab dieser ersten Korrektur; weitere Korrekturen ersetzen es nicht. „Original wiederherstellen“ im
   Rundenblatt (nur solange vorhanden) legt es als neue Fassung zurück (Punkte außerhalb heutiger Rundenzeiten entfallen)
   und entfernt die Aufbewahrung. Abgelaufene Originale löscht der Start der Gassi-Laufzeit. Spätere Korrekturen älterer
@@ -212,7 +212,7 @@ der Mac zeigt korrigierte Routen unverändert an, die Mac-Korrektur folgt in #72
   die Bestätigung gilt nur für die gelesene Rundenversion. Bis dahin wartet das Nachzeichnen. GPS-Routen werden nie
   ersetzt, nur korrigiert.
 - **Kennzeichen:** `entry_kind` (live/manual) und `route_source` (gps/drawn/corrected) an der Runde, lokal Migration
-  `v3-gassi-herkunft`, abgeglichen nach `008-gassi-nachtrag.sql`. Neue
+  `v3-gassi-herkunft`, abgeglichen über `AtlasCloud/Rules/GassiCloudRules.swift`. Neue
   Runden: `live`, mit Aufzeichnung `gps`. Korrektur (#70) setzt `corrected`, „Original wiederherstellen“ die Herkunft
   von vorher. Ältere Runden bleiben NULL = nicht erfasst, ohne Symbol, nie als „aufgezeichnet“ gedeutet. Symbol an
   der Runde (iPhone: Rundenblatt; Mac: Tageszeile und Gassi-Seite): nachgetragen, Route nachgezeichnet
@@ -250,7 +250,7 @@ der Mac zeigt korrigierte Routen unverändert an, die Mac-Korrektur folgt in #72
   `local_meta/rejected.gassi_walks.<id>` aufbewahrt; eine spätere gültige Fassung entfernt den Vermerk.
   Beim Beenden/Korrigieren werden Routenpunkte außerhalb der Runde entfernt, ohne Aufnahmefilter erneut anzuwenden.
 
-Abgleichsregeln (Vorlage `005-gassi-schutz.sql`): Ein Löschvermerk bleibt auch gegen eine neuere Inhaltsänderung einer älteren
+Abgleichsregeln in `GassiCloudRules`: Ein Löschvermerk bleibt auch gegen eine neuere Inhaltsänderung einer älteren
 Offline-Kopie bestehen, eine beendete Runde wird nicht wieder geöffnet, und eine Löschung setzt nur den Löschvermerk
 ohne Inhaltsänderung; das Gerät übernimmt die gespeicherte Fassung. Verwirft der Abgleich eine lokale Löschung, nimmt die App
 Runde und Route gemeinsam zurück (Punkte bleiben); die Route erhält ihren Abgleichsstand von vor der Löschung (`local_meta/route-before-deletion.<id>`), eine noch ausstehende geht also mit ihrem eigenen Bearbeitungszeitpunkt hoch. Eine fehlende oder gelöschte Route blockiert das Beenden nie.
@@ -268,7 +268,12 @@ lokalen Speicher, folgt der Datenbankbeobachtung, Strecke/Kartenlinie je Runde z
 „Gassi“ mit den heutigen Runden, Abschnitt im Verlauf des gewählten Tags (Klick öffnet die Gassi-Seite), Gassi-Seite
 mit Tagesnavigation: je Runde Karte (ohne Scroll-Übernahme), Dauer, Strecke, Tempo, Pausen und Beobachtungen; in
 schmalen Fenstern Karte über den Angaben. Tagessumme nennt die Strecke nur, wenn sie für jede beendete Runde bekannt
-ist. Die Route einer laufenden Runde erscheint erst nach ihrem Ende (so lädt das iPhone hoch).
+ist. Die Route einer laufenden Runde erscheint erst nach ihrem Ende.
+
+`GassiArchive` speichert Kartenlinie, Strecke und Aufenthalte pro Runde zwischen. Geänderte oder
+gelöschte Routen erkennt es an `routeStamps()`. Auch geänderte Pausen, die Genauigkeitsgrenze
+oder ein Wechsel zwischen gezeichneter und aufgezeichneter Route führen zur Neuberechnung.
+Eine geänderte Anmerkung lässt die Geometrie unverändert. Beendete Runden benötigen keinen Timer.
 
 ## Laufzeit auf dem iPhone
 
@@ -285,7 +290,7 @@ ist. Die Route einer laufenden Runde erscheint erst nach ihrem Ende (so lädt da
 
 ## Prüfen
 
-- Paket-Tests: `swift test --disable-sandbox --filter AtlasGassiLogicTests` (Zeiten, GPS-Filter und Startphase,
+- Paket-Tests: `swift test --disable-sandbox --filter "AtlasGassiLogicTests|GassiCloudTests"` (Zeiten, GPS-Filter und Startphase,
   Startpunkt zu Hause, Aufenthalte, Routenkorrektur, Speicher, Abgleich, Aktionsmarken, Abgleichsvertrag).
 - Mac (DEBUG, Prüfkopie offline): Startargumente `-atlas-page gassi|verlauf`, `-atlas-day JJJJ-MM-TT`,
   `-atlas-size BREITExHÖHE`, `-atlas-dark` öffnen Seite, Tag, Fenstergröße und Darstellung ohne Klicken.

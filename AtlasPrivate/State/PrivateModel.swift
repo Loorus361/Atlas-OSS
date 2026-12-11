@@ -90,8 +90,9 @@ final class PrivateModel {
         do { apply(try store.snapshot()) } catch { loadError = error.localizedDescription }
     }
     func refreshDay(now: Date = .now) {
-        today = PrivateDay.string(now)
-        onStateChange?()
+        let day = PrivateDay.string(now)
+        guard day != today else { return }
+        today = day
         guard let store else { return }
         do { apply(try store.snapshot()) } catch { loadError = error.localizedDescription }
     }

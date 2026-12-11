@@ -13,15 +13,15 @@ Aufgaben). Tagesform ist vorerst nicht Teil des Umfangs (#7); Motivation/Lahmhei
 - **Gewicht:** Einträge mit Zeitpunkt, kg und optionaler Notiz; korrigieren und entfernen. Zielgewicht mit
   „gültig ab“; eine Änderung legt eine neue Fassung an und deutet ältere Einträge nicht um. Verlauf als Diagramm
   mit Ziellinie, Abstand zum Ziel.
-- **Wiegen auf dem Arm (iPhone, #24):** Umschaltung „Rosie allein“ / „Auf dem Arm“ im Wiegen-Blatt. Auf dem Arm
+- **Wiegen auf dem Arm (#24):** Umschaltung „Rosie allein“ / „Auf dem Arm“ im Wiegen-Blatt. Auf dem Arm
   werden „Ich allein“ und „Ich mit Rosie“ eingetragen; nur die Differenz wird als gewöhnlicher Gewichtseintrag
   gespeichert (muss positiv sein und die Gewichtsregeln erfüllen), Carlos' eigenes Gewicht nicht. Korrigieren nur
-  direkt. Die zuletzt gewählte Art merkt sich das Gerät. Der Mac bleibt bei direkter Eingabe.
+  direkt. Die zuletzt gewählte Art merkt sich das Gerät.
 - **Verbindung:** Eine Pflegeaufgabe kann „Wiegen“ sein (`records_weight`). Ihr Abhaken öffnet die
   Gewichtseingabe; jeder gespeicherte Gewichtseintrag erledigt alle aktiven Wiegen-Aufgaben am selben Tag mit
   (Erledigung verweist auf den Eintrag), sofern der Gewichtstag nicht vor dem Starttag der Aufgabe liegt. Entfernen des Eintrags nimmt diese Erledigungen zurück. Keine doppelte
   Eingabe.
-- Einrichten (Aufgaben, Intervalle, Zielgewicht) am Mac; iPhone zum Abhaken, Wiegen und Nachsehen.
+- Aufgaben, Intervalle und Zielgewicht lassen sich am Mac und auf dem iPhone einrichten.
 - Nicht umgesetzt: Erinnerungen/Mitteilungen (Carlos, 27.09.: vorerst nicht), Tagesform.
 
 ## Wiegen am Mac
@@ -75,4 +75,5 @@ einem Gültigkeitstag. Die vorhandenen Pflege-/Gewichtstabellen und der bestehen
   je Tabelle.
 - Konfliktregeln: Aufgaben und Zielgewichte versionsgeprüft (wie Pläne: bei Konflikt gilt die gespeicherte Fassung, die
   App meldet es); Erledigungen und Gewichtseinträge Last-Write-Wins (wie Gaben).
+- Änderungen an Aufgaben und Gewichten erscheinen über die Datenbankbeobachtung. Nur ein neuer Kalendertag erfordert eine zusätzliche Neuberechnung der Fälligkeiten.
 - Regeln in `AtlasCloud/Rules/`.

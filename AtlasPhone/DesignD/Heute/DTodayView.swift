@@ -63,25 +63,34 @@ struct DSyncStateRow: View {
     @Environment(DNavigation.self) private var nav
 
     var body: some View {
-        TimelineView(.periodic(from: .now, by: 15)) { context in
-            let snapshot = sync.snapshot
-            if let text = Self.text(snapshot) {
-                Button { nav.push(.sync) } label: {
-                    HStack(spacing: 10) {
-                        Circle().fill(Self.color(SyncHealth.evaluate(snapshot, now: context.date))).frame(width: 10, height: 10)
-                        Text(text).font(.subheadline.weight(.semibold)).foregroundStyle(Paper.ink)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                        Image(systemName: "chevron.right").font(.caption.weight(.bold)).foregroundStyle(Paper.arrow)
-                    }
-                    .padding(.leading, 16).padding(.trailing, 14).padding(.vertical, 10)
-                    .frame(minHeight: 44)
-                    .background(Paper.card, in: .rect(cornerRadius: 22))
-                    .contentShape(.rect)
+        let snapshot = sync.snapshot
+        if let text = Self.text(snapshot) {
+            if case .failing(let since) = snapshot.connection, Date.now.timeIntervalSince(since) < SyncHealth.failureTolerance {
+                // Die Farbe wechselt nur einmal, wenn die Fehlertoleranz abläuft.
+                TimelineView(.explicit([since, since.addingTimeInterval(SyncHealth.failureTolerance)])) { context in
+                    row(text, health: SyncHealth.evaluate(snapshot, now: context.date))
                 }
-                .buttonStyle(.plain)
-                .accessibilityHint("Abgleich öffnen")
+            } else {
+                row(text, health: SyncHealth.evaluate(snapshot, now: .now))
             }
         }
+    }
+
+    private func row(_ text: String, health: SyncHealth) -> some View {
+        Button { nav.push(.sync) } label: {
+            HStack(spacing: 10) {
+                Circle().fill(Self.color(health)).frame(width: 10, height: 10)
+                Text(text).font(.subheadline.weight(.semibold)).foregroundStyle(Paper.ink)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Image(systemName: "chevron.right").font(.caption.weight(.bold)).foregroundStyle(Paper.arrow)
+            }
+            .padding(.leading, 16).padding(.trailing, 14).padding(.vertical, 10)
+            .frame(minHeight: 44)
+            .background(Paper.card, in: .rect(cornerRadius: 22))
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint("Abgleich öffnen")
     }
 
     static func text(_ s: SyncSnapshot) -> String? {

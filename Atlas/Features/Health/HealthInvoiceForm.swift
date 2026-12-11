@@ -25,7 +25,8 @@ struct HealthInvoiceForm: View {
     @State private var note = ""
     @State private var validation: String?
     @State private var importing = false
-    @State private var reading = false
+    @State private var readTask: Task<Void, Never>?
+    private var reading: Bool { readTask != nil }
     @State private var scanNote: String?
     /// Stand beim Öffnen; Grundlage für die Konfliktprüfung beim Sichern.
     @State private var original: HealthInvoice?
@@ -118,6 +119,7 @@ struct HealthInvoiceForm: View {
             }
         }
         .onAppear(perform: load)
+        .onDisappear { readTask?.cancel() }
     }
 
     /// Einschalten schlägt einen Monat nach dem Rechnungsdatum vor. Eigene Bindungen statt `onChange`, damit Laden und
@@ -169,16 +171,21 @@ struct HealthInvoiceForm: View {
     }
 
     private func read(_ url: URL) {
-        reading = true
-        Task {
+        guard !reading else { return }
+        scanNote = nil
+        validation = nil
+        readTask = Task {
+            defer { readTask = nil }
             do {
                 let access = url.startAccessingSecurityScopedResource()
                 defer { if access { url.stopAccessingSecurityScopedResource() } }
                 let isPDF = UTType(filenameExtension: url.pathExtension)?.conforms(to: .pdf) == true
                 let lines = isPDF ? try await HealthTextReader.lines(fromPDF: url) : try await HealthTextReader.lines(fromImage: url)
+                try Task.checkCancellation()
                 apply(HealthInvoiceParser.parse(lines: lines))
-            } catch { validation = error.localizedDescription }
-            reading = false
+            } catch {
+                if !Task.isCancelled { validation = error.localizedDescription }
+            }
         }
     }
 

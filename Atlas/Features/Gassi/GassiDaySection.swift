@@ -68,20 +68,18 @@ struct GassiWalkRow: View {
                         .foregroundStyle(Palette.green)
                     Spacer()
                 } else {
-                    TimelineView(.everyMinute) { _ in
-                        VStack(spacing: 3) {
-                            Text(GassiText.duration(walk.activeDuration(at: walk.endedAt ?? .now)))
-                                .font(.caption.weight(.medium)).monospacedDigit().foregroundStyle(Palette.muted)
-                            HStack(spacing: 0) {
-                                Circle().fill(Palette.green).frame(width: 6, height: 6)
-                                Capsule().fill(LinearGradient(colors: [Palette.green, Palette.green.opacity(0.25)],
-                                                              startPoint: .leading, endPoint: .trailing))
-                                    .frame(height: 2)
-                                Circle().fill(Palette.green.opacity(0.35)).frame(width: 6, height: 6)
-                            }
+                    VStack(spacing: 3) {
+                        Text(GassiText.duration(walk.activeDuration(at: walk.endedAt ?? .now)))
+                            .font(.caption.weight(.medium)).monospacedDigit().foregroundStyle(Palette.muted)
+                        HStack(spacing: 0) {
+                            Circle().fill(Palette.green).frame(width: 6, height: 6)
+                            Capsule().fill(LinearGradient(colors: [Palette.green, Palette.green.opacity(0.25)],
+                                                          startPoint: .leading, endPoint: .trailing))
+                                .frame(height: 2)
+                            Circle().fill(Palette.green.opacity(0.35)).frame(width: 6, height: 6)
                         }
-                        .frame(maxWidth: .infinity).padding(.bottom, 12)
                     }
+                    .frame(maxWidth: .infinity).padding(.bottom, 12)
                     Text(walk.endedAt.map(DayKey.time) ?? "–").monospacedDigit()
                 }
                 Text(walk.isRunning ? "–" : GassiText.distance(distance, of: walk))

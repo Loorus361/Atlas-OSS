@@ -5,9 +5,7 @@ import GRDB
 @MainActor
 final class GassiSync: SyncParticipant {
     let store: GassiStore
-    var onServerChange: (() -> Void)?
     private static let pageSize = 500
-    private var serverChanges = false
     private var rejected: Error?
 
     let name = "gassi"
@@ -45,9 +43,6 @@ final class GassiSync: SyncParticipant {
 
     func sync(using backend: any SyncBackend) async throws {
         rejected = nil
-        defer {
-            if serverChanges { serverChanges = false; onServerChange?() }
-        }
         try await pushWalks(backend)
         try await pushRoutes(backend)
         try await pullWalks(backend)
@@ -71,7 +66,7 @@ final class GassiSync: SyncParticipant {
             guard ["ok", "stale"].contains(response.status), let server = response.gassi_walk else {
                 throw GassiSyncError.unexpected("push_gassi_walk_v2: \(response.status), Serverfassung erforderlich")
             }
-            if try store.settle(sent, with: server.row()) { serverChanges = true }
+            _ = try store.settle(sent, with: server.row())
         }
     }
 
@@ -87,7 +82,7 @@ final class GassiSync: SyncParticipant {
             guard ["ok", "stale"].contains(response.status), let server = response.gassi_route else {
                 throw GassiSyncError.unexpected("push_gassi_route: \(response.status), Serverfassung erforderlich")
             }
-            if try store.settle(sent, with: server.upload()) { serverChanges = true }
+            _ = try store.settle(sent, with: server.upload())
         }
     }
 
@@ -97,7 +92,6 @@ final class GassiSync: SyncParticipant {
             let page: [GassiServerWalk] = try await backend.changes("gassi_walks", after: cursor, limit: Self.pageSize, coding: Self.coding)
             if let last = page.last {
                 try store.applyServerWalks(page.map { try $0.row() }, cursor: last.change_seq)
-                serverChanges = true
             }
             if page.count < Self.pageSize { return }
         }
@@ -109,7 +103,6 @@ final class GassiSync: SyncParticipant {
             let page: [GassiServerRoute] = try await backend.changes("gassi_routes", after: cursor, limit: Self.pageSize, coding: Self.coding)
             if let last = page.last {
                 try store.applyServerRoutes(page.map { $0.upload() }, cursor: last.change_seq)
-                serverChanges = true
             }
             if page.count < Self.pageSize { return }
         }
@@ -119,9 +112,7 @@ final class GassiSync: SyncParticipant {
         for walk in try store.walksWithUnknownOrigin() {
             let rows: [GassiServerWalk] = try await backend.rows("gassi_walks", id: walk.id, coding: Self.coding)
             guard let server = rows.first else { continue }
-            if try store.resolveOrigin(of: walk, with: server.row()) {
-                serverChanges = true
-            }
+            _ = try store.resolveOrigin(of: walk, with: server.row())
         }
     }
 
@@ -133,7 +124,6 @@ final class GassiSync: SyncParticipant {
             } else {
                 try store.confirmMissingRoute(for: walk)
             }
-            serverChanges = true
         }
     }
 }

@@ -32,7 +32,7 @@ struct RosieCloudTests {
     /// Ein Gerät, das das Wasser einer älteren Zeile noch nicht kennt, löscht es beim Hochladen nicht; ein bekanntes
     /// leeres Wasser entfernt es dagegen.
     @Test func unknownWaterIsKeptOnUpload() async throws {
-        let replica = CloudReplica(mirror: try CloudMirror(writer: DatabaseQueue()), transport: RosieMemoryCloud(), pushes: CloudRules.all)
+        let replica = CloudReplica(mirror: try CloudMirror(writer: DatabaseQueue()), transport: FakeCloud(), pushes: CloudRules.all)
         let portions = String(decoding: try JSONEncoder().encode([MealPortion(FoodPortion(
             food: FoodComponent(id: "dry", name: "Trocken", kind: "dry", kcalPer100g: 350, calorieShare: 0), grams: 40))]), as: UTF8.self)
         var meal = StoredMealRow(id: "6f1b1d5c-4444-4c8a-9b1e-000000000009", format: 1, server_version: 0, edited_at: 1_791_000_000,
@@ -48,7 +48,7 @@ struct RosieCloudTests {
     }
 
     @Test func rowsSurviveTheCloudRoundtrip() async throws {
-        let replica = CloudReplica(mirror: try CloudMirror(writer: DatabaseQueue()), transport: RosieMemoryCloud(), pushes: CloudRules.all)
+        let replica = CloudReplica(mirror: try CloudMirror(writer: DatabaseQueue()), transport: FakeCloud(), pushes: CloudRules.all)
         let edited = 1_791_000_000.123456
         let foods = [PlanFood(FoodComponent(id: "dry", name: "Trocken", kind: "Trockenfutter", kcalPer100g: 351.7, calorieShare: 1.0 / 3)),
                      PlanFood(FoodComponent(id: "wet", name: "Nass", kind: "Nassfutter", kcalPer100g: 92, calorieShare: 2.0 / 3))]
@@ -87,7 +87,7 @@ struct RosieCloudTests {
     }
 
     @Test func deletedNeverUploadedScheduleIsRejectedWithTheExpectedMessage() async throws {
-        let replica = CloudReplica(mirror: try CloudMirror(writer: DatabaseQueue()), transport: RosieMemoryCloud(), pushes: CloudRules.all)
+        let replica = CloudReplica(mirror: try CloudMirror(writer: DatabaseQueue()), transport: FakeCloud(), pushes: CloudRules.all)
         let schedule = StoredScheduleRow(id: "6f1b1d5c-4444-4c8a-9b1e-000000000005", format: 1, server_version: 0, edited_at: 1_791_000_000,
                                          deleted_at: 1_791_000_000, medication_id: "x", name: "X", amount: "1", unit: "Stück",
                                          slot: "Abends", start_date: "2026-10-01", end_date: nil, due_minute: nil)
@@ -100,36 +100,3 @@ struct RosieCloudTests {
         }
     }
 }
-
-/// Minimaler iCloud-Ersatz (ohne Konflikte) für den Formattest.
-final class RosieMemoryCloud: CloudTransport, @unchecked Sendable {
-    private let lock = NSLock()
-    private var records: [String: CloudItem] = [:]
-    private var tag = 0
-    func prepare() async throws {}
-    func createZone() async throws {}
-    func revision() async throws -> CloudItem? {
-        lock.withLock { records[CloudRevision.table + "|" + CloudRevision.id] }
-    }
-    func save(_ items: [CloudItem]) async throws -> CloudSaveResult {
-        for item in items { _ = try CloudItem.recordName(table: item.table, id: item.id) }
-        return lock.withLock {
-            guard items.allSatisfy({ records[$0.table + "|" + $0.id]?.systemFields == $0.systemFields }) else { return .conflict }
-            let saved = items.map { item in
-                tag += 1
-                let saved = CloudItem(table: item.table, id: item.id, payload: item.payload, systemFields: Data(String(tag).utf8))
-                records[item.table + "|" + item.id] = saved
-                return saved
-            }
-            return .saved(saved)
-        }
-    }
-    func changes(since token: Data?) async throws -> CloudChangePage {
-        lock.withLock {
-            let after = token.flatMap { Int(String(decoding: $0, as: UTF8.self)) } ?? 0
-            let changed = records.values.filter { Int(String(decoding: $0.systemFields!, as: UTF8.self))! > after }
-            return CloudChangePage(items: Array(changed), token: Data(String(tag).utf8), moreComing: false)
-        }
-    }
-}
-

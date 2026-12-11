@@ -1,4 +1,5 @@
 import SwiftUI
+import VisionKit
 import UniformTypeIdentifiers
 
 /// Rechnung erfassen oder bearbeiten (#82). Scannen (Kamera oder PDF/Bild) befüllt die Felder vor; alles bleibt
@@ -29,7 +30,8 @@ struct DHealthInvoiceSheet: View {
     @State private var choosingSource = false
     @State private var showsCamera = false
     @State private var importing = false
-    @State private var reading = false
+    @State private var readTask: Task<Void, Never>?
+    private var reading: Bool { readTask != nil }
     @State private var scanNote: String?
 
     private var total: Decimal? { HealthText.parseMoney(totalText) }
@@ -38,7 +40,7 @@ struct DHealthInvoiceSheet: View {
     private var mismatch: Bool { !positions.isEmpty && total != nil && total != positionSum }
     private var canSave: Bool {
         !practice.trimmingCharacters(in: .whitespaces).isEmpty && !invalidPosition && !mismatch
-            && (!positions.isEmpty || (total ?? 0) > 0) && health.store != nil
+            && (!positions.isEmpty || (total ?? 0) > 0) && health.store != nil && !reading
     }
 
     var body: some View {
@@ -61,29 +63,36 @@ struct DHealthInvoiceSheet: View {
             Button("PDF oder Bild aus Dateien") { importing = true }
         }
         .fullScreenCover(isPresented: $showsCamera) {
-            HealthDocumentCamera { images in
+            HealthDocumentCamera { result in
                 showsCamera = false
-                guard !images.isEmpty else { return }
-                read { try await HealthTextReader.lines(from: images) }
+                switch result {
+                case .success(let scan?):
+                    read {
+                        try await HealthTextReader.lines(pageCount: scan.pageCount) { scan.imageOfPage(at: $0).cgImage }
+                    }
+                case .success(nil): break
+                case .failure(let failure): error = failure.localizedDescription
+                }
             }
             .ignoresSafeArea()
         }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.pdf, .image]) { result in
-            guard case .success(let url) = result else { return }
+            guard case .success(let url) = result else {
+                if case .failure(let failure) = result { error = failure.localizedDescription }
+                return
+            }
             read {
                 let access = url.startAccessingSecurityScopedResource()
                 defer { if access { url.stopAccessingSecurityScopedResource() } }
                 if UTType(filenameExtension: url.pathExtension)?.conforms(to: .pdf) == true {
                     return try await HealthTextReader.lines(fromPDF: url)
                 }
-                guard let image = UIImage(contentsOfFile: url.path)?.cgImage else {
-                    throw HealthError.invalid("Das Bild lässt sich nicht öffnen.")
-                }
-                return try await HealthTextReader.lines(from: [image])
+                return try await HealthTextReader.lines(fromImage: url)
             }
         }
         .onAppear(perform: load)
-        .privateAlert($error)
+        .onDisappear { readTask?.cancel() }
+        .saveErrorAlert($error)
     }
 
     // MARK: Abschnitte
@@ -258,14 +267,19 @@ struct DHealthInvoiceSheet: View {
 
     private func day(_ key: String) -> Date? { try? HealthDay.date(key) }
 
-    private func read(_ operation: @escaping @Sendable () async throws -> [String]) {
-        reading = true
-        Task {
+    private func read(_ operation: @escaping @MainActor () async throws -> [String]) {
+        guard !reading else { return }
+        scanNote = nil
+        self.error = nil
+        readTask = Task {
+            defer { readTask = nil }
             do {
                 let lines = try await operation()
+                try Task.checkCancellation()
                 apply(HealthInvoiceParser.parse(lines: lines))
-            } catch { self.error = error.localizedDescription }
-            reading = false
+            } catch {
+                if !Task.isCancelled { self.error = error.localizedDescription }
+            }
         }
     }
 
