@@ -26,6 +26,25 @@ struct CareCloudTests {
         return try #require(response.record).row()
     }
 
+    @MainActor @Test func offlineEditOfDeletedTaskIsReportedButRepeatedDeletionIsSilent() async throws {
+        let replica = CloudReplica(mirror: try CloudMirror(writer: DatabaseQueue()), transport: CareMemoryCloud(), pushes: CloudRules.all)
+        let task = StoredCareTaskRow(CareTask(title: "Krallen", schedule: .weekdays([.monday]), startDay: "2026-10-12"))
+        var local = try await roundtrip("push_care_task", CareTaskParams(row: task), as: ServerCareTask.self, replica: replica)
+        var remote = local
+        remote.deleted_at = 1_800_000_000
+        _ = try await roundtrip("push_care_task", CareTaskParams(row: remote), as: ServerCareTask.self, replica: replica)
+
+        local.title = "Offline geändert"
+        let data = try await replica.call("push_care_task", params: JSONEncoder().encode(CareTaskParams(row: local)))
+        let response = try Self.decoder.decode(CarePushResponse<ServerCareTask>.self, from: data)
+        let deleted = try #require(response.record).deleted_at != nil
+        let subject = try #require(CareTable.tasks.rejectionSubject)
+        #expect(response.status == "stale" && deleted)
+        #expect(SyncNotices.rejectionText(subject, status: response.status, sentDeleted: false, serverDeleted: deleted) != nil)
+        #expect(SyncNotices.rejectionText(subject, status: response.status, sentDeleted: true, serverDeleted: deleted) == nil)
+        #expect(CareTable.completions.rejectionSubject == nil && CareTable.weights.rejectionSubject == nil)
+    }
+
     @Test func rowsSurviveTheCloudRoundtrip() async throws {
         let replica = CloudReplica(mirror: try CloudMirror(writer: DatabaseQueue()), transport: CareMemoryCloud(), pushes: CloudRules.all)
         let measured = Date(timeIntervalSince1970: 1_791_000_000.123456)

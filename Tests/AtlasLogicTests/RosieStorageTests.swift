@@ -190,4 +190,10 @@ import Testing
         state.feed(try #require(state.day?.nextMeal?.id))  // unabhängige Änderung aus dem alten Stand
         #expect(try count("SELECT COUNT(*) FROM feeding_meal WHERE id = '\(synced.id.uuidString.lowercased())' AND deleted_at IS NULL AND pending = 0") == 1)
     }
+
+    @Test func openConfiguresBusyTimeout() throws {
+        let db = try RosieDatabase.open(at: url)
+        let timeout = try db.writer.read { try Int.fetchOne($0, sql: "PRAGMA busy_timeout") }
+        #expect(timeout == 5000)
+    }
 }

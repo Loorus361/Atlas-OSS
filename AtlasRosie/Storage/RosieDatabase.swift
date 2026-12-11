@@ -21,7 +21,9 @@ struct RosieDatabase: Sendable {
 
     static func open(at url: URL) throws -> RosieDatabase {
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        return try RosieDatabase(writer: DatabaseQueue(path: url.path))
+        var configuration = Configuration()
+        configuration.busyMode = .timeout(5)
+        return try RosieDatabase(writer: DatabaseQueue(path: url.path, configuration: configuration))
     }
 
     init(writer: any DatabaseWriter) throws {

@@ -231,6 +231,10 @@ der Mac zeigt korrigierte Routen unverändert an, die Mac-Korrektur folgt in #72
   Notizen. Prüfpfad `ATLAS_GASSI_STORE`, mit `ATLAS_TEST_STORE` daneben.
 - Abgleich wie Fütterung: stabile UUIDs, lokal zuerst, „noch hochzuladen“, wiederholungssicherer Upsert,
   Last-Write-Wins, Löschvermerke, Cursor je Tabelle. Routen werden erst nach Ende ihrer Runde hochgeladen.
+  GPS-Punkte aktualisieren die Live Activity und die Karte, ohne einen Abgleich anzustoßen. Start, Pause,
+  Fortsetzen, Beenden, Bearbeiten und Löschen stoßen ihn an. Auch später gespeichertes Startwetter löst
+  einen Abgleich der Runde aus. Die offene Route allein hält die Anzeige nicht auf Gelb. Eine gelöschte
+  Route zählt auch dann als ausstehend, wenn die Runde vor dem Beenden gelöscht wurde.
   Regeln in `AtlasCloud/Rules/`.
 - `extra` zählt beim Abgleich zum Inhalt: Ein geändertes Merkmal macht die Runde lokal
   ausstehend, erzeugt eine neue Version und unterliegt denselben Konfliktregeln (`stale`, Löschvermerk).
@@ -302,6 +306,8 @@ ist. Die Route einer laufenden Runde erscheint erst nach ihrem Ende (so lädt da
 - Beide laufen im App-Prozess über denselben Pfad. Aktionsmarken binden jeden Tipp an den angezeigten Stand;
   veraltete Tipps verändern keine andere Runde. Die Extension liest nur einen kleinen Anzeigestand aus der App Group
   `group.org.example.Atlas.gassi`, nie die Datenbank.
+  Die App schreibt diesen Stand beim Start und danach nur bei Änderung von Runden-ID, Startzeit, Pause oder
+  Aktionsmarke. Reine GPS-Updates laden den Schalter nicht neu.
 
 ## Übernahme aus Rosie Gassi
 

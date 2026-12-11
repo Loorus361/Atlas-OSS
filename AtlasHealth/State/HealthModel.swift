@@ -16,8 +16,6 @@ final class HealthModel {
     var onCommit: (() -> Void)?
     /// Jede Änderung des lokalen Stands (eigene Einträge, Abgleich, Tageswechsel), z. B. für Erinnerungen.
     @ObservationIgnored var onStateChange: (() -> Void)?
-    /// Sachlicher Hinweis, z. B. eine vom Server abgelehnte Änderung.
-    var notice: String?
     @ObservationIgnored private var observation: Task<Void, Never>?
 
     init(store: HealthStore?, loadError: String? = nil, now: Date = .now) {

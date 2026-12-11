@@ -11,7 +11,7 @@ final class CareSync: SyncParticipant {
     var onServerChange: (() -> Void)?
     /// Eine Aufgaben- bzw. Zielgewichtsänderung (auch eine Löschung) traf auf einen neueren Serverstand und wurde
     /// nicht übernommen; lokal gilt jetzt die Serverfassung.
-    var onRejectedChange: ((CareTable) -> Void)?
+    var onRejectedChange: ((String) -> Void)?
 
     let name = "pflege"
 
@@ -48,7 +48,6 @@ final class CareSync: SyncParticipant {
             try db.execute(sql: "DELETE FROM local_meta WHERE key LIKE 'cursor.%'")
         }
     }
-
 
     func pendingCount() -> Int {
         (try? store.writer.read { db in
@@ -126,7 +125,11 @@ final class CareSync: SyncParticipant {
                 }
             }
             if status != "ok" { serverChanges = true }
-            if status == "conflict", replaced { onRejectedChange?(table) }
+            if replaced, let subject = table.rejectionSubject,
+               let text = SyncNotices.rejectionText(subject, status: status, sentDeleted: sent.deleted_at != nil,
+                                                     serverDeleted: record?.deleted_at != nil) {
+                onRejectedChange?(text)
+            }
         }
     }
 

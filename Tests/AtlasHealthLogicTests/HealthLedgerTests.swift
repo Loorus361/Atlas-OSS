@@ -230,4 +230,12 @@ final class HealthStoreTests: XCTestCase {
         try store.setBonus(year: 2026, amount: nil)
         XCTAssertTrue(try store.snapshot().bonusYears.isEmpty)
     }
+
+    func testOpenConfiguresBusyTimeout() throws {
+        let url = FileManager.default.temporaryDirectory.appending(path: "health-busy-\(UUID()).sqlite")
+        defer { try? FileManager.default.removeItem(at: url) }
+        let db = try HealthDatabase.open(at: url)
+        let timeout = try db.writer.read { try Int.fetchOne($0, sql: "PRAGMA busy_timeout") }
+        XCTAssertEqual(timeout, 5000)
+    }
 }

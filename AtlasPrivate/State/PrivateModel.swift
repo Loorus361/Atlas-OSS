@@ -20,8 +20,6 @@ final class PrivateModel {
     var onCommit: (() -> Void)?
     /// Jede Änderung des lokalen Stands (eigene Einträge, Abgleich, Rhythmus, Tageswechsel), z. B. für Erinnerungen.
     @ObservationIgnored var onStateChange: (() -> Void)?
-    /// Sachlicher Hinweis für die Oberfläche, z. B. eine vom Server abgelehnte Änderung (iPhone-Meldung).
-    var notice: String?
     @ObservationIgnored private var observation: Task<Void, Never>?
 
     init(store: PrivateStore?, loadError: String? = nil, now: Date = .now) {

@@ -19,6 +19,7 @@ import Observation
 @MainActor @Observable
 final class SyncEngine {
     private(set) var snapshot = SyncSnapshot(connection: .starting, lastSuccess: nil, pending: 0, conflicts: 0)
+    let notices = SyncNotices()
     private(set) var isSyncing = false
     private(set) var lastError: String?
     private(set) var lastAttempt: Date?
@@ -68,7 +69,8 @@ final class SyncEngine {
         loopTask?.cancel()
         loopTask = Task { [weak self] in
             while !Task.isCancelled {
-                try? await Task.sleep(for: Self.interval)
+                do { try await Task.sleep(for: Self.interval) } catch { return }
+                guard !Task.isCancelled else { return }
                 await self?.syncNow()
             }
         }

@@ -26,11 +26,15 @@ private Datenbank, Zone „Atlas“, je Zeile ein Datensatz `AtlasRow`) ist nur 
   plus Revisionszeile begrenzt und bricht darüber vor dem Schreiben ab.
 - **Lesen:** Jeder Durchlauf holt die iCloud-Änderungen in eine lokale Abbildung (`CloudMirror`, eigene Folge
   `change_seq`); die Bereiche lesen daraus „alles seit meinem Cursor“.
-- **Anstöße:** beim Öffnen, Aktivieren, Netzwechsel, regelmäßig während der Nutzung und über ein stilles iCloud-Signal.
+- **Anstöße:** Mac und iPhone registrieren alle verfügbaren Bereiche vor dem ersten Abgleich. Beim Aktivieren,
+  nach lokalen Änderungen, bei Netzwechsel und auf ein stilles iCloud-Signal wird abgeglichen. Der regelmäßige
+  Abgleich pausiert im Hintergrund. Ein Wechsel zu `.inactive` allein löst keinen Abgleich aus.
 - **Erstübernahme:** Ein wiederholbarer Import erhält Zeitstempel, bestätigte Versionen und Löschvermerke; ungelöste
   Notizkonflikte behalten beide Fassungen. Ein später hinzukommendes Altgerät belebt nichts wieder und ersetzt keine
   in iCloud bearbeitete Fassung.
-- **Papierkorb der Notizen:** Leerung nach 30 Tagen übernimmt einmal am Tag irgendein Gerät.
+- **Papierkorb der Notizen:** Die tägliche Leerung prüft die 30-Tage-Frist zuerst im frisch geladenen lokalen
+  iCloud-Abbild. Nur Kandidaten werden vor dem Schreiben nochmals geprüft. Eine zwischenzeitlich
+  wiederhergestellte Notiz behält ihren Inhalt.
 - **Konto:** Ein anderes iCloud-Konto stoppt den Abgleich (rote Anzeige), statt Daten zu vermischen. Fehlt die Zone,
   lädt das Gerät seinen Stand über eine dauerhafte Wiederaufnahmeliste neu hoch.
 - **Umgebungen:** Atlas nutzt Production, Atlas Beta (iPhone und Mac) Development. Prüfinstanzen mit
@@ -47,6 +51,10 @@ Erinnerungen.
   Änderung überschreibt keine neuere.
 - **Pläne, Einnahmezeiten, Aufgaben, Zielgewichte, Tracker, Gesundheit:** versionsgeprüft gegen die Ausgangsversion.
   Bei Konflikt gilt die gespeicherte Fassung; die App meldet, dass die Änderung nicht übernommen wurde.
+  Das gilt auch, wenn eine bearbeitete Pflegeaufgabe, ein Tracker oder ein Zielgewicht auf dem anderen Gerät
+  gelöscht wurde. Haben beide Geräte gelöscht, entfällt dieser Hinweis.
+  Mac und iPhone bündeln die Hinweise nach dem Abgleich. Weitere Hinweise warten in der laufenden App,
+  bis die sichtbare Meldung bestätigt ist.
 - **Notizen:** Versionsnummer je Notiz. Trifft eine Änderung auf eine inzwischen geänderte Fassung, bleiben beide
   erhalten und werden zur Auflösung angeboten, nur auf dem Gerät mit der abgelehnten Fassung. Kein stilles Überschreiben.
 - **Doppeleinträge:** Zwei selbständig erfasste Ereignisse für dieselbe geplante Mahlzeit oder Einnahmezeit werden nicht
@@ -60,3 +68,7 @@ Kleine farbige Anzeige auf Mac und iPhone, Antippen öffnet Details. Grün nur b
 und ohne ausstehende Änderungen oder ungelöste Konflikte; eine leere Versandliste allein genügt nicht. Gelb bei
 ausstehendem oder unbekanntem Abgleich, offline oder Konflikt; Rot bei anhaltendem Fehler oder Kontoproblem. Nach
 Rückkehr aus dem Hintergrund erst prüfen, statt altes Grün zu zeigen.
+
+Während einer [Gassirunde](GASSI.md#speicher-und-abgleich) kann die Anzeige grün sein. Die Runde selbst
+und ihr Startwetter zählen zum Abgleich. Die laufende GPS-Route bleibt bis zum Ende lokal und zählt erst
+dann als ausstehend. Löschungen zählen sofort.

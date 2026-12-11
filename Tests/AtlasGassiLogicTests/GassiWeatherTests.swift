@@ -78,14 +78,17 @@ struct GassiWeatherTests {
         var claims = 0
         var calls = 0
         var attached: [UUID] = []
+        var commits: [[UUID]] = []
         var response: CheckedContinuation<WeatherSnapshot, Never>?
         let engine = WeatherCaptureEngine(claim: { candidate in
             claims += 1; return candidate == id && claims == 1
         }, active: { _, _ in true }, attach: { id, _ in attached.append(id) },
            fetch: { _, _ in calls += 1; return await withCheckedContinuation { response = $0 } })
+        engine.onCommit = { commits.append(attached) }
         engine.consent = true
         engine.capture(id, recordRoute: false, home: home)
         while response == nil { await Task.yield() }
+        #expect(commits.isEmpty)
         let message = engine.message
         engine.capture(id, recordRoute: true, home: nil)
         #expect(claims == 1 && engine.message == message)
@@ -94,6 +97,7 @@ struct GassiWeatherTests {
         response?.resume(returning: snapshot())
         await engine.wait()
         #expect(calls == 1 && attached == [id])
+        #expect(commits == [[id]])
     }
 
     @Test func unreliableLocationDoesNotFallBackBlindly() {

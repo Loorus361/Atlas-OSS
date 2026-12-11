@@ -8,7 +8,14 @@ struct NotesDatabase: Sendable {
     /// Standardort in Application Support. `ATLAS_NOTES_STORE` setzt für Prüfungen eine eigene Datei;
     /// mit `ATLAS_TEST_STORE` (Mac-Prüfkopie) liegen die Notizen daneben.
     static func openDefault() throws -> NotesDatabase {
-        try NotesDatabase(writer: DatabaseQueue(path: defaultURL().path))
+        try open(at: defaultURL())
+    }
+
+    static func open(at url: URL) throws -> NotesDatabase {
+        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        var configuration = Configuration()
+        configuration.busyMode = .timeout(5)
+        return try NotesDatabase(writer: DatabaseQueue(path: url.path, configuration: configuration))
     }
 
     static func defaultURL() throws -> URL {

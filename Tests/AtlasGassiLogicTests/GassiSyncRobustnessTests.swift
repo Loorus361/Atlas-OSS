@@ -142,4 +142,44 @@ final class GassiSyncRobustnessTests: XCTestCase {
         XCTAssertEqual(kept.map(\.timestamp), [date(1), date(2)])
         XCTAssertEqual(try store.pendingRoutes().first?.row.point_count, 2)
     }
+
+    func testPendingSyncCountExcludesRunningRouteButIncludesFinishedAndDeletedRoutes() throws {
+        let store = try store()
+        let walk = try store.startWalk(at: date(0), recordRoute: true)
+        // Laufende Runde: nur die Runde selbst ist hochladbar, die offene Route noch nicht.
+        XCTAssertEqual(try store.pendingSyncCount(), 1)
+        let point = GassiRoutePoint(timestamp: date(1), latitude: 52, longitude: 13, horizontalAccuracy: 5)
+        XCTAssertEqual(try store.appendRoutePoints(walkID: walk.id, samples: [point], receivedAt: date(1)), 1)
+        XCTAssertEqual(try store.pendingSyncCount(), 1)
+
+        // Ist die laufende Runde abgeglichen, bleibt der Zähler trotz weiterlaufender Route bei 0.
+        let sentWalk = try XCTUnwrap(store.pendingWalks().first)
+        var serverWalk = sentWalk
+        serverWalk.pending = false; serverWalk.server_version = 1
+        XCTAssertTrue(try store.settle(sentWalk, with: serverWalk))
+        XCTAssertEqual(try store.pendingSyncCount(), 0)
+
+        let second = GassiRoutePoint(timestamp: date(2), latitude: 52.0001, longitude: 13, horizontalAccuracy: 5)
+        XCTAssertEqual(try store.appendRoutePoints(walkID: walk.id, samples: [second], receivedAt: date(2)), 1)
+        XCTAssertEqual(try store.pendingSyncCount(), 0)
+
+        // Nach dem Beenden zählen Runde und abgeschlossene Route wieder beide.
+        _ = try store.finish(walk.id, at: date(5))
+        XCTAssertEqual(try store.pendingSyncCount(), 2)
+        let finishedWalk = try XCTUnwrap(store.pendingWalks().first)
+        var settledFinished = finishedWalk
+        settledFinished.pending = false; settledFinished.server_version = 2
+        XCTAssertTrue(try store.settle(finishedWalk, with: settledFinished))
+        XCTAssertEqual(try store.pendingSyncCount(), 1)
+        let pendingRoute = try XCTUnwrap(store.pendingRoutes().first)
+        var settledRoute = pendingRoute
+        settledRoute.row.pending = false; settledRoute.row.server_version = 1
+        XCTAssertTrue(try store.settle(pendingRoute, with: settledRoute))
+        XCTAssertEqual(try store.pendingSyncCount(), 0)
+
+        // Eine noch laufende, aber gelöschte Runde zählt auch ihre Routenlöschung mit.
+        let deleted = try store.startWalk(at: date(10), recordRoute: true)
+        try store.deleteWalk(deleted.id, now: date(11))
+        XCTAssertEqual(try store.pendingSyncCount(), 2)
+    }
 }

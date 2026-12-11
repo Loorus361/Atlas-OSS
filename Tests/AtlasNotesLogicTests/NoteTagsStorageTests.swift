@@ -129,4 +129,12 @@ struct NoteTagsStorageTests {
         let preserved = try writer.read { try Data.fetchOne($0, sql: "SELECT conflict FROM note WHERE id = ?", arguments: [id.uuidString.lowercased()]) }
         #expect(preserved == data)
     }
+
+    @Test func openConfiguresBusyTimeout() throws {
+        let url = FileManager.default.temporaryDirectory.appending(path: "notes-busy-\(UUID()).sqlite")
+        defer { try? FileManager.default.removeItem(at: url) }
+        let db = try NotesDatabase.open(at: url)
+        let timeout = try db.writer.read { try Int.fetchOne($0, sql: "PRAGMA busy_timeout") }
+        #expect(timeout == 5000)
+    }
 }
