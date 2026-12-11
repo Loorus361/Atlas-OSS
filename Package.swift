@@ -11,30 +11,31 @@ let package = Package(
         // Tests verwenden einen lokalen Ersatz für iCloud.
         .target(name: "AtlasCloudLogic", dependencies: [.product(name: "GRDB", package: "GRDB.swift")],
                 path: "AtlasCloud", sources: ["Logic", "Storage", "Rules", "Sync"]),
-        .testTarget(name: "AtlasCloudLogicTests", dependencies: ["AtlasCloudLogic"], path: "Tests/AtlasCloudLogicTests"),
+        .testTarget(name: "AtlasCloudLogicTests", dependencies: ["AtlasCloudLogic", "AtlasLogic", "AtlasCareLogic",
+                     "AtlasPrivateLogic", "AtlasHealthLogic", "AtlasGassiLogic"], path: "Tests/AtlasCloudLogicTests"),
         // Gemeinsamer Rhythmus (Pflege, Einnahmen, Wiegen); in den Apps Teil des App-Moduls.
         .target(name: "AtlasRhythmLogic", path: "AtlasRhythm", sources: ["Logic"]),
         .testTarget(name: "AtlasRhythmLogicTests", dependencies: ["AtlasRhythmLogic"], path: "Tests/AtlasRhythmLogicTests"),
         .target(name: "AtlasPrivateLogic", dependencies: ["AtlasRhythmLogic", .product(name: "GRDB", package: "GRDB.swift")],
                 path: "AtlasPrivate", sources: ["Logic", "Storage", "State", "Sync/PrivateServerTypes.swift"]),
-        .testTarget(name: "AtlasPrivateLogicTests", dependencies: ["AtlasPrivateLogic", "AtlasRhythmLogic", "AtlasCloudLogic"], path: "Tests/AtlasPrivateLogicTests"),
+        .testTarget(name: "AtlasPrivateLogicTests", dependencies: ["AtlasPrivateLogic", "AtlasRhythmLogic"], path: "Tests/AtlasPrivateLogicTests"),
         // Bereich Gesundheit: Rechnungen, Einreichungen, Bescheide (Issue #82, docs/GESUNDHEIT.md).
         .target(name: "AtlasHealthLogic", dependencies: [.product(name: "GRDB", package: "GRDB.swift")],
-                path: "AtlasHealth", sources: ["Logic", "Storage", "State", "Sync/HealthServerTypes.swift", "Display"]),
-        .testTarget(name: "AtlasHealthLogicTests", dependencies: ["AtlasHealthLogic", "AtlasCloudLogic"], path: "Tests/AtlasHealthLogicTests"),
+                path: "AtlasHealth", sources: ["Logic", "Storage", "State", "Sync/HealthServerTypes.swift", "Display", "Scan"]),
+        .testTarget(name: "AtlasHealthLogicTests", dependencies: ["AtlasHealthLogic"], path: "Tests/AtlasHealthLogicTests"),
         .target(name: "AtlasCareLogic", dependencies: ["AtlasRhythmLogic", .product(name: "GRDB", package: "GRDB.swift")],
                 path: "AtlasCare", sources: ["Logic", "Storage", "State", "Sync/CareServerTypes.swift", "Display/WeightText.swift"]),
-        .testTarget(name: "AtlasCareLogicTests", dependencies: ["AtlasCareLogic", "AtlasCloudLogic"], path: "Tests/AtlasCareLogicTests"),
+        .testTarget(name: "AtlasCareLogicTests", dependencies: ["AtlasCareLogic"], path: "Tests/AtlasCareLogicTests"),
         .target(name: "AtlasGassiLogic", dependencies: [.product(name: "GRDB", package: "GRDB.swift")],
                 path: "AtlasGassi", sources: ["Logic", "Storage", "Sync/GassiServerTypes.swift", "Display"]),
-        .testTarget(name: "AtlasGassiLogicTests", dependencies: ["AtlasGassiLogic", "AtlasCloudLogic"],
+        .testTarget(name: "AtlasGassiLogicTests", dependencies: ["AtlasGassiLogic"],
                     path: "Tests/AtlasGassiLogicTests"),
         // Gemeinsamer Rosie-Kern (AtlasRosie/Logic) plus Mac-Speicher und -Abläufe.
         .target(name: "AtlasLogic", dependencies: [.product(name: "GRDB", package: "GRDB.swift")], path: ".",
                 // Alles außer den drei Quellordnern ausschließen, damit Build-Ausgaben und Daten nicht als Ressourcen gelten.
                 exclude: ["Atlas/Assets.xcassets", "AtlasPhone", "Atlas.xcodeproj", "build", "local-data", "docs", "script", "config"],
                 sources: ["AtlasRosie/Logic", "AtlasRosie/Storage", "AtlasRosie/Sync/RosieServerTypes.swift", "Atlas/Infrastructure", "Atlas/State"]),
-        .testTarget(name: "AtlasLogicTests", dependencies: ["AtlasLogic", "AtlasCloudLogic"], path: "Tests/AtlasLogicTests"),
+        .testTarget(name: "AtlasLogicTests", dependencies: ["AtlasLogic"], path: "Tests/AtlasLogicTests"),
         // Gemeinsamer Erinnerungskern (Issue #57); die Zustellung (Delivery/) kompiliert nur die iPhone-App.
         .target(name: "AtlasRemindersLogic", path: "AtlasReminders", sources: ["Logic", "Storage"]),
         .testTarget(name: "AtlasRemindersLogicTests", dependencies: ["AtlasRemindersLogic"], path: "Tests/AtlasRemindersLogicTests"),

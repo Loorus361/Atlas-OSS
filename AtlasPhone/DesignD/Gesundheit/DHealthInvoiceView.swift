@@ -59,7 +59,7 @@ struct DHealthInvoiceView: View {
                 if health.invoice(invoiceID) == nil { dismiss() }
             }
         } message: { Text("Nur möglich, solange sie in keiner Einreichung und keinem Bescheid steht.") }
-        .privateAlert($error)
+        .saveErrorAlert($error)
     }
 
     // MARK: Kostenträger

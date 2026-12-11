@@ -25,7 +25,8 @@ struct HealthInvoiceForm: View {
     @State private var note = ""
     @State private var validation: String?
     @State private var importing = false
-    @State private var reading = false
+    @State private var readTask: Task<Void, Never>?
+    private var reading: Bool { readTask != nil }
     @State private var scanNote: String?
     /// Stand beim Öffnen; Grundlage für die Konfliktprüfung beim Sichern.
     @State private var original: HealthInvoice?
@@ -118,6 +119,7 @@ struct HealthInvoiceForm: View {
             }
         }
         .onAppear(perform: load)
+        .onDisappear { readTask?.cancel() }
     }
 
     /// Einschalten schlägt einen Monat nach dem Rechnungsdatum vor. Eigene Bindungen statt `onChange`, damit Laden und
@@ -169,20 +171,25 @@ struct HealthInvoiceForm: View {
     }
 
     private func read(_ url: URL) {
-        reading = true
-        Task {
+        guard !reading else { return }
+        validation = nil
+        readTask = Task {
+            defer { readTask = nil }
             do {
                 let access = url.startAccessingSecurityScopedResource()
                 defer { if access { url.stopAccessingSecurityScopedResource() } }
                 let isPDF = UTType(filenameExtension: url.pathExtension)?.conforms(to: .pdf) == true
-                let lines = isPDF ? try await HealthTextReader.lines(fromPDF: url) : try await HealthTextReader.lines(fromImage: url)
-                apply(HealthInvoiceParser.parse(lines: lines))
-            } catch { validation = error.localizedDescription }
-            reading = false
+                let result = isPDF ? try await HealthTextReader.scan(fromPDF: url) : try await HealthTextReader.scan(fromImage: url)
+                try Task.checkCancellation()
+                apply(result)
+            } catch {
+                if !Task.isCancelled { validation = error.localizedDescription }
+            }
         }
     }
 
-    private func apply(_ draft: HealthInvoiceDraft) {
+    private func apply(_ result: HealthTextReader.Scan) {
+        let draft = HealthInvoiceParser.parse(lines: result.lines)
         if let value = draft.practice {
             // Bekannte Praxis bevorzugen, damit dieselbe Praxis nicht in zwei Schreibweisen entsteht.
             practice = health.practices.first { $0.lowercased() == value.lowercased() } ?? value
@@ -193,10 +200,7 @@ struct HealthInvoiceForm: View {
         if let d = draft.dueDay.flatMap(day) { hasDueDay = true; dueDay = d }
         if !draft.positions.isEmpty { positions = draft.positions.map(HealthPositionDraft.init) }
         if let value = draft.total { totalText = HealthText.moneyInput(value) }
-        let found = draft.positions.count
-        scanNote = found == 0 && draft.total == nil
-            ? "Keine Beträge erkannt. Bitte von Hand eintragen."
-            : "Aus dem Beleg vorbefüllt: \(found == 1 ? "1 Position" : "\(found) Positionen"). Bitte prüfen."
+        scanNote = result.note(for: draft)
     }
 
     private func save() {

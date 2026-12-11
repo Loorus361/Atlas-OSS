@@ -6,8 +6,6 @@ import GRDB
 @MainActor
 final class HealthSync: SyncParticipant {
     let store: HealthStore
-    /// Wird aufgerufen, wenn sich lokal etwas durch den Server geändert hat (Ansichten neu laden).
-    var onServerChange: (() -> Void)?
     /// Ein Versionskonflikt wurde durch Übernahme der Serverfassung aufgelöst.
     var onRejectedChange: ((HealthTable) -> Void)?
 
@@ -62,24 +60,16 @@ final class HealthSync: SyncParticipant {
         }
     }
 
-    /// Seit dem letzten Neuladen lokal übernommene Serveränderungen. Auch wenn ein späterer Teil des
-    /// Durchlaufs scheitert, lädt die Oberfläche neu; sonst lägen übernommene Änderungen schon hinter dem Cursor
-    /// und ein veralteter Stand im Speicher könnte sie zurückschreiben.
-    private var serverChanges = false
     /// Vom Server wegen ungültiger Werte abgewiesene Zeile; die übrigen werden trotzdem abgeglichen.
     private var rejected: Error?
 
     func sync(using backend: any SyncBackend) async throws {
         rejected = nil
-        defer {
-            if serverChanges { serverChanges = false; onServerChange?() }
-        }
         for table in HealthTable.allCases { try await push(table, backend) }
         // Einreichungen und Bescheide einschließlich Löschungen kommen vor Rechnungslöschungen an. Wurde eine
         // Verweislöschung inzwischen durch einen Konflikt zurückgenommen, bleibt die Rechnung erhalten.
         let restored = try await store.writer.write { try HealthStore.restoreReferencedInvoices(in: $0) }
         if !restored.isEmpty {
-            serverChanges = true
             onRejectedChange?(.invoices)
             try await push(.invoices, backend)
         }
@@ -136,7 +126,6 @@ final class HealthSync: SyncParticipant {
                     throw HealthError.invalid("\(rpc): \(status)")
                 }
             }
-            if status != "ok" { serverChanges = true }
             if status != "ok", replaced { onRejectedChange?(table) }
         }
     }
@@ -156,10 +145,9 @@ final class HealthSync: SyncParticipant {
         while true {
             let cursor = try await store.writer.read { try Self.cursor(table, $0) }
             let page: [S] = try await backend.changes(table.rawValue, after: cursor, limit: HealthTable.pageSize)
-            let applied = try await store.writer.write { db in
+            _ = try await store.writer.write { db in
                 try HealthStore.applyPage(page, table: table, in: db)
             }
-            if applied { serverChanges = true }
             if page.count < HealthTable.pageSize { return }
         }
     }

@@ -37,7 +37,7 @@ struct DCareTasksView: View {
             Button("Aufgabe anlegen", systemImage: "plus") { creating = true }.disabled(care.store == nil)
         } }
         .sheet(isPresented: $creating) { DCareTaskForm(original: nil) }
-        .careAlert($error)
+        .saveErrorAlert($error)
     }
 
     private func row(_ state: CareTaskState) -> some View {
@@ -157,7 +157,7 @@ struct DCareTaskView: View {
             }
         }
         .dHidesBottomBar()
-        .careAlert($error)
+        .saveErrorAlert($error)
     }
 
     private func isOverdue(_ state: CareTaskState) -> Bool {

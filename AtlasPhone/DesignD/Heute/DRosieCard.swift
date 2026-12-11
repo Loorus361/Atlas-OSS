@@ -21,7 +21,7 @@ struct DRosieCard: View {
             card(now: context.date)
         }
         .onDisappear { rosie.checkedHere.removeAll(); careCheckedHere.removeAll() }
-        .careAlert($careError)
+        .saveErrorAlert($careError)
     }
 
     @ViewBuilder private func card(now: Date) -> some View {

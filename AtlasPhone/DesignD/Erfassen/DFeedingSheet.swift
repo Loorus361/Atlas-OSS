@@ -39,7 +39,7 @@ struct DFeedingSheet: View {
         .onChange(of: olderDate) { _, date in
             if !dayKey.isEmpty, choice == .older, DayKey.string(date) != dayKey { select(DayKey.string(date)) }
         }
-        .feedingErrorAlert($error)
+        .saveErrorAlert($error)
         .onAppear {
             guard day == nil else { return }
             rosie.refreshDay()

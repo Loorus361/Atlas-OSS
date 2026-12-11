@@ -1,7 +1,7 @@
 import CryptoKit
 import Foundation
 
-/// Eine gespeicherte Fütterung als einzelner Datensatz (Grundlage für den Abgleich, docs/FUETTERUNG-ABGLEICH.md).
+/// Eine gespeicherte Fütterung als einzelner Datensatz (Grundlage für den Abgleich, docs/SYNC.md).
 /// `number` ist die geplante Mahlzeit (1…n); `nil` = zusätzliche Fütterung außerhalb des Plans.
 struct MealEntry: Identifiable, Equatable {
     let id: UUID

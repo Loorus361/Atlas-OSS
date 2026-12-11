@@ -1,7 +1,7 @@
 import Foundation
 import GRDB
 
-/// Lokale SQLite-Datenbank für Fütterung und Medikamente (docs/FUETTERUNG-ABGLEICH.md).
+/// Lokale SQLite-Datenbank für Fütterung und Medikamente (docs/SYNC.md).
 /// Tabellen entsprechen den Servertabellen; Schemaänderungen nur über neue, versionierte Migrationen.
 struct RosieDatabase: Sendable {
     let writer: any DatabaseWriter

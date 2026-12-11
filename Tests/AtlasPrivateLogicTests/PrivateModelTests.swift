@@ -35,7 +35,11 @@ struct PrivateModelTests {
                 try db.execute(sql: "UPDATE \(table.local) SET format = 'unlesbar' WHERE id = ?", arguments: [id])
             }
         }
-        model.refreshDay(now: date)
+        // Änderungen desselben Tages kommen über die Speicherbeobachtung.
+        for _ in 0..<100 {
+            if model.loadError != nil && model.weights.count == 1 { break }
+            try await Task.sleep(for: .milliseconds(10))
+        }
         #expect(model.trackers.count == 2)
         #expect(model.intakes.count == 1); #expect(model.weights.count == 1); #expect(model.targets.count == 1)
         for id in badIDs { #expect(model.loadError?.contains(id) == true) }
@@ -47,7 +51,11 @@ struct PrivateModelTests {
             try await Task.sleep(for: .milliseconds(10))
         }
         #expect(model.loadError == nil); #expect(model.weights.count == 2); #expect(model.intakes.count == 2)
+        var changes = 0
+        model.onStateChange = { changes += 1 }
+        model.refreshDay(now: date)
         model.refreshDay(now: date.addingTimeInterval(86400))
+        #expect(changes == 1)
         #expect(model.todayIntakes(for: good.id).isEmpty)
         #expect(model.currentTarget?.kg == 74)
     }

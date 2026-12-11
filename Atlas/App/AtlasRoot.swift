@@ -17,6 +17,7 @@ struct AtlasRoot: View {
             Group {
                 if page == .overview {
                     AtlasDashboard(workspace: workspace, navigate: navigate)
+                        .id(lastToday) // Die geplanten Einnahmezeiten gelten jeweils nur für einen Tag.
                 } else if area == .rosie {
                     RosieWorkspaceContent(workspace: workspace, page: page, navigate: navigate)
                 } else if case .personal(let destination) = page {

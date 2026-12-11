@@ -47,7 +47,7 @@ struct DHealthTaskRow: View {
                  subtitle: HealthText.task(task), trailing: trailing(invoice),
                  status: task.overdue ? .overdue : .normal,
                  onOpen: { open(invoice) })
-            .privateAlert($error)
+            .saveErrorAlert($error)
     }
 
     private func control(_ invoice: HealthInvoice?) -> PaperRow.Control {

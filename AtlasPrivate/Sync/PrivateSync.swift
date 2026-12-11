@@ -6,8 +6,6 @@ import GRDB
 @MainActor
 final class PrivateSync: SyncParticipant {
     let store: PrivateStore
-    /// Wird aufgerufen, wenn sich lokal etwas durch den Server geändert hat (Ansichten neu laden).
-    var onServerChange: (() -> Void)?
     /// Eine Tracker- bzw. Zielgewichtsänderung (auch eine Löschung) traf auf einen neueren Serverstand und wurde
     /// nicht übernommen; lokal gilt jetzt die Serverfassung.
     var onRejectedChange: ((String) -> Void)?
@@ -56,18 +54,11 @@ final class PrivateSync: SyncParticipant {
         }
     }
 
-    /// Seit dem letzten Neuladen lokal übernommene Serveränderungen. Auch wenn ein späterer Teil des
-    /// Durchlaufs scheitert, lädt die Oberfläche neu; sonst lägen übernommene Änderungen schon hinter dem Cursor
-    /// und ein veralteter Stand im Speicher könnte sie zurückschreiben.
-    private var serverChanges = false
     /// Vom Server wegen ungültiger Werte abgewiesene Zeile; die übrigen werden trotzdem abgeglichen.
     private var rejected: Error?
 
     func sync(using backend: any SyncBackend) async throws {
         rejected = nil
-        defer {
-            if serverChanges { serverChanges = false; onServerChange?() }
-        }
         for table in PrivateTable.allCases { try await push(table, backend) }
         // Einnahme-Löschungen müssen vor Tracker-Löschungen ankommen.
         try await push(PrivateServerTracker.self, .trackers, backend, deletedTrackers: true) { try PrivateTrackerParams(row: $0) }
@@ -123,7 +114,6 @@ final class PrivateSync: SyncParticipant {
                     throw PrivateError.invalid("\(rpc): \(status)")
                 }
             }
-            if status != "ok" { serverChanges = true }
             if replaced, let subject = table.rejectionSubject,
                let text = SyncNotices.rejectionText(subject, status: status, sentDeleted: sent.deleted_at != nil,
                                                      serverDeleted: record?.deleted_at != nil) {
@@ -147,10 +137,9 @@ final class PrivateSync: SyncParticipant {
         while true {
             let cursor = try await store.writer.read { try Self.cursor(table, $0) }
             let page: [S] = try await backend.changes(table.rawValue, after: cursor, limit: PrivateTable.pageSize)
-            let applied = try await store.writer.write { db in
+            _ = try await store.writer.write { db in
                 try PrivateStore.applyPage(page, table: table, in: db)
             }
-            if applied { serverChanges = true }
             if page.count < PrivateTable.pageSize { return }
         }
     }

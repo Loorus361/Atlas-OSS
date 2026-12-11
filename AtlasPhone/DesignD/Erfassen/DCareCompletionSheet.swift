@@ -44,7 +44,7 @@ struct DCareCompletionSheet: View {
             guard let completion else { return }
             at = completion.doneAt; note = completion.note ?? ""
         }
-        .careAlert($error)
+        .saveErrorAlert($error)
     }
 
     /// Regel und Fälligkeit, z. B. „Alle 2 Wochen · überfällig seit 3 Tagen“.

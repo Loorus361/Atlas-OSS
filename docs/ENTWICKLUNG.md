@@ -27,6 +27,8 @@ können weiterhin zu einem Fehler führen.
 
 ## Bauen und starten
 
+Das Mac-Skript kopiert die App zuerst in einen leeren Ordner, prüft bei signierten Builds die Signatur und ersetzt anschließend nur das jeweilige App-Paket. Andere Dateien in `build/` bleiben erhalten.
+
 Linux-/Cloud-Arbeit: [Einrichtung und isolierte Prüfungen](CLOUD.md) mit `script/cloud_setup.sh` und
 `script/cloud_check.sh`; App-Builds bleiben auf dem Mac.
 
@@ -83,24 +85,24 @@ Zweite Bauvariante derselben iPhone-App für sichere Prüfungen auf iPhone (#12)
 
 **Oberfläche:** Design D (#79) in `AtlasPhone/DesignD/` (`App/` Rahmen, Leiste, Router; `Heute/`, `Erfassen/`, `Gassi/`, `Bereiche/`, `Suche/`, `Einstellungen/`, `Routine/`), Papier-Bausteine in `AtlasPhone/Design/Papier/` ([GESTALTUNG.md](design/GESTALTUNG.md)); gilt für alle Konfigurationen. Die frühere Tab-Oberfläche liegt in Git (Tag `beta-vor-design-d`).
 
-`beta_daten.sh` liest Atlas nur (`devicectl copy from`), erzeugt saubere Kopien (`VACUUM INTO`, `integrity_check`) unter `/private/tmp`, beendet die Beta und ersetzt deren ganzen Ordner `Application Support`. Nicht übernommen: laufende Gassirunde (`gassi.sqlite.runtime`) und Einstellungen wie Erinnerungen. `beta-datenstand.txt` im Beta-Ordner nennt Art und Zeit des letzten Befüllens. Die Beta hat wie Atlas Profile mit einem Jahr Laufzeit.
+`beta_daten.sh` liest die fünf Datenbanken für Rosie, Gassi, Pflege, Privat und Gesundheit nur (`devicectl copy from`), erzeugt saubere Kopien (`VACUUM INTO`, `integrity_check`) unter `/private/tmp`, beendet die Beta und ersetzt deren ganzen Ordner `Application Support`. Nicht übernommen werden die Laufzeitdateien der Gassiaufzeichnung (`gassi.sqlite.runtime`) und Einstellungen wie Erinnerungen. `beta-datenstand.txt` im Beta-Ordner nennt Art und Zeit des letzten Befüllens. Die Beta hat wie Atlas Profile mit einem Jahr Laufzeit.
 
 **Atlas Beta am Mac (#102):** `./script/build_and_run.sh --beta` baut die Konfiguration `Beta` als eigene App „Atlas Beta“ (`org.example.Atlas.Beta`, `Atlas/AtlasBeta.entitlements`) nach `build/Atlas Beta.app`. Sie legt ihre Daten unter `~/Library/Application Support/Atlas Beta/` ab (`Atlas/App/MacBeta.swift` setzt `ATLAS_TEST_STORE`, bevor ein Speicher geöffnet wird) und gleicht wie die iPhone-Beta über die iCloud-Entwicklungsumgebung ab. Mac-Beta und iPhone-Beta sehen also dieselben Testdaten.
 
-**Getrennte Abgleichsprüfung:** Für einen neuen Probelauf keine vorhandene Entwicklungsumgebung löschen. Die Mac-Beta kann mit `ATLAS_TEST_STORE=/private/tmp/<probe>/atlas`, `ATLAS_BETA_CLOUD_TEST=1` und `ATLAS_BETA_CLOUD_ZONE=<neuer-eindeutiger-name>` über das Buildskript gestartet werden. Die Produktionsapp ignoriert die Zonenvariable. Alle Instanzen derselben Probe verwenden dieselbe Zone und getrennte lokale Ordner. Ohne den ausdrücklichen Beta-Prüfschalter bleibt ein übergebener Testspeicher offline. Ältere Beta-Binaries aus der Umsetzung ohne Revisionsprotokoll dürfen nicht gleichzeitig laufen.
+**Getrennte Abgleichsprüfung:** Für einen neuen Probelauf keine vorhandene Entwicklungsumgebung löschen. Die Mac-Beta kann mit `ATLAS_TEST_STORE=/private/tmp/<probe>/atlas`, `ATLAS_BETA_CLOUD_TEST=1` (ohne erzwungenen Offline-Modus) und `ATLAS_BETA_CLOUD_ZONE=<neuer-eindeutiger-name>` über das Buildskript gestartet werden. Die Produktionsapp ignoriert die Zonenvariable. Alle Instanzen derselben Probe verwenden dieselbe Zone und getrennte lokale Ordner. Ohne den ausdrücklichen Beta-Prüfschalter bleibt ein übergebener Testspeicher offline. Ältere Beta-Binaries aus der Umsetzung ohne Revisionsprotokoll dürfen nicht gleichzeitig laufen.
 
-`beta_daten.sh kopie` ersetzt nur den iPhone-Beta-Bestand; vorhandene iCloud-Daten und Kontobindung werden dadurch nicht zurückgesetzt. Ein Zurücksetzen bestehender Beta-Daten erfordert eine eigene Sicherung und einen abgestimmten Neustart aller beteiligten Geräte.
+`beta_daten.sh kopie` ersetzt den lokalen iPhone-Beta-Bestand einschließlich des bisherigen lokalen iCloud-Abbilds und seiner Kontodatei. Der Entwicklungsbestand in iCloud bleibt erhalten. Beim nächsten Abgleich wird die lokale Abbildung neu aufgebaut. Ein Zurücksetzen bestehender Beta-Daten erfordert eine eigene Sicherung und einen abgestimmten Neustart aller beteiligten Geräte.
 
 ## iCloud-Abgleich
 
-Alle Bereiche gleichen über iCloud ab (#102; Aufbau und Regeln: [SYNC.md](SYNC.md)). Der frühere eigene Server (Supabase) ist seit 25.10.2026 abgeschaltet und gelöscht; sein Code liegt nur noch in der Git-Historie. Container `iCloud.org.example.Atlas`, Umgebung über die Berechtigung `com.apple.developer.icloud-container-environment` (Atlas: Production, Beta: Development). Die Mac-App braucht dafür ein automatisch verwaltetes Profil (`CODE_SIGN_STYLE: Automatic`, Bauen mit `-allowProvisioningUpdates`).
+Alle Bereiche gleichen über iCloud ab ([SYNC.md](SYNC.md)). Die Fachregeln liegen in `AtlasCloud/Rules/`. Container `iCloud.org.example.Atlas`, Umgebung über die Berechtigung `com.apple.developer.icloud-container-environment` (Atlas: Production, Beta: Development). Die Mac-App braucht dafür ein automatisch verwaltetes Profil (`CODE_SIGN_STYLE: Automatic`, Bauen mit `-allowProvisioningUpdates`).
 
-- Prüfinstanzen mit `ATLAS_TEST_STORE` laufen weiterhin mit `ATLAS_NOTES_OFFLINE=1` und berühren iCloud nicht; Abgleichsprüfungen nur mit der Beta.
+- Prüfinstanzen mit `ATLAS_TEST_STORE` laufen standardmäßig mit `ATLAS_NOTES_OFFLINE=1` und berühren iCloud nicht; Online-Prüfungen nur in einer eigenen Beta-Zone.
 - Abbildung des iCloud-Stands je Umgebung: `Application Support/Atlas iCloud/abgleich.sqlite` (Prüfkopie: `<ATLAS_TEST_STORE>.cloud.sqlite`). Sie enthält Migrations- und Wiederaufnahmestand; die zusätzliche Datei `.account` bindet den lokalen Bestand dauerhaft an das bisherige iCloud-Konto. Beides nicht als entbehrlichen Cache löschen.
 - Tägliche Sicherung der aktiven Mac-Datenbanken nach `~/Projekte/Atlas-Backup/Mac-Datenbanken/<Datum>/` (30 Tage). `DailyBackup` prüft beim Start, Aktivieren und stündlich; fehlgeschlagene Kopien werden wiederholt. `DatabaseBackup` erzeugt lesbare SQLite-Snapshots und prüft deren Integrität, bevor der Tagesordner veröffentlicht wird. Die App muss für die Sicherung laufen; Time Machine muss den Zielordner tatsächlich einschließen. Abgleichsdatenbank und vorhandene Kontobindungsdatei mitgesichert. Beta und isolierte Prüfspeicher sind ausgeschlossen. Die alte Notizdatei bleibt unverändert erhalten und ist nicht mehr Teil der täglichen Sicherung.
 
 ```sh
-swift test --filter AtlasCloudLogicTests   # Nachbildung der Serverfunktionen, Konflikte, Transaktionen
+swift test --filter AtlasCloudLogicTests   # Abgleich aller Bereiche, Konflikte, Transaktionen und Neustart
 ```
 
 ## Fachlogik prüfen
@@ -110,6 +112,8 @@ CLANG_MODULE_CACHE_PATH=/private/tmp/AtlasModuleCache \
 ATLAS_IMPORT_FIXTURE="$PWD/local-data/imports/rosies-tagebuch-2026-09-22.json" \
 swift test --disable-sandbox --scratch-path /private/tmp/AtlasLogic-tests
 ```
+
+Die Rundlauftests aller fünf Bereiche liegen in `Tests/AtlasCloudLogicTests/` und verwenden dieselbe lokale `FakeCloud`. Für die mehrseitige Belegerkennung auf dem Mac läuft `swift test --filter HealthTextReaderTests` mit künstlichen Seiten.
 
 Ohne `ATLAS_IMPORT_FIXTURE` wird der echte Importfall ausgelassen. Übrige Tests nutzen isolierte temporäre Daten. Geprüft werden insbesondere Vorschläge/manuelle Fixierungen, abgeschlossene Snapshots, Planänderungen, Fehler beim Schreiben, Import/Wiederherstellung, Schemawechsel, Medikamentenkorrekturen sowie Kalender-/Uhrzeitgrenzen.
 
@@ -124,7 +128,7 @@ Gassi: `swift test --disable-sandbox --filter AtlasGassiLogicTests` ([GASSI.md](
 
 ## Oberfläche prüfen
 
-Eine separate Prüfdatei vorbereiten, dann über denselben Startweg öffnen:
+Einen eigenen Prüfspeicher vorbereiten und über das Startskript öffnen:
 
 ```sh
 ATLAS_TEST_STORE=/private/tmp/atlas-ui-check/feeding.json ./script/build_and_run.sh --verify

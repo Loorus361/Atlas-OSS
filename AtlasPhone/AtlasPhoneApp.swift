@@ -22,7 +22,6 @@ struct AtlasPhoneApp: App {
     @State private var reminders: RosieReminders
     @State private var privateReminders: PrivateReminders
     @State private var healthReminders: HealthReminders
-    @State private var presentation = GassiPresentation()
     @Environment(\.scenePhase) private var scenePhase
 
     init() {
@@ -88,7 +87,7 @@ struct AtlasPhoneApp: App {
     private var root: some View {
         DRootView().modifier(SyncNoticeAlert(sync: engine))
             .environment(engine).environment(rosie).environment(gassi).environment(care).environment(personal).environment(health)
-            .environment(presentation).environment(reminders).environment(privateReminders).environment(healthReminders)
+            .environment(reminders).environment(privateReminders).environment(healthReminders)
     }
 
     var body: some Scene {

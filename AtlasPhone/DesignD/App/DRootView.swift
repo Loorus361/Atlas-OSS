@@ -1,12 +1,9 @@
-import Combine
 import SwiftUI
 
 /// Oberfläche D (#79): keine Tab-Leiste, Start ist Heute, Leiste unten Gassi · Erfassen · Suche.
-/// Gemeinsames Verhalten: Alerts der Modelle, Tageswechsel, Erinnerungs-Route, Startargumente und
-/// `GassiPresentation` (Runde öffnen aus Verlauf und anderen vorhandenen Ansichten).
+/// Gemeinsames Verhalten: Alerts der Modelle, Tageswechsel, Erinnerungs-Route und Startargumente.
 struct DRootView: View {
     @Environment(GassiModel.self) private var gassi
-    @Environment(GassiPresentation.self) private var presentation
     @Environment(RosieReminders.self) private var reminders
     @State private var nav = DNavigation()
 
@@ -20,12 +17,6 @@ struct DRootView: View {
         .safeAreaInset(edge: .bottom, spacing: 0) { DBottomBar() }
         .sheet(item: $nav.sheet) { $0.content }
         .environment(nav)
-        // Vorhandene Ansichten (z. B. Verlauf) öffnen Runden über GassiPresentation; D zeigt sie als eigenes Blatt.
-        .onChange(of: presentation.walkID, initial: true) { _, id in
-            guard let id else { return }
-            nav.present(.walk(id))
-            presentation.walkID = nil
-        }
         // Angetippte Erinnerung (Rosie oder Routine) öffnet Heute mit den offenen Punkten.
         .onChange(of: reminders.center.openedRoute, initial: true) { _, route in
             guard let route else { return }
@@ -72,14 +63,21 @@ struct DAppBehavior: ViewModifier {
     @Environment(PrivateModel.self) private var personal
     @Environment(HealthModel.self) private var health
     @Environment(GassiModel.self) private var gassi
-    private let midnightCheck = Timer.publish(every: 60, on: .main, in: .common).autoconnect()
 
     func body(content: Content) -> some View {
         content
-            .onReceive(midnightCheck) { _ in
-                if CareDay.string(.now) != care.today { care.refreshDay() }
-                if PrivateDay.string(.now) != personal.today { personal.refreshDay() }
-                health.refreshDay()
+            // Ein gemeinsamer Takt für Tageswechsel und Medikamente. Nur Vormerkungen benötigen 30 Sekunden.
+            .task(id: rosie.content.scheduledFeedings.isEmpty) {
+                while !Task.isCancelled {
+                    let step: TimeInterval = rosie.content.scheduledFeedings.isEmpty ? 60 : 30
+                    let delay = step - Date.now.timeIntervalSince1970.truncatingRemainder(dividingBy: step)
+                    do { try await Task.sleep(for: .seconds(delay)) } catch { return }
+                    guard !Task.isCancelled else { return }
+                    rosie.refreshDay()
+                    care.refreshDay()
+                    personal.refreshDay()
+                    health.refreshDay()
+                }
             }
             .alert("Nicht gespeichert", isPresented: Binding(get: { rosie.error != nil }, set: { if !$0 { rosie.error = nil } })) {
                 Button("OK") { rosie.error = nil }

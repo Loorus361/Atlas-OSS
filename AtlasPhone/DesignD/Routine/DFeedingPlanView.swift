@@ -59,7 +59,7 @@ struct DFeedingPlanView: View {
         }
         .presentationDetents([.large])
         .environment(\.timeZone, DayKey.calendar.timeZone)
-        .feedingErrorAlert($error)
+        .saveErrorAlert($error)
         .onAppear {
             guard !loaded else { return }; loaded = true
             expectedPlans = rosie.content.plans

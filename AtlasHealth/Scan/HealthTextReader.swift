@@ -7,48 +7,96 @@ import Vision
 /// Belege einlesen auf Mac und iPhone (#82): Bilder oder PDF, Texterkennung auf dem Gerät (Vision). Fotos und Dateien
 /// werden nicht gespeichert; nur die erkannten Zeilen gehen an `HealthInvoiceParser`.
 enum HealthTextReader {
-    /// Zeilen in Lesereihenfolge; Textstücke auf gleicher Höhe (Tabellenspalten) werden zu einer Zeile verbunden.
-    static func lines(from images: [CGImage]) async throws -> [String] {
-        var result: [String] = []
-        for image in images {
-            var request = RecognizeTextRequest()
-            request.recognitionLevel = .accurate
-            request.recognitionLanguages = [Locale.Language(identifier: "de-DE")]
-            request.usesLanguageCorrection = true
-            let observations = try await request.perform(on: image)
-            result += rows(observations.compactMap { observation in
-                observation.topCandidates(1).first.map { (text: $0.string, box: observation.boundingBox.cgRect) }
-            })
+    private static let maxDimension = 4096
+
+    struct Scan: Sendable {
+        var lines: [String] = []
+        var pagesWithoutText: [Int] = []
+
+        func note(for draft: HealthInvoiceDraft) -> String {
+            let count = draft.positions.count
+            let summary = count == 0 && draft.total == nil
+                ? "Keine Beträge erkannt. Bitte von Hand eintragen."
+                : "Aus dem Beleg vorbefüllt: \(count == 1 ? "1 Position" : "\(count) Positionen"). Bitte prüfen."
+            guard !pagesWithoutText.isEmpty else { return summary }
+            let pages = pagesWithoutText.map(String.init).joined(separator: ", ")
+            let label = pagesWithoutText.count == 1 ? "Seite" : "den Seiten"
+            return "Auf \(label) \(pages) wurde kein Text erkannt. \(summary)"
+        }
+    }
+
+    /// Das nächste Bild wird erst nach Abschluss der Texterkennung geladen. Bei einem Fehler
+    /// gelangt kein unvollständiger Text zur Rechnung. Die Kamera liefert Bilder auf dem MainActor.
+    static func scan(pageCount: Int, isolation: isolated (any Actor)? = #isolation,
+                      image: (Int) -> CGImage?) async throws -> Scan {
+        guard pageCount > 0 else { throw HealthError.invalid("Der Beleg enthält keine Seiten.") }
+        var result = Scan()
+        for index in 0..<pageCount {
+            try Task.checkCancellation()
+            do {
+                guard let page = autoreleasepool(invoking: { image(index) }) else {
+                    throw HealthError.invalid("Das Bild lässt sich nicht öffnen.")
+                }
+                let text = try await recognize(page)
+                if text.isEmpty { result.pagesWithoutText.append(index + 1) }
+                result.lines.append(contentsOf: text)
+            } catch {
+                try Task.checkCancellation()
+                throw HealthError.invalid("Seite \(index + 1) von \(pageCount) konnte nicht gelesen werden. \(error.localizedDescription) Der Beleg wurde nicht übernommen.")
+            }
+        }
+        try Task.checkCancellation()
+        guard !result.lines.isEmpty else {
+            throw HealthError.invalid("Auf dem gesamten Beleg wurde kein Text erkannt. Der Beleg wurde nicht übernommen.")
         }
         return result
     }
 
-    static func lines(fromImage url: URL) async throws -> [String] {
-        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
-              let image = CGImageSourceCreateImageAtIndex(source, 0, nil) else {
-            throw HealthError.invalid("Das Bild lässt sich nicht öffnen.")
-        }
-        return try await lines(from: [image])
+    @concurrent
+    private static func recognize(_ image: CGImage) async throws -> [String] {
+        var request = RecognizeTextRequest()
+        request.recognitionLevel = .accurate
+        request.recognitionLanguages = [Locale.Language(identifier: "de-DE")]
+        request.usesLanguageCorrection = true
+        let observations = try await request.perform(on: image)
+        return rows(observations.compactMap { observation in
+            observation.topCandidates(1).first.map { (text: $0.string, box: observation.boundingBox.cgRect) }
+        })
     }
 
-    /// PDF-Seiten werden gerendert und wie Fotos gelesen, damit Tabellenzeilen gleich zusammengesetzt werden.
-    static func lines(fromPDF url: URL) async throws -> [String] {
-        guard let document = PDFDocument(url: url) else { throw HealthError.invalid("Die Datei lässt sich nicht als PDF öffnen.") }
-        var images: [CGImage] = []
-        for index in 0..<min(document.pageCount, 6) {
-            guard let page = document.page(at: index) else { continue }
+    @concurrent
+    static func scan(fromImage url: URL) async throws -> Scan {
+        try await scan(pageCount: 1) { _ in
+            guard let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
+            let options: [CFString: Any] = [
+                kCGImageSourceCreateThumbnailFromImageAlways: true,
+                kCGImageSourceCreateThumbnailWithTransform: true,
+                kCGImageSourceThumbnailMaxPixelSize: maxDimension
+            ]
+            return CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
+        }
+    }
+
+    @concurrent
+    static func scan(fromPDF url: URL) async throws -> Scan {
+        guard let document = PDFDocument(url: url), !document.isLocked else {
+            throw HealthError.invalid("Das PDF lässt sich nicht öffnen oder ist passwortgeschützt.")
+        }
+        return try await scan(pageCount: document.pageCount) { index in
+            guard let page = document.page(at: index) else { return nil }
             let bounds = page.bounds(for: .mediaBox)
-            let scale: CGFloat = 4
-            guard let context = CGContext(data: nil, width: Int(bounds.width * scale), height: Int(bounds.height * scale),
+            guard !bounds.isEmpty, bounds.width.isFinite, bounds.height.isFinite else { return nil }
+            // Auch ungewöhnlich große Seiten begrenzen. A4 behält die bisherige Auflösung.
+            let scale = min(4, CGFloat(maxDimension) / max(bounds.width, bounds.height))
+            guard let context = CGContext(data: nil, width: Int(ceil(bounds.width * scale)), height: Int(ceil(bounds.height * scale)),
                                           bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(),
-                                          bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { continue }
+                                          bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
             context.setFillColor(CGColor(red: 1, green: 1, blue: 1, alpha: 1))
             context.fill(CGRect(x: 0, y: 0, width: context.width, height: context.height))
             context.scaleBy(x: scale, y: scale)
             page.draw(with: .mediaBox, to: context)
-            if let image = context.makeImage() { images.append(image) }
+            return context.makeImage()
         }
-        return try await lines(from: images)
     }
 
     /// Normierte Rechtecke (Ursprung unten links) nach Höhe gruppieren, innerhalb einer Zeile nach links sortieren.

@@ -1,4 +1,5 @@
 import SwiftUI
+import VisionKit
 import UniformTypeIdentifiers
 
 /// Rechnung erfassen oder bearbeiten (#82). Scannen (Kamera oder PDF/Bild) befüllt die Felder vor; alles bleibt
@@ -28,8 +29,11 @@ struct DHealthInvoiceSheet: View {
     @State private var error: String?
     @State private var choosingSource = false
     @State private var showsCamera = false
+    @State private var cameraResult: Result<VNDocumentCameraScan?, Error>?
+    @State private var scanError: String?
     @State private var importing = false
-    @State private var reading = false
+    @State private var readTask: Task<Void, Never>?
+    private var reading: Bool { readTask != nil }
     @State private var scanNote: String?
 
     private var total: Decimal? { HealthText.parseMoney(totalText) }
@@ -38,14 +42,15 @@ struct DHealthInvoiceSheet: View {
     private var mismatch: Bool { !positions.isEmpty && total != nil && total != positionSum }
     private var canSave: Bool {
         !practice.trimmingCharacters(in: .whitespaces).isEmpty && !invalidPosition && !mismatch
-            && (!positions.isEmpty || (total ?? 0) > 0) && health.store != nil
+            && (!positions.isEmpty || (total ?? 0) > 0) && health.store != nil && !reading
     }
 
     var body: some View {
         PaperSheet(kicker: "Gesundheit · Rechnung", title: editing == nil ? "Rechnung erfassen" : "Rechnung bearbeiten",
                    closeLabel: "Abbrechen") {
             scanBar
-            if let scanNote { PaperFootnote(scanNote) }
+            if let scanError { PaperFootnote(scanError, warning: true) }
+            else if let scanNote { PaperFootnote(scanNote) }
             practiceGroup
             datesGroup
             positionsGroup
@@ -60,30 +65,30 @@ struct DHealthInvoiceSheet: View {
             if HealthDocumentCamera.isAvailable { Button("Kamera") { showsCamera = true } }
             Button("PDF oder Bild aus Dateien") { importing = true }
         }
-        .fullScreenCover(isPresented: $showsCamera) {
-            HealthDocumentCamera { images in
+        .fullScreenCover(isPresented: $showsCamera, onDismiss: finishCamera) {
+            HealthDocumentCamera { result in
+                cameraResult = result
                 showsCamera = false
-                guard !images.isEmpty else { return }
-                read { try await HealthTextReader.lines(from: images) }
             }
             .ignoresSafeArea()
         }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.pdf, .image]) { result in
-            guard case .success(let url) = result else { return }
+            guard case .success(let url) = result else {
+                if case .failure(let failure) = result { scanError = failure.localizedDescription }
+                return
+            }
             read {
                 let access = url.startAccessingSecurityScopedResource()
                 defer { if access { url.stopAccessingSecurityScopedResource() } }
                 if UTType(filenameExtension: url.pathExtension)?.conforms(to: .pdf) == true {
-                    return try await HealthTextReader.lines(fromPDF: url)
+                    return try await HealthTextReader.scan(fromPDF: url)
                 }
-                guard let image = UIImage(contentsOfFile: url.path)?.cgImage else {
-                    throw HealthError.invalid("Das Bild lässt sich nicht öffnen.")
-                }
-                return try await HealthTextReader.lines(from: [image])
+                return try await HealthTextReader.scan(fromImage: url)
             }
         }
         .onAppear(perform: load)
-        .privateAlert($error)
+        .onDisappear { readTask?.cancel() }
+        .saveErrorAlert($error)
     }
 
     // MARK: Abschnitte
@@ -258,18 +263,36 @@ struct DHealthInvoiceSheet: View {
 
     private func day(_ key: String) -> Date? { try? HealthDay.date(key) }
 
-    private func read(_ operation: @escaping @Sendable () async throws -> [String]) {
-        reading = true
-        Task {
-            do {
-                let lines = try await operation()
-                apply(HealthInvoiceParser.parse(lines: lines))
-            } catch { self.error = error.localizedDescription }
-            reading = false
+    private func finishCamera() {
+        guard let result = cameraResult else { return }
+        cameraResult = nil
+        switch result {
+        case .success(let scan?):
+            read {
+                try await HealthTextReader.scan(pageCount: scan.pageCount) { scan.imageOfPage(at: $0).cgImage }
+            }
+        case .success(nil): break
+        case .failure(let failure): scanError = failure.localizedDescription
         }
     }
 
-    private func apply(_ draft: HealthInvoiceDraft) {
+    private func read(_ operation: @escaping @MainActor () async throws -> HealthTextReader.Scan) {
+        guard !reading else { return }
+        scanError = nil
+        readTask = Task {
+            defer { readTask = nil }
+            do {
+                let result = try await operation()
+                try Task.checkCancellation()
+                apply(result)
+            } catch {
+                if !Task.isCancelled { scanError = error.localizedDescription }
+            }
+        }
+    }
+
+    private func apply(_ result: HealthTextReader.Scan) {
+        let draft = HealthInvoiceParser.parse(lines: result.lines)
         withAnimation(.snappy) {
             if let value = draft.practice {
                 // Bekannte Praxis bevorzugen, damit dieselbe Praxis nicht in zwei Schreibweisen entsteht.
@@ -282,10 +305,7 @@ struct DHealthInvoiceSheet: View {
             if !draft.positions.isEmpty { positions = draft.positions.map(HealthPositionDraft.init) }
             if let value = draft.total { totalText = HealthText.moneyInput(value) }
         }
-        let found = draft.positions.count
-        scanNote = found == 0 && draft.total == nil
-            ? "Keine Beträge erkannt. Bitte von Hand eintragen."
-            : "Aus dem Beleg vorbefüllt: \(found == 1 ? "1 Position" : "\(found) Positionen"). Bitte prüfen."
+        scanNote = result.note(for: draft)
     }
 
     private func save() {

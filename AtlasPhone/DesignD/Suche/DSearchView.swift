@@ -5,6 +5,17 @@ struct DSearchView: View {
     @Environment(GassiModel.self) private var gassi
     @Environment(CareModel.self) private var care
     @Environment(PrivateModel.self) private var personal
+    // Nur Änderungen der Quellen bauen den Verlauf neu auf. Die Eingabe lebt in der Unteransicht.
+    var body: some View {
+        let entries = DHistorySources.all(rosie: rosie, gassi: gassi, care: care, personal: personal)
+            .sorted { $0.at > $1.at }
+        DSearchResults(entries: entries, today: rosie.today)
+    }
+}
+
+private struct DSearchResults: View {
+    let entries: [DHistoryEntry]
+    let today: String
     @Environment(DNavigation.self) private var nav
     @State private var query = ""
     @FocusState private var focused: Bool
@@ -14,8 +25,6 @@ struct DSearchView: View {
     private var trimmed: String { query.trimmingCharacters(in: .whitespacesAndNewlines) }
 
     var body: some View {
-        let entries = DHistorySources.all(rosie: rosie, gassi: gassi, care: care, personal: personal)
-            .sorted { $0.at > $1.at }
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 Text("Nachsehen").font(.largeTitle.weight(.bold)).foregroundStyle(Paper.ink)
@@ -47,7 +56,7 @@ struct DSearchView: View {
                     emptyLine("Noch keine Einträge")
                 }
                 ForEach(entries.prefix(Self.previewCount)) { entry in
-                    historyButton(entry, showsDay: entry.day != rosie.today)
+                    historyButton(entry, showsDay: entry.day != today)
                     PaperDivider().padding(.leading, 16)
                 }
                 PaperLinkRow(title: "Ganzer Verlauf") { nav.push(.history) }
@@ -97,7 +106,7 @@ struct DSearchView: View {
 
     private func historyButton(_ entry: DHistoryEntry, showsDay: Bool) -> some View {
         Button { DHistoryOpen.open(entry, nav: nav) } label: {
-            DHistoryRow(entry: entry, showsDay: showsDay, today: rosie.today).padding(.horizontal, 16).padding(.vertical, 4)
+            DHistoryRow(entry: entry, showsDay: showsDay, today: today).padding(.horizontal, 16).padding(.vertical, 4)
         }
         .buttonStyle(.plain)
     }

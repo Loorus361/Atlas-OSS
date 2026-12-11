@@ -30,7 +30,7 @@ struct PrivateCloudTests {
     }
 
     @Test func rowsSurviveTheCloudRoundtrip() async throws {
-        let replica = CloudReplica(mirror: try CloudMirror(writer: DatabaseQueue()), transport: MemoryCloud(), pushes: CloudRules.all)
+        let replica = CloudReplica(mirror: try CloudMirror(writer: DatabaseQueue()), transport: FakeCloud(), pushes: CloudRules.all)
         let date = try PrivateDay.date("2026-10-05")
         var tracker = PrivateTrackerRow(PrivateTracker(title: "Flohsamen", unit: "g", defaultAmount: Decimal(string: "5.5")))
         tracker.edited_at = 1_791_000_000.123456
@@ -51,37 +51,5 @@ struct PrivateCloudTests {
         let target = PrivateWeightTargetRow(PrivateWeightTarget(kg: 75, validFrom: "2026-10-05"))
         let targetBack = try await roundtrip("push_private_weight_target", PrivateWeightTargetParams(row: target), as: PrivateServerWeightTarget.self, replica: replica)
         #expect(targetBack.kg == target.kg && targetBack.valid_from == target.valid_from)
-    }
-}
-
-/// Minimaler iCloud-Ersatz (ohne Konflikte) für den Formattest.
-final class MemoryCloud: CloudTransport, @unchecked Sendable {
-    private let lock = NSLock()
-    private var records: [String: CloudItem] = [:]
-    private var tag = 0
-    func prepare() async throws {}
-    func createZone() async throws {}
-    func revision() async throws -> CloudItem? {
-        lock.withLock { records[CloudRevision.table + "|" + CloudRevision.id] }
-    }
-    func save(_ items: [CloudItem]) async throws -> CloudSaveResult {
-        for item in items { _ = try CloudItem.recordName(table: item.table, id: item.id) }
-        return lock.withLock {
-            guard items.allSatisfy({ records[$0.table + "|" + $0.id]?.systemFields == $0.systemFields }) else { return .conflict }
-            let saved = items.map { item in
-                tag += 1
-                let saved = CloudItem(table: item.table, id: item.id, payload: item.payload, systemFields: Data(String(tag).utf8))
-                records[item.table + "|" + item.id] = saved
-                return saved
-            }
-            return .saved(saved)
-        }
-    }
-    func changes(since token: Data?) async throws -> CloudChangePage {
-        lock.withLock {
-            let after = token.flatMap { Int(String(decoding: $0, as: UTF8.self)) } ?? 0
-            let changed = records.values.filter { Int(String(decoding: $0.systemFields!, as: UTF8.self))! > after }
-            return CloudChangePage(items: Array(changed), token: Data(String(tag).utf8), moreComing: false)
-        }
     }
 }

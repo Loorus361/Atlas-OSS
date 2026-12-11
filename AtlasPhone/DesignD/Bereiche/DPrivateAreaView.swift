@@ -31,7 +31,7 @@ struct DPrivateAreaView: View {
             .padding(.top, 6)
         }
         .sensoryFeedback(.success, trigger: feedback)
-        .privateAlert($error)
+        .saveErrorAlert($error)
     }
 
     private func section<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
@@ -219,7 +219,7 @@ struct DTrackerView: View {
                 if personal.tracker(trackerID) == nil { dismiss() }
             }
         } message: { Text("Für diese Routine gibt es keine Einträge; sie wird entfernt.") }
-        .privateAlert($error)
+        .saveErrorAlert($error)
     }
 
     private func run(_ action: () throws -> Void) {

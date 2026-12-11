@@ -10,7 +10,7 @@ struct GassiCloudTests {
     private let coding = (encoder: gassiServerEncoder(), decoder: gassiServerDecoder())
 
     private func replica() throws -> CloudReplica {
-        CloudReplica(mirror: try CloudMirror(writer: DatabaseQueue()), transport: GassiMemoryCloud(), pushes: CloudRules.all)
+        CloudReplica(mirror: try CloudMirror(writer: DatabaseQueue()), transport: FakeCloud(), pushes: CloudRules.all)
     }
 
     private func walkRow(id: UUID = UUID(), started: Double = 1_792_483_200.123456) throws -> StoredGassiWalkRow {
@@ -150,38 +150,6 @@ struct GassiCloudTests {
     }
 }
 
-/// Minimaler iCloud-Ersatz (ohne Konflikte) für den Formattest.
-final class GassiMemoryCloud: CloudTransport, @unchecked Sendable {
-    private let lock = NSLock()
-    private var records: [String: CloudItem] = [:]
-    private var tag = 0
-    func prepare() async throws {}
-    func createZone() async throws {}
-    func revision() async throws -> CloudItem? {
-        lock.withLock { records[CloudRevision.table + "|" + CloudRevision.id] }
-    }
-    func save(_ items: [CloudItem]) async throws -> CloudSaveResult {
-        for item in items { _ = try CloudItem.recordName(table: item.table, id: item.id) }
-        return lock.withLock {
-            guard items.allSatisfy({ records[$0.table + "|" + $0.id]?.systemFields == $0.systemFields }) else { return .conflict }
-            let saved = items.map { item in
-                tag += 1
-                let saved = CloudItem(table: item.table, id: item.id, payload: item.payload, systemFields: Data(String(tag).utf8))
-                records[item.table + "|" + item.id] = saved
-                return saved
-            }
-            return .saved(saved)
-        }
-    }
-    func changes(since token: Data?) async throws -> CloudChangePage {
-        lock.withLock {
-            let after = token.flatMap { Int(String(decoding: $0, as: UTF8.self)) } ?? 0
-            let changed = records.values.filter { Int(String(decoding: $0.systemFields!, as: UTF8.self))! > after }
-            return CloudChangePage(items: Array(changed), token: Data(String(tag).utf8), moreComing: false)
-        }
-    }
-}
-
 
 extension GassiCloudTests {
     @MainActor @Test func restartKeepsPendingWalkCursorsRecoveryAndAccountBinding() throws {
@@ -206,7 +174,7 @@ extension GassiCloudTests {
         }
 
         let mirror = try CloudMirror.open(at: url)
-        let cloud = CloudBackend(replica: CloudReplica(mirror: mirror, transport: GassiMemoryCloud(), pushes: CloudRules.all),
+        let cloud = CloudBackend(replica: CloudReplica(mirror: mirror, transport: FakeCloud(), pushes: CloudRules.all),
                                  container: nil, accountBindingURL: binding)
         #expect(throws: CloudAccountError.otherAccount) { try cloud.verifyAccount(Data("Fremdkonto".utf8)) }
         try cloud.verifyAccount(account)

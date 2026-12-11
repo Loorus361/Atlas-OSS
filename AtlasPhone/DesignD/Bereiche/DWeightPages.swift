@@ -167,7 +167,7 @@ struct DPrivateWeightView: View {
                 Button("Gewicht eintragen", systemImage: "plus") { nav.present(.weighPrivate) }.disabled(personal.store == nil)
             }
         }
-        .privateAlert($error)
+        .saveErrorAlert($error)
     }
 }
 

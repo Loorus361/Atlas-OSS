@@ -23,7 +23,7 @@ struct DRosieTargetForm: View {
             PaperPrimaryButton(title: "Sichern", disabled: value == nil || care.store == nil || expected == nil) { save() }
         }
         .environment(\.timeZone, CareDay.calendar.timeZone)
-        .careAlert($error)
+        .saveErrorAlert($error)
         .onAppear { if expected == nil { expected = care.targets } }
     }
     private func save() {

@@ -27,17 +27,9 @@ final class RosieModel {
     @ObservationIgnored var onStateChange: (() -> Void)?
     @ObservationIgnored let store: RosieStore?
     @ObservationIgnored private var observation: Task<Void, Never>?
-    @ObservationIgnored private var clock: Task<Void, Never>?
 
     init(store: RosieStore?) {
         self.store = store
-        // Tageswechsel auch bei geöffneter App im Vordergrund (Mitternacht).
-        clock = Task { [weak self] in
-            while !Task.isCancelled {
-                try? await Task.sleep(for: .seconds(30))
-                self?.refreshDay()
-            }
-        }
         guard let store else { return }
         do {
             try store.recordDueFeedings()
@@ -66,7 +58,7 @@ final class RosieModel {
     /// Setzt „heute“ und die anstehenden Tageszeiten neu; `true`, wenn sich der Tag geändert hat.
     @discardableResult func refreshDay() -> Bool {
         let instant = Date.now
-        if let store {
+        if let store, readFailed || !content.scheduledFeedings.isEmpty {
             do {
                 if try store.recordDueFeedings(now: instant) > 0 {
                     content = try store.content()

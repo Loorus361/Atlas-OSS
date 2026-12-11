@@ -38,7 +38,33 @@ if [[ "$ATLAS_MODE" != --build-only ]] && pgrep -x "$ATLAS_APP" >/dev/null; then
   done
   if pgrep -x "$ATLAS_APP" >/dev/null; then echo "$ATLAS_APP ist noch geöffnet; Kopieren abgebrochen." >&2; exit 1; fi
 fi
-ditto "$ATLAS_BUILD/Build/Products/$ATLAS_CONFIG/$ATLAS_APP.app" "$ATLAS_ROOT/build/$ATLAS_APP.app"
+# Erst vollständig kopieren, dann genau dieses App-Paket austauschen. Direktes ditto
+# über die alte App behält entfernte Ressourcen und macht dadurch die Signatur ungültig.
+mkdir -p "$ATLAS_ROOT/build"
+STAGE="$(mktemp -d "$ATLAS_ROOT/build/.atlas-install.XXXXXX")"
+# Auch bei abgebrochenem Kopieren nur die eigene temporäre Kopie entfernen.
+trap 'rm -rf -- "$STAGE/$ATLAS_APP.app"; rmdir "$STAGE" 2>/dev/null || true' EXIT
+TARGET="$ATLAS_ROOT/build/$ATLAS_APP.app"
+ditto "$ATLAS_BUILD/Build/Products/$ATLAS_CONFIG/$ATLAS_APP.app" "$STAGE/$ATLAS_APP.app"
+if [[ ${#ATLAS_SIGNING[@]} == 0 ]]; then
+  codesign --verify --deep --strict "$STAGE/$ATLAS_APP.app"
+fi
+if [[ -L "$TARGET" || ( -e "$TARGET" && ! -f "$TARGET/Contents/Info.plist" ) ]]; then
+  echo "Unerwartetes Ziel $TARGET. Kopieren abgebrochen." >&2
+  exit 1
+fi
+if [[ -d "$TARGET" ]]; then
+  /usr/bin/swift - "$TARGET" "$STAGE/$ATLAS_APP.app" <<'SWIFT'
+import Foundation
+let target = URL(fileURLWithPath: CommandLine.arguments[1])
+let replacement = URL(fileURLWithPath: CommandLine.arguments[2])
+_ = try FileManager.default.replaceItemAt(target, withItemAt: replacement, options: .usingNewMetadataOnly)
+SWIFT
+else
+  mv "$STAGE/$ATLAS_APP.app" "$TARGET"
+fi
+rmdir "$STAGE"
+trap - EXIT
 if [[ "$ATLAS_MODE" == --build-only ]]; then exit 0; fi
 if [[ -n "${ATLAS_TEST_STORE:-}" ]]; then
   # Eigene Prüfspeicher immer explizit weitergeben; reguläre Prüfungen bleiben offline.

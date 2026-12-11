@@ -6,8 +6,6 @@ import GRDB
 @MainActor
 final class CareSync: SyncParticipant {
     let store: CareStore
-    /// Wird aufgerufen, wenn sich lokal etwas durch den Server geändert hat (Ansichten neu laden).
-    var onServerChange: (() -> Void)?
     /// Eine Aufgaben- bzw. Zielgewichtsänderung (auch eine Löschung) traf auf einen neueren Serverstand und wurde
     /// nicht übernommen; lokal gilt jetzt die Serverfassung.
     var onRejectedChange: ((String) -> Void)?
@@ -56,18 +54,11 @@ final class CareSync: SyncParticipant {
         }
     }
 
-    /// Seit dem letzten Neuladen lokal übernommene Serveränderungen. Auch wenn ein späterer Teil des
-    /// Durchlaufs scheitert, lädt die Oberfläche neu; sonst lägen übernommene Änderungen schon hinter dem Cursor
-    /// und ein veralteter Stand im Speicher könnte sie zurückschreiben.
-    private var serverChanges = false
     /// Vom Server wegen ungültiger Werte abgewiesene Zeile; die übrigen werden trotzdem abgeglichen.
     private var rejected: Error?
 
     func sync(using backend: any SyncBackend) async throws {
         rejected = nil
-        defer {
-            if serverChanges { serverChanges = false; onServerChange?() }
-        }
         for table in CareTable.allCases { try await push(table, backend) }
         // Erst Erledigungen zurücknehmen, dann zugehörige Aufgaben löschen.
         try await push(ServerCareTask.self, .tasks, backend, deletedTasks: true) { try CareTaskParams(row: $0) }
@@ -123,7 +114,6 @@ final class CareSync: SyncParticipant {
                     throw CareError.invalid("\(rpc): \(status)")
                 }
             }
-            if status != "ok" { serverChanges = true }
             if replaced, let subject = table.rejectionSubject,
                let text = SyncNotices.rejectionText(subject, status: status, sentDeleted: sent.deleted_at != nil,
                                                      serverDeleted: record?.deleted_at != nil) {
@@ -147,10 +137,9 @@ final class CareSync: SyncParticipant {
         while true {
             let cursor = try await store.writer.read { try Self.cursor(table, $0) }
             let page: [S] = try await backend.changes(table.rawValue, after: cursor, limit: CareTable.pageSize)
-            let applied = try await store.writer.write { db in
+            _ = try await store.writer.write { db in
                 try CareStore.applyPage(page, table: table, in: db)
             }
-            if applied { serverChanges = true }
             if page.count < CareTable.pageSize { return }
         }
     }

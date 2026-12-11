@@ -56,7 +56,7 @@ struct DPrivateCard: View {
         .onDisappear { checkedHere.removeAll(); loggedHere.removeAll() }
         .onChange(of: personal.today) { checkedHere.removeAll(); loggedHere.removeAll() }
         .sensoryFeedback(.success, trigger: feedback)
-        .privateAlert($error)
+        .saveErrorAlert($error)
     }
 
     // MARK: Mit Rhythmus

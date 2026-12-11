@@ -12,13 +12,12 @@ generische Tracker, Flohsamenschalen vorangelegt.
 - **Eigenes Gewicht:** Einträge mit Zeitpunkt, kg und Notiz; korrigieren, entfernen. Optionales Zielgewicht mit
   „gültig ab“; Verlaufskurve mit gestrichelter Ziellinie, Abstand zum Ziel, Veränderung zum vorigen Eintrag.
   Gleiche Bausteine wie bei Rosie (`WeightCurve`, `WeightRangePicker`, `WeightText`), eigene Daten.
-- **iPhone:** Abschnitt „Privat“ in „Heute“: jeder aktive Tracker als Zeile, Tippen öffnet Menge (Standardmenge
-  vorgeschlagen) und Uhrzeit; darunter „Gewicht“ (Kurve, Ziel, Einträge) und „Einnahmen verwalten“ (Tracker,
-  ausgeblendete Tracker, Verlauf). Zielgewicht auch auf dem iPhone festlegbar.
+- **iPhone** – „Heute“ zeigt fällige Routinen und Tracker ohne Rhythmus, die heute noch offen sind. Der Bereich
+  „Privat“ enthält die Verwaltung, den Verlauf sowie Gewicht und Zielgewicht. Die Erinnerungen lassen
+  sich pro Routine unter Einstellungen → Erinnerungen einrichten.
 - **Mac:** Bereich „Privat“ in der Seitenleiste mit den Seiten „Einnahmen“ und „Gewicht“ (keine Übersicht).
   Prüfargumente `-atlas-page einnahmen|mein-gewicht`.
-- Nicht umgesetzt: Erinnerungen, Tagesziele/Summen je Tracker, Auswertungen, eigener Bereichswechsel auf dem
-  iPhone (in #66).
+- Offen bleiben Tagesziele, Summen je Tracker und Auswertungen.
 
 ## Fachregeln
 
@@ -41,7 +40,7 @@ generische Tracker, Flohsamenschalen vorangelegt.
   (gemeinsamer Baustein `AtlasRhythm/`, dieselbe Fälligkeitsregel wie Pflege). Starttag ist der Tag der ersten
   Einrichtung; eine Regeländerung behält ihn. Fällig ab Starttag bzw. ab letztem Eintrag + Intervall; jeder Eintrag
   zählt (auch ohne Menge oder vor der Einrichtung) und deckt alle zurückliegenden Termine ab.
-- Heute (Atlas Beta): Mit Rhythmus steht der Eintrag nur, wenn er fällig ist (Bauregel 1); Kreis = Standardmenge (oder
+- Heute (iPhone): Mit Rhythmus steht der Eintrag nur, wenn er fällig ist (Bauregel 1); Kreis = Standardmenge (oder
   ohne Menge) jetzt eintragen, erneutes Tippen im selben Besuch nimmt genau diese Einnahme zurück; Zeile = Einnahme mit
   eigener Menge. Wiegen mit Rhythmus als Plus-Zeile. Ohne Rhythmus („Bei Bedarf“, #86): Tracker als Plus-Zeile, bis
   heute einmal erfasst; Plus trägt die Standardmenge (oder ohne Menge) sofort ein, jede Betätigung eine neue Einnahme.
@@ -75,7 +74,7 @@ generische Tracker, Flohsamenschalen vorangelegt.
 - Vorangelegter Tracker: feste Kennung `5c8f3e2a-1b7d-4f60-9a4e-0d1f2c3b4a01`, lokal per Migration angelegt und als
   bereits abgeglichen markiert. Er wird erst bei einer echten Änderung hochgeladen; so entsteht auf Mac und iPhone
   derselbe Datensatz ohne Doppel. Einnahmen setzen deshalb beim Abgleich keinen vorhandenen Tracker voraus.
-- `PrivateSync` läuft im gemeinsamen Abgleich (gleiche Anstöße, Statuspunkt) und ist zuletzt registriert.
+- `PrivateSync` läuft im gemeinsamen Abgleich (gleiche Anstöße, Statuspunkt). Änderungen erscheinen über die Datenbankbeobachtung. Ein Tageswechsel stößt die Erinnerungsplanung einmal an.
 - Ein offenes Tracker-Formular überschreibt keine inzwischen (z. B. vom anderen Gerät) geänderte Fassung; Hinweis
   „Bitte erneut öffnen“.
 
