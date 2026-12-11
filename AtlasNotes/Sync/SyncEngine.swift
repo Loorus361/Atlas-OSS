@@ -68,7 +68,8 @@ final class SyncEngine {
         loopTask?.cancel()
         loopTask = Task { [weak self] in
             while !Task.isCancelled {
-                try? await Task.sleep(for: Self.interval)
+                do { try await Task.sleep(for: Self.interval) } catch { return }
+                guard !Task.isCancelled else { return }
                 await self?.syncNow()
             }
         }

@@ -30,6 +30,19 @@ extension GassiStore {
             return try rows.map { try Self.upload($0, in: db) }
         }
     }
+    /// Anzahl ausstehender Runden und hochladbarer Routen für die Abgleichsanzeige.
+    /// Laufende Routen (`ended_at IS NULL`, nicht gelöscht) gehen erst nach Rundenende hoch und zählen vorher nicht.
+    func pendingSyncCount() throws -> Int {
+        try writer.read { db in
+            try Int.fetchOne(db, sql: """
+                SELECT (SELECT COUNT(*) FROM gassi_walk WHERE pending = 1)
+                     + (SELECT COUNT(*) FROM gassi_route r
+                        JOIN gassi_walk w ON w.id = r.id
+                        WHERE r.pending = 1
+                          AND (w.ended_at IS NOT NULL OR w.deleted_at IS NOT NULL))
+                """) ?? 0
+        }
+    }
     func routeWire(walkID: UUID) throws -> GassiRouteWire? {
         try writer.read { db in
             guard let row = try StoredGassiRouteRow.fetchOne(db, key: gassiKey(walkID)),

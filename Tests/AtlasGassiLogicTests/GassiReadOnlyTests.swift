@@ -37,4 +37,12 @@ final class GassiReadOnlyTests: XCTestCase {
         XCTAssertThrowsError(try GassiDatabase.openReadOnly(at: url))
         XCTAssertFalse(FileManager.default.fileExists(atPath: url.path))
     }
+
+    func testOpenConfiguresBusyTimeout() throws {
+        let url = temporaryURL()
+        defer { try? FileManager.default.removeItem(at: url) }
+        let db = try GassiDatabase.open(at: url)
+        let timeout = try db.writer.read { try Int.fetchOne($0, sql: "PRAGMA busy_timeout") }
+        XCTAssertEqual(timeout, 5000)
+    }
 }

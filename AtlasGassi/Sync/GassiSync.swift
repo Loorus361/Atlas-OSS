@@ -37,12 +37,7 @@ final class GassiSync: SyncParticipant {
     }
 
     func pendingCount() -> Int {
-        (try? store.writer.read { db in
-            try Int.fetchOne(db, sql: """
-                SELECT (SELECT COUNT(*) FROM gassi_walk WHERE pending = 1)
-                     + (SELECT COUNT(*) FROM gassi_route WHERE pending = 1)
-                """) ?? 0
-        }) ?? 0
+        (try? store.pendingSyncCount()) ?? 0
     }
 
     /// Gassi verwendet eigene JSON-Kodierer (Zeitpunkte als Text mit Mikrosekunden).

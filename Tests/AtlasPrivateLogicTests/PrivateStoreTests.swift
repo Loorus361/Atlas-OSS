@@ -100,4 +100,12 @@ final class PrivateStoreTests: XCTestCase {
         try store.deleteTarget(next)
         XCTAssertEqual(PrivateDerivation.target(on: "2026-02-01", targets: try store.snapshot().targets)?.id, old)
     }
+
+    func testOpenConfiguresBusyTimeout() throws {
+        let url = FileManager.default.temporaryDirectory.appending(path: "private-busy-\(UUID()).sqlite")
+        defer { try? FileManager.default.removeItem(at: url) }
+        let db = try PrivateDatabase.open(at: url)
+        let timeout = try db.writer.read { try Int.fetchOne($0, sql: "PRAGMA busy_timeout") }
+        XCTAssertEqual(timeout, 5000)
+    }
 }

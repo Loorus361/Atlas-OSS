@@ -86,6 +86,16 @@ struct DAppBehavior: ViewModifier {
             } message: {
                 Text(rosie.error ?? "")
             }
+            .alert("Rosie", isPresented: Binding(get: { rosie.notice != nil }, set: { if !$0 { rosie.notice = nil } })) {
+                Button("OK") { rosie.notice = nil }
+            } message: {
+                Text(rosie.notice ?? "")
+            }
+            .alert("Pflege & Gewicht", isPresented: Binding(get: { care.notice != nil }, set: { if !$0 { care.notice = nil } })) {
+                Button("OK") { care.notice = nil }
+            } message: {
+                Text(care.notice ?? "")
+            }
             .alert("Privat", isPresented: Binding(get: { personal.notice != nil }, set: { if !$0 { personal.notice = nil } })) {
                 Button("OK") { personal.notice = nil }
             } message: {

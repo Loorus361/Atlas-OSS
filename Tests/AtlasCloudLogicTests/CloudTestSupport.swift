@@ -8,6 +8,7 @@ final class FakeCloud: CloudTransport, @unchecked Sendable {
     private(set) var records: [String: CloudItem] = [:]
     private var tagCounter = 0
     var saves = 0
+    var revisionCalls = 0
     var zoneExists = true
     var pageSize = Int.max
     var revisionArchiveSuffix: Data?
@@ -22,6 +23,7 @@ final class FakeCloud: CloudTransport, @unchecked Sendable {
     func revision() async throws -> CloudItem? {
         try lock.withLock {
             guard zoneExists else { throw CloudTransportError.zoneMissing }
+            revisionCalls += 1
             guard let item = records[CloudRevision.table + "|" + CloudRevision.id] else { return nil }
             if let suffix = revisionArchiveSuffix {
                 return CloudItem(table: item.table, id: item.id, payload: item.payload, systemFields: item.systemFields.map { $0 + suffix })

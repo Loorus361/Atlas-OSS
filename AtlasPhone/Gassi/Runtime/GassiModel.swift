@@ -57,11 +57,18 @@ final class GassiModel {
     private(set) var routeEditingRevision = 0
     @ObservationIgnored private var actionToken = UUID()
     @ObservationIgnored private var tokenReady = false
+    @ObservationIgnored private var lastWidgetSnapshot: WidgetSnapshotKey?
     @ObservationIgnored private var isRefreshing = false
     @ObservationIgnored private static var shared: GassiModel?
     private struct ActionSession: Codable {
         var token: UUID
         var running: GassiWalk?
+    }
+    private struct WidgetSnapshotKey: Equatable {
+        var walkID: UUID?
+        var startedAt: Date?
+        var isPaused: Bool
+        var actionToken: UUID
     }
 
     static func makeDefault() -> GassiModel {
@@ -107,9 +114,9 @@ final class GassiModel {
         location.onCommit = { [weak self] in
             guard let self else { return }
             // Nur geänderte Routen neu berechnen (hier: die laufende), nicht alle angezeigten.
+            // Laufende Routen gehen erst nach Rundenende hoch, lösen also keinen Sofort-Abgleich aus.
             try? self.refreshRouteStamps()
             self.publish(immediate: false)
-            self.onCommit?()
         }
         activity.onError = { [weak self] in self?.error = $0 }
         do {
@@ -122,7 +129,9 @@ final class GassiModel {
             if let previous, previous.running == running { actionToken = previous.token }
             persistToken()
         } catch { self.error = error.localizedDescription }
+        isRefreshing = true
         location.sync(running)
+        isRefreshing = false
         publish(immediate: true)
         observation = Task { @MainActor [weak self, store] in
             do {
@@ -252,13 +261,17 @@ final class GassiModel {
         routeEditingRevision &+= 1
         running = next
         weather?.engine.invalidateUnlessActive(next?.id)
-        try refreshRouteStamps()
+        let changedRoutes = try refreshRouteStamps()
+        let previousGPS = gps
         isRefreshing = true
         location?.sync(next)
         isRefreshing = false
         if publishChange {
             if changed { actionToken = UUID(); persistToken() }
-            publish(immediate: changed)
+            let runningRouteChanged = next.map { changedRoutes.contains($0.id) } ?? false
+            if changed || runningRouteChanged || gps != previousGPS {
+                publish(immediate: changed)
+            }
         }
     }
 
@@ -274,13 +287,15 @@ final class GassiModel {
 
     /// Verwirft Strecke und Karte nur für Routen, deren Stempel sich geändert hat. Reine Rundenänderungen (z. B. die
     /// Notiz) lösen keine Neuberechnung aus.
-    private func refreshRouteStamps() throws {
+    @discardableResult
+    private func refreshRouteStamps() throws -> Set<UUID> {
         let stamps = try requireStore().routeStamps()
         let changed = Set(stamps.keys).union(routeStamps.keys).filter { stamps[$0] != routeStamps[$0] }
         routeStamps = stamps
-        guard !changed.isEmpty else { return }
+        guard !changed.isEmpty else { return [] }
         for id in changed { cachedGeometry[id] = nil; cachedDwells[id] = nil }
         routeRevision &+= 1
+        return changed
     }
     func summary(_ walk: GassiWalk) -> GassiWalkSummary { geometry(walk.id).summary }
     func displaySegments(_ id: UUID) -> [[CLLocationCoordinate2D]] { geometry(id).segments }
@@ -351,9 +366,13 @@ final class GassiModel {
         }
         activity.synchronize(walk: running, state: state, immediate: immediate)
         guard tokenReady else { return }
+        let snapshotKey = WidgetSnapshotKey(walkID: running?.id, startedAt: running?.startedAt,
+                                            isPaused: running?.isPaused ?? false, actionToken: actionToken)
+        guard snapshotKey != lastWidgetSnapshot else { return }
         do {
-            try GassiWidgetSnapshotStore.write(.init(walkID: running?.id, startedAt: running?.startedAt,
-                isPaused: running?.isPaused ?? false, actionToken: actionToken, updatedAt: Date()))
+            try GassiWidgetSnapshotStore.write(.init(walkID: snapshotKey.walkID, startedAt: snapshotKey.startedAt,
+                isPaused: snapshotKey.isPaused, actionToken: snapshotKey.actionToken, updatedAt: Date()))
+            lastWidgetSnapshot = snapshotKey
             ControlCenter.shared.reloadControls(ofKind: GassiWidgetSnapshotStore.controlKind)
             WidgetCenter.shared.reloadAllTimelines()
         } catch { self.error = error.localizedDescription }

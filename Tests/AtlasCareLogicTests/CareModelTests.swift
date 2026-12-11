@@ -37,4 +37,12 @@ struct CareModelTests {
         #expect(model.loadError == nil)
         #expect(model.weights.count == 1)
     }
+
+    @Test func openConfiguresBusyTimeout() throws {
+        let url = FileManager.default.temporaryDirectory.appending(path: "care-busy-\(UUID()).sqlite")
+        defer { try? FileManager.default.removeItem(at: url) }
+        let db = try CareDatabase.open(at: url)
+        let timeout = try db.writer.read { try Int.fetchOne($0, sql: "PRAGMA busy_timeout") }
+        #expect(timeout == 5000)
+    }
 }

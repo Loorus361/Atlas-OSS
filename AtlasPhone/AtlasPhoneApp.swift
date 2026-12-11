@@ -32,12 +32,20 @@ struct AtlasPhoneApp: App {
         let care = CareModel.makeDefault()
         let personal = PrivateModel.makeDefault()
         let health = HealthModel.makeDefault()
-        // Fütterung und Medikamente laufen im selben Abgleich wie die Notizen (docs/FUETTERUNG-ABGLEICH.md).
-        if let store = rosie.store { notes.sync.add(RosieSync(store: store)) }
+        // Fütterung und Medikamente laufen im selben Abgleich wie die Notizen (docs/SYNC.md).
+        if let store = rosie.store {
+            let sync = RosieSync(store: store)
+            sync.onRejectedChange = { [rosie] table in rosie.notice = RosieSync.rejectionText(table) }
+            notes.sync.add(sync)
+        }
         // Gassi ebenso; die Oberfläche folgt Serveränderungen über die Datenbankbeobachtung in GassiModel.
         if let store = gassi.store { notes.sync.add(GassiSync(store: store)) }
         // Pflege und Gewicht ebenso; die Oberfläche folgt der Datenbankbeobachtung in CareModel.
-        if let store = care.store { notes.sync.add(CareSync(store: store)) }
+        if let store = care.store {
+            let sync = CareSync(store: store)
+            sync.onRejectedChange = { [care] table in care.notice = CareSync.rejectionText(table) }
+            notes.sync.add(sync)
+        }
         // Privat (docs/PRIVAT.md) zuletzt: Fehlen die Servertabellen noch, sind die übrigen Bereiche schon abgeglichen.
         if let store = personal.store {
             let sync = PrivateSync(store: store)
@@ -90,13 +98,21 @@ struct AtlasPhoneApp: App {
             #endif
         }
         .onChange(of: scenePhase, initial: true) { _, phase in
-            // Nur echtes Verlassen pausiert. Eine laufende Gassirunde zeichnet im Hintergrund weiter auf.
-            if phase == .background {
+            // Nur echtes Verlassen pausiert, nur echtes Aktivwerden stößt Abgleich und Aktualisierung an.
+            // Eine laufende Gassirunde zeichnet im Hintergrund weiter auf.
+            switch phase {
+            case .active:
+                notes.sync.becameActive()
+                rosie.refreshDay(); care.refreshDay(); personal.refreshDay(); health.refreshDay()
+                gassi.sceneBecameActive()
+                reminders.scheduleUpdate(); privateReminders.scheduleUpdate(); healthReminders.scheduleUpdate()
+            case .background:
                 notes.sync.becameInactive(); gassi.sceneEnteredBackground()
                 reminders.requestBackgroundRefresh(alsoNeeded: privateReminders.hasEnabled || healthReminders.hasEnabled)
-            } else {
-                notes.sync.becameActive(); rosie.refreshDay(); care.refreshDay(); personal.refreshDay(); health.refreshDay(); gassi.sceneBecameActive()
-                if phase == .active { reminders.scheduleUpdate(); privateReminders.scheduleUpdate(); healthReminders.scheduleUpdate() }
+            case .inactive:
+                break
+            @unknown default:
+                break
             }
         }
         // Verlängert das Planungsfenster ohne Öffnen der App, liest nur den lokalen Stand (kein Abgleich).

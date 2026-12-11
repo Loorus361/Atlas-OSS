@@ -22,7 +22,9 @@ struct PrivateDatabase: Sendable {
 
     static func open(at url: URL) throws -> PrivateDatabase {
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        return try PrivateDatabase(writer: DatabaseQueue(path: url.path))
+        var configuration = Configuration()
+        configuration.busyMode = .timeout(5)
+        return try PrivateDatabase(writer: DatabaseQueue(path: url.path, configuration: configuration))
     }
 
     init(writer: any DatabaseWriter) throws {

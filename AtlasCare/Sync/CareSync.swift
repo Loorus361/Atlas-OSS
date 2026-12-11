@@ -49,6 +49,13 @@ final class CareSync: SyncParticipant {
         }
     }
 
+    /// Gemeinsamer Hinweistext für Mac und iPhone.
+    static func rejectionText(_ table: CareTable) -> String {
+        table == .tasks
+            ? "Die Änderung der Pflegeaufgabe wurde nicht übernommen: Sie wurde inzwischen auf einem anderen Gerät geändert. Angezeigt wird dieser neuere Stand."
+            : "Die Änderung des Zielgewichts wurde nicht übernommen: Es wurde inzwischen auf einem anderen Gerät geändert. Angezeigt wird dieser neuere Stand."
+    }
+
 
     func pendingCount() -> Int {
         (try? store.writer.read { db in
