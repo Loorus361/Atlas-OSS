@@ -10,24 +10,41 @@ struct AtlasDashboard: View {
     @Environment(HealthModel.self) private var health
 
     var body: some View {
+        let now = workspace.currentInstant
+        let today = DayKey.string(now)
+        let open = workspace.document.schedules.filter { schedule in
+            schedule.applies(to: today) && !workspace.document.administrations.contains {
+                $0.scheduleID == schedule.id && $0.day == today && $0.voidedAt == nil
+            }
+        }
+        // Nur zu den noch ausstehenden Einnahmezeiten aktualisieren. Die Bedingung für die
+        // ganze Karte gehört ins Raster, damit vor der ersten Gabe keine leere Zelle bleibt.
+        let upcoming = Set(open.map(\.effectiveDueMinute)).compactMap { minute in
+            DayKey.calendar.date(bySettingHour: minute / 60, minute: minute % 60, second: 0, of: now)
+        }.filter { $0 > now && DayKey.string($0) == today }.sorted()
         PageScroll {
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 340), spacing: 18, alignment: .top)], alignment: .leading, spacing: 18) {
-                rosieCard
-                privateCard
-                healthCard
+            if upcoming.isEmpty {
+                cards(due: open.filter { $0.isDue(at: now) })
+            } else {
+                TimelineView(.explicit([now] + upcoming)) { context in
+                    cards(due: open.filter { $0.isDue(at: context.date) })
+                }
             }
         }
     }
 
-    @ViewBuilder private var rosieCard: some View {
-        let walks = gassi.walks(on: workspace.today)
-        let open = workspace.document.schedules.filter { schedule in
-            schedule.applies(to: workspace.today) && !workspace.document.administrations.contains {
-                $0.scheduleID == schedule.id && $0.day == workspace.today && $0.voidedAt == nil
-            }
+    private func cards(due: [MedicationSchedule]) -> some View {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 340), spacing: 18, alignment: .top)], alignment: .leading, spacing: 18) {
+            rosieCard(due: due)
+            privateCard
+            healthCard
         }
+    }
+
+    @ViewBuilder private func rosieCard(due: [MedicationSchedule]) -> some View {
+        let walks = gassi.walks(on: workspace.today)
         let tasks = care.tasks.filter { $0.status.rank < 2 && care.doneToday($0.id) == nil }
-        if workspace.currentPlan != nil || !tasks.isEmpty || !walks.isEmpty
+        if workspace.currentPlan != nil || !due.isEmpty || !tasks.isEmpty || !walks.isEmpty
             || care.loadError != nil || gassi.error != nil {
             dashboardCard("Rosie", symbol: "dog.fill") {
                 HStack(alignment: .top, spacing: 18) {
@@ -40,11 +57,7 @@ struct AtlasDashboard: View {
                 if let day = workspace.activeDay, day.nextMeal != nil {
                     link(day.nextMeal?.name ?? "Fütterung", detail: "\(DisplayFormat.number(day.draftKcal)) kcal vorgeschlagen", to: .rosie(.feeding))
                 }
-                if !open.isEmpty {
-                    TimelineView(.everyMinute) { context in
-                        medicationLinks(open.filter { $0.isDue(at: context.date) })
-                    }
-                }
+                medicationLinks(due)
                 ForEach(tasks) { state in
                     link(state.task.title, detail: CareText.status(state.status), to: .rosie(.care))
                 }
@@ -58,27 +71,12 @@ struct AtlasDashboard: View {
                 if let error = gassi.error { warning(error) }
                 Button("Verlauf öffnen") { navigate(.rosie(.history)) }.buttonStyle(.link)
             }
-        } else if !open.isEmpty {
-            // Ohne andere Inhalte erscheint die Karte erst mit der ersten fälligen Gabe.
-            TimelineView(.everyMinute) { context in
-                let due = open.filter { $0.isDue(at: context.date) }
-                if !due.isEmpty {
-                    dashboardCard("Rosie", symbol: "dog.fill") {
-                        medicationLinks(due)
-                        Button("Verlauf öffnen") { navigate(.rosie(.history)) }.buttonStyle(.link)
-                    }
-                }
-            }
         }
     }
 
-    @ViewBuilder private func medicationLinks(_ due: [MedicationSchedule]) -> some View {
-        if !due.isEmpty {
-            VStack(alignment: .leading, spacing: 14) {
-                ForEach(due) { schedule in
-                    link(schedule.name, detail: "\(schedule.dueTime) · \(MedicationUnit.display(amount: schedule.amount, unit: schedule.unit))", to: .rosie(.medications))
-                }
-            }
+    private func medicationLinks(_ due: [MedicationSchedule]) -> some View {
+        ForEach(due) { schedule in
+            link(schedule.name, detail: "\(schedule.dueTime) · \(MedicationUnit.display(amount: schedule.amount, unit: schedule.unit))", to: .rosie(.medications))
         }
     }
 

@@ -29,6 +29,8 @@ struct DHealthInvoiceSheet: View {
     @State private var error: String?
     @State private var choosingSource = false
     @State private var showsCamera = false
+    @State private var cameraResult: Result<VNDocumentCameraScan?, Error>?
+    @State private var scanError: String?
     @State private var importing = false
     @State private var readTask: Task<Void, Never>?
     private var reading: Bool { readTask != nil }
@@ -47,7 +49,8 @@ struct DHealthInvoiceSheet: View {
         PaperSheet(kicker: "Gesundheit · Rechnung", title: editing == nil ? "Rechnung erfassen" : "Rechnung bearbeiten",
                    closeLabel: "Abbrechen") {
             scanBar
-            if let scanNote { PaperFootnote(scanNote) }
+            if let scanError { PaperFootnote(scanError, warning: true) }
+            else if let scanNote { PaperFootnote(scanNote) }
             practiceGroup
             datesGroup
             positionsGroup
@@ -62,23 +65,16 @@ struct DHealthInvoiceSheet: View {
             if HealthDocumentCamera.isAvailable { Button("Kamera") { showsCamera = true } }
             Button("PDF oder Bild aus Dateien") { importing = true }
         }
-        .fullScreenCover(isPresented: $showsCamera) {
+        .fullScreenCover(isPresented: $showsCamera, onDismiss: finishCamera) {
             HealthDocumentCamera { result in
+                cameraResult = result
                 showsCamera = false
-                switch result {
-                case .success(let scan?):
-                    read {
-                        try await HealthTextReader.scan(pageCount: scan.pageCount) { scan.imageOfPage(at: $0).cgImage }
-                    }
-                case .success(nil): break
-                case .failure(let failure): error = failure.localizedDescription
-                }
             }
             .ignoresSafeArea()
         }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.pdf, .image]) { result in
             guard case .success(let url) = result else {
-                if case .failure(let failure) = result { error = failure.localizedDescription }
+                if case .failure(let failure) = result { scanError = failure.localizedDescription }
                 return
             }
             read {
@@ -267,9 +263,22 @@ struct DHealthInvoiceSheet: View {
 
     private func day(_ key: String) -> Date? { try? HealthDay.date(key) }
 
+    private func finishCamera() {
+        guard let result = cameraResult else { return }
+        cameraResult = nil
+        switch result {
+        case .success(let scan?):
+            read {
+                try await HealthTextReader.scan(pageCount: scan.pageCount) { scan.imageOfPage(at: $0).cgImage }
+            }
+        case .success(nil): break
+        case .failure(let failure): scanError = failure.localizedDescription
+        }
+    }
+
     private func read(_ operation: @escaping @MainActor () async throws -> HealthTextReader.Scan) {
         guard !reading else { return }
-        self.error = nil
+        scanError = nil
         readTask = Task {
             defer { readTask = nil }
             do {
@@ -277,7 +286,7 @@ struct DHealthInvoiceSheet: View {
                 try Task.checkCancellation()
                 apply(result)
             } catch {
-                if !Task.isCancelled { self.error = error.localizedDescription }
+                if !Task.isCancelled { scanError = error.localizedDescription }
             }
         }
     }

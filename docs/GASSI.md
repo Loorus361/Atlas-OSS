@@ -273,6 +273,8 @@ ist. Die Route einer laufenden Runde erscheint erst nach ihrem Ende.
 `GassiArchive` speichert Kartenlinie, Strecke und Aufenthalte pro Runde zwischen. Geänderte oder
 gelöschte Routen erkennt es an `routeStamps()`. Auch geänderte Pausen, die Genauigkeitsgrenze
 oder ein Wechsel zwischen gezeichneter und aufgezeichneter Route führen zur Neuberechnung.
+Ungültige GPS-Punkte werden erst nach einer Routenänderung erneut ausgewertet. Bei einem
+vorübergehenden Datenbankfehler versucht Atlas das Lesen beim nächsten Aufruf erneut.
 Eine geänderte Anmerkung lässt die Geometrie unverändert. Beendete Runden benötigen keinen Timer.
 
 ## Laufzeit auf dem iPhone

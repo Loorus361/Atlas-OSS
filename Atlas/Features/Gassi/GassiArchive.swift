@@ -68,12 +68,17 @@ final class GassiArchive {
         let accuracy = walk.effectiveRouteMaxAccuracyMeters
         if let cached = geometryCache[walk.id], cached.drawn == walk.hasDrawnRoute,
            cached.accuracy == accuracy, cached.pauses == walk.pauses { return cached.geometry }
-        // Eine nicht lesbare Route zeigt keine Strecke statt einer erfundenen.
-        guard let route = try? store.route(walk.id) else { return .none }
-        let derived = route.estimatedGeometry(for: walk)
-        let value = GassiGeometry(distanceMeters: derived.distanceMeters, segments: derived.segments.map {
-            $0.map { CLLocationCoordinate2D(latitude: $0.latitude, longitude: $0.longitude) }
-        }, dwells: walk.dwells(in: route))
+        // Dauerhaft ungültige Daten bis zur Routenänderung merken. Datenbankfehler erneut versuchen.
+        let route: GassiRoute?
+        do { route = try store.route(walk.id) }
+        catch GassiRouteError.invalidRoute { route = nil }
+        catch { return .none }
+        let value: GassiGeometry = route.map { route in
+            let derived = route.estimatedGeometry(for: walk)
+            return GassiGeometry(distanceMeters: derived.distanceMeters, segments: derived.segments.map {
+                $0.map { CLLocationCoordinate2D(latitude: $0.latitude, longitude: $0.longitude) }
+            }, dwells: walk.dwells(in: route))
+        } ?? .none
         geometryCache[walk.id] = CachedRoute(drawn: walk.hasDrawnRoute, accuracy: accuracy,
                                               pauses: walk.pauses, geometry: value)
         return value

@@ -1,6 +1,8 @@
 import CoreGraphics
 import CoreText
 import Foundation
+import ImageIO
+import UniformTypeIdentifiers
 import Testing
 @testable import AtlasHealthLogic
 
@@ -31,6 +33,26 @@ struct HealthTextReaderTests {
         let lines = result.lines
         #expect(lines.first?.contains("Rechnung") == true)
         #expect(lines.last?.contains("789") == true)
+    }
+
+    @Test func readsRotatedPhotoFromFile() async throws {
+        let url = FileManager.default.temporaryDirectory.appending(path: "\(UUID()).jpg")
+        defer { try? FileManager.default.removeItem(at: url) }
+        let context = try #require(CGContext(data: nil, width: 500, height: 5000, bitsPerComponent: 8, bytesPerRow: 0,
+                                             space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue))
+        context.setFillColor(gray: 1, alpha: 1)
+        context.fill(CGRect(x: 0, y: 0, width: 500, height: 5000))
+        context.translateBy(x: 500, y: 0)
+        context.rotate(by: .pi / 2)
+        context.scaleBy(x: 3, y: 3)
+        context.setFillColor(gray: 0, alpha: 1)
+        draw("Rechnung 789", in: context)
+        let image = try #require(context.makeImage())
+        let file = try #require(CGImageDestinationCreateWithURL(url as CFURL, UTType.jpeg.identifier as CFString, 1, nil))
+        CGImageDestinationAddImage(file, image, [kCGImagePropertyOrientation: CGImagePropertyOrientation.right.rawValue] as CFDictionary)
+        try #require(CGImageDestinationFinalize(file))
+        let result = try await HealthTextReader.scan(fromImage: url)
+        #expect(result.lines.joined().contains("789"))
     }
 
     private func scanPage(_ index: Int?) throws -> CGImage {

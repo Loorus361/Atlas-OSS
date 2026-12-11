@@ -51,8 +51,9 @@ eines Vorjahres mit zurückgehaltenen Rechnungen prüfen. Die Werte stehen fest 
 ## Scannen
 
 Am iPhone Kamera (VisionKit) oder PDF/Bild aus Dateien, am Mac PDF/Bild; Texterkennung auf dem Gerät (Vision, Deutsch). Alle PDF- und Kameraseiten werden einzeln und in Reihenfolge verarbeitet. Nach jeder Seite
-bleibt für die weitere Auswertung nur der Text. PDF-Seiten werden mit maximal 4096 Pixeln an der längsten
-Kante gerendert. Seiten ohne erkannten Text nennt Atlas im Hinweis und liest die übrigen Seiten weiter.
+bleibt für die weitere Auswertung nur der Text. PDF-Seiten und importierte Fotos werden auf höchstens 4096 Pixel an der längsten
+Kante begrenzt. Bei Fotos aus Dateien berücksichtigt Atlas die gespeicherte Ausrichtung.
+Auf dem iPhone beginnt die Auswertung nach dem Schließen der Kamera. Lesefehler erscheinen direkt am Scan-Knopf. Seiten ohne erkannten Text nennt Atlas im Hinweis und liest die übrigen Seiten weiter.
 Bei einem technischen Lesefehler nennt die Meldung die betroffene Seite. Bei einem solchen Fehler,
 einem vollständig textlosen Beleg oder einem Abbruch bleibt das Formular unverändert. Textstücke gleicher Höhe ergeben eine Zeile; `HealthInvoiceParser` schlägt Praxis,
 Datum, Nummer, Zahlungsziel („innerhalb von n Tagen“), Positionen und Rechnungsbetrag vor. Bekannte Praxen werden in

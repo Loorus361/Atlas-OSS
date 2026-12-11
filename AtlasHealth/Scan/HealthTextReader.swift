@@ -7,6 +7,8 @@ import Vision
 /// Belege einlesen auf Mac und iPhone (#82): Bilder oder PDF, Texterkennung auf dem Gerät (Vision). Fotos und Dateien
 /// werden nicht gespeichert; nur die erkannten Zeilen gehen an `HealthInvoiceParser`.
 enum HealthTextReader {
+    private static let maxDimension = 4096
+
     struct Scan: Sendable {
         var lines: [String] = []
         var pagesWithoutText: [Int] = []
@@ -66,7 +68,12 @@ enum HealthTextReader {
     static func scan(fromImage url: URL) async throws -> Scan {
         try await scan(pageCount: 1) { _ in
             guard let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
-            return CGImageSourceCreateImageAtIndex(source, 0, nil)
+            let options: [CFString: Any] = [
+                kCGImageSourceCreateThumbnailFromImageAlways: true,
+                kCGImageSourceCreateThumbnailWithTransform: true,
+                kCGImageSourceThumbnailMaxPixelSize: maxDimension
+            ]
+            return CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
         }
     }
 
@@ -80,7 +87,7 @@ enum HealthTextReader {
             let bounds = page.bounds(for: .mediaBox)
             guard !bounds.isEmpty, bounds.width.isFinite, bounds.height.isFinite else { return nil }
             // Auch ungewöhnlich große Seiten begrenzen. A4 behält die bisherige Auflösung.
-            let scale = min(4, 4096 / max(bounds.width, bounds.height))
+            let scale = min(4, CGFloat(maxDimension) / max(bounds.width, bounds.height))
             guard let context = CGContext(data: nil, width: Int(ceil(bounds.width * scale)), height: Int(ceil(bounds.height * scale)),
                                           bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(),
                                           bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
