@@ -48,9 +48,10 @@ public struct GassiRouteEditState: Equatable, Sendable {
     }
 }
 
-/// Vorschlag der Wegpunkte aus der geglätteten Linie: dieselben Schutzfilter wie Karte und Strecke, dann
-/// Douglas-Peucker mit der Glättung der Kartenlinie (10 m), wobei immer der Punkt mit der größten Abweichung zuerst
-/// aufgenommen wird, bis höchstens `maximumWaypoints` erreicht sind. Lange Runden behalten so ihre wichtigsten Ecken.
+/// Vorschlag der Wegpunkte direkt auf gemessenen Rohpunkten: dieselben Schutzfilter wie Karte und Strecke (Toleranz 0,
+/// ohne RTS-Glättung, damit jeder Wegpunkt auf der ungeglätteten Editor-Linie liegt), dann Douglas-Peucker ab 10 m,
+/// wobei immer der Punkt mit der größten Abweichung zuerst aufgenommen wird, bis höchstens `maximumWaypoints` erreicht
+/// sind. Lange Runden behalten so ihre wichtigsten Ecken.
 public enum GassiWaypointSuggestion {
     public static let maximumWaypoints = 50
     static let toleranceMeters = GassiRoute.simplifyToleranceMeters
