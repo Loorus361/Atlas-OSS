@@ -1,10 +1,10 @@
 import Foundation
 
-/// Die fünf lokalen Datenbanken der Mac-App. Pfade wie in den Apps: `ATLAS_<…>_STORE` setzt eine einzelne Datei
+/// Die über MCP lesbaren Datenbanken der Mac-App. Pfade wie in den Apps: `ATLAS_<…>_STORE` setzt eine einzelne Datei
 /// (z. B. eine Prüfkopie), `ATLAS_TEST_STORE` legt sie daneben (auch Atlas Beta), sonst Application Support. Hier wird
 /// nie ein Ordner oder eine Datei angelegt.
 enum Speicher: String, CaseIterable {
-    case rosie, gassi, pflege, privat, notizen
+    case rosie, gassi, pflege, privat
 
     private var environmentKey: String {
         switch self {
@@ -12,7 +12,6 @@ enum Speicher: String, CaseIterable {
         case .gassi: "ATLAS_GASSI_STORE"
         case .pflege: "ATLAS_CARE_STORE"
         case .privat: "ATLAS_PRIVATE_STORE"
-        case .notizen: "ATLAS_NOTES_STORE"
         }
     }
 
@@ -22,7 +21,6 @@ enum Speicher: String, CaseIterable {
         case .gassi: "Gassi/gassi.sqlite"
         case .pflege: "Pflege/pflege.sqlite"
         case .privat: "Privat/privat.sqlite"
-        case .notizen: "Notes/notes.sqlite"
         }
     }
 
@@ -32,7 +30,6 @@ enum Speicher: String, CaseIterable {
         case .gassi: ".gassi.sqlite"
         case .pflege: ".pflege.sqlite"
         case .privat: ".privat.sqlite"
-        case .notizen: ".notes.sqlite"
         }
     }
 

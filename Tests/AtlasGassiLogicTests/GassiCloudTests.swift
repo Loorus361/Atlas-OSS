@@ -182,3 +182,40 @@ final class GassiMemoryCloud: CloudTransport, @unchecked Sendable {
     }
 }
 
+
+extension GassiCloudTests {
+    @MainActor @Test func restartKeepsPendingWalkCursorsRecoveryAndAccountBinding() throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = directory.appending(path: "abgleich.sqlite")
+        let binding = directory.appending(path: "abgleich.sqlite.account")
+        let local = directory.appending(path: "gassi.sqlite")
+        let account = Data("Testkonto".utf8)
+        let id: UUID
+        do {
+            let store = GassiStore(try GassiDatabase.open(at: local))
+            id = try store.startWalk(at: .now).id
+            try store.setCursor(42, for: .walks)
+            let mirror = try CloudMirror.open(at: url)
+            try mirror.setMeta("account", account)
+            try account.write(to: binding)
+            try mirror.setMeta("prepared.legacy-v2.gassi", Data("1".utf8))
+            try mirror.store("gassi_walks", id: gassiKey(id), row: ["version": .number(1)], systemFields: nil)
+            try mirror.beginRecovery(generation: nil)
+            try mirror.store("notes", id: "old", row: ["body": .string("Altbestand")], systemFields: nil)
+        }
+
+        let mirror = try CloudMirror.open(at: url)
+        let cloud = CloudBackend(replica: CloudReplica(mirror: mirror, transport: GassiMemoryCloud(), pushes: CloudRules.all),
+                                 container: nil, accountBindingURL: binding)
+        #expect(throws: CloudAccountError.otherAccount) { try cloud.verifyAccount(Data("Fremdkonto".utf8)) }
+        try cloud.verifyAccount(account)
+        #expect(try Data(contentsOf: binding) == account)
+        #expect(try cloud.isPrepared("gassi"))
+        #expect(try mirror.recoveryEntries().map(\.id) == [gassiKey(id)])
+        #expect(try mirror.row("notes", id: "old")?["body"] == .string("Altbestand"))
+        let reopened = GassiStore(try GassiDatabase.open(at: local))
+        #expect(try reopened.cursor(.walks) == 42)
+        #expect(try reopened.pendingWalks().map(\.id) == [gassiKey(id)])
+    }
+}

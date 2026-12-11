@@ -1,7 +1,6 @@
 import SwiftUI
 
-/// Erfassen (D2): reine Auswahl über alle Bereiche (Bauregel 2), danach das jeweilige Blatt. Oben „Notiz oder Link“,
-/// darunter Kacheln je Bereich in der Reihenfolge aus Heute. Arbeit erscheint nur mit Arbeit-Notizen.
+/// Erfassen (D2): reine Auswahl über alle Bereiche (Bauregel 2), danach das jeweilige Blatt.
 /// Eine Kachel ersetzt dieses Blatt durch das gewählte; „Pflege“ öffnet zuerst die Auswahl der Aufgabe.
 struct DCaptureView: View {
     @Environment(DNavigation.self) private var nav
@@ -9,7 +8,6 @@ struct DCaptureView: View {
     @Environment(CareModel.self) private var care
     @Environment(PrivateModel.self) private var personal
     @Environment(HealthModel.self) private var health
-    @Environment(NotesModel.self) private var notes
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var typeSize
     @AppStorage(DAreaOrder.storageKey) private var orderRaw = DAreaOrder.defaultValue
@@ -20,13 +18,11 @@ struct DCaptureView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
                     header
-                    noteRow
                     ForEach(DAreaOrder.decode(orderRaw)) { area in
                         switch area {
                         case .rosie: rosieSection
                         case .privat: privatSection
                         case .gesundheit: healthSection
-                        case .arbeit: arbeitSection
                         }
                     }
                 }
@@ -49,21 +45,6 @@ struct DCaptureView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             PaperCloseButton { dismiss() }
         }
-    }
-
-    private var noteRow: some View {
-        Button { nav.present(.note(nil)) } label: {
-            HStack(spacing: 12) {
-                Image(systemName: "square.and.pencil").font(.title3).foregroundStyle(Paper.ink)
-                Text("Notiz oder Link").font(.body.weight(.semibold)).frame(maxWidth: .infinity, alignment: .leading)
-                Image(systemName: "chevron.right").font(.footnote.weight(.bold)).foregroundStyle(Paper.arrow)
-            }
-            .padding(.horizontal, 16)
-            .frame(minHeight: 56)
-            .background(Paper.card, in: .rect(cornerRadius: 20))
-            .contentShape(.rect(cornerRadius: 20))
-        }
-        .buttonStyle(.plain)
     }
 
     // MARK: Bereiche
@@ -120,16 +101,6 @@ struct DCaptureView: View {
                 tile(.gesundheit, "Bescheid", pending == 0 ? "nichts ausstehend" : "\(pending) ausstehend") {
                     nav.present(.healthDecision(payer: nil, invoiceIDs: [], editing: nil))
                 }
-            }
-        }
-    }
-
-    /// Arbeit hat noch keine eigenen Einträge: nur mit vorhandenen Arbeit-Notizen, dann als Notiz im Bereich.
-    @ViewBuilder private var arbeitSection: some View {
-        let count = notes.notes.filter { $0.area == NoteArea.arbeit.rawValue }.count
-        if count > 0 {
-            section(.arbeit) {
-                tile(.arbeit, "Notiz", count == 1 ? "1 Notiz" : "\(count) Notizen") { nav.present(.note(.arbeit)) }
             }
         }
     }

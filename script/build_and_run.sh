@@ -43,10 +43,11 @@ if [[ "$ATLAS_MODE" == --build-only ]]; then exit 0; fi
 if [[ -n "${ATLAS_TEST_STORE:-}" ]]; then
   # Eigene Prüfspeicher immer explizit weitergeben; reguläre Prüfungen bleiben offline.
   ATLAS_OFFLINE=1
-  if [[ "$ATLAS_CONFIG" == Beta && "${ATLAS_BETA_CLOUD_TEST:-}" == 1 ]]; then ATLAS_OFFLINE=0; fi
   ATLAS_EXTRA_ENV=()
-  if [[ "$ATLAS_CONFIG" == Beta && "${ATLAS_BETA_CLOUD_TEST:-}" == 1 && -n "${ATLAS_BETA_CLOUD_ZONE:-}" ]]; then
-    ATLAS_EXTRA_ENV=(--env "ATLAS_BETA_CLOUD_ZONE=$ATLAS_BETA_CLOUD_ZONE")
+  if [[ "$ATLAS_CONFIG" == Beta && "${ATLAS_NOTES_OFFLINE:-}" != 1 && "${ATLAS_BETA_CLOUD_TEST:-}" == 1 &&
+        -n "${ATLAS_BETA_CLOUD_ZONE:-}" && "$ATLAS_BETA_CLOUD_ZONE" != Atlas ]]; then
+    ATLAS_OFFLINE=0
+    ATLAS_EXTRA_ENV=(--env "ATLAS_BETA_CLOUD_TEST=1" --env "ATLAS_BETA_CLOUD_ZONE=$ATLAS_BETA_CLOUD_ZONE")
   fi
   open -n "$ATLAS_ROOT/build/$ATLAS_APP.app" --env "ATLAS_TEST_STORE=$ATLAS_TEST_STORE" --env "ATLAS_NOTES_OFFLINE=$ATLAS_OFFLINE" ${ATLAS_EXTRA_ENV[@]+"${ATLAS_EXTRA_ENV[@]}"}
 else

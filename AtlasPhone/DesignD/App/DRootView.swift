@@ -44,7 +44,7 @@ struct DRootView: View {
         switch Self.launchArg("tab") {
         case "history": nav.push(.history)
         case "rosie": nav.push(.rosie)
-        case "personal": nav.push(.notes(nil))
+        case "personal": nav.push(.privat)
         case "search": nav.push(.search)
         default: break
         }

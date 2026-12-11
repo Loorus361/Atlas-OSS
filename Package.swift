@@ -8,10 +8,9 @@ let package = Package(
     products: [.library(name: "AtlasLogic", targets: ["AtlasLogic"])],
     dependencies: [.package(url: "https://github.com/groue/GRDB.swift", exact: "7.11.1")],
     targets: [
-        // iCloud-Abgleich (Issue #102): Abbildung des iCloud-Stands und nachgebildete Serverfunktionen; der CloudKit-Zugriff
-        // selbst (AtlasCloud/Sync) kompiliert nur in den Apps.
+        // Tests verwenden einen lokalen Ersatz für iCloud.
         .target(name: "AtlasCloudLogic", dependencies: [.product(name: "GRDB", package: "GRDB.swift")],
-                path: "AtlasCloud", sources: ["Logic", "Storage", "Rules"]),
+                path: "AtlasCloud", sources: ["Logic", "Storage", "Rules", "Sync"]),
         .testTarget(name: "AtlasCloudLogicTests", dependencies: ["AtlasCloudLogic"], path: "Tests/AtlasCloudLogicTests"),
         // Gemeinsamer Rhythmus (Pflege, Einnahmen, Wiegen); in den Apps Teil des App-Moduls.
         .target(name: "AtlasRhythmLogic", path: "AtlasRhythm", sources: ["Logic"]),
@@ -39,13 +38,10 @@ let package = Package(
         // Gemeinsamer Erinnerungskern (Issue #57); die Zustellung (Delivery/) kompiliert nur die iPhone-App.
         .target(name: "AtlasRemindersLogic", path: "AtlasReminders", sources: ["Logic", "Storage"]),
         .testTarget(name: "AtlasRemindersLogicTests", dependencies: ["AtlasRemindersLogic"], path: "Tests/AtlasRemindersLogicTests"),
-        // Abgleichsregeln der iPhone-Notizen; dieselben Dateien kompiliert Xcode in beide Apps.
-        .target(name: "AtlasNotesLogic", dependencies: [.product(name: "GRDB", package: "GRDB.swift")], path: "AtlasNotes", sources: ["Logic", "Storage"]),
-        .testTarget(name: "AtlasNotesLogicTests", dependencies: ["AtlasNotesLogic"], path: "Tests/AtlasNotesLogicTests"),
         // Lokaler, rein lesender MCP-Server; läuft in der Mac-App, die dieselben Dateien kompiliert. Hier nur für Tests.
         // Nutzt die Fachkerne über `@testable import` (in der App ein Modul).
         .target(name: "AtlasMCPLogic", dependencies: ["AtlasLogic", "AtlasGassiLogic", "AtlasCareLogic", "AtlasPrivateLogic",
-                                                      "AtlasNotesLogic", "AtlasRhythmLogic"],
+                                                      "AtlasRhythmLogic"],
                 path: "AtlasMCP"),
         .testTarget(name: "AtlasMCPTests", dependencies: ["AtlasMCPLogic"], path: "Tests/AtlasMCPTests")
     ]

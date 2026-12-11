@@ -227,8 +227,8 @@ der Mac zeigt korrigierte Routen unverändert an, die Mac-Korrektur folgt in #72
 
 ## Speicher und Abgleich
 
-- Eigene Datenbank `Application Support/Gassi/gassi.sqlite` (GRDB, versionierte Migrationen), getrennt von Rosie und
-  Notizen. Prüfpfad `ATLAS_GASSI_STORE`, mit `ATLAS_TEST_STORE` daneben.
+- Eigene Datenbank `Application Support/Gassi/gassi.sqlite` (GRDB, versionierte Migrationen), getrennt von den übrigen Bereichen.
+  Prüfpfad `ATLAS_GASSI_STORE`, mit `ATLAS_TEST_STORE` daneben.
 - Abgleich wie Fütterung: stabile UUIDs, lokal zuerst, „noch hochzuladen“, wiederholungssicherer Upsert,
   Last-Write-Wins, Löschvermerke, Cursor je Tabelle. Routen werden erst nach Ende ihrer Runde hochgeladen.
   GPS-Punkte aktualisieren die Live Activity und die Karte, ohne einen Abgleich anzustoßen. Start, Pause,

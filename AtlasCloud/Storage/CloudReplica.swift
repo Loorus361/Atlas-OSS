@@ -306,21 +306,6 @@ final class CloudReplica: @unchecked Sendable {
         }
     }
 
-    func maintain(_ table: String, change: (CloudRow, String) -> CloudRow?) async throws -> Int {
-        try await refresh()
-        var count = 0
-        let now = CloudCoding.timestamp(clock())
-        for original in try mirror.rows(table) {
-            guard let id = original["id"]?.string, change(original, now) != nil else { continue }
-            let changed: Bool = try await transact { mirror, now in
-                guard let entry = try mirror.entry(table, id: id), let row = change(entry.row, now) else { return (false, []) }
-                return (true, [CloudItem(table: table, id: id, payload: try CloudCoding.data(CloudJSON.object(row)), systemFields: entry.systemFields)])
-            }
-            if changed { count += 1 }
-        }
-        return count
-    }
-
     private func busy() -> CloudPushError {
         CloudPushError(code: "40001", message: "iCloud-Stand ändert sich laufend; später erneut versuchen.")
     }

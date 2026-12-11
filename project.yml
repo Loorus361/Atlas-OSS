@@ -27,7 +27,7 @@ targets:
   Atlas:
     type: application
     platform: macOS
-    sources: [Atlas, AtlasMCP, AtlasNotes, AtlasCare, AtlasRhythm, AtlasRosie, AtlasGassi, AtlasPrivate, AtlasHealth, AtlasCloud]
+    sources: [Atlas, AtlasMCP, AtlasCare, AtlasRhythm, AtlasRosie, AtlasGassi, AtlasPrivate, AtlasHealth, AtlasCloud]
     info:
       path: Atlas/Info.plist
       properties:
@@ -63,12 +63,10 @@ targets:
     scheme:
       gatherCoverageData: false
   AtlasPhone:
-    # iPhone-App: Notizen (AtlasNotes/), Fütterung und Medikamente (AtlasRosie/), Gassi (AtlasGassi/) und Privat (AtlasPrivate/) echt,
-    # lokal + Abgleich; Suche noch Designprototyp. Gassi-Steuerung auf dem Sperrbildschirm über AtlasPhoneWidgets.
     type: application
     platform: iOS
     # Shared über den Widget-Ordner einbinden: Xcode ab 27.2 lehnt einen Ordner ab, der in zwei Projektgruppen hängt.
-    sources: [AtlasPhone, AtlasNotes, AtlasCare, AtlasRhythm, AtlasRosie, AtlasGassi, AtlasPrivate, AtlasHealth, AtlasReminders, AtlasCloud, {path: AtlasPhoneWidgets, includes: ["Shared/**"]}]
+    sources: [AtlasPhone, AtlasCare, AtlasRhythm, AtlasRosie, AtlasGassi, AtlasPrivate, AtlasHealth, AtlasReminders, AtlasCloud, {path: AtlasPhoneWidgets, includes: ["Shared/**"]}]
     info:
       path: AtlasPhone/Info.plist
       properties:

@@ -29,7 +29,7 @@ import OSLog
         Task {
             defer { running = false }
             do {
-                var sources = try [NotesDatabase.defaultURL(), RosieDatabase.defaultURL(), GassiDatabase.defaultURL(),
+                var sources = try [RosieDatabase.defaultURL(), GassiDatabase.defaultURL(),
                                    CareDatabase.defaultURL(), PrivateDatabase.defaultURL(), HealthDatabase.defaultURL()]
                 var additionalFiles: [URL] = []
                 let mirror = try CloudMirror.defaultURL()

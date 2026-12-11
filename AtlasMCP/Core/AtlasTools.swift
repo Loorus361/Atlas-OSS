@@ -47,17 +47,6 @@ enum AtlasTools {
              properties: Schema.zeitraum) { args in
             try PrivatAbfragen.privat(try Zeitraum.from(args, standardTage: 30))
         },
-        Tool(name: "notizen",
-             description: "Atlas-Notizen, neueste zuerst. Suche wie in der App: Text oder #Tag. Optional nach Bereich filtern.",
-             properties: [
-                "suche": ["type": "string", "description": "Suchtext oder #Tag; leer = alle."],
-                "bereich": ["type": "string", "enum": ["rosie", "arbeit", "privat", "ohne"],
-                            "description": "Nur Notizen dieses Bereichs; „ohne“ = ohne Bereich."],
-                "limit": ["type": "integer", "minimum": 1, "maximum": 200, "description": "Höchstzahl (Standard 20)."],
-             ]) { args in
-            try NotizenAbfragen.notizen(suche: try args.string("suche"), bereich: try args.string("bereich"),
-                                        limit: try args.int("limit", in: 1...200) ?? 20)
-        },
     ]
 
     static func server(control: MCPControl) -> MCPServer {

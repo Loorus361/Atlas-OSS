@@ -29,16 +29,21 @@ private Datenbank, Zone „Atlas“, je Zeile ein Datensatz `AtlasRow`) ist nur 
 - **Anstöße:** Mac und iPhone registrieren alle verfügbaren Bereiche vor dem ersten Abgleich. Beim Aktivieren,
   nach lokalen Änderungen, bei Netzwechsel und auf ein stilles iCloud-Signal wird abgeglichen. Der regelmäßige
   Abgleich pausiert im Hintergrund. Ein Wechsel zu `.inactive` allein löst keinen Abgleich aus.
-- **Erstübernahme:** Ein wiederholbarer Import erhält Zeitstempel, bestätigte Versionen und Löschvermerke; ungelöste
-  Notizkonflikte behalten beide Fassungen. Ein später hinzukommendes Altgerät belebt nichts wieder und ersetzt keine
+- **Erstübernahme:** Ein wiederholbarer Import erhält Zeitstempel, bestätigte Versionen und Löschvermerke. Ein später hinzukommendes Altgerät belebt nichts wieder und ersetzt keine
   in iCloud bearbeitete Fassung.
-- **Papierkorb der Notizen:** Die tägliche Leerung prüft die 30-Tage-Frist zuerst im frisch geladenen lokalen
-  iCloud-Abbild. Nur Kandidaten werden vor dem Schreiben nochmals geprüft. Eine zwischenzeitlich
-  wiederhergestellte Notiz behält ihren Inhalt.
 - **Konto:** Ein anderes iCloud-Konto stoppt den Abgleich (rote Anzeige), statt Daten zu vermischen. Fehlt die Zone,
   lädt das Gerät seinen Stand über eine dauerhafte Wiederaufnahmeliste neu hoch.
-- **Umgebungen:** Atlas nutzt Production, Atlas Beta (iPhone und Mac) Development. Prüfinstanzen mit
-  `ATLAS_TEST_STORE` bleiben offline.
+- **Umgebungen** – Atlas nutzt Production, Atlas Beta (iPhone und Mac) Development. Eigene Prüfspeicher
+  bleiben offline. Für eine getrennte Mac-Beta-Prüfung übergibt das Startskript sowohl die Freigabe
+  `ATLAS_BETA_CLOUD_TEST=1` als auch einen eigenen Zonennamen ungleich `Atlas` an die App.
+  `ATLAS_NOTES_OFFLINE=1` hat immer Vorrang. Siehe [Entwicklungsanleitung](ENTWICKLUNG.md).
+- **Umstieg** – Der Abgleich in `AtlasCloud/Sync/` koordiniert Rosie, Gassi, Pflege, Privat und Gesundheit.
+  Jeder Bereich behält seine IDs, Lesestände und offenen Änderungen. Die Abgleichsdatei, ihre Kontobindung
+  und die Wiederaufnahmeliste bleiben am selben Ort. Die frühere Notizdatenbank und vorhandene iCloud-Notizen
+  werden nicht gelöscht. Es gibt keine Notizbearbeitung oder automatische Papierkorbleerung mehr.
+  Anmerkungen an einzelnen Einträgen bleiben Bestandteil des jeweiligen Bereichs.
+- **Abgelehnte Einträge** – Bei ungültigen Werten (`22023`) laufen die übrigen Bereiche weiter.
+  Der Gesamtabgleich bleibt gestört. Konto-, Netz- und Revisionsfehler stoppen den Durchlauf.
 - **Sicherung:** iCloud ist kein Backup; die Mac-App sichert täglich alle Datenbanken ([Entwicklung](ENTWICKLUNG.md#icloud-abgleich)).
 
 Gerätelokal, nicht abgeglichen: geplante Fütterungen (Vormerkungen), Richtzeiten, private Routinen-Einstellungen,
@@ -55,8 +60,6 @@ Erinnerungen.
   gelöscht wurde. Haben beide Geräte gelöscht, entfällt dieser Hinweis.
   Mac und iPhone bündeln die Hinweise nach dem Abgleich. Weitere Hinweise warten in der laufenden App,
   bis die sichtbare Meldung bestätigt ist.
-- **Notizen:** Versionsnummer je Notiz. Trifft eine Änderung auf eine inzwischen geänderte Fassung, bleiben beide
-  erhalten und werden zur Auflösung angeboten, nur auf dem Gerät mit der abgelehnten Fassung. Kein stilles Überschreiben.
 - **Doppeleinträge:** Zwei selbständig erfasste Ereignisse für dieselbe geplante Mahlzeit oder Einnahmezeit werden nicht
   zusammengeführt, sondern sichtbar als möglicher Doppeleintrag markiert; Zeitnähe allein erlaubt kein stilles Löschen.
 - Abgeschlossene Fütterungen behalten Menge und damalige Energiedichte; Planänderungen wirken nur auf Offenes.
@@ -64,10 +67,15 @@ Erinnerungen.
 
 ## Anzeige
 
-Kleine farbige Anzeige auf Mac und iPhone, Antippen öffnet Details. Grün nur bei ausreichend aktueller Bestätigung
-und ohne ausstehende Änderungen oder ungelöste Konflikte; eine leere Versandliste allein genügt nicht. Gelb bei
-ausstehendem oder unbekanntem Abgleich, offline oder Konflikt; Rot bei anhaltendem Fehler oder Kontoproblem. Nach
-Rückkehr aus dem Hintergrund erst prüfen, statt altes Grün zu zeigen.
+Grün setzt einen bestätigten Abgleich aller fünf Bereiche innerhalb der letzten drei Minuten und
+null ausstehende Änderungen voraus. Fehlt ein Speicher oder schlägt das Zählen fehl, steht bei
+„Ausstehend“ der Wert „Unbekannt“. Erst ein erfolgreicher Abgleich kann wieder Grün ergeben.
+Scheitern zugleich der iCloud-Start und das Lesen eines Bereichs, zeigen die Details beide Ursachen.
+Nach der Rückkehr aus dem Hintergrund prüft die App den Stand erneut.
+
+Gelb steht für einen offenen, ungeklärten oder unterbrochenen Abgleich. Ein anhaltender Fehler
+wird nach zehn Minuten rot. Fehlende Anmeldung, ein anderes iCloud-Konto und voller iCloud-Speicher
+werden sofort rot mit eigenem Hinweis angezeigt.
 
 Während einer [Gassirunde](GASSI.md#speicher-und-abgleich) kann die Anzeige grün sein. Die Runde selbst
 und ihr Startwetter zählen zum Abgleich. Die laufende GPS-Route bleibt bis zum Ende lokal und zählt erst

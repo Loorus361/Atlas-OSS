@@ -4,7 +4,7 @@ import SwiftUI
 /// nach Tagen gruppiert, zunächst nur die letzten Tage mit Einträgen, Kalender zum Springen; ohne festen Bereich mit
 /// Bereichsfilter, der auf diesem Gerät gemerkt wird. Darüber der Filter nach Eintragsart (#105) als Chip-Leiste mit
 /// Anzahl; er gilt nur für diesen Besuch und kann beim Öffnen vorgewählt sein (z. B. Gassi aus Heute). Einträge öffnen
-/// ihre Korrektur bzw. Runde oder Notiz.
+/// ihre Korrektur bzw. Runde.
 struct DHistoryView: View {
     /// Fester Bereich (Verlauf eines Bereichs); `nil` = ganzer Verlauf mit gemerktem Filter.
     let fixedArea: PaperArea?
@@ -12,7 +12,6 @@ struct DHistoryView: View {
     @Environment(GassiModel.self) private var gassi
     @Environment(CareModel.self) private var care
     @Environment(PrivateModel.self) private var personal
-    @Environment(NotesModel.self) private var notes
     @Environment(DNavigation.self) private var nav
     @Environment(\.dynamicTypeSize) private var typeSize
     /// Gewählter Bereich; leer = alle.
@@ -36,7 +35,7 @@ struct DHistoryView: View {
 
     var body: some View {
         let inArea = DHistorySources.filtered(
-            DHistorySources.all(rosie: rosie, gassi: gassi, care: care, personal: personal, notes: notes),
+            DHistorySources.all(rosie: rosie, gassi: gassi, care: care, personal: personal),
             area: area, kind: nil)
         // Tagesgrenze und Tagessprung arbeiten auf der gefilterten Liste (Filter vor `prefix`).
         let allDays = DHistorySources.grouped(DHistorySources.filtered(inArea, area: nil, kind: kind))
@@ -52,16 +51,7 @@ struct DHistoryView: View {
                     Text(emptyText).foregroundStyle(Paper.secondary).paperRow()
                 }
                 ForEach(days, id: \.day) { group in
-                    Section {
-                        ForEach(group.entries) { entry in
-                            Button { DHistoryOpen.open(entry, nav: nav) } label: { DHistoryRow(entry: entry) }
-                                .buttonStyle(.plain)
-                                .paperRow()
-                        }
-                    } header: {
-                        Text(dayHeader(group.day, count: group.entries.count)).foregroundStyle(Paper.secondary)
-                    }
-                    .id(group.day)
+                    daySection(group)
                 }
                 if allDays.count > days.count {
                     Button("Ältere Einträge laden", systemImage: "arrow.down.circle") { dayLimit += Self.moreDays }
@@ -94,7 +84,7 @@ struct DHistoryView: View {
                     Menu {
                         Picker("Bereich", selection: $filterRaw) {
                             Text("Alle Bereiche").tag("")
-                            ForEach(PaperArea.allCases.filter { $0.noteArea != nil }) { Label($0.title, systemImage: $0.symbol).tag($0.rawValue) }
+                            ForEach(PaperArea.allCases.filter { !DHistoryKindFilter.available(in: $0).isEmpty }) { Label($0.title, systemImage: $0.symbol).tag($0.rawValue) }
                         }
                     } label: {
                         Label("Bereich", systemImage: filterRaw.isEmpty ? "line.3.horizontal.decrease" : "line.3.horizontal.decrease.circle.fill")
@@ -107,14 +97,30 @@ struct DHistoryView: View {
             }
         }
         .sheet(isPresented: $pickingDay) { dayPicker }
+        .onAppear {
+            if fixedArea == nil, area == nil, !filterRaw.isEmpty { filterRaw = "" }
+        }
         .onChange(of: filterRaw) {
             // Art, die nicht zum neuen Bereich passt, zurücksetzen.
             if let kind, !DHistoryKindFilter.available(in: area).contains(kind) { self.kind = nil }
         }
     }
 
+    private func daySection(_ group: (day: String, entries: [DHistoryEntry])) -> some View {
+        Section {
+            ForEach(group.entries) { entry in
+                Button { DHistoryOpen.open(entry, nav: nav) } label: { DHistoryRow(entry: entry) }
+                    .buttonStyle(.plain)
+                    .paperRow()
+            }
+        } header: {
+            Text(dayHeader(group.day, count: group.entries.count)).foregroundStyle(Paper.secondary)
+        }
+        .id(group.day)
+    }
+
     private var emptyText: String {
-        if let kind { return kind.emptyText(in: area) }
+        if let kind { return kind.emptyText }
         return area.map { "Noch keine Einträge im Bereich \($0.title)" } ?? "Noch keine Einträge"
     }
 
