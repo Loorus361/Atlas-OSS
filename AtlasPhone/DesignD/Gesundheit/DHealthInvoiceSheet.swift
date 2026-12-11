@@ -68,7 +68,7 @@ struct DHealthInvoiceSheet: View {
                 switch result {
                 case .success(let scan?):
                     read {
-                        try await HealthTextReader.lines(pageCount: scan.pageCount) { scan.imageOfPage(at: $0).cgImage }
+                        try await HealthTextReader.scan(pageCount: scan.pageCount) { scan.imageOfPage(at: $0).cgImage }
                     }
                 case .success(nil): break
                 case .failure(let failure): error = failure.localizedDescription
@@ -85,9 +85,9 @@ struct DHealthInvoiceSheet: View {
                 let access = url.startAccessingSecurityScopedResource()
                 defer { if access { url.stopAccessingSecurityScopedResource() } }
                 if UTType(filenameExtension: url.pathExtension)?.conforms(to: .pdf) == true {
-                    return try await HealthTextReader.lines(fromPDF: url)
+                    return try await HealthTextReader.scan(fromPDF: url)
                 }
-                return try await HealthTextReader.lines(fromImage: url)
+                return try await HealthTextReader.scan(fromImage: url)
             }
         }
         .onAppear(perform: load)
@@ -267,23 +267,23 @@ struct DHealthInvoiceSheet: View {
 
     private func day(_ key: String) -> Date? { try? HealthDay.date(key) }
 
-    private func read(_ operation: @escaping @MainActor () async throws -> [String]) {
+    private func read(_ operation: @escaping @MainActor () async throws -> HealthTextReader.Scan) {
         guard !reading else { return }
-        scanNote = nil
         self.error = nil
         readTask = Task {
             defer { readTask = nil }
             do {
-                let lines = try await operation()
+                let result = try await operation()
                 try Task.checkCancellation()
-                apply(HealthInvoiceParser.parse(lines: lines))
+                apply(result)
             } catch {
                 if !Task.isCancelled { self.error = error.localizedDescription }
             }
         }
     }
 
-    private func apply(_ draft: HealthInvoiceDraft) {
+    private func apply(_ result: HealthTextReader.Scan) {
+        let draft = HealthInvoiceParser.parse(lines: result.lines)
         withAnimation(.snappy) {
             if let value = draft.practice {
                 // Bekannte Praxis bevorzugen, damit dieselbe Praxis nicht in zwei Schreibweisen entsteht.
@@ -296,10 +296,7 @@ struct DHealthInvoiceSheet: View {
             if !draft.positions.isEmpty { positions = draft.positions.map(HealthPositionDraft.init) }
             if let value = draft.total { totalText = HealthText.moneyInput(value) }
         }
-        let found = draft.positions.count
-        scanNote = found == 0 && draft.total == nil
-            ? "Keine Beträge erkannt. Bitte von Hand eintragen."
-            : "Aus dem Beleg vorbefüllt: \(found == 1 ? "1 Position" : "\(found) Positionen"). Bitte prüfen."
+        scanNote = result.note(for: draft)
     }
 
     private func save() {

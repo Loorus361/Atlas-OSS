@@ -172,7 +172,6 @@ struct HealthInvoiceForm: View {
 
     private func read(_ url: URL) {
         guard !reading else { return }
-        scanNote = nil
         validation = nil
         readTask = Task {
             defer { readTask = nil }
@@ -180,16 +179,17 @@ struct HealthInvoiceForm: View {
                 let access = url.startAccessingSecurityScopedResource()
                 defer { if access { url.stopAccessingSecurityScopedResource() } }
                 let isPDF = UTType(filenameExtension: url.pathExtension)?.conforms(to: .pdf) == true
-                let lines = isPDF ? try await HealthTextReader.lines(fromPDF: url) : try await HealthTextReader.lines(fromImage: url)
+                let result = isPDF ? try await HealthTextReader.scan(fromPDF: url) : try await HealthTextReader.scan(fromImage: url)
                 try Task.checkCancellation()
-                apply(HealthInvoiceParser.parse(lines: lines))
+                apply(result)
             } catch {
                 if !Task.isCancelled { validation = error.localizedDescription }
             }
         }
     }
 
-    private func apply(_ draft: HealthInvoiceDraft) {
+    private func apply(_ result: HealthTextReader.Scan) {
+        let draft = HealthInvoiceParser.parse(lines: result.lines)
         if let value = draft.practice {
             // Bekannte Praxis bevorzugen, damit dieselbe Praxis nicht in zwei Schreibweisen entsteht.
             practice = health.practices.first { $0.lowercased() == value.lowercased() } ?? value
@@ -200,10 +200,7 @@ struct HealthInvoiceForm: View {
         if let d = draft.dueDay.flatMap(day) { hasDueDay = true; dueDay = d }
         if !draft.positions.isEmpty { positions = draft.positions.map(HealthPositionDraft.init) }
         if let value = draft.total { totalText = HealthText.moneyInput(value) }
-        let found = draft.positions.count
-        scanNote = found == 0 && draft.total == nil
-            ? "Keine Beträge erkannt. Bitte von Hand eintragen."
-            : "Aus dem Beleg vorbefüllt: \(found == 1 ? "1 Position" : "\(found) Positionen"). Bitte prüfen."
+        scanNote = result.note(for: draft)
     }
 
     private func save() {

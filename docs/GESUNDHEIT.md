@@ -52,8 +52,9 @@ eines Vorjahres mit zurückgehaltenen Rechnungen prüfen. Die Werte stehen fest 
 
 Am iPhone Kamera (VisionKit) oder PDF/Bild aus Dateien, am Mac PDF/Bild; Texterkennung auf dem Gerät (Vision, Deutsch). Alle PDF- und Kameraseiten werden einzeln und in Reihenfolge verarbeitet. Nach jeder Seite
 bleibt für die weitere Auswertung nur der Text. PDF-Seiten werden mit maximal 4096 Pixeln an der längsten
-Kante gerendert. Ist eine Seite nicht lesbar oder erkennt Atlas dort keinen Text, nennt die Meldung
-die Seitenzahl. Bei einem Fehler oder Abbruch wird kein Teilergebnis ins Formular übernommen. Textstücke gleicher Höhe ergeben eine Zeile; `HealthInvoiceParser` schlägt Praxis,
+Kante gerendert. Seiten ohne erkannten Text nennt Atlas im Hinweis und liest die übrigen Seiten weiter.
+Bei einem technischen Lesefehler nennt die Meldung die betroffene Seite. Bei einem solchen Fehler,
+einem vollständig textlosen Beleg oder einem Abbruch bleibt das Formular unverändert. Textstücke gleicher Höhe ergeben eine Zeile; `HealthInvoiceParser` schlägt Praxis,
 Datum, Nummer, Zahlungsziel („innerhalb von n Tagen“), Positionen und Rechnungsbetrag vor. Bekannte Praxen werden in
 ihrer bisherigen Schreibweise übernommen. Nichts wird gespeichert, bevor Carlos sichert.
 

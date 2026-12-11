@@ -72,9 +72,13 @@ struct AtlasDashboard: View {
         }
     }
 
-    private func medicationLinks(_ due: [MedicationSchedule]) -> some View {
-        ForEach(due) { schedule in
-            link(schedule.name, detail: "\(schedule.dueTime) · \(MedicationUnit.display(amount: schedule.amount, unit: schedule.unit))", to: .rosie(.medications))
+    @ViewBuilder private func medicationLinks(_ due: [MedicationSchedule]) -> some View {
+        if !due.isEmpty {
+            VStack(alignment: .leading, spacing: 14) {
+                ForEach(due) { schedule in
+                    link(schedule.name, detail: "\(schedule.dueTime) · \(MedicationUnit.display(amount: schedule.amount, unit: schedule.unit))", to: .rosie(.medications))
+                }
+            }
         }
     }
 
