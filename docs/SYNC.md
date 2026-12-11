@@ -34,7 +34,9 @@ private Datenbank, Zone „Atlas“, je Zeile ein Datensatz `AtlasRow`) ist nur 
 - **Konto:** Ein anderes iCloud-Konto stoppt den Abgleich (rote Anzeige), statt Daten zu vermischen. Fehlt die Zone,
   lädt das Gerät seinen Stand über eine dauerhafte Wiederaufnahmeliste neu hoch.
 - **Umgebungen** – Atlas nutzt Production, Atlas Beta (iPhone und Mac) Development. Eigene Prüfspeicher
-  bleiben offline. Die [Entwicklungsanleitung](ENTWICKLUNG.md) beschreibt die getrennte Beta-Prüfzone.
+  bleiben offline. Für eine getrennte Mac-Beta-Prüfung übergibt das Startskript sowohl die Freigabe
+  `ATLAS_BETA_CLOUD_TEST=1` als auch einen eigenen Zonennamen ungleich `Atlas` an die App.
+  `ATLAS_NOTES_OFFLINE=1` hat immer Vorrang. Siehe [Entwicklungsanleitung](ENTWICKLUNG.md).
 - **Umstieg** – Der Abgleich in `AtlasCloud/Sync/` koordiniert Rosie, Gassi, Pflege, Privat und Gesundheit.
   Jeder Bereich behält seine IDs, Lesestände und offenen Änderungen. Die Abgleichsdatei, ihre Kontobindung
   und die Wiederaufnahmeliste bleiben am selben Ort. Die frühere Notizdatenbank und vorhandene iCloud-Notizen
@@ -68,6 +70,7 @@ Erinnerungen.
 Grün setzt einen bestätigten Abgleich aller fünf Bereiche innerhalb der letzten drei Minuten und
 null ausstehende Änderungen voraus. Fehlt ein Speicher oder schlägt das Zählen fehl, steht bei
 „Ausstehend“ der Wert „Unbekannt“. Erst ein erfolgreicher Abgleich kann wieder Grün ergeben.
+Scheitern zugleich der iCloud-Start und das Lesen eines Bereichs, zeigen die Details beide Ursachen.
 Nach der Rückkehr aus dem Hintergrund prüft die App den Stand erneut.
 
 Gelb steht für einen offenen, ungeklärten oder unterbrochenen Abgleich. Ein anhaltender Fehler

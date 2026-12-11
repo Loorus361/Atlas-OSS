@@ -96,6 +96,20 @@ struct SyncEngineTests {
         #expect(engine.snapshot.pending == nil && engine.snapshot.lastSuccess == nil)
     }
 
+    @Test func cloudSetupAndLocalReadFailuresRemainVisibleTogether() async {
+        let engine = SyncEngine(cloud: nil, expected: ["pflege"], setupError: "Cloud-Startfehler")
+        engine.refreshCounts()
+        #expect(engine.lastError?.contains("Cloud-Startfehler") == true)
+        #expect(engine.lastError?.contains("pflege") == true)
+        let area = Area("pflege")
+        area.readFails = true
+        engine.add(area)
+        await engine.syncNow()
+        #expect(engine.lastError?.contains("Cloud-Startfehler") == true)
+        #expect(engine.lastError?.contains("Pflege") == true)
+        #expect(engine.snapshot.pending == nil)
+    }
+
     @Test func activationDiscardsEvenFreshBackgroundConfirmation() async throws {
         let engine = try engine(Area("privat"))
         engine.becameInactive()

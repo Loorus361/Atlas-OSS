@@ -194,19 +194,20 @@ final class SyncEngine {
     /// Ein unbekannter Zähler darf weder als null noch als letzter erfolgreicher Stand erscheinen.
     @discardableResult
     func refreshCounts() -> Bool {
+        func unreadable(_ reason: String) -> Bool {
+            snapshot.pending = nil
+            fail([setupError, reason].compactMap { $0 }.joined(separator: "\n"))
+            return false
+        }
         let missing = expected.subtracting(participants.map(\.name))
         guard missing.isEmpty else {
-            snapshot.pending = nil
-            fail("Speicher nicht verfügbar: \(missing.sorted().joined(separator: ", ")).")
-            return false
+            return unreadable("Speicher nicht verfügbar: \(missing.sorted().joined(separator: ", ")).")
         }
         var pending = 0
         for participant in participants {
             do { pending += try participant.pendingCount() }
             catch {
-                snapshot.pending = nil
-                fail("\(participant.name.capitalized) · Ausstehende Änderungen nicht lesbar. \(error.localizedDescription)")
-                return false
+                return unreadable("\(participant.name.capitalized) · Ausstehende Änderungen nicht lesbar. \(error.localizedDescription)")
             }
         }
         snapshot.pending = pending
