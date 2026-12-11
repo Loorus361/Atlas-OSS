@@ -41,7 +41,10 @@ import Foundation
         guard status == .available else { throw CloudAccountError.signedOut }
         let user: CKRecord.ID
         do { user = try await container.userRecordID() } catch { throw URLError(.notConnectedToInternet) }
-        let current = Data(user.recordName.utf8)
+        try verifyAccount(Data(user.recordName.utf8))
+    }
+
+    func verifyAccount(_ current: Data) throws {
         if let accountBindingURL {
             if FileManager.default.fileExists(atPath: accountBindingURL.path) {
                 guard try Data(contentsOf: accountBindingURL) == current else { throw CloudAccountError.otherAccount }
@@ -72,6 +75,6 @@ import Foundation
     }
 
     /// Einmal je Bereich beim ersten Abgleich über iCloud: Merkzeichen, dass der Bereich seinen Bestand hochgeladen hat.
-    func isPrepared(_ participant: String) -> Bool { (try? replica.mirror.meta("prepared.legacy-v2." + participant)) != nil }
+    func isPrepared(_ participant: String) throws -> Bool { try replica.mirror.meta("prepared.legacy-v2." + participant) != nil }
     func markPrepared(_ participant: String) throws { try replica.mirror.setMeta("prepared.legacy-v2." + participant, Data("1".utf8)) }
 }

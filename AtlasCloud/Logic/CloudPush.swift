@@ -7,7 +7,7 @@ import Foundation
 struct CloudPush: Sendable {
     let rpc: String
     let table: String
-    /// Schlüssel der Zeile in der Antwort (`record`, bei Notizen `note`).
+    /// Schlüssel der Zeile in der Antwort.
     let responseKey: String
     /// Parameter mit Typ, Namen wie auf dem Server (`p_…`).
     let params: [String: CloudColumnType]

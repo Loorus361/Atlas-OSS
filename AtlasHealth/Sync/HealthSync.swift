@@ -2,7 +2,6 @@ import Foundation
 import GRDB
 
 /// Abgleich von Gesundheit über iCloud (vier Tabellen, Regeln in AtlasCloud/Rules).
-/// Läuft im selben Abgleich wie die Notizen mit (gleiche Anmeldung, gleiche Anstöße, ein Statuspunkt).
 /// Reihenfolge: ausstehende Änderungen hochladen, dann je Tabelle alles seit dem eigenen Cursor lesen.
 @MainActor
 final class HealthSync: SyncParticipant {
@@ -55,12 +54,12 @@ final class HealthSync: SyncParticipant {
     }
 
 
-    func pendingCount() -> Int {
-        (try? store.writer.read { db in
+    func pendingCount() throws -> Int {
+        try store.writer.read { db in
             try HealthTable.allCases.reduce(0) { total, table in
                 try total + Int.fetchOne(db, sql: "SELECT COUNT(*) FROM \(table.local) WHERE pending = 1")!
             }
-        }) ?? 0
+        }
     }
 
     /// Seit dem letzten Neuladen lokal übernommene Serveränderungen. Auch wenn ein späterer Teil des

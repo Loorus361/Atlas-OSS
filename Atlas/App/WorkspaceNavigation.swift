@@ -2,12 +2,11 @@ import SwiftUI
 
 // App navigation owns no example records or storage.
 enum WorkspaceArea: String, CaseIterable, Identifiable {
-    case rosie = "Rosie", work = "Arbeit", personal = "Privat", health = "Gesundheit"
+    case rosie = "Rosie", personal = "Privat", health = "Gesundheit"
     var id: Self { self }
     var symbol: String {
         switch self {
         case .rosie: "dog.fill"
-        case .work: "briefcase"
         case .personal: "person"
         case .health: "cross.case"
         }
@@ -18,7 +17,6 @@ enum WorkspaceArea: String, CaseIterable, Identifiable {
         // Privat hat noch keine Übersicht; die Fachseiten genügen (Issue #47).
         case .personal: PersonalPage.allCases.map(WorkspacePage.personal)
         case .health: HealthPage.allCases.map(WorkspacePage.health)
-        case .work: []
         }
     }
 }
@@ -47,14 +45,12 @@ enum HealthPage: String, CaseIterable, Hashable {
 }
 
 enum WorkspacePage: Hashable {
-    case overview, notes, trash, rosie(RosiePage), personal(PersonalPage), health(HealthPage)
+    case overview, rosie(RosiePage), personal(PersonalPage), health(HealthPage)
     /// Seiten, die in jedem Bereich gleich sind (bereichsübergreifend).
-    static let global: [WorkspacePage] = [.overview, .notes, .trash]
+    static let global: [WorkspacePage] = [.overview]
     var title: String {
         switch self {
         case .overview: "Übersicht"
-        case .notes: "Notizen"
-        case .trash: "Zuletzt gelöscht"
         case .rosie(let page): page.rawValue
         case .personal(let page): page.rawValue
         case .health(let page): page.rawValue
@@ -63,8 +59,6 @@ enum WorkspacePage: Hashable {
     var symbol: String {
         switch self {
         case .overview: "square.grid.2x2"
-        case .notes: "note.text"
-        case .trash: "trash"
         case .rosie(let page): page.symbol
         case .personal(let page): page.symbol
         case .health(let page): page.symbol

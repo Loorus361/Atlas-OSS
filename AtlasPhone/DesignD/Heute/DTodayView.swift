@@ -18,7 +18,6 @@ struct DTodayView: View {
                     case .rosie: DRosieCard()
                     case .privat: DPrivateCard()
                     case .gesundheit: DHealthCard()
-                    case .arbeit: DWorkCard()
                     }
                 }
             }
@@ -58,29 +57,14 @@ struct DTodayView: View {
     }
 }
 
-/// Bereich Arbeit: nur sichtbar, wenn es Notizen im Bereich Arbeit gibt; öffnet die Notizen dieses Bereichs.
-struct DWorkCard: View {
-    @Environment(NotesModel.self) private var notes
-    @Environment(DNavigation.self) private var nav
-
-    var body: some View {
-        let count = notes.notes.filter { $0.knownArea == .arbeit }.count
-        if count > 0 {
-            PaperAreaCard(area: .arbeit, summary: count == 1 ? "1 Notiz" : "\(count) Notizen", hasContent: false,
-                          openArea: { nav.push(.notes(.arbeit)) }) { EmptyView() }
-        }
-    }
-}
-
-/// Zustandszeile des Abgleichs (D12): nur bei echten Problemen (offline, gestört, abgemeldet, Konflikt).
-/// „Nur lokal“ (z. B. Atlas Beta ohne Server) und kurzes Warten aufs Hochladen erscheinen hier nicht.
+/// Zeigt Probleme beim Abgleich direkt auf der Startseite.
 struct DSyncStateRow: View {
-    @Environment(NotesModel.self) private var notes
+    @Environment(SyncEngine.self) private var sync
     @Environment(DNavigation.self) private var nav
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 15)) { context in
-            let snapshot = notes.sync.snapshot
+            let snapshot = sync.snapshot
             if let text = Self.text(snapshot) {
                 Button { nav.push(.sync) } label: {
                     HStack(spacing: 10) {
@@ -101,17 +85,10 @@ struct DSyncStateRow: View {
     }
 
     static func text(_ s: SyncSnapshot) -> String? {
-        var parts: [String] = []
         switch s.connection {
-        case .offline: parts.append("Offline")
-        case .failing: parts.append("Abgleich gestört")
-        case .signedOut: parts.append("Nicht angemeldet")
-        case .reachable, .starting: break
+        case .reachable, .starting: return nil
+        default: return SyncHealth.label(s, now: .now)
         }
-        guard !parts.isEmpty || s.conflicts > 0 else { return nil }
-        if s.pending > 0 { parts.append("\(s.pending) ausstehend") }
-        if s.conflicts > 0 { parts.append(s.conflicts == 1 ? "1 Konflikt" : "\(s.conflicts) Konflikte") }
-        return parts.joined(separator: " · ")
     }
 
     static func color(_ health: SyncHealth) -> Color {

@@ -40,8 +40,6 @@ enum DRoute: Hashable {
     case tracker(UUID)
     case rosieWeight
     case privateWeight
-    /// Zuletzt gelöschte Notizen.
-    case trash
     /// Gassi-Aufzeichnung dieses iPhones (Route, Startpunkt Zuhause).
     case gassiSettings
     /// Fütterungen des Futtertags (Bereich Rosie).
@@ -50,10 +48,6 @@ enum DRoute: Hashable {
     case medications
     /// Pflegeaufgaben (Bereich Rosie).
     case careTasks
-    /// Notizen (D8), optional auf einen Bereich gefiltert.
-    case notes(PaperArea?)
-    /// Eine Notiz bearbeiten.
-    case note(UUID)
     /// Abgleich (D15).
     case sync
     /// Rhythmus einer Einnahme oder des eigenen Wiegens (D11) bzw. Richtzeiten der Mahlzeiten (DesignD/Routine/).
@@ -77,13 +71,10 @@ enum DRoute: Hashable {
         case .tracker(let id): DTrackerView(trackerID: id)
         case .rosieWeight: DRosieWeightView()
         case .privateWeight: DPrivateWeightView()
-        case .trash: DTrashView()
         case .gassiSettings: DGassiSettingsView()
         case .feedingDay: DFeedingDayView()
         case .medications: DMedicationsView()
         case .careTasks: DCareTasksView()
-        case .notes(let area): DNotesView(area: area)
-        case .note(let id): DNoteEditorView(id: id)
         case .sync: DSyncView()
         case .routine(let target): DRoutineView(target: target)
         case .health: DHealthAreaView()
@@ -116,8 +107,6 @@ enum DSheet: Identifiable {
     case privateTarget
     /// Tracker anlegen (`nil`) oder bearbeiten.
     case tracker(PrivateTracker?)
-    /// Notiz schreiben (D7), optional mit Bereich.
-    case note(PaperArea?)
     /// Pflege erledigen mit Zeitpunkt und Notiz.
     case careCompletion(UUID)
     case careCompletionEdit(taskID: UUID, CareCompletion)
@@ -127,8 +116,6 @@ enum DSheet: Identifiable {
     case rating(UUID)
     /// Runde nachtragen (Issue #62).
     case manualWalk
-    /// Konflikt einer Notiz (D16).
-    case conflict(UUID)
     /// Rechnung erfassen (optional mit Scan) oder bearbeiten.
     case healthInvoice(HealthInvoice?, scan: Bool)
     /// Einreichung anlegen (Kostenträger und Rechnungen vorgewählt) oder bearbeiten.
@@ -152,13 +139,11 @@ enum DSheet: Identifiable {
         case .privateWeightCorrection(let entry): "private-weight-\(entry.id)"
         case .privateTarget: "private-target"
         case .tracker(let tracker): "tracker-\(tracker?.id.uuidString ?? "new")"
-        case .note(let area): "note-\(area?.rawValue ?? "")"
         case .careCompletion(let id): "care-\(id)"
         case .careCompletionEdit(_, let completion): "care-edit-\(completion.id)"
         case .walk(let id): "walk-\(id)"
         case .rating(let id): "rating-\(id)"
         case .manualWalk: "manual-walk"
-        case .conflict(let id): "conflict-\(id)"
         case .healthInvoice(let invoice, let scan): "health-invoice-\(invoice?.id.uuidString ?? "new")-\(scan)"
         case .healthSubmission(let payer, let ids, let editing):
             "health-submission-\(editing?.id.uuidString ?? "new")-\(payer?.rawValue ?? "")-\(ids.map(\.uuidString).joined())"
@@ -183,13 +168,11 @@ enum DSheet: Identifiable {
         case .privateWeightCorrection(let entry): DPrivateWeighSheet(entry: entry)
         case .privateTarget: DPrivateTargetSheet()
         case .tracker(let tracker): DTrackerSheet(editing: tracker)
-        case .note(let area): DNoteSheet(area: area)
         case .careCompletion(let id): DCareCompletionSheet(taskID: id)
         case .careCompletionEdit(let taskID, let completion): DCareCompletionSheet(taskID: taskID, completion: completion)
         case .walk(let id): DWalkSheet(walkID: id)
         case .rating(let id): DRatingSheet(walkID: id)
         case .manualWalk: DManualWalkSheet()
-        case .conflict(let id): DConflictView(noteID: id)
         case .healthInvoice(let invoice, let scan): DHealthInvoiceSheet(editing: invoice, scan: scan)
         case .healthSubmission(let payer, let ids, let editing): DHealthSubmissionSheet(payer: payer, invoiceIDs: ids, editing: editing)
         case .healthDecision(let payer, let ids, let editing): DHealthDecisionSheet(payer: payer, invoiceIDs: ids, editing: editing)
@@ -222,9 +205,4 @@ private struct DHidesBottomBar: ViewModifier {
             .onAppear { nav.hideBottomBar(true) }
             .onDisappear { nav.hideBottomBar(false) }
     }
-}
-
-extension PaperArea {
-    /// Bereich der Notizen (gleiche Namen).
-    var noteArea: NoteArea? { NoteArea(rawValue: rawValue) }
 }

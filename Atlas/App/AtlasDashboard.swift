@@ -4,12 +4,10 @@ import SwiftUI
 struct AtlasDashboard: View {
     let workspace: FeedingWorkspace
     let navigate: (WorkspacePage) -> Void
-    let openNotes: (NoteArea) -> Void
     @Environment(GassiArchive.self) private var gassi
     @Environment(CareModel.self) private var care
     @Environment(PrivateModel.self) private var personal
     @Environment(HealthModel.self) private var health
-    @Environment(NotesModel.self) private var notes
 
     var body: some View {
         TimelineView(.everyMinute) { context in
@@ -18,9 +16,6 @@ struct AtlasDashboard: View {
                     rosieCard(at: context.date)
                     privateCard
                     healthCard
-                    if notes.notes.contains(where: { $0.knownArea == .arbeit }) {
-                        dashboardCard("Arbeit", symbol: "briefcase") { areaNotes(.arbeit) }
-                    }
                 }
             }
         }
@@ -35,7 +30,7 @@ struct AtlasDashboard: View {
         }
         let tasks = care.tasks.filter { $0.status.rank < 2 && care.doneToday($0.id) == nil }
         if workspace.currentPlan != nil || !due.isEmpty || !tasks.isEmpty || !walks.isEmpty
-            || care.loadError != nil || gassi.error != nil || notes.notes.contains(where: { $0.knownArea == .rosie }) {
+            || care.loadError != nil || gassi.error != nil {
             dashboardCard("Rosie", symbol: "dog.fill") {
                 HStack(alignment: .top, spacing: 18) {
                     summary("Gassi", "\(walks.count) Runden")
@@ -61,7 +56,6 @@ struct AtlasDashboard: View {
                 }
                 if let error = care.loadError { warning(error) }
                 if let error = gassi.error { warning(error) }
-                areaNotes(.rosie)
                 Button("Verlauf öffnen") { navigate(.rosie(.history)) }.buttonStyle(.link)
             }
         }
@@ -73,7 +67,7 @@ struct AtlasDashboard: View {
             return personal.routineDue(for: .tracker(tracker.id))?.isDue == true || personal.routineDueUnknown(for: .tracker(tracker.id))
         }
         let weightDue = personal.routineDue(for: .weight)?.isDue == true || personal.routineDueUnknown(for: .weight)
-        if !due.isEmpty || weightDue || personal.loadError != nil || notes.notes.contains(where: { $0.knownArea == .privat }) {
+        if !due.isEmpty || weightDue || personal.loadError != nil {
             dashboardCard("Privat", symbol: "person") {
                 summary("Routinen", "\(due.count) zu prüfen")
                 ForEach(due) { tracker in
@@ -81,7 +75,6 @@ struct AtlasDashboard: View {
                 }
                 if weightDue { link("Wiegen", detail: personal.routineDue(for: .weight)?.text ?? "Fälligkeit unbekannt", to: .personal(.weight)) }
                 if let error = personal.loadError { warning(error) }
-                areaNotes(.privat)
             }
         }
     }
@@ -129,11 +122,6 @@ struct AtlasDashboard: View {
                 }.frame(maxWidth: .infinity, alignment: .leading).contentShape(.rect)
             }.buttonStyle(.plain)
         }
-    }
-
-    @ViewBuilder private func areaNotes(_ area: NoteArea) -> some View {
-        let count = notes.notes.filter { $0.knownArea == area }.count
-        if count > 0 { Button("Notizen (\(count))") { openNotes(area) }.buttonStyle(.link) }
     }
 
     private func warning(_ text: String) -> some View {

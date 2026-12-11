@@ -4,7 +4,7 @@ import GRDB
 @testable import AtlasGassiLogic
 
 /// Issue #88: Der MCP-Server öffnet die echten Datenbanken; `openReadOnly` darf weder schreiben noch migrieren.
-/// Dieselbe Öffnung haben Rosie, Pflege, Privat und Notizen.
+/// Dieselbe Öffnung haben Rosie, Pflege und Privat.
 final class GassiReadOnlyTests: XCTestCase {
     private func temporaryURL() -> URL {
         FileManager.default.temporaryDirectory.appending(path: "gassi-readonly-\(UUID().uuidString).sqlite")

@@ -36,8 +36,8 @@ final class GassiSync: SyncParticipant {
         try store.prepareForCloud(versions: versions)
     }
 
-    func pendingCount() -> Int {
-        (try? store.pendingSyncCount()) ?? 0
+    func pendingCount() throws -> Int {
+        try store.pendingSyncCount()
     }
 
     /// Gassi verwendet eigene JSON-Kodierer (Zeitpunkte als Text mit Mikrosekunden).

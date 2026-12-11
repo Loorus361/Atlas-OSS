@@ -149,7 +149,6 @@ private enum MCPToolTitle {
         case "rosie_pflege": "Pflege"
         case "rosie_gewicht": "Rosies Gewicht"
         case "privat": "Privat"
-        case "notizen": "Notizen"
         default: tool
         }
     }

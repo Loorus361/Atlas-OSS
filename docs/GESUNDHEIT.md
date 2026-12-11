@@ -1,6 +1,6 @@
 # Gesundheit: Arztrechnungen, Beihilfe und Barmenia
 
-Issue #82. Eigener Bereich „Gesundheit“ neben Rosie, Privat und Arbeit. Erfasst wird am iPhone oder am Mac, Abgleich
+Issue #82. Eigener Bereich „Gesundheit“ neben Rosie und Privat. Erfasst wird am iPhone oder am Mac, Abgleich
 zwischen den Geräten.
 
 ## Entscheidungen (Carlos, 13.10.2026)
@@ -81,8 +81,7 @@ amtlichen Abrechnungsbestimmungen zu dieser Ziffer. Allgemeine Bestimmungen eine
 
 ## Noch nicht umgesetzt
 
-Tierarztrechnungen für Rosie (#36), Steuer-Jahresauswertung, Belege ablegen, Bescheide scannen, Notizen im Bereich
-Gesundheit, MCP-Zugriff.
+Tierarztrechnungen für Rosie (#36), Steuer-Jahresauswertung, Belege ablegen, Bescheide scannen, MCP-Zugriff.
 
 ## Prüfen
 

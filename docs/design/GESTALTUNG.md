@@ -12,7 +12,6 @@ entfernt (liegt in Git, Tag `beta-vor-design-d`). App-Symbol: [APP-ICON.md](APP-
   flexible Fenstergrößen. Sachliche Texte, keine Hinweis- oder Werbetexte in der Oberfläche, Farben zurückhaltend.
 - Eine App für alle Bereiche, auch auf dem iPhone; keine Begleit-Apps je Bereich (Carlos, 27.09.2026). Eigene App nur
   neu prüfen, falls später eine andere Person einen einzelnen Bereich mit eingeschränkten Rechten nutzt.
-- Gestaltungsvorbild für Notizen und ruhige Schreibflächen ist Bear.
 - Bereiche stehen gleichrangig nebeneinander (iPhone: Bereichskarten in „Heute“, Mac: Bereichswechsel). Neue Bereiche
   folgen den Bauregeln von D (unten), statt als Abschnitt angehängt zu werden.
 
@@ -28,14 +27,12 @@ entfernt (liegt in Git, Tag `beta-vor-design-d`). App-Symbol: [APP-ICON.md](APP-
 - Deutsches App-Menü mit „Einstellungen …“ (⌘,) als eigenes Fenster, Menü „Gehe zu“ mit ⌘1–⌘7. Mindestfenster
   720 × 520.
 - Die globale Übersicht (#33) ordnet Bereichskarten nach Fensterbreite an. Stand-Zeilen zeigen höchstens drei
-  Werte; darunter stehen fällige Aufgaben, aktuelle Routen und Links zu vorhandenen Notizen. Leere Bereiche und
+  Werte; darunter stehen fällige Aufgaben und aktuelle Routen. Leere Bereiche und
   erledigte Aufgaben entfallen. Nachträge und Korrekturen liegen auf den Fachseiten bzw. im Verlauf.
-- Notizen lassen sich über den Bereichslink der Übersicht oder die Auswahl in der Werkzeugleiste filtern.
 - Monatskalender und direkte Uhrzeiteingabe bleiben erhalten. Die Medikamentenseite zeigt weiterhin den ganzen Tag.
 - Formulare nutzen die gemeinsame Vorlage `Atlas/Design/FormSheet.swift` (natives gruppiertes Formular, Eingabetaste
   speichert, Esc bricht ab). Zahlenfelder mit Einheit über `Atlas/Design/UnitField.swift`: Einheit neben dem Feld,
   nie darüber. Systemtextstile statt fester Schriftgrößen.
-- Notizen und „Zuletzt gelöscht“ oberhalb der Bereichsseiten, ⌘N, Suche.
 
 ## iPhone: Entwurf D
 
@@ -46,11 +43,9 @@ Abschnitten innerhalb einer Liste (baut die Liste neu auf, schließt SwiftUI ein
 
 ### Entscheidungen
 
-- Keine Tab-Leiste. Start ist **Heute** mit ein- und ausklappbaren Bereichskarten (Rosie, Privat; Arbeit nur mit
-  Inhalt). Reihenfolge in den Einstellungen änderbar, Einklappen je Bereich gemerkt.
+- Keine Tab-Leiste. Start ist **Heute** mit ein- und ausklappbaren Bereichskarten (Rosie, Privat, Gesundheit). Reihenfolge in den Einstellungen änderbar, Einklappen je Bereich gemerkt.
 - Leiste unten **Gassi · Erfassen · Suche**; Gassi als runder Play-Knopf ohne Beschriftung, Erfassen breit. Bei
-  laufender Runde: Pause, Beenden, Zeit; Tippen öffnet die Runde. Seiten mit eigener Fläche unten (Suchfeld, „Sichern“,
-  Notiz bearbeiten) und eingeblendete Tastatur blenden die Leiste aus (`dHidesBottomBar`).
+  laufender Runde: Pause, Beenden, Zeit; Tippen öffnet die Runde. Seiten mit eigener Fläche unten (Suchfeld, „Sichern“) und eingeblendete Tastatur blenden die Leiste aus (`dHidesBottomBar`).
 - **Erfassen** ist eine reine Auswahl über alle Bereiche, danach das jeweilige Blatt.
 - Linker Daumen: Bedienelement links, Status rechts. Leerer Kreis = ein Tipp erledigt, Plus = öffnet ein Blatt.
 - **Stand-Zeile** oben in der Bereichskarte, höchstens drei Werte (Rosie: Gassi, Fütterung, Futter), flach mit
@@ -63,11 +58,11 @@ Abschnitten innerhalb einer Liste (baut die Liste neu auf, schließt SwiftUI ein
 - Bereich Privat: „Routinen“ (technisch Tracker; Menge optional), je Routine eine Zeile (Plus trägt ein, Tippen öffnet
   die Routine mit Rhythmus, Erinnerung, Name/Menge, Einträgen, Ausblenden); Wiegen im selben Muster. Kein „…“.
 - Erinnerungen aller Bereiche an einer Stelle: Einstellungen → Erinnerungen (Rosie, Routinen).
-- Lupe („Nachsehen“): zuerst Notizen und Tags, darunter der Verlauf.
+- Lupe („Nachsehen“): die neuesten Einträge und eine Suche im gesamten Verlauf.
 - Bewertung (Lahmheit, Motivation): − und + wirken auch ohne Wert (von 4 aus).
 - Einstellungen für alle Bereiche hinter dem Knopf oben rechts in Heute, Einstellungen eines Bereichs hinter „…“ im
   Bereich. Futterplan, Medikamentenzeiten und Pflegeaufgaben sind auch im iPhone-Bereich Rosie erreichbar.
-- Verlauf liegt im Bereich und hinter der Suche. Notizen gehören zu einem Bereich.
+- Verlauf liegt im Bereich und hinter der Suche.
 - Übernommen: Medikamente fällig ab 10:30/13:30/17:30, Distanzformat, Bewertung 1–7 in halben Schritten, Stationen
   mit „OK“, Wiegen „Auf dem Arm“, vorgemerkte Automatengabe, Futtertag mit Wechsel 04:00, Abgleichstatus.
 
@@ -102,9 +97,7 @@ Dunkel ist eine abgeleitete Papier-Fassung und **vorläufig** (im Entwurf nicht 
 | Läuft, erledigt, Gassi | `#3E6B3A` | `#7DB074` |
 | Rosie: Farbe, hell, dunkel | `#9C6B1C`, `#F1E3C6`, `#6B470B` | `#D3A55B`, `#3B2E1B`, `#F0D9AA` |
 | Privat: Farbe, hell, dunkel | `#3F6F68`, `#DCE8E3`, `#2B504B` | `#7FB2A9`, `#1E3431`, `#CFE5DE` |
-| Arbeit: Farbe, hell, dunkel | `#6B5A86`, `#E6E0EE`, `#4A3D5E` | `#A897C6`, `#2D2740`, `#DED4EE` |
 
-Hell aus dem Entwurf übernommen; hell/dunkel für Arbeit selbst abgeleitet.
 
 ### Bausteine (`AtlasPhone/Design/Papier/`)
 
@@ -124,7 +117,7 @@ Hell aus dem Entwurf übernommen; hell/dunkel für Arbeit selbst abgeleitet.
   `PaperChip`, `PaperDestructiveButton`, `PaperFootnote`.
 - `paperList()`/`paperRow()` (Unterseiten als Liste auf Papier), `PaperLinkRow` (Titel, Wert, Pfeil).
 - Bereiche (`AtlasPhone/DesignD/Bereiche/`): `DAreaPage` (Kopf, „…“), `DStatusTile`/`DTileGrid` (eine Kachel je Modul,
-  Spalten nach Schriftgröße), Unterseiten Fütterung, Medikamente, Pflege, Gewicht, Einnahmen, Notizen (D8).
+  Spalten nach Schriftgröße), Unterseiten Fütterung, Medikamente, Pflege, Gewicht, Einnahmen.
 - Verlauf (`AtlasPhone/DesignD/Suche/`): `DHistorySources` liefert je Quelle eine Eintragsart (`DHistoryEntry.Kind`);
   eine neue Art = ein Fall plus eine Quelle plus ihre Filter-Art in `DHistoryEntry.filterKind` (Switch ohne
   `default`). Suche, ganzer Verlauf und Bereichsverlauf nutzen dieselben Einträge. Artfilter (#105,
@@ -135,7 +128,7 @@ Hell aus dem Entwurf übernommen; hell/dunkel für Arbeit selbst abgeleitet.
 ### Wo jede heutige Funktion in D liegt
 
 „Papier“ = eigene D-Fassung vorhanden; „alt“ = öffnet in Beta die bisherige Ansicht. Geteilt mit der bisherigen
-Oberfläche bleiben Kurve (`WeightCurve`), Zeitraumwahl, Bereichsmenü einer Notiz und der Routenkorrektur-Editor.
+Oberfläche bleiben Kurve (`WeightCurve`), Zeitraumwahl und der Routenkorrektur-Editor.
 
 | Funktion (frühere App) | Ort in D | Stand |
 |---|---|---|
@@ -161,11 +154,8 @@ Oberfläche bleiben Kurve (`WeightCurve`), Zeitraumwahl, Bereichsmenü einer Not
 | Privat: Rhythmus für Einnahme und Wiegen (neu, nur dieses iPhone) | Routine (D11) `.routine(.tracker(id))` bzw. `.routine(.privateWeight)`; Einstieg: Routine öffnen → Rhythmus bzw. Gewicht → Rhythmus | Papier |
 | Privat: Gewicht, Zielgewicht, Verlauf | Erfassen → Gewicht; Bereich Privat → Gewicht | Papier |
 | Verlauf mit Bereichs- und Artfilter und Kalender | Suche (D6) → Ganzer Verlauf; Bereichsseiten → Verlauf (fester Bereich); Stand bzw. Kachel Gassi → Verlauf Rosie (Gassi). Zusätzlich Pflege, Gewichte, Einnahmen | Papier |
-| Notizen: Liste, Bereichsfilter, Tags, Suche, Bearbeiten | Bereich → Notizen (D8), umschaltbar auf alle; Suche (D6) nach Text oder `#Tag` | Papier |
-| Schnellnotiz | Erfassen → Notiz oder Link (D7) | Papier |
-| Zuletzt gelöscht (Notizen) | Einstellungen → Zuletzt gelöschte Notizen; Notizen (D8) unten | Papier |
 | Abgleichsstatus | Heute, Zustandszeile bei Problemen (D12); Einstellungen → Abgleich | Papier |
-| Abgleich-Details, Anmeldung, Konflikte | Abgleich (D15, Seite), Konflikt (D16, Blatt) | Papier |
+| Abgleich und Konto | Einstellungen → Abgleich (D15), gemeinsame Hinweise bei abgelehnten Änderungen | Papier |
 | Doppeleintrag-Hinweis, Futtertag bis 04:00 | in den jeweiligen Zeilen | Papier |
 | Live Activity, Gassi-Schalter, Erinnerung antippen | öffnen Heute bzw. die Runde | Papier |
 | Suche (Prototyp), Tierarzt, Versicherung, Packliste, Finanzen (Platzhalter) | entfallen bis zur echten Funktion (#5, #8) | – |

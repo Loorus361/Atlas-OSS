@@ -2,12 +2,12 @@ import SwiftUI
 
 /// Abgleichsanzeige in der Fensterleiste: Farbpunkt mit Text, Klick öffnet die Details (docs/SYNC.md).
 struct MacSyncStatus: View {
-    @Environment(NotesModel.self) private var model
+    @Environment(SyncEngine.self) private var sync
     @State private var open = false
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 15)) { context in
-            let s = model.sync.snapshot
+            let s = sync.snapshot
             Button { open.toggle() } label: {
                 HStack(spacing: 6) {
                     Circle().fill(color(SyncHealth.evaluate(s, now: context.date))).frame(width: 8, height: 8)
@@ -31,18 +31,15 @@ struct MacSyncStatus: View {
 }
 
 struct MacSyncDetail: View {
-    @Environment(NotesModel.self) private var model
-
-    private var sync: SyncEngine { model.sync }
+    @Environment(SyncEngine.self) private var sync
 
     var body: some View {
         Form {
-            Section("Notizen") {
+            Section("Abgleich") {
                 LabeledContent("Status", value: SyncHealth.label(sync.snapshot, now: .now))
                 LabeledContent("Letzter Abgleich", value: sync.snapshot.lastSuccess.map(format) ?? "–")
                 LabeledContent("Letzter Versuch", value: sync.lastAttempt.map(format) ?? "–")
-                LabeledContent("Ausstehend", value: "\(sync.snapshot.pending)")
-                LabeledContent("Konflikte", value: "\(sync.snapshot.conflicts)")
+                LabeledContent("Ausstehend", value: sync.snapshot.pendingText)
                 if let error = sync.lastError {
                     Text(error).font(.callout).foregroundStyle(Palette.muted)
                 }

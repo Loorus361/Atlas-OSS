@@ -2,11 +2,10 @@ import SwiftUI
 
 /// Bereich Privat (D5): je Routine (technisch Tracker) eine Zeile (Plus trägt ein, ohne Rhythmus sofort mit der
 /// Standardmenge (#86), mit Rhythmus über das Blatt; Tippen öffnet die Routine mit
-/// Rhythmus, Einstellungen und Einträgen), darunter Gewicht im selben Muster, dann Notizen und Verlauf des Bereichs. Ausgeblendete Einnahmen
+/// Rhythmus, Einstellungen und Einträgen), darunter Gewicht im selben Muster, dann Verlauf des Bereichs. Ausgeblendete Einnahmen
 /// stehen eingeklappt am Ende der Gruppe. Ersetzt die frühere Kachel plus „Alle Einnahmen“/„Tracker verwalten“.
 struct DPrivateAreaView: View {
     @Environment(PrivateModel.self) private var personal
-    @Environment(NotesModel.self) private var notes
     @Environment(DNavigation.self) private var nav
     @State private var showsHidden = false
     @State private var feedback = 0
@@ -27,9 +26,6 @@ struct DPrivateAreaView: View {
                 .disabled(personal.store == nil)
             }
             PaperGroup {
-                PaperLinkRow(title: "Notizen", value: "\(notes.notes.filter { $0.knownArea == .privat }.count)",
-                             symbol: "note.text") { nav.push(.notes(.privat)) }
-                PaperDivider().padding(.leading, 16)
                 PaperLinkRow(title: "Verlauf", value: lastEntryText, symbol: "clock") { nav.push(.areaHistory(.privat)) }
             }
             .padding(.top, 6)
@@ -127,7 +123,6 @@ struct DPrivateAreaView: View {
         let candidates: [Date] = [
             personal.intakes.map(\.takenAt).max(),
             personal.weights.map(\.measuredAt).max(),
-            notes.notes.filter { $0.knownArea == .privat }.map(\.createdAt).max(),
         ].compactMap { $0 }
         guard let last = candidates.max() else { return nil }
         let day = PrivateDay.string(last)

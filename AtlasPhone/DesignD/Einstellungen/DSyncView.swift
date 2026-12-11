@@ -2,41 +2,12 @@ import SwiftUI
 
 /// Abgleich und Konto in Papier.
 struct DSyncView: View {
-    @Environment(NotesModel.self) private var notes
-    @Environment(DNavigation.self) private var nav
+    @Environment(SyncEngine.self) private var sync
 
     var body: some View {
-        let conflicts = notes.notes.filter { $0.conflict != nil }
         List {
-            DSyncStatusSection(sync: notes.sync)
-            if !conflicts.isEmpty {
-                Section("Konflikte") {
-                    ForEach(conflicts) { note in
-                        Button { nav.present(.conflict(note.id)) } label: {
-                            HStack(spacing: 12) {
-                                Image(systemName: "exclamationmark.triangle.fill")
-                                    .foregroundStyle(Paper.overdue)
-                                VStack(alignment: .leading, spacing: 4) {
-                                    Text(note.title.isEmpty ? "Notiz" : note.title)
-                                        .foregroundStyle(Paper.ink)
-                                    if let conflict = note.conflict {
-                                        Text(NoteDateFormat.conflictTitle(conflict))
-                                            .font(.footnote).foregroundStyle(Paper.secondary)
-                                    }
-                                }
-                                .fixedSize(horizontal: false, vertical: true)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                Image(systemName: "chevron.right")
-                                    .font(.footnote.weight(.semibold)).foregroundStyle(Paper.arrow)
-                            }
-                            .frame(minHeight: 44).contentShape(.rect)
-                        }
-                        .buttonStyle(.plain)
-                    }
-                }
-                .listRowBackground(Paper.card)
-            }
-            DSyncAccountSection(sync: notes.sync)
+            DSyncStatusSection(sync: sync)
+            DSyncAccountSection()
         }
         .listStyle(.insetGrouped)
         .scrollContentBackground(.hidden)
@@ -69,8 +40,7 @@ private struct DSyncStatusSection: View {
             }
             DSyncValueRow(title: "Letzter Abgleich", value: sync.snapshot.lastSuccess.map(format) ?? "–")
             DSyncValueRow(title: "Letzter Versuch", value: sync.lastAttempt.map(format) ?? "–")
-            DSyncValueRow(title: "Ausstehend", value: "\(sync.snapshot.pending)")
-            DSyncValueRow(title: "Konflikte", value: "\(sync.snapshot.conflicts)")
+            DSyncValueRow(title: "Ausstehend", value: sync.snapshot.pendingText)
             Button {
                 Task { await sync.syncNow() }
             } label: {
@@ -82,7 +52,7 @@ private struct DSyncStatusSection: View {
                 .frame(minHeight: 44)
             }
         } header: {
-            Text("Notizen")
+            Text("Abgleich")
         } footer: {
             VStack(alignment: .leading, spacing: 8) {
                 if let error = sync.lastError {
@@ -101,8 +71,6 @@ private struct DSyncStatusSection: View {
 
 /// Abgleich über das iCloud-Konto des Geräts.
 private struct DSyncAccountSection: View {
-    let sync: SyncEngine
-
     var body: some View {
         Section {
             DSyncValueRow(title: "Abgleich", value: "iCloud")

@@ -27,11 +27,13 @@ struct MCPControl: Sendable {
         self.port = port
     }
 
-    private static let testStoreKeys = ["ATLAS_TEST_STORE", "ATLAS_ROSIE_STORE", "ATLAS_GASSI_STORE", "ATLAS_CARE_STORE",
-                                        "ATLAS_PRIVATE_STORE", "ATLAS_HEALTH_STORE", "ATLAS_NOTES_STORE"]
+    private static func testStoreKeys(_ environment: [String: String]) -> [String] {
+        let custom = environment.keys.filter { $0 != "ATLAS_TEST_STORE" && $0.hasPrefix("ATLAS_") && $0.hasSuffix("_STORE") }
+        return ["ATLAS_TEST_STORE"] + custom.sorted()
+    }
 
     static func isTestEnvironment(_ environment: [String: String]) -> Bool {
-        (testStoreKeys + ["ATLAS_MCP_DIR"]).contains { !(environment[$0] ?? "").isEmpty }
+        (testStoreKeys(environment) + ["ATLAS_MCP_DIR"]).contains { !(environment[$0] ?? "").isEmpty }
     }
 
     /// `ATLAS_MCP_DIR` setzt den Ordner, `ATLAS_MCP_PORT` den Port. Jeder Prüfspeicher (auch Atlas Beta) bekommt einen eigenen neben seinen Daten,
@@ -42,7 +44,7 @@ struct MCPControl: Sendable {
         if let custom = environment["ATLAS_MCP_DIR"], !custom.isEmpty {
             return MCPControl(directory: URL(fileURLWithPath: custom), isTestInstance: true, port: testPort)
         }
-        if let store = testStoreKeys.lazy.compactMap({ environment[$0] }).first(where: { !$0.isEmpty }) {
+        if let store = testStoreKeys(environment).lazy.compactMap({ environment[$0] }).first(where: { !$0.isEmpty }) {
             return MCPControl(directory: URL(fileURLWithPath: store + "-mcp"), isTestInstance: true, port: testPort)
         }
         return MCPControl(directory: home.appending(path: "Library/Application Support/Atlas MCP"))

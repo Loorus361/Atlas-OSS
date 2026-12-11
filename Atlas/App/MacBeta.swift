@@ -6,9 +6,9 @@ import Foundation
 enum MacBeta {
     static let isBeta = (Bundle.main.infoDictionary?["AtlasIsBeta"] as? String) == "YES"
 
-    static func configure() {
-        guard isBeta else { return }
-        if let existing = ProcessInfo.processInfo.environment["ATLAS_TEST_STORE"], !existing.isEmpty { return }
+    static func configure() -> String? {
+        guard isBeta else { return nil }
+        if let existing = ProcessInfo.processInfo.environment["ATLAS_TEST_STORE"], !existing.isEmpty { return nil }
         let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appending(path: "Atlas Beta", directoryHint: .isDirectory)
         do {
@@ -16,6 +16,8 @@ enum MacBeta {
         } catch {
             fatalError("Atlas Beta: Datenordner nicht anlegbar (\(error)); ohne ihn würden die echten Daten geöffnet.")
         }
-        setenv("ATLAS_TEST_STORE", dir.appending(path: "atlas").path, 1)
+        let path = dir.appending(path: "atlas").path
+        guard setenv("ATLAS_TEST_STORE", path, 1) == 0 else { fatalError("Beta-Speicher nicht verfügbar.") }
+        return path
     }
 }

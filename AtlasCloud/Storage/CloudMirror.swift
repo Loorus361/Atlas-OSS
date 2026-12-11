@@ -4,14 +4,14 @@ import GRDB
 /// Lokale Abbildung des iCloud-Stands (Issue #102): je Tabelle und Kennung die zuletzt bekannte Zeile samt den
 /// iCloud-Systemfeldern (für „nur auf den gesehenen Stand schreiben“). Jede neue oder geänderte Zeile erhält eine
 /// fortlaufende Nummer `change_seq`; damit lesen die Bereiche wie früher vom Server „alles seit meinem Cursor“.
-/// Die Abbildung ist nur ein Zwischenspeicher: Sie lässt sich jederzeit aus iCloud neu aufbauen.
+/// Die Datei enthält auch Kontobindung, Importstand und Wiederaufnahmeliste. Beim Umbau erhalten.
 struct CloudMirror: Sendable {
     let writer: any DatabaseWriter
 
-    /// Liegt neben der Notizen-Datenbank derselben Umgebung (echte Daten, Prüfkopie oder Beta).
+    /// Der reguläre Pfad und die danebenliegende Kontobindung bleiben beim Umstieg unverändert.
     static func defaultURL() throws -> URL {
         let env = ProcessInfo.processInfo.environment
-        if let custom = env["ATLAS_NOTES_STORE"], !custom.isEmpty { return URL(fileURLWithPath: custom + ".cloud.sqlite") }
+        if let custom = env["ATLAS_CLOUD_STORE"], !custom.isEmpty { return URL(fileURLWithPath: custom) }
         if let test = env["ATLAS_TEST_STORE"], !test.isEmpty { return URL(fileURLWithPath: test + ".cloud.sqlite") }
         let dir = try FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask,
                                               appropriateFor: nil, create: true)

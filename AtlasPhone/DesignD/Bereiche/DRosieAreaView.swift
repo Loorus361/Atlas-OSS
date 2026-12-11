@@ -1,13 +1,11 @@
 import SwiftUI
 
-/// Bereich Rosie (D4): je Modul eine Statuskachel aus echten Werten (Fütterung, Medikamente, Gassi, Pflege, Gewicht,
-/// Notizen), darunter Verlauf des Bereichs. „…“: Gassi-Aufzeichnung, Futterplan, Richtzeiten und Einnahmezeiten.
+/// Bereich Rosie (D4): je Modul eine Statuskachel aus echten Werten (Fütterung, Medikamente, Gassi, Pflege, Gewicht), darunter Verlauf des Bereichs. „…“: Gassi-Aufzeichnung, Futterplan, Richtzeiten und Einnahmezeiten.
 /// Erinnerungen aller Bereiche liegen in den Einstellungen (Rückmeldung Carlos 12.10.). Tierarzt und Versicherung erscheinen erst mit echter Funktion (#5, #8).
 struct DRosieAreaView: View {
     @Environment(RosieModel.self) private var rosie
     @Environment(CareModel.self) private var care
     @Environment(GassiModel.self) private var gassi
-    @Environment(NotesModel.self) private var notes
     @Environment(DNavigation.self) private var nav
     @State private var editingPlan = false
 
@@ -19,13 +17,12 @@ struct DRosieAreaView: View {
             Button("Futterplan", systemImage: "fork.knife") { editingPlan = true }
             Button("Pflegeaufgaben", systemImage: "sparkles") { nav.push(.careTasks) }
         } content: {
-            DTileGrid(count: 6) {
+            DTileGrid(count: 5) {
                 feedingTile
                 medicationTile
                 walkTile
                 careTile
                 weightTile
-                notesTile
             }
             if let error = care.loadError { DWarningLine(text: "Pflegedaten nicht vollständig lesbar: \(error)") }
             PaperGroup {
@@ -120,14 +117,6 @@ struct DRosieAreaView: View {
         return DStatusTile(label: "Gewicht", value: value, detail: detail) { nav.push(.rosieWeight) }
     }
 
-    private var notesTile: some View {
-        let list = notes.notes.filter { $0.knownArea == .rosie }
-        let latest = list.map(\.updatedAt).max()
-        return DStatusTile(label: "Notizen", value: "\(list.count)", detail: latest.map { "zuletzt \(NoteDateFormat.short($0))" }) {
-            nav.push(.notes(.rosie))
-        }
-    }
-
     // MARK: Zeilen
 
     /// Zeitpunkt des letzten Eintrags im Verlauf Rosie.
@@ -138,7 +127,6 @@ struct DRosieAreaView: View {
             gassi.walks.map(\.startedAt).max(),
             care.recentCompletions.map(\.doneAt).max(),
             care.weights.map(\.measuredAt).max(),
-            notes.notes.filter { $0.knownArea == .rosie }.map(\.createdAt).max(),
         ].compactMap { $0 }
         guard let last = candidates.max() else { return nil }
         let day = DayKey.string(last)

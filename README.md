@@ -1,11 +1,10 @@
 # Atlas
 
 Persönliche native App für Mac und iPhone, die Informationen aus mehreren Lebens- und Arbeitsbereichen bündelt.
-Spezial-Apps, die zu aufwendig nachzubauen wären, werden angebunden statt nachgebaut. Gestaltungsvorbild für Notizen
-und ruhige Schreibflächen ist Bear. Seit 26. September 2026 produktiv mit echten Daten.
+Spezial-Apps, die zu aufwendig nachzubauen wären, werden angebunden statt nachgebaut. Seit 26. September 2026 produktiv mit echten Daten.
 
 **Bereiche:** Rosie (Fütterung, Medikamente, Gassi, Pflege, Gewicht, Erinnerungen), Privat (Einnahmen-Tracker,
-eigenes Gewicht, Routinen), Gesundheit (Arztrechnungen, Beihilfe, Barmenia), Notizen bereichsübergreifend. Jeder
+eigenes Gewicht, Routinen), Gesundheit (Arztrechnungen, Beihilfe, Barmenia). Jeder
 Bereich hat eine eigene lokale Datenbank (SQLite/GRDB); Mac und iPhone gleichen über iCloud ab ([SYNC.md](docs/SYNC.md)).
 Ein rein lesender MCP-Server in der Mac-App gibt KI-Programmen auf demselben Mac Zugriff ([Entwicklung](docs/ENTWICKLUNG.md#mcp-server-für-claude)); Status, Schalter und Protokoll stehen in den Einstellungen der Mac-App.
 
@@ -39,7 +38,7 @@ Details, Prüfwege und Beta: [ENTWICKLUNG.md](docs/ENTWICKLUNG.md).
 | [docs/design/GESTALTUNG.md](docs/design/GESTALTUNG.md) | Abgenommene Gestaltung Mac und iPhone |
 | `Atlas/` | Mac-App |
 | `AtlasPhone/` | iPhone-App (Oberfläche D in `DesignD/`, Bausteine `Design/Papier/`) |
-| `AtlasRosie/`, `AtlasGassi/`, `AtlasCare/`, `AtlasPrivate/`, `AtlasHealth/`, `AtlasNotes/` | Fachkerne je Bereich (Regeln, lokale Datenbank, Abgleich) für Mac und iPhone |
+| `AtlasRosie/`, `AtlasGassi/`, `AtlasCare/`, `AtlasPrivate/`, `AtlasHealth/` | Fachkerne je Bereich (Regeln, lokale Datenbank, Abgleich) für Mac und iPhone |
 | `AtlasRhythm/`, `AtlasReminders/` | Gemeinsamer Rhythmus/Fälligkeit und Erinnerungskern |
 | `AtlasCloud/` | iCloud-Transport, atomarer Abgleich, Fachregeln aller Bereiche |
 | `AtlasPhoneWidgets/` | Live Activity und Gassi-Schalter |

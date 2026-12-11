@@ -4,7 +4,7 @@ Native SwiftUI-Apps; einzige zusätzliche Bibliothek ist GRDB, Version fest in `
 
 ## Aufbau
 
-`AtlasCloud/` enthält `Logic/` (Datenvertrag und Konflikthinweise), `Rules/` (Fachregeln), `Storage/` (Mirror, Transaktionen und Erstimport), `Sync/` (CloudKit, Konto, Push-Signal) und `UI/` (gemeinsame Anzeige der Konflikthinweise). `AtlasNotes/Sync/SyncEngine` koordiniert alle Bereiche über `SyncBackend`.
+`AtlasCloud/` enthält `Logic/` (Datenvertrag und Konflikthinweise), `Rules/` (Fachregeln), `Storage/` (Mirror, Transaktionen und Erstimport), `Sync/` (CloudKit, Konto, Push-Signal) und `UI/` (gemeinsame Anzeige der Konflikthinweise). `AtlasCloud/Sync/SyncEngine` koordiniert alle Bereiche über `SyncBackend`.
 
 | Ort unter `Atlas/` | Verantwortung |
 | --- | --- |
@@ -16,13 +16,12 @@ Native SwiftUI-Apps; einzige zusätzliche Bibliothek ist GRDB, Version fest in `
 | `State/` | Nutzeraktionen und Speichern; Medikamentenaktionen erweitern aktuell `FeedingWorkspace` |
 | `Infrastructure/` | Repository, SQLite-Anschluss an die Rosie-Datenbank (Standard), JSON-Dateiadapter (Sicherungen, alte Datei) und Web-Import |
 | `Assets.xcassets/` | Verwendetes App-Icon; Master und Herkunft unter [design/](design/APP-ICON.md) |
-| `Features/Notes/` | Mac-Seiten „Notizen“ und „Zuletzt gelöscht“, Konfliktvergleich, Abgleichsanzeige |
 
-Gemeinsam mit dem iPhone: `AtlasNotes/` (`Logic/` Regeln ohne Abhängigkeiten, `Storage/` GRDB, `Sync/` Abgleich, `State/` Modell für die Oberfläche). iPhone-Oberfläche der Notizen unter `AtlasPhone/Notes/UI/`. `AtlasRosie/Logic/`: Fachmodelle, Gramm-/Energieberechnung, Planentwurf, Datum und Uhrzeit, Tagesberechnung aus Einzeleinträgen und Doppeleintragserkennung; `AtlasRosie/Storage/`: lokale Rosie-Datenbank (GRDB) mit Abgleichsvermerken. `RosieEdits.swift` enthält die Einzelerfassungen des iPhones. `AtlasGassi/`: Gassi-Kern mit `Logic/`, `Storage/`, `Sync/` und `Display/` (Anzeigeformate); iPhone-Oberfläche und Laufzeit (GPS, Live Activity) unter `AtlasPhone/Gassi/`, nur lesende Mac-Anzeige unter `Atlas/Features/Gassi/`, Extension `AtlasPhoneWidgets/` ([GASSI.md](GASSI.md)). `AtlasCare/`: Pflege- und Gewichtskern mit `Logic/`, `Storage/`, `State/` (`CareModel` für beide Apps), `Sync/` und `Display/` (Anzeigeformate, gemeinsame Gewichtskurve); Oberfläche unter `AtlasPhone/Care/` und `Atlas/Features/Care/` ([PFLEGE-UND-GEWICHT.md](PFLEGE-UND-GEWICHT.md)). `AtlasPrivate/`: Kern des Bereichs Privat (Einnahmen-Tracker, eigenes Gewicht) mit `Logic/`, `Storage/`, `State/` (`PrivateModel`), `Sync/` und `Display/`; Oberfläche unter `Atlas/Features/Private/` und `AtlasPhone/Private/`, Gewichtskurve über den gemeinsamen Baustein `WeightCurve` ([PRIVAT.md](PRIVAT.md)). `AtlasRhythm/`: gemeinsamer Rhythmus und Fälligkeit für Pflege und Privat (im Logikpaket eigenes Ziel `AtlasRhythmLogic`, in den Apps Teil des App-Moduls). `AtlasReminders/`: gemeinsamer Erinnerungskern (`Logic/`, `Storage/`) und Zustellung über `UNUserNotificationCenter` (`Delivery/`), nur in der iPhone-App ([ERINNERUNGEN.md](ERINNERUNGEN.md)). Von beiden Apps kompiliert; iPhone-Oberfläche unter `AtlasPhone/Rosie/` (Modell `RosieModel`, Heute/Rosie, Fütterungsblätter) und `AtlasPhone/History/` (Verlauf).
+Gemeinsam mit dem iPhone: `AtlasRosie/Logic/`: Fachmodelle, Gramm-/Energieberechnung, Planentwurf, Datum und Uhrzeit, Tagesberechnung aus Einzeleinträgen und Doppeleintragserkennung; `AtlasRosie/Storage/`: lokale Rosie-Datenbank (GRDB) mit Abgleichsvermerken. `RosieEdits.swift` enthält die Einzelerfassungen des iPhones. `AtlasGassi/`: Gassi-Kern mit `Logic/`, `Storage/`, `Sync/` und `Display/` (Anzeigeformate); iPhone-Oberfläche und Laufzeit (GPS, Live Activity) unter `AtlasPhone/Gassi/`, nur lesende Mac-Anzeige unter `Atlas/Features/Gassi/`, Extension `AtlasPhoneWidgets/` ([GASSI.md](GASSI.md)). `AtlasCare/`: Pflege- und Gewichtskern mit `Logic/`, `Storage/`, `State/` (`CareModel` für beide Apps), `Sync/` und `Display/` (Anzeigeformate, gemeinsame Gewichtskurve); Oberfläche unter `AtlasPhone/Care/` und `Atlas/Features/Care/` ([PFLEGE-UND-GEWICHT.md](PFLEGE-UND-GEWICHT.md)). `AtlasPrivate/`: Kern des Bereichs Privat (Einnahmen-Tracker, eigenes Gewicht) mit `Logic/`, `Storage/`, `State/` (`PrivateModel`), `Sync/` und `Display/`; Oberfläche unter `Atlas/Features/Private/` und `AtlasPhone/Private/`, Gewichtskurve über den gemeinsamen Baustein `WeightCurve` ([PRIVAT.md](PRIVAT.md)). `AtlasRhythm/`: gemeinsamer Rhythmus und Fälligkeit für Pflege und Privat (im Logikpaket eigenes Ziel `AtlasRhythmLogic`, in den Apps Teil des App-Moduls). `AtlasReminders/`: gemeinsamer Erinnerungskern (`Logic/`, `Storage/`) und Zustellung über `UNUserNotificationCenter` (`Delivery/`), nur in der iPhone-App ([ERINNERUNGEN.md](ERINNERUNGEN.md)). Von beiden Apps kompiliert; iPhone-Oberfläche unter `AtlasPhone/Rosie/` (Modell `RosieModel`, Heute/Rosie, Fütterungsblätter) und `AtlasPhone/History/` (Verlauf).
 
-App-Rahmen und Seitenleiste besitzen keine Demo-Datensätze. Fütterung und Medikamente haben eigene Datensätze in der gemeinsamen Rosie-Datenbank; jeder weitere Bereich (Gassi, Pflege, Notizen, Privat) hat einen eigenen Kern mit eigener Datenbank und nimmt am gemeinsamen Abgleich teil.
+App-Rahmen und Seitenleiste besitzen keine Demo-Datensätze. Fütterung und Medikamente haben eigene Datensätze in der gemeinsamen Rosie-Datenbank; jeder weitere Bereich (Gassi, Pflege, Privat, Gesundheit) hat einen eigenen Kern mit eigener Datenbank und nimmt am gemeinsamen Abgleich teil.
 
-Die schreibenden Datenbankverbindungen für Rosie, Gassi, Pflege, Privat, Gesundheit, Notizen und das
+Die schreibenden Datenbankverbindungen für Rosie, Gassi, Pflege, Privat, Gesundheit und das
 iCloud-Abbild warten bei einer vorübergehenden SQLite-Sperre bis zu fünf Sekunden. Längere Sperren
 können weiterhin zu einem Fehler führen.
 
@@ -98,7 +97,7 @@ Alle Bereiche gleichen über iCloud ab (#102; Aufbau und Regeln: [SYNC.md](SYNC.
 
 - Prüfinstanzen mit `ATLAS_TEST_STORE` laufen weiterhin mit `ATLAS_NOTES_OFFLINE=1` und berühren iCloud nicht; Abgleichsprüfungen nur mit der Beta.
 - Abbildung des iCloud-Stands je Umgebung: `Application Support/Atlas iCloud/abgleich.sqlite` (Prüfkopie: `<ATLAS_TEST_STORE>.cloud.sqlite`). Sie enthält Migrations- und Wiederaufnahmestand; die zusätzliche Datei `.account` bindet den lokalen Bestand dauerhaft an das bisherige iCloud-Konto. Beides nicht als entbehrlichen Cache löschen.
-- Tägliche Sicherung der Mac-Datenbanken nach `~/Projekte/Atlas-Backup/Mac-Datenbanken/<Datum>/` (30 Tage). `DailyBackup` prüft beim Start, Aktivieren und stündlich; fehlgeschlagene Kopien werden wiederholt. `DatabaseBackup` erzeugt lesbare SQLite-Snapshots und prüft deren Integrität, bevor der Tagesordner veröffentlicht wird. Die App muss für die Sicherung laufen; Time Machine muss den Zielordner tatsächlich einschließen. Abgleichsdatenbank und vorhandene Kontobindungsdatei mitgesichert. Beta und isolierte Prüfspeicher sind ausgeschlossen.
+- Tägliche Sicherung der aktiven Mac-Datenbanken nach `~/Projekte/Atlas-Backup/Mac-Datenbanken/<Datum>/` (30 Tage). `DailyBackup` prüft beim Start, Aktivieren und stündlich; fehlgeschlagene Kopien werden wiederholt. `DatabaseBackup` erzeugt lesbare SQLite-Snapshots und prüft deren Integrität, bevor der Tagesordner veröffentlicht wird. Die App muss für die Sicherung laufen; Time Machine muss den Zielordner tatsächlich einschließen. Abgleichsdatenbank und vorhandene Kontobindungsdatei mitgesichert. Beta und isolierte Prüfspeicher sind ausgeschlossen. Die alte Notizdatei bleibt unverändert erhalten und ist nicht mehr Teil der täglichen Sicherung.
 
 ```sh
 swift test --filter AtlasCloudLogicTests   # Nachbildung der Serverfunktionen, Konflikte, Transaktionen
@@ -120,7 +119,6 @@ Privat: `swift test --disable-sandbox --filter AtlasPrivateLogicTests`; Prüfpfa
 
 Erinnerungen: `swift test --disable-sandbox --filter "ReminderPlannerTests|DailyRemindersTests|RosieReminderCheckTests"`.
 
-Notizen: `swift test --disable-sandbox --filter AtlasNotesLogicTests` (Abgleichs-, Konflikt- und Papierkorbregeln).
 
 Gassi: `swift test --disable-sandbox --filter AtlasGassiLogicTests` ([GASSI.md](GASSI.md#prüfen)).
 
@@ -136,15 +134,17 @@ Ein noch nicht vorhandener Pfad startet leer. Für historische Abläufe eine Kop
 
 ## Prüfwege und Sicherungen
 
-- **Mac-Prüfinstanz:** `build/Atlas.app/Contents/MacOS/Atlas` mit `ATLAS_TEST_STORE` bzw. `ATLAS_{ROSIE,NOTES,GASSI,CARE,PRIVATE}_STORE`
+- **Mac-Prüfinstanz:** `build/Atlas.app/Contents/MacOS/Atlas` mit `ATLAS_TEST_STORE` bzw. `ATLAS_{ROSIE,GASSI,CARE,PRIVATE,HEALTH,CLOUD}_STORE`
   auf Kopien unter `/private/tmp/` und `ATLAS_NOTES_OFFLINE=1`; Variablen am Prozess prüfen
   (`ps eww -p <pid> | tr ' ' '\n' | grep ATLAS_`). Kopien echter Datenbanken nur lesend: `sqlite3 -readonly … "VACUUM INTO '…'"`.
   Echte Dateien vorher/nachher per SHA-256 vergleichen. Prüfkopien danach löschen. `ATLAS_NOTES_OFFLINE=1` täuscht
-  fehlendes Netz vor; `ATLAS_NOTES_STORE` setzt einen eigenen Notizpfad.
+  fehlendes Netz vor. `ATLAS_CLOUD_STORE` benennt eine eigene Abgleichsdatei. Bei einem gesetzten
+  `ATLAS_*_STORE` unterbleibt bereits das Öffnen des iCloud-Zugangs. Ausgenommen sind nur der von der
+  Mac-Beta selbst gesetzte Standardpfad und eine ausdrücklich aktivierte, separat benannte Beta-Prüfzone.
 - **Simulator** (nur falls nötig): dieselben Variablen als `SIMCTL_CHILD_…`.
 - **iPhone vor einem Update sichern:** je Datenbank
   `xcrun devicectl device copy from --device <UDID> --domain-type appDataContainer --domain-identifier org.example.Atlas.iPhonePrototype --source "Library/Application Support/<Bereich>/<datei>.sqlite" --destination local-data/backups/iPhone-vor-update-<Zeit>/`
-  (Bereiche Rosie, Gassi, Notes, Pflege, Privat, Gesundheit), danach `pragma integrity_check` und `SHA256SUMS`. Absturzberichte:
+  (Bereiche Rosie, Gassi, Pflege, Privat, Gesundheit), danach `pragma integrity_check` und `SHA256SUMS`. Absturzberichte:
   `xcrun devicectl device info files --device <UDID> --domain-type systemCrashLogs`.
 - Nach größeren Runden Build-Ordner (`/private/tmp/Atlas*-build`, `AtlasLogic-tests*`) löschen; die Platte ist knapp.
 
@@ -161,10 +161,10 @@ Atlas-Daten abfragen können. Quelle `AtlasMCP/`, Transport HTTP nach dem MCP-We
   (`ausgeschaltet`), Protokoll. Das Protokoll hält Werkzeug, Parameter und Ergebnis fest sowie Anfragen ohne gültigen Schlüssel (höchstens eine je Minute), keine Antworten. Lässt es sich
   nicht schreiben, gibt der Server keine Daten heraus. Nach dem Ausschalten gehen auch laufende Abfragen nicht mehr hinaus.
 - **Werkzeuge:** `atlas_ueberblick`, `gassi_letzte_runde`, `gassi_runden`, `rosie_fuetterung`, `rosie_medikamente`,
-  `rosie_pflege`, `rosie_gewicht`, `privat`, `notizen` (Suche Text oder `#Tag`). Zeiträume über `tage` (letzte n Tage
+  `rosie_pflege`, `rosie_gewicht`, `privat`. Zeiträume über `tage` (letzte n Tage
   einschließlich heute) oder `von`/`bis`. Feste Abfragen statt freiem SQL.
 - **Fachlogik:** über die Kerne: Futtertag 04:00, maßgeblicher Plan,
-  aktive Gassidauer, Strecke aus der Route, Fälligkeit der Pflege, Notizsuche wie in der App.
+  aktive Gassidauer, Strecke aus der Route, Fälligkeit der Pflege.
 - **Nur lesend:** `<Bereich>Database.openReadOnly` öffnet je Abfrage mit SQLite-Lesemodus, migriert nicht, legt keine
   Datei an und lehnt ein älteres Schema ab (Tests in `GassiReadOnlyTests`). Schreibende Werkzeuge bräuchten Carlos'
   Freigabe.

@@ -17,7 +17,6 @@ struct DHistoryEntry: Identifiable {
         case intake(PrivateIntake)
         case privateWeight(PrivateWeight)
         case privateTarget(PrivateWeightTarget)
-        case note(LocalNote)
     }
 
     let id: String
@@ -25,37 +24,34 @@ struct DHistoryEntry: Identifiable {
     let at: Date
     /// Tag im Verlauf (`JJJJ-MM-TT`, Berlin). Fütterungen zählen zum Futtertag (kann vor dem Kalendertag liegen).
     let day: String
-    /// Bereich für Filter und Symbolfarbe; Notizen ohne bekannten Bereich erscheinen nur ohne Filter.
+    /// Bereich für Filter und Symbolfarbe.
     let area: PaperArea?
     let time: String
     let title: String
     let detail: String
     let symbol: String
-    /// Text, in dem die Suche nach Text oder `#Tag` sucht.
+    /// Durchsuchbarer Text des Eintrags.
     let searchText: String
     /// Möglicher Doppeleintrag (Fütterung, Gabe).
     var isDuplicate = false
 
-    /// Suche wie bei Notizen: `#Tag` sucht in Tags (Notizen) bzw. wörtlich im Text, sonst Text ohne Groß/klein.
     func matches(_ query: String) -> Bool {
         let q = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !q.isEmpty else { return true }
-        if case .note(let note) = kind { return note.matches(q) }
         return searchText.localizedCaseInsensitiveContains(q)
     }
 }
 
 /// Quellen des Verlaufs: alles Erfasste, das die Modelle lokal vollständig laden (Fütterungen samt automatisch
 /// übernommener Automatengaben, Vormerkungen, gültige Gaben einschließlich Einzelgaben, Runden mit Beobachtungen,
-/// Pflege-Erledigungen, Gewichte, Zielgewichte, Einnahmen, Notizen aller Bereiche). Erledigungen über ein Gewicht
+/// Pflege-Erledigungen, Gewichte, Zielgewichte, Einnahmen). Erledigungen über ein Gewicht
 /// erscheinen beim Gewicht mit ihrer Aufgabe. Fehlende Angaben bleiben weg bzw. „unbekannt“, nie 0.
 @MainActor
 enum DHistorySources {
-    static func all(rosie: RosieModel, gassi: GassiModel, care: CareModel, personal: PrivateModel,
-                    notes: NotesModel) -> [DHistoryEntry] {
+    static func all(rosie: RosieModel, gassi: GassiModel, care: CareModel, personal: PrivateModel) -> [DHistoryEntry] {
         meals(rosie) + scheduledFeedings(rosie) + doses(rosie) + walks(gassi) + careCompletions(care)
             + rosieWeights(care) + rosieTargets(care) + intakes(personal) + privateWeights(personal)
-            + privateTargets(personal) + noteEntries(notes)
+            + privateTargets(personal)
     }
 
     /// Nach Tag gruppiert, Tage und Einträge neueste zuerst.
@@ -222,30 +218,10 @@ enum DHistorySources {
                 searchText: "Gewicht Wiegen \(note ?? "")")
         }
     }
-
-    /// Notizen nach Anlagezeitpunkt; leere nicht. Unbekannte Bereiche bleiben ohne Bereich (nicht umgedeutet).
-    static func noteEntries(_ notes: NotesModel) -> [DHistoryEntry] {
-        notes.notes.filter { !$0.isDeleted && !$0.title.isEmpty }.map { note in
-            let isLink = NoteText.link(in: note.body) != nil
-            return DHistoryEntry(
-                id: "note-\(note.id)", kind: .note(note), at: note.createdAt, day: DayKey.string(note.createdAt),
-                area: PaperArea(note: note), time: DayKey.time(note.createdAt),
-                title: isLink ? "Link gespeichert" : "Notiz", detail: note.title, symbol: isLink ? "link" : "note.text",
-                searchText: note.body)
-        }
-    }
-}
-
-extension PaperArea {
-    /// Bekannter Bereich einer Notiz; ohne oder mit unbekanntem Bereich `nil`.
-    init?(note: LocalNote) {
-        guard let area = note.knownArea else { return nil }
-        self.init(rawValue: area.rawValue)
-    }
 }
 
 /// Zeile eines Verlaufseintrags: Uhrzeit, Symbol in Bereichsfarbe, Titel und Angaben. Tippen öffnet die Korrektur
-/// bzw. Runde oder Notiz. Bei großer Schrift steht die Uhrzeit über dem Titel.
+/// bzw. Runde. Bei großer Schrift steht die Uhrzeit über dem Titel.
 struct DHistoryRow: View {
     @Environment(GassiModel.self) private var gassi
     let entry: DHistoryEntry
@@ -315,7 +291,7 @@ struct DHistoryRow: View {
     }
 }
 
-/// Öffnet einen Verlaufseintrag: Korrekturblatt, Runde oder Notiz.
+/// Öffnet einen Verlaufseintrag: Korrekturblatt oder Runde.
 @MainActor
 enum DHistoryOpen {
     static func open(_ entry: DHistoryEntry, nav: DNavigation) {
@@ -330,7 +306,6 @@ enum DHistoryOpen {
         case .privateTarget: nav.push(.privateWeight)
         case .intake(let intake): nav.present(.intakeCorrection(intake))
         case .privateWeight(let weight): nav.present(.privateWeightCorrection(weight))
-        case .note(let note): nav.push(.note(note.id))
         }
     }
 }

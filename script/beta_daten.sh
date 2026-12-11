@@ -7,7 +7,7 @@ set -euo pipefail
 DEVICE="${ATLAS_DEVICE:?ATLAS_DEVICE muss gesetzt sein}"   # iPhone
 PROD=org.example.Atlas.iPhonePrototype
 BETA=org.example.Atlas.iPhonePrototype.beta
-STORES="Rosie/rosie Gassi/gassi Notes/notes Pflege/pflege Privat/privat"
+STORES="Rosie/rosie Gassi/gassi Pflege/pflege Privat/privat"
 MODE="${1:-}"
 [ "$MODE" = kopie ] || [ "$MODE" = leer ] || { echo "Aufruf: $0 kopie|leer"; exit 1; }
 

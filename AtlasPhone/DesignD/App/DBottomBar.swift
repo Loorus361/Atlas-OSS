@@ -6,7 +6,7 @@ struct DBottomBar: View {
     @Environment(GassiModel.self) private var gassi
     @Environment(DNavigation.self) private var nav
 
-    /// Bei eingeblendeter Tastatur (z. B. Suche in Notizen, Anmeldung) tritt die Leiste zurück, statt über ihr zu stehen.
+    /// Bei eingeblendeter Tastatur (z. B. Suche im Verlauf) tritt die Leiste zurück, statt über ihr zu stehen.
     @State private var keyboardShown = false
 
     var body: some View {
@@ -72,6 +72,6 @@ struct DBottomBar: View {
         }
         .buttonStyle(.plain)
         .glassEffect(.regular.tint(Paper.card.opacity(0.6)).interactive(), in: .circle)
-        .accessibilityLabel("Suche, Verlauf, Notizen")
+        .accessibilityLabel("Suche und Verlauf")
     }
 }

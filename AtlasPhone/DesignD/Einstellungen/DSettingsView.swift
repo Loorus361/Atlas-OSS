@@ -1,9 +1,9 @@
 import SwiftUI
 
-/// Einstellungen für alle Bereiche (D10): Bereiche in Heute, App (Erinnerungen aller Bereiche, Zuletzt gelöscht), Abgleich. Nur, was es tatsächlich gibt; Einstellungen eines Bereichs (Gassi-Aufzeichnung, Richtzeiten)
+/// Einstellungen für alle Bereiche (D10): Bereiche in Heute, Erinnerungen, Abgleich. Nur, was es tatsächlich gibt; Einstellungen eines Bereichs (Gassi-Aufzeichnung, Richtzeiten)
 /// liegen im Bereich hinter „…“.
 struct DSettingsView: View {
-    @Environment(NotesModel.self) private var notes
+    @Environment(SyncEngine.self) private var sync
     @Environment(DNavigation.self) private var nav
     @Environment(RosieReminders.self) private var rosieReminders
     @Environment(PrivateReminders.self) private var privateReminders
@@ -32,23 +32,18 @@ struct DSettingsView: View {
                 .listRowBackground(Paper.card)
             } header: {
                 Text("Bereiche in Heute")
-            } footer: {
-                Text("Arbeit erscheint in Heute, sobald es Notizen im Bereich Arbeit gibt.")
             }
 
             Section("App") {
                 NavigationLink(value: DRoute.reminders) {
                     LabeledContent("Erinnerungen", value: reminderSummary)
                 }
-                NavigationLink(value: DRoute.trash) {
-                    LabeledContent("Zuletzt gelöschte Notizen", value: "\(notes.trash.count)")
-                }
             }
             .listRowBackground(Paper.card)
 
             Section {
                 TimelineView(.periodic(from: .now, by: 15)) { context in
-                    let snapshot = notes.sync.snapshot
+                    let snapshot = sync.snapshot
                     Button { nav.push(.sync) } label: {
                         HStack(spacing: 10) {
                             Circle().fill(DSyncStateRow.color(SyncHealth.evaluate(snapshot, now: context.date)))
@@ -62,12 +57,6 @@ struct DSettingsView: View {
                         .contentShape(.rect)
                     }
                     .buttonStyle(.plain)
-                }
-                ForEach(notes.notes.filter { $0.conflict != nil }) { note in
-                    Button { nav.present(.conflict(note.id)) } label: {
-                        Label("Konflikt: \(note.title)", systemImage: "exclamationmark.triangle.fill")
-                            .foregroundStyle(Paper.overdue)
-                    }
                 }
             } header: {
                 Text("Abgleich")

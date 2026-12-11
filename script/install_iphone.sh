@@ -1,7 +1,7 @@
 #!/bin/bash
 # Baut die iPhone-App für ein iPhone und aktualisiert die vorhandene Installation.
 # Automatische Signierung (bezahlter Account): -allowProvisioningUpdates erneuert Profile, sie gelten ein Jahr.
-# Das Update behält alle App-Daten (Fütterung, Medikamente, Notizen, Gassi). Niemals zur Fehlerbehebung deinstallieren.
+# Das Update behält alle App-Daten (Fütterung, Medikamente, Gassi). Niemals zur Fehlerbehebung deinstallieren.
 #   ./script/install_iphone.sh        → Atlas (echte Daten, iCloud Production)
 #   ./script/install_iphone.sh beta   → Atlas Beta (eigener Speicher, iCloud Development; Issue #12)
 set -euo pipefail
