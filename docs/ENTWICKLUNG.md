@@ -52,6 +52,10 @@ Voraussetzungen: Xcode, Swift und XcodeGen. `project.yml` erzeugt `Atlas.xcodepr
 
 ## iPhone-App
 
+Auf Carlos’ 8-GB-Mac standardmäßig ohne Gerätestart bauen. Carlos prüft die Bedienung in Atlas Beta auf iPhone. Alle Simulator-Anleitungen in der Atlas-Doku einschließlich `AtlasPhoneTests` und iOS-Vorschauen gelten auf diesem Mac nur bei ausdrücklichem Simulatorauftrag. Simulatorgebundene Prüfungen nicht auf iPhone verlagern.
+
+### Nur bei ausdrücklichem Simulatorauftrag
+
 ```sh
 ./script/run_iphone_prototype.sh                      # bauen, im iPhone-17-Simulator installieren und starten
 ./script/run_iphone_prototype.sh -tab rosie -sheet feed   # mit Startargumenten für Prüfansichten
@@ -60,7 +64,9 @@ Voraussetzungen: Xcode, Swift und XcodeGen. `project.yml` erzeugt `Atlas.xcodepr
 Ziel und Scheme `AtlasPhone` in `project.yml`, iOS 27, Quellen in `AtlasPhone/`. Kleine Tests der iPhone-Oberflächenlogik
 (z. B. Verlaufsfilter) liegen im Ziel `AtlasPhoneTests` (`Tests/AtlasPhoneTests/`, App als Wirt, im Simulator; im
 Testlauf öffnet die App nur leere Prüfspeicher im temporären Ordner und gleicht nicht ab, `AtlasPhone/PhoneTestHost.swift`):
-`xcodebuild test -project Atlas.xcodeproj -scheme AtlasPhone -destination "platform=iOS Simulator,name=<Gerät>" -only-testing:AtlasPhoneTests`. Build nach `/private/tmp/AtlasPhone-build`, Protokoll `/private/tmp/AtlasPhone-build.log`. Einziger Simulator ist iPhone 17 mit iOS 27; Bedienprüfungen dort sind ausgesetzt (AGENTS.md). Startargumente stehen oben in der Quelldatei. Datenbanken liegen im App-Container unter `Application Support/<Bereich>/`.
+`xcodebuild test -project Atlas.xcodeproj -scheme AtlasPhone -destination "platform=iOS Simulator,name=<Gerät>" -only-testing:AtlasPhoneTests`. Build nach `/private/tmp/AtlasPhone-build`, Protokoll `/private/tmp/AtlasPhone-build.log`. Startargumente stehen oben in der Quelldatei. Datenbanken liegen im App-Container unter `Application Support/<Bereich>/`.
+
+### Geräteinstallation
 
 Vor dem Update der regulären App [iPhone sichern](#prüfwege-und-sicherungen).
 `./script/install_iphone.sh` baut Atlas für iPhone und aktualisiert die vorhandene App über `devicectl`.
@@ -155,7 +161,7 @@ Ein noch nicht vorhandener Pfad startet leer. Für historische Abläufe eine Kop
   fehlendes Netz vor. `ATLAS_CLOUD_STORE` benennt eine eigene Abgleichsdatei. Bei einem gesetzten
   `ATLAS_*_STORE` unterbleibt bereits das Öffnen des iCloud-Zugangs. Ausgenommen sind nur der von der
   Mac-Beta selbst gesetzte Standardpfad und eine ausdrücklich aktivierte, separat benannte Beta-Prüfzone.
-- **Simulator** (nur falls nötig): dieselben Variablen als `SIMCTL_CHILD_…`.
+- **Simulator** (nur auf ausdrücklichen Wunsch): dieselben Variablen als `SIMCTL_CHILD_…`.
 - **iPhone vor einem Update sichern:** je Datenbank
   `xcrun devicectl device copy from --device <UDID> --domain-type appDataContainer --domain-identifier org.example.Atlas.iPhonePrototype --source "Library/Application Support/<Bereich>/<datei>.sqlite" --destination local-data/backups/iPhone-vor-update-<Zeit>/`
   (Bereiche Rosie, Gassi, Pflege, Privat, Gesundheit), danach `pragma integrity_check` und `SHA256SUMS`. Absturzberichte:
@@ -193,5 +199,5 @@ Atlas-Daten abfragen können. Quelle `AtlasMCP/`, Transport HTTP nach dem MCP-We
 ## Quellen und Werkzeuge
 
 - Globale Skills: `swiftui-specialist` und `swiftui-whats-new-27` aus Xcode 27; `swiftui-expert-skill` aus [AvdLee/SwiftUI-Agent-Skill](https://github.com/AvdLee/SwiftUI-Agent-Skill). Kein Bestandteil der App, keine erneute Installation nötig.
-- **Xcode-MCP** (#81): `claude mcp add -s user --transport stdio xcode -- xcrun mcpbridge`. Xcode muss laufen; Freigaben für Agent und Ordner (`~/Projekte/Atlas`) sind erteilt. `RenderPreview` rendert `#Preview`-Blöcke als Bild (nur Dummy-Daten, erste Vorlage in `AtlasCare/Display/WeightChart.swift`). Xcode-eigene Skills: `xcrun mcpbridge run-agent skills export --output-dir <Ordner>`.
+- **Xcode-MCP** (#81): `claude mcp add -s user --transport stdio xcode -- xcrun mcpbridge`. Xcode muss laufen; Freigaben für Agent und Ordner (`~/Projekte/Atlas`) sind erteilt. `RenderPreview` rendert `#Preview`-Blöcke als Bild (nur Dummy-Daten, erste Vorlage in `AtlasCare/Display/WeightChart.swift`). Bei iOS kann das einen Simulator starten und erfordert auf Carlos’ Mac einen ausdrücklichen Auftrag. Xcode-eigene Skills: `xcrun mcpbridge run-agent skills export --output-dir <Ordner>`.
 - [Apple SwiftUI](https://developer.apple.com/documentation/swiftui), [Human Interface Guidelines](https://developer.apple.com/design/human-interface-guidelines) und installierte SDKs sind die technischen Referenzen. Versionsabhängige Aussagen frisch prüfen.
