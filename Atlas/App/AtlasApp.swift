@@ -16,6 +16,7 @@ struct AtlasApp: App {
         MacBeta.configure()
         let workspace = FeedingWorkspace()
         let notes = NotesModel.makeDefault()
+        let notices = notes.sync.notices
         let gassi = GassiArchive.makeDefault()
         let care = CareModel.makeDefault()
         let personal = PrivateModel.makeDefault()
@@ -25,7 +26,7 @@ struct AtlasApp: App {
         if let store = try? RosieStore.shared.get() {
             let sync = RosieSync(store: store)
             sync.onServerChange = { [workspace] in workspace.reloadFromStore() }
-            sync.onRejectedChange = { [workspace] table in workspace.showNotice(RosieSync.rejectionText(table)) }
+            sync.onRejectedChange = { table in notices.add("Rosie", RosieSync.rejectionText(table)) }
             workspace.onCommit = { [notes] in notes.sync.localChange() }
             notes.sync.add(sync)
         }
@@ -37,21 +38,21 @@ struct AtlasApp: App {
         // Pflege und Gewicht: Mac und iPhone schreiben gleichberechtigt (docs/PFLEGE-UND-GEWICHT.md).
         if let store = care.store {
             let sync = CareSync(store: store)
-            sync.onRejectedChange = { [workspace] table in workspace.showNotice(CareSync.rejectionText(table)) }
+            sync.onRejectedChange = { text in notices.add("Pflege & Gewicht", text) }
             care.onCommit = { [notes] in notes.sync.localChange() }
             notes.sync.add(sync)
         }
         // Privat (Einnahmen, eigenes Gewicht): eigener Speicher, gleicher Abgleich (docs/PRIVAT.md).
         if let store = personal.store {
             let sync = PrivateSync(store: store)
-            sync.onRejectedChange = { [workspace] table in workspace.showNotice(PrivateSync.rejectionText(table)) }
+            sync.onRejectedChange = { text in notices.add("Privat", text) }
             personal.onCommit = { [notes] in notes.sync.localChange() }
             notes.sync.add(sync)
         }
         // Gesundheit: Mac und iPhone schreiben gleichberechtigt (docs/GESUNDHEIT.md).
         if let store = health.store {
             let sync = HealthSync(store: store)
-            sync.onRejectedChange = { [workspace] table in workspace.showNotice(HealthSync.rejectionText(table)) }
+            sync.onRejectedChange = { table in notices.add("Gesundheit", HealthSync.rejectionText(table)) }
             health.onCommit = { [notes] in notes.sync.localChange() }
             notes.sync.add(sync)
         }
@@ -66,6 +67,7 @@ struct AtlasApp: App {
     var body: some Scene {
         Window("Atlas", id: "atlas") {
             AtlasRoot(workspace: workspace)
+                .modifier(SyncNoticeAlert(sync: notes.sync))
                 .frame(minWidth: 720, minHeight: 520)
                 .environment(notes)
                 .environment(gassi)

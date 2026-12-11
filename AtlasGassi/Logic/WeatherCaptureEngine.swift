@@ -8,6 +8,7 @@ final class WeatherCaptureEngine {
     var consent = false { didSet { if !consent { cancel() } } }
     private(set) var message = "Wetter deaktiviert"
     private(set) var walkID: UUID?
+    @ObservationIgnored var onCommit: (() -> Void)?
     private let claim: (UUID) throws -> Bool
     private let active: (UUID, Bool) -> Bool
     private let attach: (UUID, WeatherSnapshot) throws -> Void
@@ -60,6 +61,7 @@ final class WeatherCaptureEngine {
                               self.active(id, recordRoute), self.withinBudget else { return }
                         try snapshot.validate()
                         try self.attach(id, snapshot)
+                        self.onCommit?()
                         self.message = "Wetter beim Start · Open-Meteo"
                     } catch {
                         guard self.token == request, !Task.isCancelled else { return }

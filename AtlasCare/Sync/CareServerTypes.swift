@@ -187,4 +187,12 @@ enum CareTable: String, CaseIterable, Sendable {
         switch self { case .tasks: "care_task"; case .completions: "care_completion"; case .weights: "weight_entry"; case .targets: "weight_target" }
     }
     var rpc: String { "push_" + local }
+
+    var rejectionSubject: String? {
+        switch self {
+        case .tasks: "Die Pflegeaufgabe"
+        case .targets: "Das Zielgewicht"
+        case .weights, .completions: nil
+        }
+    }
 }

@@ -177,4 +177,12 @@ enum PrivateTable: String, CaseIterable, Sendable {
         switch self { case .trackers: "private_tracker"; case .intakes: "private_intake"; case .weights: "private_weight"; case .targets: "private_weight_target" }
     }
     var rpc: String { "push_" + local }
+
+    var rejectionSubject: String? {
+        switch self {
+        case .trackers: "Der Tracker"
+        case .targets: "Das Zielgewicht"
+        case .weights, .intakes: nil
+        }
+    }
 }

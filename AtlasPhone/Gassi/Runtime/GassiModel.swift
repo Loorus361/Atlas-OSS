@@ -99,6 +99,8 @@ final class GassiModel {
             .flatMap { $0.isValid ? $0 : nil }
         guard let store else { return }
         weather = GassiWeather(store: store, preferences: preferences)
+        // Wetter kann erst nach dem bestätigten Start eintreffen. Es ändert die Runde selbst.
+        weather?.engine.onCommit = { [weak self] in self?.onCommit?() }
         let location = GassiLocation(store: store)
         location.homePoint = homePoint
         self.location = location

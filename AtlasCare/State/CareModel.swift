@@ -11,8 +11,6 @@ final class CareModel {
     private(set) var weights: [WeightEntry] = []
     private(set) var targets: [WeightTarget] = []
     var onCommit: (() -> Void)?
-    /// Sachlicher Hinweis für die Oberfläche, z. B. eine beim Abgleich abgelehnte Änderung (iPhone-Meldung).
-    var notice: String?
     @ObservationIgnored private var observation: Task<Void, Never>?
 
     init(store: CareStore?, loadError: String? = nil, now: Date = .now) {

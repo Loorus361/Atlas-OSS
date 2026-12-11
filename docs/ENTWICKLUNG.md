@@ -4,7 +4,7 @@ Native SwiftUI-Apps; einzige zusätzliche Bibliothek ist GRDB, Version fest in `
 
 ## Aufbau
 
-`AtlasCloud/` enthält `Logic/` (Daten-/Schreibvertrag), `Rules/` (Fachregeln), `Storage/` (Mirror, Transaktionen und Erstimport) und `Sync/` (CloudKit, Konto, Push-Signal). `AtlasNotes/Sync/SyncEngine` koordiniert alle Bereiche über `SyncBackend`; der Serverweg bleibt bis zur Serverabschaltung als Rückweg erhalten.
+`AtlasCloud/` enthält `Logic/` (Datenvertrag und Konflikthinweise), `Rules/` (Fachregeln), `Storage/` (Mirror, Transaktionen und Erstimport), `Sync/` (CloudKit, Konto, Push-Signal) und `UI/` (gemeinsame Anzeige der Konflikthinweise). `AtlasNotes/Sync/SyncEngine` koordiniert alle Bereiche über `SyncBackend`.
 
 | Ort unter `Atlas/` | Verantwortung |
 | --- | --- |
@@ -21,6 +21,10 @@ Native SwiftUI-Apps; einzige zusätzliche Bibliothek ist GRDB, Version fest in `
 Gemeinsam mit dem iPhone: `AtlasNotes/` (`Logic/` Regeln ohne Abhängigkeiten, `Storage/` GRDB, `Sync/` Abgleich, `State/` Modell für die Oberfläche). iPhone-Oberfläche der Notizen unter `AtlasPhone/Notes/UI/`. `AtlasRosie/Logic/`: Fachmodelle, Gramm-/Energieberechnung, Planentwurf, Datum und Uhrzeit, Tagesberechnung aus Einzeleinträgen und Doppeleintragserkennung; `AtlasRosie/Storage/`: lokale Rosie-Datenbank (GRDB) mit Abgleichsvermerken. `RosieEdits.swift` enthält die Einzelerfassungen des iPhones. `AtlasGassi/`: Gassi-Kern mit `Logic/`, `Storage/`, `Sync/` und `Display/` (Anzeigeformate); iPhone-Oberfläche und Laufzeit (GPS, Live Activity) unter `AtlasPhone/Gassi/`, nur lesende Mac-Anzeige unter `Atlas/Features/Gassi/`, Extension `AtlasPhoneWidgets/` ([GASSI.md](GASSI.md)). `AtlasCare/`: Pflege- und Gewichtskern mit `Logic/`, `Storage/`, `State/` (`CareModel` für beide Apps), `Sync/` und `Display/` (Anzeigeformate, gemeinsame Gewichtskurve); Oberfläche unter `AtlasPhone/Care/` und `Atlas/Features/Care/` ([PFLEGE-UND-GEWICHT.md](PFLEGE-UND-GEWICHT.md)). `AtlasPrivate/`: Kern des Bereichs Privat (Einnahmen-Tracker, eigenes Gewicht) mit `Logic/`, `Storage/`, `State/` (`PrivateModel`), `Sync/` und `Display/`; Oberfläche unter `Atlas/Features/Private/` und `AtlasPhone/Private/`, Gewichtskurve über den gemeinsamen Baustein `WeightCurve` ([PRIVAT.md](PRIVAT.md)). `AtlasRhythm/`: gemeinsamer Rhythmus und Fälligkeit für Pflege und Privat (im Logikpaket eigenes Ziel `AtlasRhythmLogic`, in den Apps Teil des App-Moduls). `AtlasReminders/`: gemeinsamer Erinnerungskern (`Logic/`, `Storage/`) und Zustellung über `UNUserNotificationCenter` (`Delivery/`), nur in der iPhone-App ([ERINNERUNGEN.md](ERINNERUNGEN.md)). Von beiden Apps kompiliert; iPhone-Oberfläche unter `AtlasPhone/Rosie/` (Modell `RosieModel`, Heute/Rosie, Fütterungsblätter) und `AtlasPhone/History/` (Verlauf).
 
 App-Rahmen und Seitenleiste besitzen keine Demo-Datensätze. Fütterung und Medikamente haben eigene Datensätze in der gemeinsamen Rosie-Datenbank; jeder weitere Bereich (Gassi, Pflege, Notizen, Privat) hat einen eigenen Kern mit eigener Datenbank und nimmt am gemeinsamen Abgleich teil.
+
+Die schreibenden Datenbankverbindungen für Rosie, Gassi, Pflege, Privat, Gesundheit, Notizen und das
+iCloud-Abbild warten bei einer vorübergehenden SQLite-Sperre bis zu fünf Sekunden. Längere Sperren
+können weiterhin zu einem Fehler führen.
 
 ## Bauen und starten
 

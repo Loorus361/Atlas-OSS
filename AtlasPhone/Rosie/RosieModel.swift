@@ -16,8 +16,6 @@ final class RosieModel {
     private(set) var minuteOfDay = RosieModel.minuteOfDay(at: .now)
     /// Meldung für die Oberfläche (fehlgeschlagene Erfassung oder nicht lesbare Datenbank).
     var error: String?
-    /// Sachlicher Hinweis für die Oberfläche, z. B. eine beim Abgleich abgelehnte Änderung.
-    var notice: String?
     /// Lokaler Stand konnte nicht gelesen werden; `content` ist dann kein verlässlicher Stand.
     private(set) var readFailed = false
     /// Während eines Besuchs von „Heute“ abgehakt: bleiben dort sichtbar und lassen sich zurücknehmen.
