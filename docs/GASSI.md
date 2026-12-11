@@ -126,7 +126,11 @@ anderes steht.
   einer Runde setzt die Aufzeichnung mit neuem Segment fort.
 - Speicherfilter wie Rosie Gassi: Genauigkeit 0–100 m, höchstens 30 s alt, streng steigende Zeiten, > 60 s Lücke =
   neues Segment, > 12 m/s verworfen, höchstens 10.000 Punkte. Kartenlinie und Strecke aus derselben Ableitung
-  (≤ 25 m Genauigkeit bzw. Grenze der Runde, ≤ 3 m/s, Glättung 10 m). Keine brauchbare Strecke bleibt leer („–“), keine erfundene 0.
+  (`GassiRouteSmoothing`: ≤ 25 m Genauigkeit bzw. Grenze der Runde, ≤ 3 m/s, genauigkeitsgewichtete 2D-Kalman-/RTS-Glättung
+  mit quadratischer Ausreißer-Abwertung, Zusammenfassen von Stillstands-Wolken ab 90 s, RDP-Vereinfachung und Bereinigung
+  kurzer Hin-und-zurück-Falten; Rohpunkte bleiben unverändert. Während einer laufenden Runde verfeinert die
+  Rückwärtsglättung jüngere Teilstücke bei neuen Messpunkten; im Korrektur-Editor bleibt die Vorschau-Linie ungeglättet
+  mit Toleranz 0, während die angezeigte Strecke bereits die geglättete Ableitung nutzt). Keine brauchbare Strecke bleibt leer („–“), keine erfundene 0.
 - Streckenformat überall (iPhone, Mac, Live Activity) aus `GassiText.distance`: unter 1.000 m ganze Meter
   („740 m“), sonst Kilometer mit zwei Nachkommastellen („1,24 km“); die Grenze gilt nach dem Runden (999,6 m →
   „1,00 km“). Tempo bleibt min/km. Die Widget-Extension kompiliert dafür `AtlasGassi/Display/GassiText.swift` mit.

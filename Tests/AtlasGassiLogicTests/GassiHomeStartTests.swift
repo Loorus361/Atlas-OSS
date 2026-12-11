@@ -137,8 +137,11 @@ final class GassiHomeStartTests: XCTestCase {
         XCTAssertEqual(route.points.first?.timestamp, start)
         XCTAssertEqual(Set(route.points.map(\.segmentID)).count, 1)
         XCTAssertNoThrow(try route.validate(startedAt: start, endedAt: start.addingTimeInterval(256)))
-        let distance = try XCTUnwrap(route.estimatedDistanceMeters)
+        let geometry = route.estimatedGeometry
+        let distance = try XCTUnwrap(geometry.distanceMeters)
         XCTAssertEqual(distance, 130, accuracy: 0.1)
+        let mapStart = try XCTUnwrap(geometry.segments.first?.first)
+        XCTAssertLessThan(GassiCoordinate(mapStart).meters(to: GassiCoordinate(latitude: home.latitude, longitude: home.longitude)), 0.5)
     }
 
     func testWithoutHomeDelegatesExactlyToStartFix() {

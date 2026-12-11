@@ -44,8 +44,8 @@ public struct GassiRoute: Codable, Equatable, Sendable {
     /// Parameterlose Ableitung mit dem heutigen Verhalten (Profil „Standard“).
     public var estimatedGeometry: GassiEstimatedGeometry { estimatedGeometry(profile: .standard) }
 
-    /// Reine Ableitung aus den gespeicherten Rohpunkten. Das Profil ändert nur die
-    /// RDP-Toleranz; Genauigkeits-/Tempo-Schutzfilter bleiben fest.
+    /// Reine Ableitung aus den gespeicherten Rohpunkten. Das Profil steuert die
+    /// Vereinfachungstoleranz; Genauigkeits-, Tempo-Schutzfilter und RTS-Glättung bleiben fest.
     public func estimatedGeometry(profile: GassiRouteProfile) -> GassiEstimatedGeometry {
         estimatedGeometry(toleranceMeters: profile.simplificationToleranceMeters)
     }
@@ -173,7 +173,11 @@ public struct GassiRoute: Codable, Equatable, Sendable {
         }
         if !current.isEmpty { runs.append(current) }
         else if let leftover = pending { runs.append([leftover]) }
-        return runs.map { simplify($0, toleranceMeters: toleranceMeters) }.filter { !$0.isEmpty }
+        return runs.map { run in
+            toleranceMeters > 0
+                ? GassiRouteSmoothing.smooth(run, toleranceMeters: toleranceMeters)
+                : simplify(run, toleranceMeters: toleranceMeters)
+        }.filter { !$0.isEmpty }
     }
 
     static func simplify(_ points: [GassiRoutePoint], toleranceMeters: Double) -> [GassiRoutePoint] {
@@ -249,7 +253,7 @@ public struct GassiRoute: Codable, Equatable, Sendable {
 
 /// Anzeige-Detailstufe der abgeleiteten GPS-Route.
 ///
-/// Ändert ausschließlich die RDP-Toleranz der Anzeigeableitung
+/// Steuert die Vereinfachungstoleranz der Anzeigeableitung
 /// (`GassiRoute.estimatedGeometry(profile:)`). Gespeicherte Rohpunkte, Speicherfilter
 /// und die festen Schutzfilter (Genauigkeit 25 m, Tempo 3 m/s) bleiben unverändert.
 public enum GassiRouteProfile: String, CaseIterable, Codable, Sendable {
