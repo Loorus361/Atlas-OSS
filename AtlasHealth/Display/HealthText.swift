@@ -115,7 +115,7 @@ enum HealthText {
 }
 
 /// Bearbeitbare Position (Texte bis zum Sichern).
-struct HealthPositionDraft: Identifiable, Equatable {
+struct HealthPositionDraft: Identifiable, Equatable, Sendable {
     var id = UUID()
     var code = ""
     var text = ""

@@ -125,6 +125,17 @@ struct GoaeCatalog: Sendable {
 }
 
 extension HealthPositionDraft {
+    /// Einzelgebühr als Vergleich. Der Beleg kann mehrere Einheiten oder Sonderfälle enthalten.
+    func scanWarning(catalog: GoaeCatalog?) -> String? {
+        guard let entry = catalog?.entry(code: code), entry.points != nil,
+              let value = HealthText.parseMoney(amount), value > 0 else { return nil }
+        guard let multiplier = HealthText.parseFactor(factor) else {
+            return "GOÄ \(entry.code) · Bitte den Faktor auf dem Beleg prüfen."
+        }
+        guard let fee = entry.fee(factor: multiplier), fee != value else { return nil }
+        return "GOÄ \(entry.code) · Bei Faktor \(HealthText.factorInput(multiplier)) kostet eine Leistung \(HealthText.money(fee)). Bitte Ziffer, Anzahl und Betrag prüfen."
+    }
+
     /// Höchster Wert der Pfeile und des Rads am Faktorfeld; von Hand ist mehr möglich (`HealthText.parseFactor`).
     static let factorStepLimit: Decimal = 10
 

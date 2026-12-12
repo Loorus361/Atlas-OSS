@@ -10,6 +10,17 @@ struct FeedingDayBoundaryTests {
         RosieStore(try RosieDatabase.open(at: FileManager.default.temporaryDirectory.appendingPathComponent("rosie-boundary-\(UUID()).sqlite")))
     }
 
+    @Test func reservationPrefersLunchWhileStillAhead() {
+        let key = "2026-10-02"
+        func proposal(_ now: String) -> Date {
+            FeedingEntryRules.time(for: key, scheduled: true, now: DayKey.instant(now)!)
+        }
+        let lunch = "2026-10-02T11:30:00Z" // 13:30 Berlin
+        #expect(proposal("2026-10-02T11:29:00Z") == DayKey.instant(lunch))
+        #expect(proposal(lunch) == DayKey.instant("2026-10-02T12:30:00Z"))
+        #expect(proposal("2026-10-03T01:15:00Z") == FeedingDayBoundary.automaticEnd(of: key))
+    }
+
     @Test func cutoffAssignsEarlyMorningToPreviousDay() {
         // 03.10.2026 00:30 / 03:59 / 04:00 Berlin (MESZ, UTC+2).
         #expect(FeedingDayBoundary.day(for: DayKey.instant("2026-10-02T22:30:00Z")!) == "2026-10-02")

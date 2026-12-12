@@ -7,17 +7,22 @@ ATLAS_APP=Atlas
 for arg in "$@"; do
   case "$arg" in
     --beta) ATLAS_CONFIG=Beta; ATLAS_APP="Atlas Beta" ;;
-    run|--verify|--build-only) ATLAS_MODE="$arg" ;;
-    *) echo "Verwendung: $0 [--beta] [--verify|--build-only]" >&2; exit 2 ;;
+    run|--verify|--build-only|--check) ATLAS_MODE="$arg" ;;
+    *) echo "Verwendung: $0 [--beta] [--verify|--build-only|--check]" >&2; exit 2 ;;
   esac
 done
 ATLAS_BUILD="/private/tmp/Atlas-build-$ATLAS_CONFIG"
 cd "$ATLAS_ROOT"
 xcodegen generate
+ATLAS_SCAN_FLAGS=()
+if [[ "$ATLAS_CONFIG" == Beta ]]; then source script/beta_scan.sh Atlas/AtlasBeta.entitlements; fi
 # Signiert mit dem Entwicklerzertifikat (project.yml). Fehlt es (z. B. Agent ohne Schlüsselbund), unsigniert bauen:
 # Ein unsignierter Build ist nur eine Kompilierprüfung; iCloud-Zugriff erfordert gültige Berechtigungen.
 ATLAS_SIGNING=()
-if ! security find-identity -v -p codesigning 2>/dev/null | grep -q "Apple Development"; then
+if [[ "$ATLAS_MODE" == --check ]]; then
+  # Nur kompilieren, auch wenn ein neues Beta-Profil noch fehlt. Keine App in build/ ersetzen.
+  ATLAS_SIGNING=(CODE_SIGNING_ALLOWED=NO)
+elif ! security find-identity -v -p codesigning 2>/dev/null | grep -q "Apple Development"; then
   if [[ "$ATLAS_CONFIG" == Beta && "$ATLAS_MODE" != --build-only ]]; then
     echo "Ohne Entwicklerzertifikat kann die iCloud-Beta nicht starten; --build-only erlaubt eine reine Kompilierprüfung." >&2
     exit 1
@@ -26,10 +31,15 @@ if ! security find-identity -v -p codesigning 2>/dev/null | grep -q "Apple Devel
   ATLAS_SIGNING=(CODE_SIGNING_ALLOWED=NO)
 fi
 # -allowProvisioningUpdates: iCloud und stille Mitteilungen brauchen ein automatisch verwaltetes Profil (#102).
-xcodebuild -project Atlas.xcodeproj -scheme Atlas -configuration "$ATLAS_CONFIG" -allowProvisioningUpdates \
+xcodebuild -project Atlas.xcodeproj -scheme Atlas -configuration "$ATLAS_CONFIG" ${ATLAS_SCAN_FLAGS[@]+"${ATLAS_SCAN_FLAGS[@]}"} -allowProvisioningUpdates \
   -destination 'platform=macOS' -derivedDataPath "$ATLAS_BUILD" ${ATLAS_SIGNING[@]+"${ATLAS_SIGNING[@]}"} build \
   > /private/tmp/Atlas-build.log 2>&1 || { tail -70 /private/tmp/Atlas-build.log; exit 1; }
+if [[ ${#ATLAS_SCAN_FLAGS[@]} -gt 0 ]]; then
+  atlas_cleanup_scan_profile
+  trap - EXIT
+fi
 # Do not remove build/ or local-data/: either may contain exports kept by Carlos.
+if [[ "$ATLAS_MODE" == --check ]]; then exit 0; fi
 if [[ "$ATLAS_MODE" != --build-only ]] && pgrep -x "$ATLAS_APP" >/dev/null; then
   pkill -TERM -x "$ATLAS_APP"
   for attempt in {1..30}; do

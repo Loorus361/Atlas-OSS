@@ -90,7 +90,7 @@ struct DCaptureView: View {
     /// Gesundheit (#82): Rechnung (auch gescannt), Einreichung und Bescheid.
     @ViewBuilder private var healthSection: some View {
         section(.gesundheit) {
-            tile(.gesundheit, "Rechnung scannen", "Kamera oder PDF") { nav.present(.healthInvoice(nil, scan: true)) }
+            tile(.gesundheit, "Rechnung scannen", "Mit PCC · Kamera oder PDF") { nav.present(.healthInvoice(nil, scan: true)) }
             tile(.gesundheit, "Rechnung", "von Hand erfassen") { nav.present(.healthInvoice(nil, scan: false)) }
             if !health.invoices.isEmpty {
                 let open = health.statuses.filter { $0.phase == .open }.count

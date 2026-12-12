@@ -25,7 +25,7 @@
 	<key>CFBundleVersion</key>
 	<string>1</string>
 	<key>NSCameraUsageDescription</key>
-	<string>Atlas fotografiert Arztrechnungen, um Praxis, Datum und Positionen auszulesen. Die Fotos werden nicht gespeichert.</string>
+	<string>Atlas liest Arztrechnungen und Bescheide aus, um die Felder vorzuschlagen. Die Fotos werden nicht gespeichert.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Atlas zeichnet während einer gestarteten Gassirunde die Route auf. Atlas speichert die Punkte und gleicht sie zwischen deinen Geräten ab.</string>
 	<key>NSSupportsLiveActivities</key>

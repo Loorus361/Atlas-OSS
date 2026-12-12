@@ -21,7 +21,11 @@ let package = Package(
         .testTarget(name: "AtlasPrivateLogicTests", dependencies: ["AtlasPrivateLogic", "AtlasRhythmLogic"], path: "Tests/AtlasPrivateLogicTests"),
         // Bereich Gesundheit: Rechnungen, Einreichungen, Bescheide (Issue #82, docs/GESUNDHEIT.md).
         .target(name: "AtlasHealthLogic", dependencies: [.product(name: "GRDB", package: "GRDB.swift")],
-                path: "AtlasHealth", sources: ["Logic", "Storage", "State", "Sync/HealthServerTypes.swift", "Display", "Scan"]),
+                path: ".", exclude: ["Atlas", "AtlasPhone", "AtlasPhoneWidgets", "Atlas.xcodeproj", "build", "local-data",
+                                     "docs", "script", "config", "AtlasCare", "AtlasCloud", "AtlasGassi", "AtlasMCP", "AtlasPrivate",
+                                     "AtlasReminders", "AtlasRhythm", "AtlasRosie", "Tests", "AtlasHealth/Resources", "AtlasHealth/Sync/HealthSync.swift"],
+                sources: ["AtlasHealth/Logic", "AtlasHealth/Storage", "AtlasHealth/State", "AtlasHealth/Sync/HealthServerTypes.swift",
+                          "AtlasHealth/Display", "AtlasHealth/Scan", "AtlasIntelligence"]),
         .testTarget(name: "AtlasHealthLogicTests", dependencies: ["AtlasHealthLogic"], path: "Tests/AtlasHealthLogicTests"),
         .target(name: "AtlasCareLogic", dependencies: ["AtlasRhythmLogic", .product(name: "GRDB", package: "GRDB.swift")],
                 path: "AtlasCare", sources: ["Logic", "Storage", "State", "Sync/CareServerTypes.swift", "Display/WeightText.swift"]),

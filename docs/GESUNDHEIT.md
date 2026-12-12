@@ -50,14 +50,47 @@ eines Vorjahres mit zurückgehaltenen Rechnungen prüfen. Die Werte stehen fest 
 
 ## Scannen
 
-Am iPhone Kamera (VisionKit) oder PDF/Bild aus Dateien, am Mac PDF/Bild; Texterkennung auf dem Gerät (Vision, Deutsch). Alle PDF- und Kameraseiten werden einzeln und in Reihenfolge verarbeitet. Nach jeder Seite
-bleibt für die weitere Auswertung nur der Text. PDF-Seiten und importierte Fotos werden auf höchstens 4096 Pixel an der längsten
-Kante begrenzt. Bei Fotos aus Dateien berücksichtigt Atlas die gespeicherte Ausrichtung.
-Auf dem iPhone beginnt die Auswertung nach dem Schließen der Kamera. Lesefehler erscheinen direkt am Scan-Knopf. Seiten ohne erkannten Text nennt Atlas im Hinweis und liest die übrigen Seiten weiter.
-Bei einem technischen Lesefehler nennt die Meldung die betroffene Seite. Bei einem solchen Fehler,
-einem vollständig textlosen Beleg oder einem Abbruch bleibt das Formular unverändert. Textstücke gleicher Höhe ergeben eine Zeile; `HealthInvoiceParser` schlägt Praxis,
-Datum, Nummer, Zahlungsziel („innerhalb von n Tagen“), Positionen und Rechnungsbetrag vor. Bekannte Praxen werden in
-ihrer bisherigen Schreibweise übernommen. Nichts wird gespeichert, bevor Carlos sichert.
+Atlas bietet zwei Wege für Rechnungen und neue Bescheide von Beihilfe oder Barmenia. Von Hand
+erfassen geht jederzeit. Das Scannen verwendet ausschließlich [Apple Private Cloud Compute](https://developer.apple.com/documentation/foundationmodels/adding-server-side-intelligence-with-private-cloud-compute).
+Die Freigabe „Private Cloud Compute nutzen“ steht am iPhone unter Einstellungen → Gesundheit · Belege,
+am Mac unter Einstellungen → Belege. Sie ist pro Gerät und App zunächst aus.
+
+- Am iPhone Kamera (VisionKit) oder PDF/Bild aus Dateien, am Mac PDF/Bild. Atlas übergibt die Seiten
+  in Reihenfolge als Bilder direkt an PCC. Alle Bilder zusammen beanspruchen höchstens etwa 64 MiB
+  (bis 2048 Pixel Kantenlänge, höchstens 16 Seiten). Bei längeren Belegen oder einem Lesefehler
+  wird kein Teilbeleg gesendet. Atlas speichert die Belege nicht.
+- Bei ausgeschaltetem oder nicht verfügbarem PCC, erreichtem Tageslimit, Abbruch oder unbrauchbarer
+  Antwort bleibt das Formular für die Handeingabe erhalten. Es gibt keine lokale Erkennung.
+- **Rechnung** schlägt Praxis, Rechnungs- und Behandlungstag, Nummer und Zahlungsziel vor. Bekannte Praxen
+  behalten ihre Schreibweise. Bei „im Auftrag von“ oder „im Namen von“ hat die dort genannte Praxis
+  oder behandelnde Person Vorrang vor dem Briefkopf. Erkennt Atlas nur eine Abrechnungsstelle wie
+  die PVS, bleibt das Praxisfeld unverändert und ein Hinweis bittet um Prüfung.
+  Der abgedruckte Rechnungsendbetrag dient zum Vergleich mit der Positionssumme.
+  PCC füllt einen vorläufigen Entwurf über fünf Werkzeuge für Praxis, Rechnungsdaten, GOÄ-Einzelleistung,
+  Sonderposten und Abschlusskontrolle. Pro Leistungszeile übermittelt ein Aufruf die zusammengehörigen
+  Angaben mit Behandlungstag und einer über alle Seiten fortlaufenden Zeilennummer. Die gleiche Ziffer
+  darf mehrfach vorkommen. Identische Wiederholungen derselben Zeile zählen einmal. Bei Widersprüchen
+  oder Lücken gegenüber der gemeldeten Zeilenzahl bleibt das Formular unverändert.
+  Das iPhone zeigt die Zeilen schon während des Einlesens. Ein Abbruch verwirft den Entwurf.
+  Bei berechenbaren GOÄ-Einzelleistungen hat das Werkzeug kein Betragsfeld. Atlas verwendet für
+  Titel und Betrag nur Ziffer und Faktor. Der Katalog liefert die Leistung und berechnet die Gebühr
+  aus der Punktzahl mit dem Faktor genau einmal.
+  Wie bei der Handeingabe folgt der Vorschlag einer Korrektur von Ziffer oder Faktor, solange der Betrag
+  nicht von Hand geändert wurde. GOZ-Positionen, Auslagen, Minderungen, Mehrfachleistungen und Posten
+  ohne berechenbare Einzelgebühr behalten den abgelesenen Zeilenbetrag. Eine unlesbare Zeile bleibt
+  zum Ergänzen im Formular. Der Hinweis nennt unvollständige Positionen. Fehlt die Rechnungssumme,
+  muss zum Sichern ein positiver Vergleichsbetrag eingetragen sein.
+  Nur am iPhone weist Atlas auf Abweichungen von der GOÄ-Einzelgebühr hin, etwa bei Mehrfachleistungen.
+- **Bescheid** → zugehörige Rechnungen auswählen, unpassende abwählen → „Bescheid mit PCC einlesen“.
+  Zum Vergleich erhält PCC Praxis, Rechnungsnummer, Datum und Positionen der ausgewählten Rechnungen.
+  Interne Kennungen und Notizen bleiben auf dem Gerät. Wenn der gemeldete Absender nicht zur Auswahl
+  passt oder unklar ist, übernimmt Atlas nichts. Die Zuordnung liefert Datum, Zeichen, Erstattung und
+  Kürzungsgrund je Position sowie ggf. „Rest an die Ergänzung“. Fehlende Positionen bleiben ausgeschlossen.
+  Mit Plus und Minus lassen sich Positionen aufnehmen oder herausnehmen. „Alles wie erwartet“ übernimmt
+  für die betreffende Rechnung alle erwarteten Beträge.
+
+Die Vorschläge einschließlich der Beträge und der Zuordnung prüfen und ggf. korrigieren. Erst „Sichern“
+schreibt die Formulardaten. Ein neuer Scan kann vorherige Eingaben ersetzen.
 
 ## GOÄ-Ziffern (Mac)
 
@@ -85,11 +118,12 @@ amtlichen Abrechnungsbestimmungen zu dieser Ziffer. Allgemeine Bestimmungen eine
 
 ## Noch nicht umgesetzt
 
-Tierarztrechnungen für Rosie (#36), Steuer-Jahresauswertung, Belege ablegen, Bescheide scannen, MCP-Zugriff.
+Tierarztrechnungen für Rosie (#36), Steuer-Jahresauswertung, Belege ablegen, MCP-Zugriff.
 
 ## Prüfen
 
 ```sh
+ATLAS_NOTES_OFFLINE=1 ATLAS_TEST_STORE="$(mktemp -d /private/tmp/Atlas-Health.XXXXXX)/test.sqlite" \
 CLANG_MODULE_CACHE_PATH=/private/tmp/atlas-health-module-cache \
 swift test --disable-sandbox --scratch-path /private/tmp/atlas-health-tests --filter "AtlasHealthLogicTests|HealthCloudTests"
 ```
