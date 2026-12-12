@@ -1,4 +1,5 @@
 import Foundation
+import FoundationModels
 import Testing
 @testable import AtlasHealthLogic
 
@@ -15,6 +16,58 @@ struct GoaeCatalogTests {
         #expect(results.first?.code == "3")
         #expect(results.dropFirst().first?.code.hasPrefix("3") == true)
         #expect(Self.bundled.search("k 1").first?.code == "K 1")
+    }
+
+    @Test @MainActor func scanKeepsEachCodeFactorAndDateTogetherAcrossConcurrentCalls() async throws {
+        let session = InvoiceToolDraft(catalog: Self.bundled)
+        let tool = GoaePositionTool(draft: session)
+        _ = try await PracticeTool(draft: session).call(arguments: .init(practice: "Testpraxis"))
+        _ = try await InvoiceDetailsTool(draft: session).call(arguments: .init(
+            invoiceNumber: "A-7", invoiceDate: "2026-03-04", treatmentDate: "2026-03-02", dueDate: "2026-04-04"))
+        let seventh = try GoaePositionTool.Arguments(GeneratedContent(json: """
+            {"row":2,"code":"GOÄ 7","factor":"2,300 x","treatmentDate":"03.03.2026"}
+            """))
+        let calls: [GoaePositionTool.Arguments] = [
+            .init(row: 3, code: "375", factor: "2,3"), seventh, .init(row: 1, code: "1", factor: "2,3"),
+            .init(row: 4, code: "1", factor: "1,0", treatmentDate: "2026-03-04"), seventh
+        ]
+        try await withThrowingTaskGroup(of: Void.self) { group in
+            for input in calls { group.addTask { _ = try await tool.call(arguments: input) } }
+            try await group.waitForAll()
+        }
+        _ = try await InvoiceCheckTool(draft: session).call(arguments: .init(positionCount: 4, total: "47,55 EUR"))
+        let draft = try session.result()
+        let rows = draft.positions
+        #expect(draft.practice == "Testpraxis" && draft.number == "A-7")
+        #expect(draft.invoiceDay == "2026-03-04" && draft.treatmentDay == "2026-03-02" && draft.dueDay == "2026-04-04")
+        #expect(rows.map(\.code) == ["1", "7", "375", "1"])
+        #expect(rows.map(\.day) == [nil, "2026-03-03", nil, "2026-03-04"])
+        #expect(rows.allSatisfy { $0.text == Self.bundled.entry(code: $0.code)?.positionText })
+        #expect(rows.map(\.amount) == ["10,72", "21,45", "10,72", "4,66"])
+        #expect(rows.compactMap(\.position).reduce(Decimal.zero) { $0 + $1.amount } == draft.total)
+        var correction = rows[1]
+        correction.setFactor("3,5", catalog: Self.bundled)
+        #expect(correction.amount == "32,64")
+        correction.amount = "24,00"
+        correction.setFactor("2,3", catalog: Self.bundled)
+        #expect(correction.amount == "24,00")
+    }
+
+    @Test @MainActor func scanDoesNotApplyAnIndividualGoaeFeeToOtherCharges() async throws {
+        let session = InvoiceToolDraft(catalog: Self.bundled)
+        _ = try session.setPractice(nil)
+        _ = try session.setDetails(.init())
+        _ = try session.check(count: 5, total: nil)
+        let tool = SpecialPositionTool(draft: session)
+        _ = try await tool.call(arguments: .init(row: 1, kind: .multiple, code: "1", service: "Zweimal", factor: "2,3", amount: "21,44"))
+        _ = try await tool.call(arguments: .init(row: 2, kind: .deduction, code: "7", service: "Minderung", factor: "2,3", amount: "-5,00"))
+        _ = try await tool.call(arguments: .init(row: 3, kind: .expense, service: "Material", amount: "12,34"))
+        _ = try await tool.call(arguments: .init(row: 4, kind: .other, code: "7", service: "Falsch", factor: "2,3", amount: "49,34"))
+        _ = try await GoaePositionTool(draft: session).call(arguments: .init(row: 5, code: "7"))
+        let items = try session.result().positions
+        #expect(items.map(\.amount) == ["21,44", "-5,00", "12,34", "21,45", ""])
+        #expect(items.prefix(3).allSatisfy { $0.suggestedAmount == nil })
+        #expect(items[4].factor.isEmpty && !items[4].isValid)
     }
 
     @Test func searchFoldsCaseAndUmlauts() {

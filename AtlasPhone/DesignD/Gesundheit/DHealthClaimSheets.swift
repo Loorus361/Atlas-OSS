@@ -152,8 +152,9 @@ struct DHealthDecisionSheet: View {
     @State private var amounts: [UUID: String] = [:]
     @State private var reasons: [UUID: String] = [:]
     /// Beim Bearbeiten nur die Positionen des Bescheids; später hinzugekommene Positionen erst nach ausdrücklicher
-    /// Aufnahme (sonst entstünden Erstattungen, die nicht im Bescheid stehen). `nil`: neuer Bescheid, alle Positionen.
+    /// Aufnahme. Nach einem Scan nur zugeordnete Positionen. `nil`: neuer Bescheid von Hand, alle Positionen.
     @State private var included: Set<UUID>?
+    @State private var reading = false
     @State private var forwards = true
     @State private var note = ""
     @State private var loaded = false
@@ -163,41 +164,15 @@ struct DHealthDecisionSheet: View {
     var body: some View {
         PaperSheet(kicker: "Gesundheit · Bescheid", title: editing == nil ? "Bescheid erfassen" : "Bescheid bearbeiten",
                    closeLabel: "Abbrechen") {
-            if editing == nil {
-                PaperSegments(label: "Kostenträger", options: [(.beihilfe, "Beihilfe"), (.insurer, "Barmenia"), (.supplement, "Ergänzung")],
-                              selection: $chosenPayer)
+            if editing == nil && chosenPayer != .supplement && !selected.isEmpty {
+                HealthDecisionScanButton(payer: chosenPayer, selected: selected, reading: $reading,
+                                         day: $day, reference: $reference, forwards: $forwards,
+                                         amounts: $amounts, reasons: $reasons, included: $included)
+                    .id(chosenPayer)
             }
-            PaperGroup {
-                PaperFieldRow("Datum") {
-                    DatePicker("Datum", selection: $day, in: ...Date.now, displayedComponents: .date).labelsHidden()
-                }
-                PaperDivider().padding(.leading, 16)
-                TextField("Zeichen oder Abrechnungsnummer (optional)", text: $reference)
-                    .padding(.horizontal, 16).frame(minHeight: 52)
-            }
-            invoicePicker
-            ForEach(selected, id: \.self) { id in
-                if let status = health.status(id) { invoiceBlock(status) }
-            }
-            if chosenPayer == .beihilfe {
-                PaperGroup {
-                    Toggle(isOn: $forwards) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("Rest an die Ergänzung")
-                            Text("Legt „Ergänzung nachreichen“ an. Aus, wenn stattdessen erneut bei der Beihilfe eingereicht wird.")
-                                .font(.footnote).foregroundStyle(Paper.secondary)
-                        }
-                    }
-                    .tint(Paper.running).padding(.horizontal, 16).frame(minHeight: 60)
-                }
-            }
-            PaperGroup {
-                TextField("Notiz", text: $note, axis: .vertical).lineLimit(1...4)
-                    .padding(.horizontal, 16).padding(.vertical, 14).frame(minHeight: 52, alignment: .leading)
-            }
-            if editing != nil { PaperDestructiveButton(title: "Bescheid entfernen") { confirmDelete = true } }
+            fields.disabled(reading)
         } bottom: {
-            PaperPrimaryButton(title: "Sichern", disabled: results == nil || results?.isEmpty == true || health.store == nil) { save() }
+            PaperPrimaryButton(title: "Sichern", disabled: reading || results == nil || results?.isEmpty == true || health.store == nil) { save() }
         }
         .presentationDetents([.large])
         .environment(\.timeZone, HealthDay.calendar.timeZone)
@@ -213,10 +188,48 @@ struct DHealthDecisionSheet: View {
             // neu aus dem Erwarteten vorbefüllt. Beim Bearbeiten setzt `load()` den Kostenträger; die geladenen
             // Beträge und Gründe bleiben (Codex-Nachprüfung #82).
             guard editing == nil else { return }
+            if included != nil { reference = ""; day = .now; forwards = true }
+            included = nil
             amounts = [:]; reasons = [:]
             selected = waitingInvoices.map(\.id).filter { invoiceIDs.contains($0) || invoiceIDs.isEmpty }
         }
         .saveErrorAlert($error)
+    }
+
+    @ViewBuilder private var fields: some View {
+        if editing == nil {
+            PaperSegments(label: "Kostenträger", options: [(.beihilfe, "Beihilfe"), (.insurer, "Barmenia"), (.supplement, "Ergänzung")],
+                          selection: $chosenPayer)
+        }
+        PaperGroup {
+            PaperFieldRow("Datum") {
+                DatePicker("Datum", selection: $day, in: ...Date.now, displayedComponents: .date).labelsHidden()
+            }
+            PaperDivider().padding(.leading, 16)
+            TextField("Zeichen oder Abrechnungsnummer (optional)", text: $reference)
+                .padding(.horizontal, 16).frame(minHeight: 52)
+        }
+        invoicePicker
+        ForEach(selected, id: \.self) { id in
+            if let status = health.status(id) { invoiceBlock(status) }
+        }
+        if chosenPayer == .beihilfe {
+            PaperGroup {
+                Toggle(isOn: $forwards) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Rest an die Ergänzung")
+                        Text("Legt „Ergänzung nachreichen“ an. Aus, wenn stattdessen erneut bei der Beihilfe eingereicht wird.")
+                            .font(.footnote).foregroundStyle(Paper.secondary)
+                    }
+                }
+                .tint(Paper.running).padding(.horizontal, 16).frame(minHeight: 60)
+            }
+        }
+        PaperGroup {
+            TextField("Notiz", text: $note, axis: .vertical).lineLimit(1...4)
+                .padding(.horizontal, 16).padding(.vertical, 14).frame(minHeight: 52, alignment: .leading)
+        }
+        if editing != nil { PaperDestructiveButton(title: "Bescheid entfernen") { confirmDelete = true } }
     }
 
     /// Rechnungen, die beim Kostenträger auf einen Bescheid warten.
@@ -236,7 +249,7 @@ struct DHealthDecisionSheet: View {
                 Button("\(status.invoice.practice) · \(HealthText.day(status.invoice.invoiceDay))\(waitingIDs.contains(status.id) ? " · eingereicht" : "")") {
                     withAnimation(.snappy) {
                         selected.append(status.id)
-                        included?.formUnion(status.positions.map(\.position.id))
+                        if editing != nil { included?.formUnion(status.positions.map(\.position.id)) }
                     }
                 }
             }
@@ -255,7 +268,7 @@ struct DHealthDecisionSheet: View {
                 Text(status.invoice.practice).font(.headline)
                 Spacer()
                 Button("Alles wie erwartet") { fillExpected(status) }.font(.subheadline.weight(.semibold))
-                Button { withAnimation(.snappy) { selected.removeAll { $0 == status.id } } } label: {
+                Button { withAnimation(.snappy) { removeInvoice(status) } } label: {
                     Image(systemName: "minus.circle.fill").foregroundStyle(Paper.outline)
                 }
                 .buttonStyle(.plain).accessibilityLabel("Rechnung entfernen")
@@ -276,6 +289,20 @@ struct DHealthDecisionSheet: View {
                 }
             }
         }
+    }
+
+    private func removeInvoice(_ status: HealthInvoiceStatus) {
+        selected.removeAll { $0 == status.id }
+        guard editing == nil else { return }
+        for id in status.positions.map(\.position.id) {
+            excludePosition(id)
+        }
+    }
+
+    private func excludePosition(_ id: UUID) {
+        amounts[id] = nil
+        reasons[id] = nil
+        included?.remove(id)
     }
 
     private func isIncluded(_ id: UUID) -> Bool { included?.contains(id) ?? true }
@@ -299,6 +326,16 @@ struct DHealthDecisionSheet: View {
                     .font(.body.weight(differs ? .semibold : .regular))
                     .foregroundStyle(value == nil ? Paper.overdue : differs ? Paper.overdue : Paper.ink)
                     .frame(width: 96)
+                if editing == nil, included != nil {
+                    Button {
+                        excludePosition(id)
+                    } label: {
+                        Image(systemName: "minus.circle")
+                            .frame(width: 44, height: 44)
+                    }
+                    .buttonStyle(.borderless)
+                    .accessibilityLabel("Aus dem Bescheid nehmen: \(line.position.text)")
+                }
             }
             if differs {
                 TextField("Grund laut Bescheid", text: Binding(get: { reasons[id] ?? "" }, set: { reasons[id] = $0 }))
@@ -309,6 +346,7 @@ struct DHealthDecisionSheet: View {
     }
 
     private func fillExpected(_ status: HealthInvoiceStatus) {
+        if editing == nil { included?.formUnion(status.positions.map(\.position.id)) }
         for line in status.positions {
             amounts[line.position.id] = HealthText.moneyInput(line.expected[chosenPayer] ?? 0)
             reasons[line.position.id] = nil

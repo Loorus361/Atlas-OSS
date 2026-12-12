@@ -1,6 +1,4 @@
 import SwiftUI
-import VisionKit
-import UniformTypeIdentifiers
 
 /// Rechnung erfassen oder bearbeiten (#82). Scannen (Kamera oder PDF/Bild) befüllt die Felder vor; alles bleibt
 /// korrigierbar. Ohne Positionen genügt der Rechnungsbetrag (eine Position „Rechnung“). Die Summe der Positionen wird
@@ -21,20 +19,16 @@ struct DHealthInvoiceSheet: View {
     @State private var paid = false
     @State private var paidDay = Date.now
     @State private var positions: [HealthPositionDraft] = []
+    @State private var scannedGOAERows: Set<UUID> = []
     @State private var totalText = ""
+    @State private var needsScannedTotal = false
     @State private var held = false
     @State private var neutral = false
     @State private var note = ""
     @State private var loaded = false
     @State private var error: String?
-    @State private var choosingSource = false
-    @State private var showsCamera = false
-    @State private var cameraResult: Result<VNDocumentCameraScan?, Error>?
-    @State private var scanError: String?
-    @State private var importing = false
-    @State private var readTask: Task<Void, Never>?
-    private var reading: Bool { readTask != nil }
-    @State private var scanNote: String?
+    @State private var reading = false
+    @State private var scanProgress: InvoiceScanProgress?
 
     private var total: Decimal? { HealthText.parseMoney(totalText) }
     private var positionSum: Decimal { positions.compactMap { HealthText.parseMoney($0.amount) }.reduce(0, +) }
@@ -42,72 +36,55 @@ struct DHealthInvoiceSheet: View {
     private var mismatch: Bool { !positions.isEmpty && total != nil && total != positionSum }
     private var canSave: Bool {
         !practice.trimmingCharacters(in: .whitespaces).isEmpty && !invalidPosition && !mismatch
-            && (!positions.isEmpty || (total ?? 0) > 0) && health.store != nil && !reading
+            && (!positions.isEmpty || (total ?? 0) > 0) && (!needsScannedTotal || (total ?? 0) > 0)
+            && health.store != nil && !reading
     }
 
     var body: some View {
         PaperSheet(kicker: "Gesundheit · Rechnung", title: editing == nil ? "Rechnung erfassen" : "Rechnung bearbeiten",
                    closeLabel: "Abbrechen") {
-            scanBar
-            if let scanError { PaperFootnote(scanError, warning: true) }
-            else if let scanNote { PaperFootnote(scanNote) }
-            practiceGroup
-            datesGroup
-            positionsGroup
-            totalGroup
-            optionsGroup
+            HealthScanButton(reading: $reading, startImmediately: scan && editing == nil,
+                             replacesInput: !practice.isEmpty || !positions.isEmpty || !totalText.isEmpty, process: apply)
+            if let scanProgress { preview(scanProgress) }
+            fields.disabled(reading)
         } bottom: {
             PaperPrimaryButton(title: "Sichern", disabled: !canSave) { save() }
         }
         .presentationDetents([.large])
         .environment(\.timeZone, HealthDay.calendar.timeZone)
-        .confirmationDialog("Beleg einlesen", isPresented: $choosingSource, titleVisibility: .visible) {
-            if HealthDocumentCamera.isAvailable { Button("Kamera") { showsCamera = true } }
-            Button("PDF oder Bild aus Dateien") { importing = true }
-        }
-        .fullScreenCover(isPresented: $showsCamera, onDismiss: finishCamera) {
-            HealthDocumentCamera { result in
-                cameraResult = result
-                showsCamera = false
-            }
-            .ignoresSafeArea()
-        }
-        .fileImporter(isPresented: $importing, allowedContentTypes: [.pdf, .image]) { result in
-            guard case .success(let url) = result else {
-                if case .failure(let failure) = result { scanError = failure.localizedDescription }
-                return
-            }
-            read {
-                let access = url.startAccessingSecurityScopedResource()
-                defer { if access { url.stopAccessingSecurityScopedResource() } }
-                if UTType(filenameExtension: url.pathExtension)?.conforms(to: .pdf) == true {
-                    return try await HealthTextReader.scan(fromPDF: url)
-                }
-                return try await HealthTextReader.scan(fromImage: url)
-            }
-        }
         .onAppear(perform: load)
-        .onDisappear { readTask?.cancel() }
         .saveErrorAlert($error)
     }
 
-    // MARK: Abschnitte
-
-    @ViewBuilder private var scanBar: some View {
-        Button { choosingSource = true } label: {
-            HStack(spacing: 10) {
-                if reading { ProgressView() } else { Image(systemName: "doc.viewfinder").font(.title3) }
-                Text(reading ? "Beleg wird gelesen …" : "Beleg scannen oder PDF wählen").font(.body.weight(.semibold))
-                    .frame(maxWidth: .infinity, alignment: .leading)
+    private func preview(_ progress: InvoiceScanProgress) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            let count = progress.rows.count
+            let expected = progress.expected.map { " von \($0)" } ?? ""
+            let label = count == 1 && (progress.expected ?? 1) == 1 ? "Position" : "Positionen"
+            Text(count == 0 ? "Rechnungsdaten werden geprüft …" : "\(count)\(expected) \(label) erkannt")
+                .font(.subheadline.weight(.semibold))
+            ForEach(progress.rows.keys.sorted(), id: \.self) { index in
+                if let row = progress.rows[index] {
+                    let title = row.code.isEmpty ? row.text : "Ziffer \(row.code)"
+                    let factor = row.factor.isEmpty ? "" : " · Faktor \(row.factor)"
+                    let amount = row.amount.isEmpty ? "bitte ergänzen" : "\(row.amount) €"
+                    Text("\(index). \(title)\(factor) · \(amount)").lineLimit(2)
+                }
             }
-            .foregroundStyle(PaperArea.gesundheit.dark)
-            .padding(.horizontal, 16).frame(minHeight: 52)
-            .background(PaperArea.gesundheit.light, in: .rect(cornerRadius: 22))
-            .contentShape(.rect(cornerRadius: 22))
         }
-        .buttonStyle(.plain)
-        .disabled(reading)
+        .font(.footnote.monospacedDigit())
+        .foregroundStyle(.secondary)
     }
+
+    @ViewBuilder private var fields: some View {
+        practiceGroup
+        datesGroup
+        positionsGroup
+        totalGroup
+        optionsGroup
+    }
+
+    // MARK: Abschnitte
 
     private var practiceGroup: some View {
         let query = practice.trimmingCharacters(in: .whitespaces).lowercased()
@@ -174,7 +151,9 @@ struct DHealthInvoiceSheet: View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Positionen").font(.headline)
             ForEach($positions) { $position in
-                DPositionEditor(position: $position) { positions.removeAll { $0.id == position.id } }
+                DPositionEditor(position: $position, checkScan: scannedGOAERows.contains(position.id)) {
+                    positions.removeAll { $0.id == position.id }
+                }
             }
             Button {
                 withAnimation(.snappy) { positions.append(HealthPositionDraft()) }
@@ -185,7 +164,7 @@ struct DHealthInvoiceSheet: View {
             }
             .buttonStyle(.plain)
             PaperFootnote(positions.isEmpty ? "Ohne Positionen wird der Rechnungsbetrag als eine Position gespeichert."
-                                            : "GOÄ-Ziffer und Faktor sind optional (z. B. Apotheke).")
+                                            : "GOÄ-/GOZ-Ziffer und Faktor sind optional (z. B. Apotheke).")
         }
     }
 
@@ -201,7 +180,9 @@ struct DHealthInvoiceSheet: View {
                     PaperFieldRow("Summe der Positionen") { PaperValueText(text: HealthText.money(positionSum)) }
                 }
             }
-            if mismatch, let total {
+            if needsScannedTotal && (total ?? 0) <= 0 {
+                PaperFootnote("Bitte den Rechnungsbetrag vom Beleg ergänzen.", warning: true)
+            } else if mismatch, let total {
                 PaperFootnote("Summe weicht um \(HealthText.money(positionSum - total)) vom Rechnungsbetrag ab. Bitte Positionen prüfen.",
                               warning: true)
             } else if !totalText.isEmpty && total == nil {
@@ -256,43 +237,15 @@ struct DHealthInvoiceSheet: View {
             positions = editing.positions.map(HealthPositionDraft.init)
             totalText = HealthText.moneyInput(editing.total)
             held = editing.insurerHeld; neutral = editing.bonusNeutral; note = editing.note ?? ""
-        } else if scan {
-            choosingSource = true
         }
     }
 
     private func day(_ key: String) -> Date? { try? HealthDay.date(key) }
 
-    private func finishCamera() {
-        guard let result = cameraResult else { return }
-        cameraResult = nil
-        switch result {
-        case .success(let scan?):
-            read {
-                try await HealthTextReader.scan(pageCount: scan.pageCount) { scan.imageOfPage(at: $0).cgImage }
-            }
-        case .success(nil): break
-        case .failure(let failure): scanError = failure.localizedDescription
-        }
-    }
-
-    private func read(_ operation: @escaping @MainActor () async throws -> HealthTextReader.Scan) {
-        guard !reading else { return }
-        scanError = nil
-        readTask = Task {
-            defer { readTask = nil }
-            do {
-                let result = try await operation()
-                try Task.checkCancellation()
-                apply(result)
-            } catch {
-                if !Task.isCancelled { scanError = error.localizedDescription }
-            }
-        }
-    }
-
-    private func apply(_ result: HealthTextReader.Scan) {
-        let draft = HealthInvoiceParser.parse(lines: result.lines)
+    private func apply(_ result: HealthDocumentReader.Scan) async throws -> String {
+        defer { scanProgress = nil }
+        let draft = try await result.invoice { scanProgress = $0 }
+        try Task.checkCancellation()
         withAnimation(.snappy) {
             if let value = draft.practice {
                 // Bekannte Praxis bevorzugen, damit dieselbe Praxis nicht in zwei Schreibweisen entsteht.
@@ -302,10 +255,12 @@ struct DHealthInvoiceSheet: View {
             if let d = draft.invoiceDay.flatMap(day) { invoiceDay = d }
             if let d = draft.treatmentDay.flatMap(day) { hasTreatmentDay = true; treatmentDay = d }
             if let d = draft.dueDay.flatMap(day) { hasDueDay = true; dueDay = d }
-            if !draft.positions.isEmpty { positions = draft.positions.map(HealthPositionDraft.init) }
-            if let value = draft.total { totalText = HealthText.moneyInput(value) }
+            positions = draft.positions
+            scannedGOAERows = draft.goaeRowIDs
+            totalText = draft.total.map(HealthText.moneyInput) ?? ""
         }
-        scanNote = result.note(for: draft)
+        needsScannedTotal = draft.total == nil
+        return draft.scanNote
     }
 
     private func save() {
@@ -328,6 +283,7 @@ struct DHealthInvoiceSheet: View {
 /// Eine Position: Leistung oben, darunter Ziffer, Faktor und Betrag.
 struct DPositionEditor: View {
     @Binding var position: HealthPositionDraft
+    var checkScan = false
     let remove: () -> Void
     @State private var choosingFactor = false
 
@@ -352,12 +308,17 @@ struct DPositionEditor: View {
             .padding(.leading, 16).padding(.trailing, 4).frame(minHeight: 52)
             PaperDivider().padding(.leading, 16)
             HStack(alignment: .top, spacing: 12) {
-                labeled("GOÄ", TextField("—", text: code).keyboardType(.numbersAndPunctuation))
+                labeled("GOÄ/GOZ", TextField("—", text: code).keyboardType(.numbersAndPunctuation))
                 labeled("Faktor", factorButton)
                 labeled("Betrag €", TextField("0,00", text: $position.amount).keyboardType(.numbersAndPunctuation)
                     .foregroundStyle(HealthText.parseMoney(position.amount) == nil && !position.amount.isEmpty ? Paper.overdue : Paper.ink))
             }
             .padding(.horizontal, 16).padding(.vertical, 8)
+            if checkScan, let warning = position.scanWarning(catalog: Self.catalog) {
+                PaperFootnote(warning, warning: true)
+                    .padding(.horizontal, 16).padding(.bottom, 8)
+            }
+            HealthPositionDay(day: $position.day).padding(.horizontal, 16)
             if let factor = HealthText.parseFactor(position.factor), factor > Decimal(string: "3.5")! {
                 PaperFootnote("Über 3,5-fach: Die Beihilfe kürzt voraussichtlich, die Ergänzung übernimmt den Rest.")
                     .padding(.horizontal, 10).padding(.bottom, 8)

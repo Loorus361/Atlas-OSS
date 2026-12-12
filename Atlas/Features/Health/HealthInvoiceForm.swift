@@ -1,5 +1,4 @@
 import SwiftUI
-import UniformTypeIdentifiers
 
 /// Rechnung am Mac erfassen oder bearbeiten, wie am iPhone (DHealthInvoiceSheet): PDF oder Bild befüllt die Felder vor,
 /// die Summe der Positionen wird gegen den Betrag laut Beleg geprüft, ohne Positionen genügt der Rechnungsbetrag.
@@ -20,14 +19,12 @@ struct HealthInvoiceForm: View {
     @State private var paidDay = Date.now
     @State private var positions: [HealthPositionDraft] = []
     @State private var totalText = ""
+    @State private var needsScannedTotal = false
     @State private var held = false
     @State private var neutral = false
     @State private var note = ""
     @State private var validation: String?
-    @State private var importing = false
-    @State private var readTask: Task<Void, Never>?
-    private var reading: Bool { readTask != nil }
-    @State private var scanNote: String?
+    @State private var reading = false
     /// Stand beim Öffnen; Grundlage für die Konfliktprüfung beim Sichern.
     @State private var original: HealthInvoice?
 
@@ -36,7 +33,8 @@ struct HealthInvoiceForm: View {
     private var mismatch: Bool { !positions.isEmpty && total != nil && total != positionSum }
     private var canSave: Bool {
         !practice.trimmingCharacters(in: .whitespaces).isEmpty && !positions.contains { !$0.isValid } && !mismatch
-            && (!positions.isEmpty || (total ?? 0) > 0) && health.store != nil && !reading
+            && (!positions.isEmpty || (total ?? 0) > 0) && (!needsScannedTotal || (total ?? 0) > 0)
+            && health.store != nil && !reading
     }
 
     var body: some View {
@@ -44,82 +42,76 @@ struct HealthInvoiceForm: View {
                   width: 700, height: 720, validation: validation, primaryTitle: "Sichern", primaryDisabled: !canSave,
                   primary: save) {
             Section {
-                HStack {
-                    Button(reading ? "Beleg wird gelesen …" : "PDF oder Bild einlesen", systemImage: "doc.viewfinder") { importing = true }
-                        .disabled(reading)
-                    if reading { ProgressView().controlSize(.small) }
-                }
-            } footer: {
-                if let scanNote { Text(scanNote).foregroundStyle(Palette.muted) }
+                HealthScanButton(reading: $reading, replacesInput: !practice.isEmpty || !positions.isEmpty || !totalText.isEmpty,
+                                 process: apply)
             }
-            Section {
-                TextField("Praxis", text: $practice, prompt: Text("z. B. Dr. Beispiel"))
-                if !suggestions.isEmpty {
-                    LabeledContent("Bekannte Praxen") {
-                        HStack(spacing: 6) {
-                            ForEach(suggestions, id: \.self) { name in
-                                Button(name) { practice = name }.controlSize(.small)
-                            }
+            fields.disabled(reading)
+        }
+        .onAppear(perform: load)
+    }
+
+    @ViewBuilder private var fields: some View {
+        Section {
+            TextField("Praxis", text: $practice, prompt: Text("z. B. Dr. Beispiel"))
+            if !suggestions.isEmpty {
+                LabeledContent("Bekannte Praxen") {
+                    HStack(spacing: 6) {
+                        ForEach(suggestions, id: \.self) { name in
+                            Button(name) { practice = name }.controlSize(.small)
                         }
                     }
                 }
-                TextField("Rechnungsnummer", text: $number, prompt: Text("Optional"))
             }
-            Section {
-                dateRow("Rechnungsdatum", date: invoiceDayFollowedByDueDay)
-                optionalDateRow("Behandlungsdatum", on: $hasTreatmentDay, date: $treatmentDay)
-                optionalDateRow("Zahlbar bis", on: dueDaySwitch, date: $dueDay)
-                optionalDateRow("Bezahlt", on: $paid, date: $paidDay)
-            }
-            Section {
-                if !positions.isEmpty { HealthPositionHeader() }
-                ForEach($positions) { $position in
-                    HealthPositionRow(position: $position) {
-                        let id = position.id
-                        positions.removeAll { $0.id == id }
-                    }
-                }
-                Button("Position hinzufügen", systemImage: "plus") { positions.append(HealthPositionDraft()) }
-            } header: {
-                Text("Positionen")
-            } footer: {
-                Text(positions.isEmpty ? "Ohne Positionen wird der Rechnungsbetrag als eine Position gespeichert."
-                                       : "GOÄ-Ziffer und Faktor sind optional (z. B. Apotheke).")
-                    .foregroundStyle(Palette.muted)
-            }
-            Section {
-                TextField("Rechnungsbetrag", text: $totalText, prompt: Text("laut Beleg")).monospacedDigit()
-                if !positions.isEmpty {
-                    LabeledContent("Summe der Positionen") { Text(HealthText.money(positionSum)).monospacedDigit() }
-                }
-            } footer: {
-                if mismatch, let total {
-                    Text("Summe weicht um \(HealthText.money(positionSum - total)) vom Rechnungsbetrag ab. Bitte Positionen prüfen.")
-                        .foregroundStyle(Palette.orange)
-                } else if !totalText.isEmpty && total == nil {
-                    Text("Betrag in Euro, z. B. 26,80.").foregroundStyle(Palette.orange)
+            TextField("Rechnungsnummer", text: $number, prompt: Text("Optional"))
+        }
+        Section {
+            dateRow("Rechnungsdatum", date: invoiceDayFollowedByDueDay)
+            optionalDateRow("Behandlungsdatum", on: $hasTreatmentDay, date: $treatmentDay)
+            optionalDateRow("Zahlbar bis", on: dueDaySwitch, date: $dueDay)
+            optionalDateRow("Bezahlt", on: $paid, date: $paidDay)
+        }
+        Section {
+            if !positions.isEmpty { HealthPositionHeader() }
+            ForEach($positions) { $position in
+                HealthPositionRow(position: $position) {
+                    let id = position.id
+                    positions.removeAll { $0.id == id }
                 }
             }
-            Section {
-                Toggle(isOn: $held) {
-                    Text("Bei Barmenia zurückhalten")
-                    Text("Für die Beitragsrückerstattung")
-                }
-                Toggle(isOn: $neutral) {
-                    Text("Schadet der Rückerstattung nicht")
-                    Text("Vorsorge, Schutzimpfung, Zahnprophylaxe")
-                }
-                TextField("Notiz", text: $note, prompt: Text("Optional"), axis: .vertical).lineLimit(1...4)
+            Button("Position hinzufügen", systemImage: "plus") { positions.append(HealthPositionDraft()) }
+        } header: {
+            Text("Positionen")
+        } footer: {
+            Text(positions.isEmpty ? "Ohne Positionen wird der Rechnungsbetrag als eine Position gespeichert."
+                                   : "GOÄ-/GOZ-Ziffer und Faktor sind optional (z. B. Apotheke).")
+                .foregroundStyle(Palette.muted)
+        }
+        Section {
+            TextField("Rechnungsbetrag", text: $totalText, prompt: Text("laut Beleg")).monospacedDigit()
+            if !positions.isEmpty {
+                LabeledContent("Summe der Positionen") { Text(HealthText.money(positionSum)).monospacedDigit() }
+            }
+        } footer: {
+            if needsScannedTotal && (total ?? 0) <= 0 {
+                Text("Bitte den Rechnungsbetrag vom Beleg ergänzen.").foregroundStyle(Palette.orange)
+            } else if mismatch, let total {
+                Text("Summe weicht um \(HealthText.money(positionSum - total)) vom Rechnungsbetrag ab. Bitte Positionen prüfen.")
+                    .foregroundStyle(Palette.orange)
+            } else if !totalText.isEmpty && total == nil {
+                Text("Betrag in Euro, z. B. 26,80.").foregroundStyle(Palette.orange)
             }
         }
-        .fileImporter(isPresented: $importing, allowedContentTypes: [.pdf, .image]) { result in
-            switch result {
-            case .success(let url): read(url)
-            case .failure(let error): validation = error.localizedDescription
+        Section {
+            Toggle(isOn: $held) {
+                Text("Bei Barmenia zurückhalten")
+                Text("Für die Beitragsrückerstattung")
             }
+            Toggle(isOn: $neutral) {
+                Text("Schadet der Rückerstattung nicht")
+                Text("Vorsorge, Schutzimpfung, Zahnprophylaxe")
+            }
+            TextField("Notiz", text: $note, prompt: Text("Optional"), axis: .vertical).lineLimit(1...4)
         }
-        .onAppear(perform: load)
-        .onDisappear { readTask?.cancel() }
     }
 
     /// Einschalten schlägt einen Monat nach dem Rechnungsdatum vor. Eigene Bindungen statt `onChange`, damit Laden und
@@ -170,26 +162,9 @@ struct HealthInvoiceForm: View {
         held = editing.insurerHeld; neutral = editing.bonusNeutral; note = editing.note ?? ""
     }
 
-    private func read(_ url: URL) {
-        guard !reading else { return }
-        validation = nil
-        readTask = Task {
-            defer { readTask = nil }
-            do {
-                let access = url.startAccessingSecurityScopedResource()
-                defer { if access { url.stopAccessingSecurityScopedResource() } }
-                let isPDF = UTType(filenameExtension: url.pathExtension)?.conforms(to: .pdf) == true
-                let result = isPDF ? try await HealthTextReader.scan(fromPDF: url) : try await HealthTextReader.scan(fromImage: url)
-                try Task.checkCancellation()
-                apply(result)
-            } catch {
-                if !Task.isCancelled { validation = error.localizedDescription }
-            }
-        }
-    }
-
-    private func apply(_ result: HealthTextReader.Scan) {
-        let draft = HealthInvoiceParser.parse(lines: result.lines)
+    private func apply(_ result: HealthDocumentReader.Scan) async throws -> String {
+        let draft = try await result.invoice()
+        try Task.checkCancellation()
         if let value = draft.practice {
             // Bekannte Praxis bevorzugen, damit dieselbe Praxis nicht in zwei Schreibweisen entsteht.
             practice = health.practices.first { $0.lowercased() == value.lowercased() } ?? value
@@ -198,9 +173,10 @@ struct HealthInvoiceForm: View {
         if let d = draft.invoiceDay.flatMap(day) { invoiceDay = d }
         if let d = draft.treatmentDay.flatMap(day) { hasTreatmentDay = true; treatmentDay = d }
         if let d = draft.dueDay.flatMap(day) { hasDueDay = true; dueDay = d }
-        if !draft.positions.isEmpty { positions = draft.positions.map(HealthPositionDraft.init) }
-        if let value = draft.total { totalText = HealthText.moneyInput(value) }
-        scanNote = result.note(for: draft)
+        positions = draft.positions
+        totalText = draft.total.map(HealthText.moneyInput) ?? ""
+        needsScannedTotal = draft.total == nil
+        return draft.scanNote
     }
 
     private func save() {
@@ -228,7 +204,7 @@ private struct HealthPositionHeader: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            Text("GOÄ").frame(width: Self.codeWidth, alignment: .leading)
+            Text("GOÄ/GOZ").frame(width: Self.codeWidth, alignment: .leading)
             Text("Leistung").frame(maxWidth: .infinity, alignment: .leading)
             Text("Faktor").frame(width: Self.factorWidth, alignment: .leading)
             Text("Betrag €").frame(width: Self.amountWidth, alignment: .leading)
@@ -256,7 +232,7 @@ private struct HealthPositionRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 8) {
-                TextField("GOÄ", text: code, prompt: Text("—")).frame(width: HealthPositionHeader.codeWidth)
+                TextField("GOÄ/GOZ", text: code, prompt: Text("—")).frame(width: HealthPositionHeader.codeWidth)
                 TextField("Leistung", text: $position.text, prompt: Text("Leistung"))
                 HStack(spacing: 2) {
                     TextField("Faktor", text: factor, prompt: Text("—")).monospacedDigit()
@@ -270,6 +246,7 @@ private struct HealthPositionRow: View {
                     .labelStyle(.iconOnly).buttonStyle(.borderless)
             }
             .labelsHidden().textFieldStyle(.roundedBorder)
+            HealthPositionDay(day: $position.day)
             if let factor = HealthText.parseFactor(position.factor), factor > Decimal(string: "3.5")! {
                 Text("Über 3,5-fach: Die Beihilfe kürzt voraussichtlich, die Ergänzung übernimmt den Rest.")
                     .font(.callout).foregroundStyle(Palette.muted)

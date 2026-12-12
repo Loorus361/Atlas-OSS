@@ -46,6 +46,7 @@ Linux-/Cloud-Arbeit: [Einrichtung und isolierte Prüfungen](CLOUD.md) mit `scrip
 ./script/build_and_run.sh              # bauen, vorhandene App beenden, bereitstellen, starten
 ./script/build_and_run.sh --build-only # bauen und bereitstellen, kein Start
 ./script/build_and_run.sh --verify     # zusätzlich laufenden Prozess prüfen
+./script/build_and_run.sh --beta --check # Beta unsigniert kompilieren, kein Kopieren oder Start
 ```
 
 Voraussetzungen: Xcode, Swift und XcodeGen. `project.yml` erzeugt `Atlas.xcodeproj`, Scheme `Atlas`. Die Bundle-ID bleibt historisch `org.example.Atlas.Layouts`, weil Speicherort und Systemzuordnung daran hängen. Das Skript baut nach `/private/tmp/Atlas-build-Debug` bzw. `Atlas-build-Beta`, stellt `build/Atlas.app` bereit und schreibt `/private/tmp/Atlas-build.log`. Signiert mit dem Entwicklerzertifikat des Teams (`Apple Development`, Team `YOUR_TEAM`, automatisch verwaltetes iCloud-Profil), damit die Signatur über Builds gleich bleibt und der Schlüsselbund nicht nach jedem Build fragt; ohne Zertifikat (z. B. Agent ohne Schlüsselbund) baut das Skript unsigniert. **Keine App-Sandbox:** Die echten Daten liegen unter `~/Library/Application Support/<Bereich>/`; im Sandbox-Container liegt nur ein veralteter Stand, den eine Sandbox still öffnen würde (Prüfung: `codesign -d --entitlements - build/Atlas.app` zeigt keine `com.apple.security.app-sandbox`-Berechtigung). Keine Notarisierung, nur für diesen Mac. Die vorhandene Codex-Run-Aktion verweist auf dieses Skript.
@@ -77,6 +78,16 @@ App und Widget besitzen eigene Signierungsprofile. Die App Group der regulären 
 Der Build kann Profile mit `-allowProvisioningUpdates` erneuern. Für den Ablauf zählt deshalb
 `ExpirationDate` im tatsächlich eingebetteten Profil der jeweiligen App bzw. Erweiterung.
 Das Profil lässt sich mit `security cms -D -i <Paket>/embedded.mobileprovision` auslesen.
+
+## Belegerkennung (#126)
+
+Atlas und Atlas Beta benötigen am Mac und auf dem iPhone für die optionale
+[Cloud-Auswertung](GESUNDHEIT.md#scannen) Profile mit `com.apple.developer.private-cloud-compute`.
+Beide Mac-Apps verwenden Hardened Runtime und bleiben ohne App-Sandbox. `AtlasIntelligence/` kapselt
+den Zugriff auf PCC. `ATLAS_NOTES_OFFLINE=1` sperrt PCC auch bei eingeschaltetem Schalter.
+Nur für die Beta erzeugt `ATLAS_LOCAL_SCAN=1` vor dem jeweiligen Beta-Befehl eine Variante
+für die Handeingabe ohne PCC-Berechtigung und ohne Schalter. Das Skript entfernt den Schlüssel nur in einer temporären
+Kopie. Bundle-ID, iCloud-Umgebung und Widget bleiben dabei gleich.
 
 ## Atlas Beta (iPhone und Mac)
 
@@ -125,11 +136,11 @@ ATLAS_NOTES_OFFLINE=1 swift test --filter AtlasCloudLogicTests   # Abgleich alle
 export ATLAS_NOTES_OFFLINE=1
 export ATLAS_TEST_STORE="$(mktemp -d /private/tmp/Atlas-Tests.XXXXXX)/atlas"
 unset ATLAS_IMPORT_FIXTURE
-swift test --filter 'SyncEngineTests|HealthTextReaderTests'
+swift test --filter 'SyncEngineTests|HealthDocumentReaderTests'
 ```
 
 Die Abgleichstests aller fünf Bereiche nutzen eine gemeinsame lokale `FakeCloud`.
-`HealthTextReaderTests` prüft künstliche PDF-Seiten, leere Rückseiten, Kamerabilder und ein gedrehtes Foto.
+`HealthDocumentReaderTests` prüft künstliche PDF-Seiten, leere Rückseiten, Kamerabilder und ein gedrehtes Foto.
 Ohne `ATLAS_IMPORT_FIXTURE` bleibt der optionale Importtest deaktiviert. Für Importtests nur künstliche
 Exporte oder ausdrücklich freigegebene Prüfkopien unter `/private/tmp/` verwenden.
 

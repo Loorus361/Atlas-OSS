@@ -161,8 +161,9 @@ struct HealthDecisionForm: View {
     @State private var amounts: [UUID: String] = [:]
     @State private var reasons: [UUID: String] = [:]
     /// Beim Bearbeiten nur die Positionen des Bescheids; später hinzugekommene erst nach ausdrücklicher Aufnahme.
-    /// `nil`: neuer Bescheid, alle Positionen.
+    /// `nil`: manuell erfasster neuer Bescheid. Nach einem Scan nur die zugeordneten Positionen.
     @State private var included: Set<UUID>?
+    @State private var reading = false
     @State private var forwards = true
     @State private var note = ""
     @State private var loaded = false
@@ -173,34 +174,14 @@ struct HealthDecisionForm: View {
         FormSheet(title: editing == nil ? "Bescheid erfassen" : "Bescheid bearbeiten",
                   subtitle: editing.map { HealthText.payer($0.payer) },
                   width: 640, height: 680, validation: validation, primaryTitle: "Sichern",
-                  primaryDisabled: results == nil || results?.isEmpty == true || health.store == nil, primary: save) {
-            Section {
-                if editing == nil {
-                    Picker("Kostenträger", selection: $chosenPayer) {
-                        ForEach(HealthPayer.allCases, id: \.self) { Text(HealthText.payer($0)).tag($0) }
-                    }
-                    .pickerStyle(.segmented)
-                }
-                DatePicker("Datum", selection: $day, in: ...Date.now, displayedComponents: .date)
-                    .environment(\.timeZone, HealthDay.calendar.timeZone)
-                TextField("Zeichen oder Abrechnungsnummer", text: $reference, prompt: Text("Optional"))
-                invoicePicker
+                  primaryDisabled: reading || results == nil || results?.isEmpty == true || health.store == nil, primary: save) {
+            if editing == nil && chosenPayer != .supplement && !selected.isEmpty {
+                HealthDecisionScanButton(payer: chosenPayer, selected: selected, reading: $reading,
+                                         day: $day, reference: $reference, forwards: $forwards,
+                                         amounts: $amounts, reasons: $reasons, included: $included)
+                    .id(chosenPayer)
             }
-            ForEach(selected, id: \.self) { id in
-                if let status = health.status(id) { invoiceBlock(status) }
-            }
-            Section {
-                if chosenPayer == .beihilfe {
-                    Toggle(isOn: $forwards) {
-                        Text("Rest an die Ergänzung")
-                        Text("Legt „Ergänzung nachreichen“ an. Aus, wenn stattdessen erneut bei der Beihilfe eingereicht wird.")
-                    }
-                }
-                TextField("Notiz", text: $note, prompt: Text("Optional"), axis: .vertical).lineLimit(1...4)
-                if editing != nil {
-                    Button("Bescheid entfernen", role: .destructive) { confirmDelete = true }
-                }
-            }
+            fields.disabled(reading)
         }
         .confirmationDialog("Bescheid entfernen?", isPresented: $confirmDelete, titleVisibility: .visible) {
             Button("Entfernen", role: .destructive) {
@@ -212,8 +193,40 @@ struct HealthDecisionForm: View {
         .onChange(of: chosenPayer) {
             // Nur bei neuen Bescheiden: Beträge gelten je Kostenträger und werden neu aus dem Erwarteten vorbefüllt.
             guard editing == nil else { return }
+            if included != nil { reference = ""; day = .now; forwards = true }
+            included = nil
             amounts = [:]; reasons = [:]
             selected = waitingInvoices.map(\.id).filter { invoiceIDs.contains($0) || invoiceIDs.isEmpty }
+        }
+    }
+
+    @ViewBuilder private var fields: some View {
+        Section {
+            if editing == nil {
+                Picker("Kostenträger", selection: $chosenPayer) {
+                    ForEach(HealthPayer.allCases, id: \.self) { Text(HealthText.payer($0)).tag($0) }
+                }
+                .pickerStyle(.segmented)
+            }
+            DatePicker("Datum", selection: $day, in: ...Date.now, displayedComponents: .date)
+                .environment(\.timeZone, HealthDay.calendar.timeZone)
+            TextField("Zeichen oder Abrechnungsnummer", text: $reference, prompt: Text("Optional"))
+            invoicePicker
+        }
+        ForEach(selected, id: \.self) { id in
+            if let status = health.status(id) { invoiceBlock(status) }
+        }
+        Section {
+            if chosenPayer == .beihilfe {
+                Toggle(isOn: $forwards) {
+                    Text("Rest an die Ergänzung")
+                    Text("Legt „Ergänzung nachreichen“ an. Aus, wenn stattdessen erneut bei der Beihilfe eingereicht wird.")
+                }
+            }
+            TextField("Notiz", text: $note, prompt: Text("Optional"), axis: .vertical).lineLimit(1...4)
+            if editing != nil {
+                Button("Bescheid entfernen", role: .destructive) { confirmDelete = true }
+            }
         }
     }
 
@@ -231,7 +244,7 @@ struct HealthDecisionForm: View {
             ForEach(others) { status in
                 Button("\(status.invoice.practice) · \(HealthText.day(status.invoice.invoiceDay))\(waitingIDs.contains(status.id) ? " · eingereicht" : "")") {
                     selected.append(status.id)
-                    included?.formUnion(status.positions.map(\.position.id))
+                    if editing != nil { included?.formUnion(status.positions.map(\.position.id)) }
                 }
             }
         }
@@ -255,10 +268,24 @@ struct HealthDecisionForm: View {
                 Text("\(status.invoice.practice) · \(HealthText.day(status.invoice.invoiceDay))")
                 Spacer()
                 Button("Alles wie erwartet") { fillExpected(status) }.controlSize(.small)
-                Button("Rechnung entfernen", systemImage: "minus.circle") { selected.removeAll { $0 == status.id } }
+                Button("Rechnung entfernen", systemImage: "minus.circle") { removeInvoice(status) }
                     .labelStyle(.iconOnly).buttonStyle(.borderless)
             }
         }
+    }
+
+    private func removeInvoice(_ status: HealthInvoiceStatus) {
+        selected.removeAll { $0 == status.id }
+        guard editing == nil else { return }
+        for id in status.positions.map(\.position.id) {
+            excludePosition(id)
+        }
+    }
+
+    private func excludePosition(_ id: UUID) {
+        amounts[id] = nil
+        reasons[id] = nil
+        included?.remove(id)
     }
 
     private func isIncluded(_ id: UUID) -> Bool { included?.contains(id) ?? true }
@@ -281,6 +308,15 @@ struct HealthDecisionForm: View {
                     .labelsHidden().textFieldStyle(.roundedBorder).multilineTextAlignment(.trailing).monospacedDigit()
                     .foregroundStyle(value == nil || differs ? Palette.orange : .primary)
                     .frame(width: 96)
+                if editing == nil, included != nil {
+                    Button {
+                        excludePosition(id)
+                    } label: {
+                        Image(systemName: "minus.circle")
+                    }
+                    .buttonStyle(.borderless)
+                    .accessibilityLabel("Aus dem Bescheid nehmen: \(line.position.text)")
+                }
             }
             if differs {
                 TextField("Grund laut Bescheid", text: Binding(get: { reasons[id] ?? "" }, set: { reasons[id] = $0 }), prompt: Text("Grund laut Bescheid"))
@@ -290,6 +326,7 @@ struct HealthDecisionForm: View {
     }
 
     private func fillExpected(_ status: HealthInvoiceStatus) {
+        if editing == nil { included?.formUnion(status.positions.map(\.position.id)) }
         for line in status.positions {
             amounts[line.position.id] = HealthText.moneyInput(line.expected[chosenPayer] ?? 0)
             reasons[line.position.id] = nil

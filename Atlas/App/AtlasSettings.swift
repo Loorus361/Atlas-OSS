@@ -11,6 +11,11 @@ struct AtlasSettings: View {
                 }
                 .background(Palette.canvas)
             }
+            #if ATLAS_PCC
+            Tab("Belege", systemImage: "doc.viewfinder") {
+                Form { HealthCloudSetting() }.formStyle(.grouped)
+            }
+            #endif
             Tab("KI-Zugriff", systemImage: "point.3.connected.trianglepath.dotted") {
                 ScrollView {
                     MCPAccessPage().padding(24)

@@ -6,7 +6,7 @@ import UniformTypeIdentifiers
 import Testing
 @testable import AtlasHealthLogic
 
-struct HealthTextReaderTests {
+struct HealthDocumentReaderTests {
     private func draw(_ text: String, in context: CGContext) {
         let font = CTFontCreateWithName("Helvetica" as CFString, 28, nil)
         let line = NSAttributedString(string: text, attributes: [NSAttributedString.Key(kCTFontAttributeName as String): font])
@@ -14,25 +14,20 @@ struct HealthTextReaderTests {
         CTLineDraw(CTLineCreateWithAttributedString(line), context)
     }
 
-    @Test(arguments: [false, true])
-    func readsSeventhPDFPageInOrder(blankSecondPage: Bool) async throws {
+    @Test func retainsEveryPDFPageInOrderIncludingBlankPages() async throws {
         let url = FileManager.default.temporaryDirectory.appending(path: "\(UUID()).pdf")
         defer { try? FileManager.default.removeItem(at: url) }
         var bounds = CGRect(x: 0, y: 0, width: 400, height: 160)
         let document = try #require(CGContext(url as CFURL, mediaBox: &bounds, nil))
         for page in 1...7 {
             document.beginPDFPage(nil)
-            if !blankSecondPage || page != 2 {
-                draw(page == 7 ? "Schlussbetrag 789" : "Rechnung Seite \(page)", in: document)
-            }
+            if page != 2 { draw("Seite \(page)", in: document) }
             document.endPDFPage()
         }
         document.closePDF()
-        let result = try await HealthTextReader.scan(fromPDF: url)
-        #expect(result.pagesWithoutText == (blankSecondPage ? [2] : []))
-        let lines = result.lines
-        #expect(lines.first?.contains("Rechnung") == true)
-        #expect(lines.last?.contains("789") == true)
+        let result = try await HealthDocumentReader.scan(fromPDF: url)
+        #expect(result.images.count == 7)
+        #expect(result.images.allSatisfy { $0.width <= 2048 && $0.height <= 2048 })
     }
 
     @Test func readsRotatedPhotoFromFile() async throws {
@@ -51,8 +46,9 @@ struct HealthTextReaderTests {
         let file = try #require(CGImageDestinationCreateWithURL(url as CFURL, UTType.jpeg.identifier as CFString, 1, nil))
         CGImageDestinationAddImage(file, image, [kCGImagePropertyOrientation: CGImagePropertyOrientation.right.rawValue] as CFDictionary)
         try #require(CGImageDestinationFinalize(file))
-        let result = try await HealthTextReader.scan(fromImage: url)
-        #expect(result.lines.joined().contains("789"))
+        let result = try await HealthDocumentReader.scan(fromImage: url)
+        let page = try #require(result.images.first)
+        #expect(page.width == 2048 && page.width > page.height)
     }
 
     private func scanPage(_ index: Int?) throws -> CGImage {
@@ -65,22 +61,15 @@ struct HealthTextReaderTests {
         return try #require(context.makeImage())
     }
 
-    @Test func emptyScanDoesNotPrefillAnInvoice() async throws {
-        let blank = try scanPage(nil)
+    @Test func noPartialDocumentOrLocalFallback() async throws {
+        let page = try scanPage(1)
+        let scan = try await HealthDocumentReader.scan(pageCount: 1) { _ in page }
+        await #expect(throws: DocumentIntelligence.Failure.self) { _ = try await scan.invoice() }
         await #expect(throws: HealthError.self) {
-            _ = try await HealthTextReader.scan(pageCount: 1) { _ in blank }
+            _ = try await HealthDocumentReader.scan(pageCount: 17) { _ in page }
         }
-    }
-
-    @Test func scanKeepsOrderAndRejectsAnIncompleteDocument() async throws {
-        let pages = try (0..<3).map { try scanPage($0) }
-        let result = try await HealthTextReader.scan(pageCount: pages.count) { pages[$0] }
-        #expect(result.pagesWithoutText.isEmpty)
-        let lines = result.lines
-        #expect(lines.count == 3)
-        #expect(lines.first?.contains("1") == true && lines.last?.contains("3") == true)
         do {
-            _ = try await HealthTextReader.scan(pageCount: 3) { $0 == 1 ? nil : pages[$0] }
+            _ = try await HealthDocumentReader.scan(pageCount: 3) { $0 == 1 ? nil : page }
             Issue.record("Fehlende zweite Seite übergangen")
         } catch {
             #expect(error.localizedDescription.contains("Seite 2 von 3"))

@@ -36,6 +36,10 @@ struct DSettingsView: View {
                 Text("Bereiche in Heute")
             }
 
+            #if ATLAS_PCC
+            HealthCloudSetting().listRowBackground(Paper.card)
+            #endif
+
             Section("App") {
                 NavigationLink(value: DRoute.reminders) {
                     LabeledContent("Erinnerungen", value: reminderSummary)
