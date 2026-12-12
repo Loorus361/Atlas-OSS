@@ -12,10 +12,14 @@ enum FeedingEntryRules {
         return DayKey.calendar.date(bySettingHour: parts.hour!, minute: parts.minute!, second: 0, of: date) ?? date
     }
 
-    /// Uhrzeit nach dem Umschalten zwischen „Jetzt“ und „Automatisch um …“: Vormerkung in einer Stunde, höchstens bis
-    /// zum Ende des automatischen Futtertags; sonst wie `defaultTime`.
+    /// 13:30 Uhr am Futtertag, solange die Zeit noch bevorsteht. Danach wie bisher eine Stunde voraus.
     static func time(for key: String, scheduled: Bool, now: Date = .now) -> Date {
         if scheduled, let end = FeedingDayBoundary.automaticEnd(of: key) {
+            if let date = DayKey.date(key),
+               let lunch = DayKey.calendar.date(bySettingHour: 13, minute: 30, second: 0, of: date),
+               now < lunch, lunch <= end {
+                return lunch
+            }
             return min(now.addingTimeInterval(3600), end)
         }
         return defaultTime(for: key, now: now)
