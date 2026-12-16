@@ -129,6 +129,9 @@ struct DFeedingSheet: View {
                          step: { day.adjust(foodID: food.id, by: $0) }, unlock: { day.unlock(foodID: food.id) })
             }
         }
+        if !scheduled, dayKey == rosie.today, dayKey == rosie.feedingDay, let number = RosieModel.mealNumber(meal.name) {
+            medicationRows(number)
+        }
         if let target = day.waterTarget {
             PaperGroup {
                 DWaterRow(text: Binding(get: { day.waterDraft }, set: { day.editWater(text: $0) }),
@@ -149,6 +152,28 @@ struct DFeedingSheet: View {
                             openAfter: openAfter(day))
         } else {
             PaperFootnote(day.draftKcal == 0 ? "Keine weitere Menge empfohlen" : "Mengen von 0 bis 2.000 g", warning: true)
+        }
+    }
+
+    @ViewBuilder private func medicationRows(_ number: Int) -> some View {
+        let medications = rosie.todaySchedules.filter {
+            rosie.content.mealForMedication($0, on: dayKey, excluding: rosie.withoutMeal) == number
+        }
+        if !medications.isEmpty {
+            Text("Medikamente").font(.headline)
+            PaperGroup {
+                ForEach(Array(medications.enumerated()), id: \.element.id) { index, schedule in
+                    if index > 0 { PaperDivider().padding(.leading, 16) }
+                    let dose = rosie.dose(for: schedule)
+                    let amount = RosieText.dose(amount: dose?.amount ?? schedule.amount, unit: dose?.unit ?? schedule.unit)
+                    PaperRow(control: dose == nil ? .check(done: false, label: "\(schedule.name) jetzt als gegeben speichern") {
+                        rosie.giveWithMeal(schedule, on: dayKey)
+                        if let message = rosie.error { error = message; rosie.error = nil }
+                    } : .doneMark, title: schedule.name, subtitle: "\(amount) · \(schedule.timeLabel)",
+                             trailing: dose.map { "Gegeben um \(DayKey.time($0.givenAt))" })
+                }
+            }
+            PaperFootnote("Der Kreis speichert die Gabe sofort, auch wenn du die Fütterung abbrichst. Korrekturen unter Medikamente. Offene Gaben bleiben in Heute.")
         }
     }
 

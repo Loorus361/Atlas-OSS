@@ -6,7 +6,32 @@ import Testing
 /// Richtzeiten: unbekannt ist nicht 00:00, Futtertag-Grenze 04:00, nur lokal gespeichert, ältere Datenbanken bleiben
 /// lesbar und der Abgleich der Fachdaten bleibt unberührt.
 struct MealTargetTimeTests {
+    @Test func dosesFollowNearestPlannedMeal() {
+        let times = MealTargetTimes(minutes: [1: 450, 2: 720, 3: 960, 4: 1170])
+        #expect(times.mealNumber(forDoseAt: 390, count: 4) == 1)
+        #expect(times.mealNumber(forDoseAt: 840, count: 4) == 2)
+        #expect(times.mealNumber(forDoseAt: 930, count: 4) == 3)
+        #expect(times.mealNumber(forDoseAt: 1170, count: 2) == 2)
+        #expect(MealTargetTimes().mealNumber(forDoseAt: 390, count: 3) == 1)
+        #expect(MealTargetTimes().mealNumber(forDoseAt: 1080, count: 3) == 3)
+    }
+
     func berlin(_ text: String) -> Date { DayKey.instant(text)! }
+
+    @Test func missingEdgeTimesDoNotMaskEarlyOrLateMeals() {
+        let early = MealTargetTimes(minutes: [2: 420, 3: 780, 4: 1140])
+        #expect(early.mealNumber(forDoseAt: 390, count: 4) == 1)
+        #expect(early.mealNumber(forDoseAt: 420, count: 4) == 2)
+        let late = MealTargetTimes(minutes: [1: 450, 2: 720, 3: 1170])
+        #expect(late.mealNumber(forDoseAt: 1170, count: 4) == 3)
+        #expect(late.mealNumber(forDoseAt: 1260, count: 4) == 4)
+    }
+
+    @Test func estimatedTimesStayBetweenKnownMeals() {
+        let times = MealTargetTimes(minutes: [1: 600, 3: 840])
+        #expect(times.mealNumber(forDoseAt: 390, count: 8) == 1)
+        #expect(times.mealNumber(forDoseAt: 720, count: 8) == 2)
+    }
 
     @Test func missingTimeIsUnknownAndKeepsMealOnTop() {
         let times = MealTargetTimes()

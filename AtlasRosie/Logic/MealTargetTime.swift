@@ -14,6 +14,32 @@ struct MealTargetTimes: Equatable, Sendable {
 
     func minute(for number: Int?) -> Int? { number.flatMap { minutes[$0] } }
 
+    /// Immer gegen den ganzen Plan vergleichen, damit offene Gaben nicht zur nächsten Mahlzeit wandern.
+    func mealNumber(forDoseAt minute: Int, count: Int) -> Int? {
+        guard Self.numbers.contains(count) else { return nil }
+        // Fehlende Zeiten zwischen bekannten Mahlzeiten einordnen. Ohne Vorgaben 07–19 Uhr.
+        func known(_ number: Int) -> Int? {
+            guard let target = minutes[number] else { return nil }
+            return target < FeedingDayBoundary.cutoffHour * 60 ? target + Self.minutesPerDay : target
+        }
+        let numbers = 1...count
+        func distance(_ number: Int) -> Int {
+            if let target = known(number) { return abs(minute - target) }
+            let left = numbers.last { $0 < number && known($0) != nil }
+            let right = numbers.first { $0 > number && known($0) != nil }
+            // Am Rand mindestens eine Stunde je Lücke vorsehen, soweit der Futtertag reicht.
+            let cutoff = FeedingDayBoundary.cutoffHour * 60
+            let first = right.flatMap { index in known(index).map { min(420, $0 - (index - 1) * 60) } } ?? 420
+            let last = left.flatMap { index in known(index).map { max(1140, $0 + (count - index) * 60) } } ?? 1140
+            let start = left.flatMap(known) ?? max(cutoff, first)
+            let end = right.flatMap(known) ?? min(cutoff + Self.minutesPerDay - 1, last)
+            let span = max(1, (right ?? count) - (left ?? 1))
+            let target = start + (number - (left ?? 1)) * (end - start) / span
+            return abs(minute - target)
+        }
+        return numbers.min { distance($0) < distance($1) }
+    }
+
     static func validate(number: Int, minute: Int?) throws {
         guard numbers.contains(number) else { throw FeedingFailure.invalid("Ungültige Mahlzeit.") }
         if let minute, !(0..<minutesPerDay).contains(minute) {

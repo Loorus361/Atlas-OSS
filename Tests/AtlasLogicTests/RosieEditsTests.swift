@@ -36,6 +36,23 @@ struct RosieEditsTests {
         #expect(throws: FeedingFailure.self) { try store.correctMeal(meal, at: earlier, grams: [90], water: nil, now: now) }
     }
 
+    @Test func earlyMealSurfacesMedicationWithoutRecordingDose() throws {
+        let store = try store()
+        let day = "2026-09-22"
+        let plan = FeedingPlan(effectiveDate: day, targetKcal: 700, mealCount: 2, foods: [food])
+        try store.writer.write { try RosieStore.upsert(try StoredPlanRow(plan), now: now, in: $0) }
+        let schedule = MedicationSchedule(medicationID: "test", name: "Test", amount: "1", unit: "mg",
+                                          dueMinute: 390, startDate: day)
+        let early = DayKey.instant("2026-09-22T06:00:00+02:00")!
+        #expect(!schedule.isDue(at: early))
+        #expect(try !store.content().mealRecorded(for: schedule, on: day, excluding: []))
+        _ = try store.recordMeal(day: day, number: 1, at: early, portions: [FoodPortion(food: food, grams: 100)], now: now)
+        let content = try store.content()
+        #expect(content.doses.isEmpty)
+        #expect(content.mealRecorded(for: schedule, on: day, excluding: []))
+        #expect(!content.mealRecorded(for: schedule, on: day, excluding: ["test"]))
+    }
+
     @Test func invalidMealsAreRejected() throws {
         let store = try store()
         let later = now.addingTimeInterval(60)

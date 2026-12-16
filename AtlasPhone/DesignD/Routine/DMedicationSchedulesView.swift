@@ -6,6 +6,11 @@ struct DMedicationSchedulesView: View {
     @Environment(RosieModel.self) private var rosie
     @Environment(DNavigation.self) private var nav
 
+    private var medications: [MedicationSchedule] {
+        var seen = Set<String>()
+        return rosie.currentSchedules.filter { seen.insert($0.medicationID).inserted }
+    }
+
     var body: some View {
         DRoutinePage(kicker: "Rosie · Medikamente", title: "Einnahmezeiten") {
             if rosie.currentSchedules.isEmpty {
@@ -17,6 +22,24 @@ struct DMedicationSchedulesView: View {
                         row(schedule)
                     }
                 }
+            }
+            if !medications.isEmpty {
+                Text("Mit Mahlzeit").font(.headline)
+                PaperGroup {
+                    ForEach(Array(medications.enumerated()), id: \.element.medicationID) { index, schedule in
+                        if index > 0 { PaperDivider().padding(.leading, 16) }
+                        let id = schedule.medicationID
+                        Toggle(schedule.name, isOn: Binding(
+                            get: { !rosie.withoutMeal.contains(id) },
+                            set: { enabled in
+                                if enabled { rosie.withoutMeal.remove(id) }
+                                else { rosie.withoutMeal.insert(id) }
+                            }
+                        ))
+                        .padding(.horizontal, 16).padding(.vertical, 8)
+                    }
+                }
+                PaperFootnote("Gilt für alle Einnahmezeiten des Medikaments auf diesem iPhone. Jede Gabe einzeln abhaken.")
             }
             PaperFootnote("Ab der Uhrzeit steht das Medikament in Heute als fällig. Änderungen gelten ab dem gewählten Tag; "
                 + "frühere Gaben bleiben unverändert.")

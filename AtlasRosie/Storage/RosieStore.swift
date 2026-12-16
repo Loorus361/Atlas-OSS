@@ -16,6 +16,18 @@ struct RosieContent: Sendable {
     /// Pläne, Einnahmezeiten oder Gaben in neuerer Formatversion fehlen in diesem Stand. Auswertungen wie
     /// „ist noch etwas offen?“ (Erinnerungen) gelten dann als unbekannt.
     var hasUnreadableRecords = false
+    func mealForMedication(_ schedule: MedicationSchedule, on day: String, excluding excluded: Set<String>) -> Int? {
+        guard !excluded.contains(schedule.medicationID),
+              let plan = FeedingDayDerivation.plan(on: day, from: plans) else { return nil }
+        return mealTargetTimes.mealNumber(forDoseAt: schedule.effectiveDueMinute, count: plan.mealCount)
+    }
+
+    /// Eine frühe Fütterung holt offene Gaben aus „Später“. Vormerkungen zählen erst nach Ausführung.
+    func mealRecorded(for schedule: MedicationSchedule, on day: String, excluding excluded: Set<String>) -> Bool {
+        guard let number = mealForMedication(schedule, on: day, excluding: excluded) else { return false }
+        return meals.contains { $0.day == day && $0.number == number }
+    }
+
     var isEmpty: Bool { plans.isEmpty && meals.isEmpty && schedules.isEmpty && doses.isEmpty && scheduledFeedings.isEmpty }
 }
 

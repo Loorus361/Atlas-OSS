@@ -20,6 +20,13 @@ final class RosieModel {
     private(set) var readFailed = false
     /// Während eines Besuchs von „Heute“ abgehakt: bleiben dort sichtbar und lassen sich zurücknehmen.
     var checkedHere: Set<UUID> = []
+
+    /// Lokal wie die Richtzeiten. Die Medikament-ID bleibt auch bei Dosiswechseln gleich.
+    private static let withoutMealKey = "rosie.medicationsWithoutMeal"
+    private let mealPreferences: UserDefaults?
+    var withoutMeal: Set<String> {
+        didSet { mealPreferences?.set(Array(withoutMeal), forKey: Self.withoutMealKey) }
+    }
     /// Nach jeder lokalen Änderung (stößt den Abgleich an).
     @ObservationIgnored var onCommit: (() -> Void)?
     /// Nach jeder Änderung des gelesenen Stands (eigene Erfassung, Abgleich, Vormerkung) und beim Tageswechsel;
@@ -30,6 +37,12 @@ final class RosieModel {
 
     init(store: RosieStore?) {
         self.store = store
+        let env = ProcessInfo.processInfo.environment
+        // Prüfstände halten die Auswahl ausschließlich im Arbeitsspeicher.
+        let isolated = PhoneTestHost.isRunning || env["ATLAS_ROSIE_STORE"] != nil || env["ATLAS_TEST_STORE"] != nil
+        let preferences: UserDefaults? = isolated ? nil : .standard
+        mealPreferences = preferences
+        withoutMeal = Set(preferences?.stringArray(forKey: Self.withoutMealKey) ?? [])
         guard let store else { return }
         do {
             try store.recordDueFeedings()
@@ -133,6 +146,10 @@ final class RosieModel {
 
     /// `true`, sobald die Einnahmezeit heute ansteht (Uhrzeit bzw. bei älteren Einträgen die Tageszeitgrenze).
     func isDue(_ schedule: MedicationSchedule) -> Bool { schedule.effectiveDueMinute <= minuteOfDay }
+
+    func showMedicationNow(_ schedule: MedicationSchedule) -> Bool {
+        isDue(schedule) || (today == feedingDay && content.mealRecorded(for: schedule, on: today, excluding: withoutMeal))
+    }
 
     /// Früheste noch nicht gegebene Einnahmezeit, die erst später ansteht.
     var upcomingSchedule: MedicationSchedule? {
@@ -262,7 +279,20 @@ final class RosieModel {
         if let dose = dose(for: schedule) {
             if perform({ try openStore().voidDose(dose.id) }) { checkedHere.remove(schedule.id) }
         } else {
-            if perform({ try openStore().giveDose(schedule, day: today, at: .now) }) { checkedHere.insert(schedule.id) }
+            recordDose(schedule)
+        }
+    }
+
+    /// Das Fütterungsblatt darf eine vorhandene Gabe niemals zurücknehmen.
+    func giveWithMeal(_ schedule: MedicationSchedule, on day: String) {
+        guard !refreshDay(), today == day, feedingDay == day, todaySchedules.contains(schedule),
+              dose(for: schedule) == nil else { return }
+        recordDose(schedule)
+    }
+
+    private func recordDose(_ schedule: MedicationSchedule) {
+        if perform({ try openStore().giveDose(schedule, day: today, at: .now) }) {
+            checkedHere.insert(schedule.id)
         }
     }
 

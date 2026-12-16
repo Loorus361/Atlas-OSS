@@ -26,10 +26,10 @@ struct DRosieCard: View {
 
     @ViewBuilder private func card(now: Date) -> some View {
         let dueMeds = rosie.todaySchedules.filter {
-            (rosie.dose(for: $0) == nil && rosie.isDue($0)) || rosie.checkedHere.contains($0.id)
+            (rosie.dose(for: $0) == nil && rosie.showMedicationNow($0)) || rosie.checkedHere.contains($0.id)
         }
         let laterMeds = rosie.todaySchedules.filter {
-            rosie.dose(for: $0) == nil && !rosie.isDue($0) && !rosie.checkedHere.contains($0.id)
+            rosie.dose(for: $0) == nil && !rosie.showMedicationNow($0) && !rosie.checkedHere.contains($0.id)
         }
         // Fällig und offen, oder in diesem Besuch abgehakt; nur heute tatsächlich Erledigtes bleibt stehen.
         let dueCare = care.tasks.filter {
