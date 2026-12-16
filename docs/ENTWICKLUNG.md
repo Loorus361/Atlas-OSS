@@ -179,33 +179,18 @@ Ein noch nicht vorhandener Pfad startet leer. Für historische Abläufe eine Kop
   `xcrun devicectl device info files --device <UDID> --domain-type systemCrashLogs`.
 - Nach größeren Arbeiten nur die selbst erzeugten temporären Build- und Testordner unter `/private/tmp/` entfernen. Zuvor laufende Builds und fremde Änderungen prüfen. In `build/` können neben den Apps Exporte liegen. `local-data/` immer erhalten.
 
-## MCP-Server für Claude
+## MCP-Server
 
-Lokaler, rein lesender MCP-Server in der Mac-App (Issues #88, #121), damit KI-Programme am Mac
-Atlas-Daten abfragen können. Quelle `AtlasMCP/`, Transport HTTP nach dem MCP-Weg „Streamable HTTP“ (einfache JSON-Antworten).
+Lokaler, rein lesender MCP-Server in der Mac-App (Issues #88, #121), damit KI-Programme am Mac (z. B. T3 Code, Claude Code, Codex) Atlas-Daten abfragen können. Quelle `AtlasMCP/`, Transport Streamable HTTP (Protokollversionen `2025-11-25`, `2025-06-18`, `2025-03-26`, JSON-Antworten inkl. `structuredContent` und `readOnlyHint`-Annotations).
 
-- **Bedienung:** Einstellungen → KI-Zugriff zeigt Schalter, Status, Adresse und Zugriffsprotokoll und kopiert den
-  Einrichtungsbefehl. Einmalig im Terminal ausführen (ersetzt eine frühere Anmeldung; scheitert er, einfach wiederholen, der Schlüssel bleibt gleich); Atlas muss für jede Abfrage laufen. Ist der Port belegt, versucht der Server es alle 5 Sekunden erneut.
-- **Erreichbarkeit:** nur `127.0.0.1:47821/mcp`, nicht von anderen Geräten. Jede Anfrage braucht den Zugangsschlüssel;
-  Host und Origin werden geprüft, damit Webseiten den Server nicht über den Browser ansprechen können.
-- **Ordner:** `~/Library/Application Support/Atlas MCP/`, nur für den Benutzer lesbar: Schlüssel (`zugang`), Schalter
-  (`ausgeschaltet`), Protokoll. Das Protokoll hält Werkzeug, Parameter und Ergebnis fest sowie Anfragen ohne gültigen Schlüssel (höchstens eine je Minute), keine Antworten. Lässt es sich
-  nicht schreiben, gibt der Server keine Daten heraus. Nach dem Ausschalten gehen auch laufende Abfragen nicht mehr hinaus.
-- **Werkzeuge:** `atlas_ueberblick`, `gassi_letzte_runde`, `gassi_runden`, `rosie_fuetterung`, `rosie_medikamente`,
-  `rosie_pflege`, `rosie_gewicht`, `privat`. Zeiträume über `tage` (letzte n Tage
-  einschließlich heute) oder `von`/`bis`. Feste Abfragen statt freiem SQL.
-- **Fachlogik:** über die Kerne: Futtertag 04:00, maßgeblicher Plan,
-  aktive Gassidauer, Strecke aus der Route, Fälligkeit der Pflege.
-- **Nur lesend:** `<Bereich>Database.openReadOnly` öffnet je Abfrage mit SQLite-Lesemodus, migriert nicht, legt keine
-  Datei an und lehnt ein älteres Schema ab (Tests in `GassiReadOnlyTests`). Schreibende Werkzeuge bräuchten Carlos'
-  Freigabe.
-- **Fütterung:** `rosie_fuetterung` nennt je Fütterung `wasser_gramm`, je Tag `wasser_gegeben_gramm` und
-  `plan_wasser_gramm` (Wasser ohne Kalorien, [DATEN-UND-FACHLOGIK.md](DATEN-UND-FACHLOGIK.md#wasser-zum-futter)).
-- **Stand:** Die Daten sind so aktuell wie die Mac-App (`stand` = letzte Änderung der Datei); iPhone-Einträge erst nach
-  deren Abgleich. Gerätelokale Einstellungen (Richtzeiten, Routinen) fehlen.
-- **Prüfen an Kopien:** Mit `ATLAS_TEST_STORE` (auch Atlas Beta), einem `ATLAS_<Bereich>_STORE` oder `ATLAS_MCP_DIR` gilt
-  die App als Prüfinstanz: eigener Ordner (`<Speicher>-mcp`), Port 47822 (`ATLAS_MCP_PORT`), eigener Schlüssel, und der
-  Server startet erst nach dem Einschalten von Hand. Bereiche ohne eigenen Prüfspeicher antworten dann mit „nicht gefunden“, nie mit echten Daten.
+- **Bedienung:** Einstellungen → KI-Zugriff zeigt Schalter, Status, Adresse, **Verbindung testen**, **Autorisierte Clients** und Zugriffsprotokoll. Neue Clients erhalten jeweils einen eigenen Schlüssel (einmalig angezeigt) mit kopierbaren Vorlagen für T3 Code, Claude Code, Codex und allgemeines JSON. Jeder Client lässt sich einzeln pausieren, umbenennen, auf einzelne Bereiche begrenzen oder widerrufen. Atlas muss für Abfragen laufen; ist der Port belegt, versucht der Server es alle 5 Sekunden erneut.
+- **Erreichbarkeit:** lokal über IPv4 (`127.0.0.1:47821/mcp`) und IPv6 (`[::1]:47821/mcp`, damit `localhost` auf macOS zuverlässig verbindet), nicht von anderen Geräten. `Host` und `Origin` werden vor jedem Routing geprüft (DNS-Rebinding-/Browser-Schutz). Unterstützt auch `Transfer-Encoding: chunked` und gefaltete Listen-Header nach RFC 9110.
+- **Ordner:** `~/Library/Application Support/Atlas MCP/`, nur für den Benutzer lesbar: `clients.json` (nur SHA-256-Hashes der Schlüssel, nie Klartext; ein vorhandener Alt-Schlüssel `zugang` wird einmalig als „Bisheriger Zugang“ ohne Gesundheit übernommen), Schalter (`ausgeschaltet`), Protokoll (`zugriffe.jsonl`). Das Protokoll hält Client, Werkzeug, Parameter, Dauer und Ergebnis fest sowie Anfragen ohne gültigen Schlüssel (höchstens eine je Minute), keine Antworten. Lässt es sich nicht schreiben, gibt der Server keine Daten heraus. Nach dem Ausschalten, Pausieren oder Widerrufen gehen auch laufende Abfragen nicht mehr hinaus.
+- **Werkzeuge (12, alle rein lesend):** `atlas_ueberblick`, `atlas_heute`, `atlas_suche`, `gassi_letzte_runde`, `gassi_runden`, `rosie_fuetterung`, `rosie_medikamente`, `rosie_pflege`, `rosie_gewicht`, `privat`, `gesundheit_ueberblick`, `gesundheit_rechnungen`. Bereichsübergreifende Werkzeuge (`atlas_ueberblick`, `atlas_heute`, `atlas_suche`) filtern strikt nach den freigegebenen Bereichen des jeweiligen Clients. Gesundheit ist bei neuen Clients standardmäßig aus und lässt sich je Client zuschalten.
+- **Fachlogik:** über die Kerne: Futtertag 04:00, maßgeblicher Plan inkl. Futtersorten und Wasser, aktive Gassidauer inkl. markierter Pausen (`restMarks`) und Wetter, Strecke aus der Route, Fälligkeit der Pflege, gerätelokale Privat-Routinen sowie abgeleitete Erstattungsstände, Aufgaben und Beitragsrückerstattung aus `HealthLedger`.
+- **Nur lesend:** `<Bereich>Database.openReadOnly` (alle fünf Bereiche inkl. `HealthDatabase`) öffnet je Abfrage mit SQLite-Lesemodus, migriert nicht, legt keine Datei an und lehnt ein älteres Schema ab (`GassiReadOnlyTests`, `HealthReadOnlyTests`). Schreibende Werkzeuge bräuchten Carlos' Freigabe.
+- **Stand:** Die Daten sind so aktuell wie die Mac-App (`stand` = letzte Änderung der Datei); iPhone-Einträge erst nach deren Abgleich. Privat-Routinen sind Mac-lokal.
+- **Prüfen an Kopien:** Mit `ATLAS_TEST_STORE` (auch Atlas Beta), einem `ATLAS_<Bereich>_STORE` oder `ATLAS_MCP_DIR` gilt die App als Prüfinstanz: eigener Ordner (`<Speicher>-mcp`), Port 47822 (`ATLAS_MCP_PORT`), eigene `clients.json`, und der Server startet erst nach dem Einschalten von Hand. Bereiche ohne eigenen Prüfspeicher antworten dann mit „nicht gefunden“, nie mit echten Daten.
 
 ## Quellen und Werkzeuge
 

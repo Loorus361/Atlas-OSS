@@ -3,8 +3,18 @@ import Foundation
 /// Die über MCP lesbaren Datenbanken der Mac-App. Pfade wie in den Apps: `ATLAS_<…>_STORE` setzt eine einzelne Datei
 /// (z. B. eine Prüfkopie), `ATLAS_TEST_STORE` legt sie daneben (auch Atlas Beta), sonst Application Support. Hier wird
 /// nie ein Ordner oder eine Datei angelegt.
-enum Speicher: String, CaseIterable {
-    case rosie, gassi, pflege, privat
+enum Speicher: String, CaseIterable, Codable, Hashable, Sendable {
+    case rosie, gassi, pflege, privat, gesundheit
+
+    var displayName: String {
+        switch self {
+        case .rosie: "Rosie (Futter & Medis)"
+        case .gassi: "Gassi"
+        case .pflege: "Pflege & Gewicht"
+        case .privat: "Privat"
+        case .gesundheit: "Gesundheit"
+        }
+    }
 
     private var environmentKey: String {
         switch self {
@@ -12,6 +22,7 @@ enum Speicher: String, CaseIterable {
         case .gassi: "ATLAS_GASSI_STORE"
         case .pflege: "ATLAS_CARE_STORE"
         case .privat: "ATLAS_PRIVATE_STORE"
+        case .gesundheit: "ATLAS_HEALTH_STORE"
         }
     }
 
@@ -21,6 +32,7 @@ enum Speicher: String, CaseIterable {
         case .gassi: "Gassi/gassi.sqlite"
         case .pflege: "Pflege/pflege.sqlite"
         case .privat: "Privat/privat.sqlite"
+        case .gesundheit: "Gesundheit/gesundheit.sqlite"
         }
     }
 
@@ -30,6 +42,7 @@ enum Speicher: String, CaseIterable {
         case .gassi: ".gassi.sqlite"
         case .pflege: ".pflege.sqlite"
         case .privat: ".privat.sqlite"
+        case .gesundheit: ".gesundheit.sqlite"
         }
     }
 
@@ -52,17 +65,25 @@ enum Speicher: String, CaseIterable {
     }
 
     /// Vorhandene Datei, sonst ein verständlicher Fehler (statt eine leere Datenbank anzulegen).
-    func existingURL() throws -> URL {
-        guard FileManager.default.fileExists(atPath: url.path) else {
-            throw ToolError("Datenbank \(rawValue) nicht gefunden: \(url.path)")
+    /// Im Regelbetrieb wird kein absoluter Benutzerpfad an Clients weitergegeben.
+    func existingURL(environment: [String: String] = ProcessInfo.processInfo.environment) throws -> URL {
+        let resolved = url(environment: environment)
+        guard FileManager.default.fileExists(atPath: resolved.path) else {
+            if MCPControl.isTestEnvironment(environment) {
+                throw ToolError("Datenbank \(rawValue) nicht gefunden: \(resolved.path)")
+            }
+            throw ToolError("Datenbank \(rawValue) nicht gefunden.")
         }
-        return url
+        return resolved
     }
 
     /// Letzte Änderung der Datei: so aktuell sind die Daten (letzter Abgleich bzw. Eintrag der Mac-App).
-    var stand: String? {
-        guard let date = (try? FileManager.default.attributesOfItem(atPath: url.path))?[.modificationDate] as? Date
+    func stand(environment: [String: String] = ProcessInfo.processInfo.environment) -> String? {
+        let resolved = url(environment: environment)
+        guard let date = (try? FileManager.default.attributesOfItem(atPath: resolved.path))?[.modificationDate] as? Date
         else { return nil }
         return Berlin.time(date)
     }
+
+    var stand: String? { stand(environment: ProcessInfo.processInfo.environment) }
 }

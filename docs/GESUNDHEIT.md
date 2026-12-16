@@ -118,7 +118,7 @@ amtlichen Abrechnungsbestimmungen zu dieser Ziffer. Allgemeine Bestimmungen eine
 
 ## Noch nicht umgesetzt
 
-Tierarztrechnungen für Rosie (#36), Steuer-Jahresauswertung, Belege ablegen, MCP-Zugriff.
+Tierarztrechnungen für Rosie (#36), Steuer-Jahresauswertung, Belege ablegen.
 
 ## Prüfen
 

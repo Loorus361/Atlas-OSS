@@ -7,9 +7,9 @@ import Testing
         MCPControl(directory: FileManager.default.temporaryDirectory.appending(path: "atlas-mcp-\(UUID().uuidString)"))
     }
 
-    private func call(_ server: MCPServer, arguments: String = "{}") -> [String: Any]? {
-        let line = #"{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"test","arguments":\#(arguments)}}"#
-        return server.handle(line)?["result"] as? [String: Any]
+    private func call(_ server: MCPServer, name: String = "test", arguments: String = "{}", client: MCPClientRecord? = nil) -> [String: Any]? {
+        let line = #"{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"\#(name)","arguments":\#(arguments)}}"#
+        return server.handle(line, client: client)?["result"] as? [String: Any]
     }
 
     @Test func ausgeschaltetLiestKeineDatenUndProtokolliertDieAblehnung() throws {
@@ -26,7 +26,9 @@ import Testing
         #expect(control.recentEntries().first?.outcome == .gesperrt)
 
         try control.setEnabled(true)
-        #expect(call(server, arguments: #"{"tage":7}"#)?["isError"] == nil)
+        let reply = call(server, arguments: #"{"tage":7}"#)
+        #expect(reply?["isError"] == nil)
+        #expect((reply?["structuredContent"] as? [String: Any])?["a"] as? Int == 1)
         #expect(runs == 1)
         #expect(control.recentEntries().first?.outcome == .ok)
         #expect(control.recentEntries().first?.arguments == "tage=7")
@@ -103,6 +105,93 @@ import Testing
         #expect(try FileManager.default.attributesOfItem(atPath: file)[.posixPermissions] as? Int == 0o600)
     }
 
+    @Test func clientsWerdenGehashtGespeichertUndEinzelnVerwaltet() throws {
+        let control = makeControl()
+        defer { try? FileManager.default.removeItem(at: control.directory) }
+
+        let (client, token) = try control.createClient(name: "T3 Code", allowedDomains: [.rosie, .gassi])
+        #expect(token.count == 64)
+        let rawClients = try String(contentsOf: control.directory.appending(path: "clients.json"), encoding: .utf8)
+        #expect(!rawClients.contains(token))
+        #expect(rawClients.contains(MCPControl.hashToken(token)))
+        #expect(control.authenticate(token: token)?.id == client.id)
+        #expect(control.authenticate(token: "falsch") == nil)
+
+        try control.setClientEnabled(client.id, enabled: false)
+        #expect(control.authenticate(token: token)?.isEnabled == false)
+
+        try control.revokeClient(client.id)
+        #expect(control.authenticate(token: token) == nil)
+        #expect(control.clients().isEmpty)
+    }
+
+    @Test func alterSchluesselWirdAlsLegacyClientUebernommenOhneGesundheit() throws {
+        let control = makeControl()
+        defer { try? FileManager.default.removeItem(at: control.directory) }
+        let legacyToken = try control.accessToken()
+        let matched = control.authenticate(token: legacyToken)
+        #expect(matched?.authKind == .legacy)
+        #expect(matched?.allowedDomains == MCPClientRecord.defaultDomains)
+        #expect(matched?.allowedDomains.contains(.gesundheit) == false)
+
+        // Widerruf des Alt-Clients löscht auch die Klartext-Datei `zugang`.
+        try control.revokeClient(matched!.id)
+        #expect(!FileManager.default.fileExists(atPath: control.directory.appending(path: "zugang").path))
+        #expect(control.authenticate(token: legacyToken) == nil)
+    }
+
+    @Test func bereichsbeschraenkungUndWiderrufWaehrendAbfrageWirkenSofort() throws {
+        let control = makeControl()
+        defer { try? FileManager.default.removeItem(at: control.directory) }
+        let (client, _) = try control.createClient(name: "Nur Rosie", allowedDomains: [.rosie, .gassi])
+        let server = MCPServer(name: "t", version: "1", instructions: "", tools: [
+            Tool(name: "rosie_test", title: "Rosie", description: "", domain: .rosie) { _ in ["ok": true] },
+            Tool(name: "gesundheit_test", title: "Gesundheit", description: "", domain: .gesundheit) { _ in ["geheim": true] },
+            Tool(name: "uebergreifend_test", title: "Übergreifend", description: "", domain: nil) { _, _ in
+                try control.updateClient(client.id, allowedDomains: [.rosie])
+                return ["geheim": "gassi"]
+            },
+            Tool(name: "widerruf_test", title: "Widerruf", description: "", domain: .rosie) { _ in
+                try control.revokeClient(client.id)
+                return ["geheim": true]
+            },
+        ], control: control)
+
+        // tools/list zeigt nur freigegebene Werkzeuge.
+        let listReply = server.handle(#"{"jsonrpc":"2.0","id":1,"method":"tools/list"}"#, client: client)?["result"] as? [String: Any]
+        let listed = (listReply?["tools"] as? [[String: Any]] ?? []).compactMap { $0["name"] as? String }
+        #expect(listed == ["rosie_test", "uebergreifend_test", "widerruf_test"])
+
+        // Direktaufruf auf gesperrten Bereich wird abgelehnt.
+        let deniedHealth = call(server, name: "gesundheit_test", client: client)
+        #expect(deniedHealth?["isError"] as? Bool == true)
+        #expect(control.recentEntries().first?.outcome == .gesperrt)
+        #expect(control.recentEntries().first?.clientName == "Nur Rosie")
+
+        // Freigegebener Bereich klappt.
+        let allowed = call(server, name: "rosie_test", client: client)
+        #expect(allowed?["isError"] == nil)
+
+        // Bereichsentzug mitten in einem bereichsübergreifenden Werkzeug hält die Antwort zurück.
+        let narrowed = call(server, name: "uebergreifend_test", client: client)
+        #expect(narrowed?["isError"] as? Bool == true)
+        #expect(!"\(narrowed ?? [:])".contains("geheim"))
+
+        // Widerruf während der Abfrage hält die Antwort zurück.
+        let revoked = call(server, name: "widerruf_test", client: client)
+        #expect(revoked?["isError"] as? Bool == true)
+        #expect(!"\(revoked ?? [:])".contains("geheim"))
+    }
+
+    @Test func protokollLeerenEntferntAlleEintraege() throws {
+        let control = makeControl()
+        defer { try? FileManager.default.removeItem(at: control.directory) }
+        control.record(entry("eins"))
+        #expect(control.recentEntries().count == 1)
+        try control.clearLog()
+        #expect(control.recentEntries().isEmpty)
+    }
+
     @Test func pruefinstanzFaelltNieAufEchteDatenZurueck() {
         for environment in [["ATLAS_CLOUD_STORE": "/private/tmp/c"], ["ATLAS_NOTES_STORE": "/private/tmp/n"], ["ATLAS_HEALTH_STORE": "/private/tmp/h"], ["ATLAS_MCP_DIR": "/private/tmp/m"]] {
             for store in Speicher.allCases {
@@ -111,6 +200,7 @@ import Testing
             }
         }
         #expect(Speicher.rosie.url(environment: [:]).path.hasSuffix("Application Support/Rosie/rosie.sqlite"))
+        #expect(Speicher.gesundheit.url(environment: [:]).path.hasSuffix("Application Support/Gesundheit/gesundheit.sqlite"))
     }
 
     @Test func betaLiestNieDieEchtenDatenbanken() {

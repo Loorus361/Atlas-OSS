@@ -23,7 +23,7 @@ struct AtlasSettings: View {
                 .background(Palette.canvas)
             }
         }
-        .frame(width: 640, height: 600)
+        .frame(width: 720, height: 640)
         .environment(\.locale, Locale(identifier: "de_DE"))
         .task { workspace.load() }
     }
