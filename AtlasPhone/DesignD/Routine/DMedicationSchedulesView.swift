@@ -27,20 +27,12 @@ struct DMedicationSchedulesView: View {
         }
     }
 
-    private func lastDay(before end: String) -> String {
-        DayKey.string(DayKey.calendar.date(byAdding: .day, value: -1, to: DayKey.date(end)!)!)
-    }
-
-    @ViewBuilder private func row(_ schedule: MedicationSchedule) -> some View {
+    private func row(_ schedule: MedicationSchedule) -> some View {
         let dose = RosieText.dose(amount: schedule.amount, unit: schedule.unit)
-        if let end = schedule.endDate {
-            DEntryLine(title: schedule.name, detail: dose, trailing: "\(schedule.timeLabel)\nbis \(RosieText.dayTitle(lastDay(before: end), today: rosie.today))")
-                .padding(.horizontal, 16).padding(.vertical, 4)
-        } else {
-            let start = schedule.startDate > rosie.today ? " · ab \(RosieText.dayTitle(schedule.startDate, today: rosie.today))" : ""
-            PaperLinkRow(title: schedule.name, value: "\(schedule.timeLabel)\n\(dose)\(start)") {
-                nav.push(.routine(.medicationSchedule(schedule.id)))
-            }
+        let start = schedule.startDate > rosie.today ? "\nab " + RosieText.dayTitle(schedule.startDate, today: rosie.today) : ""
+        let end = schedule.lastDay.map { "\nbis " + RosieText.dayTitle(DayKey.string($0), today: rosie.today) } ?? ""
+        return PaperLinkRow(title: schedule.name, value: "\(schedule.timeLabel)\n\(dose)\(start)\(end)") {
+            nav.push(.routine(.medicationSchedule(schedule.id)))
         }
     }
 }
@@ -57,6 +49,15 @@ struct DMedicationScheduleEditor: View {
     @State private var unit = ""
     @State private var time = Date.now
     @State private var start = Date.now
+    @State private var limited = false
+    @State private var last = Date.now
+    @State private var changing = false
+    @State private var switchDay = Date.now
+    @State private var nextAmount = ""
+    @State private var strength = ""
+    @State private var nextStrength = ""
+    @State private var snapshot: MedicationSchedule?
+    @State private var closing = false
     @State private var loaded = false
     @State private var confirmStop = false
     @State private var confirmDelete = false
@@ -69,34 +70,45 @@ struct DMedicationScheduleEditor: View {
         medicationID == Self.newMedication ? name.trimmingCharacters(in: .whitespacesAndNewlines)
             : rosie.medicationChoices.first { $0.id == medicationID }?.name ?? name
     }
+    private var tomorrowAfterStart: Date { DayKey.calendar.date(byAdding: .day, value: 1, to: start)! }
+    private var minimumLast: Date { changing ? switchDay : start }
+    private var tablet: Bool { unit == "Tablette" }
+    private var stale: Bool { !closing && scheduleID != nil && (original == nil || (loaded && snapshot != original)) }
     private var valid: Bool {
-        ![resolvedName, amount, unit].contains { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+        if tablet && !strength.isEmpty && !MedicationUnit.validStrength(strength) { return false }
+        if changing {
+            guard DayKey.string(switchDay) > DayKey.string(start),
+                  !nextAmount.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return false }
+            if tablet && !nextStrength.isEmpty && !MedicationUnit.validStrength(nextStrength) { return false }
+        }
+        return DayKey.string(start) >= DayKey.string(earliest) && (!limited || DayKey.string(last) >= DayKey.string(minimumLast)) &&
+            ![resolvedName, amount, unit].contains { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
     }
 
     var body: some View {
         DRoutinePage(kicker: "Rosie · Einnahmezeit", title: original?.name ?? "Neue Einnahmezeit") {
-            if scheduleID != nil && original == nil {
-                PaperFootnote("Diese Einnahmezeit gibt es nicht mehr.", warning: true)
+            if stale {
+                PaperFootnote("Diese Einnahmezeit hat sich geändert. Bitte neu öffnen.", warning: true)
             } else {
                 form
             }
         } bottom: {
-            PaperPrimaryButton(title: "Sichern", disabled: !valid || rosie.store == nil || (scheduleID != nil && original == nil)) { save() }
+            PaperPrimaryButton(title: "Sichern", disabled: !valid || rosie.store == nil || stale) { save() }
         }
         // Uhrzeiten und Tage gelten in Berlin wie überall in Rosie.
         .environment(\.timeZone, DayKey.calendar.timeZone)
-        .confirmationDialog("Einnahmezeit ab morgen beenden?", isPresented: $confirmStop, titleVisibility: .visible) {
-            Button("Ab morgen beenden", role: .destructive) {
+        .confirmationDialog("Diesen Abschnitt beenden?", isPresented: $confirmStop, titleVisibility: .visible) {
+            Button("Abschnitt beenden", role: .destructive) {
                 guard let original else { return }
-                if rosie.stopSchedule(original) { dismiss() } else { takeError() }
+                if rosie.stopSchedule(snapshot ?? original) { closeEditor() } else { takeError() }
             }
         } message: {
-            Text("Heute bleibt sie bestehen. Erfasste Gaben bleiben erhalten; für eine spätere Fortsetzung eine neue Einnahmezeit einrichten.")
+            Text("Nur dieser Abschnitt endet. Spätere Abschnitte und erfasste Gaben bleiben erhalten.")
         }
         .confirmationDialog("Medikament löschen?", isPresented: $confirmDelete, titleVisibility: .visible) {
             Button("Medikament löschen", role: .destructive) {
                 guard let original else { return }
-                if rosie.deleteMedication(original.medicationID) { dismiss() } else { takeError() }
+                if rosie.deleteMedication(original.medicationID) { closeEditor() } else { takeError() }
             }
         } message: {
             Text("\(original?.name ?? "Das Medikament") und alle zugehörigen Einnahmezeiten werden entfernt. Es wurden noch keine Gaben erfasst.")
@@ -131,6 +143,7 @@ struct DMedicationScheduleEditor: View {
             }
             PaperDivider().padding(.leading, 16)
             PaperFieldRow("Einheit") { DMedicationUnitMenu(unit: $unit) }
+            if tablet { strengthField($strength) }
             if let parsed = MedicationUnit(text: unit), parsed.kind.isSpoon {
                 PaperSegments(label: "Füllung", options: MedicationUnit.Fill.allCases.map { ($0, $0.rawValue) },
                               selection: Binding(get: { parsed.fill }, set: { unit = MedicationUnit(kind: parsed.kind, fill: $0).text }))
@@ -146,24 +159,79 @@ struct DMedicationScheduleEditor: View {
                 DatePicker("Gültig ab", selection: $start, in: earliest..., displayedComponents: .date).labelsHidden()
             }
         }
+        course
         if let original, earliest > DayKey.date(rosie.today)!, original.startDate <= rosie.today {
             PaperFootnote("Heute ist schon eine Gabe erfasst; Änderungen gelten frühestens ab morgen.")
         }
-        if let original, original.endDate == nil {
-            PaperDestructiveButton(title: "Ab morgen beenden") { confirmStop = true }
+        if let original {
+            if original.lastDay.map({ DayKey.string($0) > rosie.today }) ?? true {
+                PaperDestructiveButton(title: original.startDate > rosie.today ? "Abschnitt entfernen" : "Ab morgen beenden") { confirmStop = true }
+            }
             if rosie.canDeleteMedication(original.medicationID) {
                 PaperDestructiveButton(title: "Medikament löschen") { confirmDelete = true }
             }
         }
     }
 
+    private func strengthField(_ value: Binding<String>) -> some View {
+        PaperFieldRow("mg pro Tablette") {
+            TextField("mg pro Tablette", text: value, prompt: Text("optional"))
+                .keyboardType(.decimalPad).multilineTextAlignment(.trailing)
+        }
+    }
+
+    @ViewBuilder private var course: some View {
+        PaperGroup {
+            Toggle("Dosierung wechseln", isOn: $changing).padding()
+            if changing {
+                PaperFieldRow("Wechsel ab") {
+                    DatePicker("Wechsel ab", selection: $switchDay, in: tomorrowAfterStart..., displayedComponents: .date).labelsHidden()
+                }
+                PaperFieldRow("Neue Menge") {
+                    TextField("Neue Menge", text: $nextAmount).multilineTextAlignment(.trailing)
+                    Text(unit)
+                }
+                if tablet { strengthField($nextStrength) }
+            }
+            PaperDivider().padding(.leading, 16)
+            Toggle("Enddatum", isOn: $limited).padding()
+            if limited {
+                PaperFieldRow("Letzter Tag") {
+                    DatePicker("Letzter Tag", selection: $last, in: minimumLast..., displayedComponents: .date).labelsHidden()
+                }
+            }
+        }
+        .onChange(of: start) { _, _ in
+            switchDay = max(switchDay, tomorrowAfterStart)
+            last = max(last, minimumLast)
+        }
+        .onChange(of: changing) { _, enabled in
+            if enabled { nextStrength = strength; nextAmount = "" }
+            last = max(last, minimumLast)
+        }
+        .onChange(of: switchDay) { _, _ in last = max(last, minimumLast) }
+        .onChange(of: unit) { _, _ in
+            if !tablet { strength = ""; nextStrength = "" }
+        }
+        if limited { PaperFootnote("Der letzte Tag zählt mit.") }
+        if changing { PaperFootnote("Nach dem Sichern kannst du beide Abschnitte einzeln bearbeiten.") }
+        if tablet && ((!strength.isEmpty && !MedicationUnit.validStrength(strength)) ||
+                      (changing && !nextStrength.isEmpty && !MedicationUnit.validStrength(nextStrength))) {
+            PaperFootnote("Stärke als positive Zahl eingeben, z. B. 10 oder 2,5.", warning: true)
+        }
+    }
+
     private func load() {
         guard !loaded else { return }
         loaded = true
+        snapshot = original
         start = earliest
+        switchDay = tomorrowAfterStart
+        limited = original?.lastDay != nil
+        last = max(original?.lastDay ?? start, start)
         if let original {
             medicationID = original.medicationID
-            name = original.name; amount = original.amount; unit = original.unit
+            name = original.name; amount = original.amount; setUnit(original.unit)
             time = Self.date(minute: original.dueMinute ?? original.slot.suggestedMinute)
         } else {
             time = Self.date(minute: MedicationSlot.morning.suggestedMinute)
@@ -174,18 +242,37 @@ struct DMedicationScheduleEditor: View {
     private func fill(_ id: String) {
         guard original == nil else { return }
         let defaults = rosie.medicationDefaults(id: id)
-        amount = defaults?.amount ?? ""; unit = defaults?.unit ?? ""
+        amount = defaults?.amount ?? ""; setUnit(defaults?.unit ?? "")
+        changing = false
+        nextAmount = ""
+    }
+
+    private func setUnit(_ stored: String) {
+        strength = MedicationUnit.tabletStrength(stored) ?? ""
+        unit = strength.isEmpty ? stored : "Tablette"
+    }
+
+    private func storedUnit(_ mg: String) -> String {
+        tablet && !mg.isEmpty ? "Tablette à " + mg + " mg" : unit.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     private func save() {
         let parts = DayKey.calendar.dateComponents([.hour, .minute], from: time)
-        let schedule = MedicationSchedule(
+        var schedule = MedicationSchedule(
             medicationID: medicationID == Self.newMedication ? UUID().uuidString : medicationID,
             name: resolvedName, amount: amount.trimmingCharacters(in: .whitespacesAndNewlines),
-            unit: unit.trimmingCharacters(in: .whitespacesAndNewlines), dueMinute: parts.hour! * 60 + parts.minute!,
-            startDate: DayKey.string(start), endDate: original?.endDate)
-        let saved = if let original { rosie.editSchedule(original, to: schedule) } else { rosie.addSchedule(schedule) }
-        if saved { dismiss() } else { takeError() }
+            unit: storedUnit(strength), dueMinute: parts.hour! * 60 + parts.minute!,
+            startDate: DayKey.string(start))
+        schedule.setLastDay(limited ? last : nil)
+        let change = changing ? RosieStore.DoseChange(start: DayKey.string(switchDay),
+            amount: nextAmount.trimmingCharacters(in: .whitespacesAndNewlines), unit: storedUnit(nextStrength)) : nil
+        let saved = rosie.saveSchedule(schedule, replacing: snapshot, change: change)
+        if saved { closeEditor() } else { takeError() }
+    }
+
+    private func closeEditor() {
+        closing = true
+        dismiss()
     }
 
     private func takeError() { error = rosie.error; rosie.error = nil }

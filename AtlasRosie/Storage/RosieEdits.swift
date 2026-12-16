@@ -132,24 +132,49 @@ extension RosieStore {
     // MARK: Einnahmezeiten
 
     func addSchedule(_ schedule: MedicationSchedule, now: Date = .now) throws {
-        try changeSchedules(now: now) { schedules, _ in
-            try MedicationScheduleRules.adding(schedule, to: schedules, today: DayKey.string(now))
-        }
+        try saveSchedule(schedule, replacing: nil, now: now)
     }
 
     func editSchedule(_ original: MedicationSchedule, to replacement: MedicationSchedule, now: Date = .now) throws {
+        try saveSchedule(replacement, replacing: original, now: now)
+    }
+
+    struct DoseChange {
+        let start: String
+        let amount: String
+        let unit: String
+    }
+
+    /// Beide Abschnitte gemeinsam prüfen und speichern. Das Enddatum gehört zum letzten Abschnitt.
+    func saveSchedule(_ schedule: MedicationSchedule, replacing original: MedicationSchedule?,
+                      change: DoseChange? = nil, now: Date = .now) throws {
         try changeSchedules(now: now) { schedules, doses in
-            guard schedules.first(where: { $0.id == original.id }) == original else {
-                throw FeedingFailure.invalid("Diese Einnahmezeit wurde inzwischen geändert. Bitte neu öffnen.")
+            let today = DayKey.string(now)
+            var first = schedule
+            if let change { first.endDate = change.start }
+            let next: [MedicationSchedule]
+            if let original {
+                guard schedules.first(where: { $0.id == original.id }) == original else {
+                    throw FeedingFailure.invalid("Diese Einnahmezeit wurde inzwischen geändert. Bitte neu öffnen.")
+                }
+                next = try MedicationScheduleRules.editing(original, to: first, in: schedules, doses: doses, today: today)
+            } else {
+                next = try MedicationScheduleRules.adding(first, to: schedules, today: today)
             }
-            return try MedicationScheduleRules.editing(original, to: replacement, in: schedules, doses: doses, today: DayKey.string(now))
+            guard let change else { return next }
+            var second = schedule
+            second.id = UUID()
+            second.startDate = change.start
+            second.amount = change.amount
+            second.unit = change.unit
+            return try MedicationScheduleRules.adding(second, to: next, today: today)
         }
     }
 
     func stopSchedule(_ schedule: MedicationSchedule, now: Date = .now) throws {
         try changeSchedules(now: now) { schedules, _ in
-            guard schedules.contains(where: { $0.id == schedule.id }) else {
-                throw FeedingFailure.invalid("Diese Einnahmezeit wurde inzwischen entfernt.")
+            guard schedules.contains(schedule) else {
+                throw FeedingFailure.invalid("Diese Einnahmezeit wurde inzwischen geändert oder entfernt.")
             }
             return MedicationScheduleRules.stopping(schedule, in: schedules, now: now)
         }

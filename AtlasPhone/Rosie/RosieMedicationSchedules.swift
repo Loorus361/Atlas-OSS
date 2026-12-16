@@ -32,12 +32,9 @@ extension RosieModel {
         MedicationScheduleRules.earliestChange(of: schedule, doses: content.doses, today: today)
     }
 
-    @discardableResult func addSchedule(_ schedule: MedicationSchedule) -> Bool {
-        perform { try openStore().addSchedule(schedule) }
-    }
-
-    @discardableResult func editSchedule(_ original: MedicationSchedule, to replacement: MedicationSchedule) -> Bool {
-        perform { try openStore().editSchedule(original, to: replacement) }
+    func saveSchedule(_ schedule: MedicationSchedule, replacing original: MedicationSchedule?,
+                      change: RosieStore.DoseChange?) -> Bool {
+        perform { try openStore().saveSchedule(schedule, replacing: original, change: change) }
     }
 
     @discardableResult func stopSchedule(_ schedule: MedicationSchedule) -> Bool {

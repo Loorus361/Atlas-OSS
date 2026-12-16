@@ -23,6 +23,10 @@ enum MedicationScheduleRules {
         guard let index = schedules.firstIndex(where: { $0.id == original.id }), replacement.startDate >= today else {
             throw FeedingFailure.invalid("Eine Einnahmezeit kann ab heute geändert werden.")
         }
+        // Beim Teilen darf das alte Ende nicht über einen Folgeabschnitt hinaus verschoben werden.
+        if let end = original.endDate, replacement.startDate > end {
+            throw FeedingFailure.invalid("Die Änderung muss spätestens am Tag nach der letzten geplanten Gabe beginnen.")
+        }
         guard !doses.contains(where: { $0.scheduleID == original.id && $0.voidedAt == nil && $0.day >= replacement.startDate }) else {
             throw FeedingFailure.invalid("Für diese Einnahmezeit ist bereits eine Gabe erfasst. Die Änderung kann ab morgen gelten.")
         }

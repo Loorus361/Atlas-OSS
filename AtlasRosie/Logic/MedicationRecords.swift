@@ -75,7 +75,19 @@ struct MedicationSchedule: Codable, Identifiable, Equatable {
     }
 
     func applies(to day: String) -> Bool { startDate <= day && (endDate == nil || day < endDate!) }
+    var lastDay: Date? {
+        guard let endDate, let end = DayKey.date(endDate) else { return nil }
+        return DayKey.calendar.date(byAdding: .day, value: -1, to: end)
+    }
+
+    mutating func setLastDay(_ day: Date?) {
+        endDate = day.map { DayKey.string(DayKey.calendar.date(byAdding: .day, value: 1, to: $0)!) }
+    }
+
     func validate() throws {
+        if let endDate, DayKey.date(endDate) == nil || endDate <= startDate {
+            throw FeedingFailure.invalid("Der letzte Einnahmetag darf nicht vor dem Beginn liegen.")
+        }
         guard !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
               !amount.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
               !unit.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
@@ -103,9 +115,9 @@ extension MedicationSchedule {
         return parts.hour! * 60 + parts.minute! >= effectiveDueMinute
     }
 
-    /// Reihenfolge in Listen: nach Fälligkeit, dann Name.
+    /// Reihenfolge in Listen: nach Fälligkeit, Name und Beginn.
     static func byTime(_ a: Self, _ b: Self) -> Bool {
-        (a.effectiveDueMinute, a.name) < (b.effectiveDueMinute, b.name)
+        (a.effectiveDueMinute, a.name, a.startDate) < (b.effectiveDueMinute, b.name, b.startDate)
     }
 
     /// Gleiche Einnahme im Sinne der Doppelprüfung: gleiches Medikament zur gleichen Uhrzeit bzw. Tageszeit.

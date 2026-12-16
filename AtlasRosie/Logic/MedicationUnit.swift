@@ -6,7 +6,7 @@ import Foundation
 struct MedicationUnit: Hashable, Sendable {
     enum Kind: String, CaseIterable, Identifiable, Sendable {
         case tablet = "Tablette", capsule = "Kapsel", teaspoon = "Teelöffel", tablespoon = "Esslöffel",
-             measuringSpoon = "Messlöffel", drop = "Tropfen", milliliter = "ml", gram = "g", piece = "Stück", sachet = "Beutel"
+             measuringSpoon = "Messlöffel", drop = "Tropfen", milliliter = "ml", gram = "g", milligram = "mg", piece = "Stück", sachet = "Beutel"
         var id: Self { self }
         var isSpoon: Bool { [.teaspoon, .tablespoon, .measuringSpoon].contains(self) }
         var plural: String {
@@ -29,6 +29,18 @@ struct MedicationUnit: Hashable, Sendable {
             case .heaped: plural ? "gehäufte" : "gehäufter"
             }
         }
+    }
+
+    static func tabletStrength(_ text: String) -> String? {
+        guard text.hasPrefix("Tablette à "), text.hasSuffix(" mg") else { return nil }
+        let value = String(text.dropFirst("Tablette à ".count).dropLast(3))
+        return validStrength(value) ? value : nil
+    }
+
+    static func validStrength(_ value: String) -> Bool {
+        guard value.wholeMatch(of: /[0-9]+([.,][0-9]+)?/) != nil,
+              let number = Double(value.replacingOccurrences(of: ",", with: ".")) else { return false }
+        return number.isFinite && number > 0
     }
 
     var kind: Kind
@@ -60,8 +72,15 @@ struct MedicationUnit: Hashable, Sendable {
 
     /// „1/2 Tablette“, „2 Tabletten“, „3 gestrichene Messlöffel“. Freitext älterer Einträge unverändert.
     static func display(amount: String, unit: String) -> String {
-        guard let parsed = MedicationUnit(text: unit) else { return "\(amount) \(unit)" }
-        return "\(amount) \(parsed.phrase(plural: (quantity(amount) ?? 0) > 1))"
+        "\(amount) \(unitPhrase(for: amount, unit: unit))"
+    }
+
+    static func unitPhrase(for amount: String, unit: String) -> String {
+        let plural = (quantity(amount) ?? 0) > 1
+        if let strength = tabletStrength(unit) {
+            return MedicationUnit(kind: .tablet).phrase(plural: plural) + " à " + strength + " mg"
+        }
+        return MedicationUnit(text: unit)?.phrase(plural: plural) ?? unit
     }
 
     /// Menge als Zahl: „2“, „1,5“, „1/2“, „1 1/3“, „½“. Nicht lesbar → `nil` (Anzeige dann in der Einzahl).

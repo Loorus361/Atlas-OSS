@@ -115,4 +115,38 @@ struct MedicationScheduleTimeTests {
         let data = try FileFeedingRepository.encode(document)
         #expect(try FileFeedingRepository.decode(data).schedules.first?.dueMinute == 16 * 60 + 15)
     }
+
+    @Test func courseIncludesLastDayAndRejectsPartialChanges() throws {
+        let db = try store()
+        var plan = MedicationSchedule(medicationID: "test", name: "Test", amount: "2", unit: "mg",
+                                      dueMinute: 600, startDate: "2026-12-16")
+        plan.setLastDay(DayKey.date("2027-01-05"))
+        try db.saveSchedule(plan, replacing: nil, change: .init(start: "2026-12-23", amount: "1,5", unit: "mg"), now: now)
+        let rows = try db.content().schedules.sorted(by: MedicationSchedule.byTime)
+        #expect(rows.filter { $0.applies(to: "2026-12-22") }.map(\.amount) == ["2"])
+        #expect(rows.filter { $0.applies(to: "2026-12-23") }.map(\.amount) == ["1,5"])
+        #expect(rows.filter { $0.applies(to: "2027-01-05") }.map(\.amount) == ["1,5"])
+        #expect(!rows.contains { $0.applies(to: "2027-01-06") })
+        let first = try #require(rows.first)
+        var edit = first
+        edit.id = UUID()
+        edit.amount = "1/6"
+        edit.unit = "Tablette à 50 mg"
+        let change = RosieStore.DoseChange(start: "2026-12-23", amount: "1/2", unit: "Tablette à 10 mg")
+        #expect(throws: FeedingFailure.self) { try db.saveSchedule(edit, replacing: first, change: change, now: now) }
+        #expect(try db.content().schedules.sorted(by: MedicationSchedule.byTime) == rows)
+        edit.setLastDay(nil)
+        #expect(throws: FeedingFailure.self) { try db.saveSchedule(edit, replacing: first, change: change, now: now) }
+        // Hinter der zweiten Phase wäre die neue Zeit frei, aber die erste würde die zweite überdecken.
+        var late = edit
+        late.startDate = "2027-01-06"
+        #expect(throws: FeedingFailure.self) { try db.editSchedule(first, to: late, now: now) }
+        #expect(try db.content().schedules.sorted(by: MedicationSchedule.byTime) == rows)
+        edit.medicationID = "test2"
+        try db.saveSchedule(edit, replacing: nil, change: change, now: now)
+        let second = try #require(db.content().schedules.first { $0.medicationID == "test2" && $0.applies(to: change.start) })
+        #expect(MedicationUnit.unitPhrase(for: "2", unit: second.unit) == "Tabletten à 10 mg")
+        #expect(MedicationUnit.tabletStrength(second.unit) == "10")
+        #expect(MedicationUnit.display(amount: second.amount, unit: second.unit) == "1/2 Tablette à 10 mg")
+    }
 }

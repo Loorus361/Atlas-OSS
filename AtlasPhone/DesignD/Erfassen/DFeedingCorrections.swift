@@ -154,7 +154,7 @@ struct DDoseCorrectionSheet: View {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     TextField("Menge", text: $amount, prompt: Text("z. B. 1/2"))
                         .font(.title2.weight(.semibold)).monospacedDigit()
-                    Text(MedicationUnit(text: dose.unit)?.phrase(plural: (MedicationUnit.quantity(amount) ?? 0) > 1) ?? dose.unit)
+                    Text(MedicationUnit.unitPhrase(for: amount, unit: dose.unit))
                         .foregroundStyle(Paper.secondary)
                 }
                 .padding(.horizontal, 16).padding(.vertical, 12)
