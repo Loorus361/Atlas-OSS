@@ -1,8 +1,7 @@
 # Atlas in der Cloud
 
 Die Linux-Umgebung dient Codearbeit und isolierten Prüfungen. App-Builds, SwiftUI-Vorschauen und die
-Installation von Atlas Beta bleiben bei Xcode 27 / Swift 6.4 auf dem Mac. Die vorhandene Mac-Run-Aktion
-in `.codex/environments/environment.toml` bleibt dafür erhalten.
+Installation von Atlas Beta bleiben bei Xcode 27 / Swift 6.4 auf dem Mac.
 
 ## Einrichtung
 
@@ -27,5 +26,4 @@ Apple-Funktionen werden für Cloud-Prüfungen nicht abgesenkt oder entfernt.
 
 PRs aus der Cloud nennen die tatsächlich ausgeführten Prüfungen und **„Ungebaut: Xcode erforderlich“**.
 Am Mac folgen die betroffenen Swift-Tests, `./script/build_and_run.sh --build-only` und gegebenenfalls
-`./script/install_iphone.sh beta`. Bedienprüfungen verwenden die in `AGENTS.md` festgelegten isolierten
-Datenpfade; iPhone-Bedienprüfungen übernimmt Carlos in Atlas Beta.
+`./script/install_iphone.sh beta`.

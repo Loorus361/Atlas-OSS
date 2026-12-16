@@ -31,21 +31,7 @@ Private Projektdateien außerhalb von Git
 
 ## Herkunft und Wechsel
 
-Rosies Tagebuch: Sites-Projekt `example-project`, D1-Binding `DB`, [Web-App](https://diary.example.invalid). Lokal: `~/Documents/ChatGPT/Rosie_App`; am 22. September geprüfte Version 19 / Commit `7a2966b0bacd491c0cf7c47b308dafec0526f64b`. Vor späterer Wiederverwendung frisch prüfen.
-
-Elf Fachtabellen wurden ausschließlich lesend exportiert. Quellkopie: 283.366 Bytes; SHA-256 `9d7a4ae2317d862d20d9513ef585a975724abcc3c363a1b7200a91a896699f15`.
-
-| Tabelle | Datensätze |
-| --- | ---: |
-| feed_items / feed_energy_versions | 4 / 5 |
-| plan_versions / plan_version_items / plan_version_medication_doses | 36 / 108 / 90 |
-| feeding_days / feeding_day_items | 40 / 123 |
-| meal_records / meal_allocations | 129 / 392 |
-| medications / meal_medications | 4 / 111 |
-
-Tage: 14. August bis 22. September 2026. 103 Medikamentenzeilen besitzen einen Gabe-Zeitstempel, acht nicht. Zeilenanzahlen sind keine Anzahl bestätigter Fütterungen/Gaben. Token und interne Agent-Protokolle gehören nicht zur fachlichen Übernahme.
-
-Der seitenweise Export ist **kein transaktionaler Snapshot**; für den Umstieg wurde deshalb nach dem letzten Web-Eintrag frisch exportiert (siehe unten). Import über bestehende lokale Daten bleibt gesperrt. Die Web-App wurde nie verändert, wird nicht live abgeglichen und seit 26. September nur noch gelesen.
+Der ältere Import verwendet einen JSON-Export aus einer persönlichen Tagebuch-App. In der öffentlichen Version erwartet der Importer die Beispielkennung `example-project`. Private Exportdateien sind nicht enthalten.
 
 ## Übernahme der Web-Historie (26. September)
 

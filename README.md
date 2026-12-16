@@ -1,30 +1,32 @@
 # Atlas
 
-Atlas bündelt Rosie, Privat und Gesundheit auf Mac und iPhone. Einträge lassen sich offline erfassen und später über iCloud abgleichen.
+Atlas verbindet die Versorgung eines Hundes mit persönlichen Routinen und der Verwaltung von Arztrechnungen auf iPhone und Mac. Einträge landen zuerst auf dem Gerät. Wenn iCloud eingerichtet ist, gleichen die Geräte spätere Änderungen ab.
 
-**Bereiche:** Rosie (Fütterung, Medikamente, Gassi, Pflege, Gewicht, Erinnerungen), Privat (Einnahmen-Tracker,
-eigenes Gewicht, Routinen), Gesundheit (Arztrechnungen, Beihilfe, Barmenia). Die fünf lokalen Datenbanken für Rosie, Gassi, Pflege, Privat und Gesundheit nutzen SQLite mit GRDB. [So funktioniert der Geräteabgleich](docs/SYNC.md).
-Ein rein lesender MCP-Server in der Mac-App gibt KI-Programmen auf demselben Mac Zugriff ([Entwicklung](docs/ENTWICKLUNG.md#mcp-server-für-claude)); Status, Schalter und Protokoll stehen in den Einstellungen der Mac-App.
+- **Rosie** berechnet aus dem Futterplan und den bereits erfassten Mahlzeiten die verbleibende Tagesmenge. Weitere Funktionen erfassen Medikamente, Spaziergänge, Pflege und Gewicht.
+- **Privat** organisiert wiederkehrende Aufgaben und zeigt den Verlauf eigener Messungen.
+- **Gesundheit** verfolgt pro Rechnungsposition, was eingereicht und erstattet wurde und was noch offen ist. Der Ablauf ist auf deutsche Beihilfe und private Krankenversicherung zugeschnitten.
 
-Aufgaben, Ideen und offene Entscheidungen stehen als [Issues](https://github.com/Loorus361/Atlas-OSS/issues), geordnet im
-[Projekt „Atlas“](https://github.com/Loorus361/Atlas-OSS). Offene Prüfungen in der [Übergabe](docs/UEBERGABE.md).
+Die fünf lokalen SQLite-Datenbanken nutzen GRDB. [Der Geräteabgleich](docs/SYNC.md) läuft über CloudKit. Ein optionaler [lokaler MCP-Server](docs/ENTWICKLUNG.md#mcp-server-für-claude) kann ausgewählte Daten für KI-Programme lesbar machen. Aktiviere ihn nur für Programme, denen du diese Daten anvertrauen möchtest.
 
-## Bauen und starten
+## Einstieg
+
+Du brauchst Xcode 27, Swift 6.4 und für den App-Build XcodeGen. Die Apps setzen macOS 27 beziehungsweise iOS 27 voraus. Eine erste Prüfung auf dem Mac mit einem leeren Testordner ist ohne Installation möglich.
 
 ```sh
-./script/build_and_run.sh               # Mac-App bauen und starten
-./script/build_and_run.sh --build-only  # Mac-App aktualisieren, ohne sie zu starten
-./script/install_iphone.sh beta         # Atlas Beta auf iPhone aktualisieren
+export ATLAS_NOTES_OFFLINE=1
+export ATLAS_TEST_STORE="$(mktemp -d)/atlas"
+unset ATLAS_IMPORT_FIXTURE
+swift test --filter RhythmTests
 ```
 
-Die [Entwicklungsanleitung](docs/ENTWICKLUNG.md) beschreibt die Prüfwege und die Sicherung vor einem Update der regulären iPhone-App.
+Für eine reine Kompilierprüfung der Mac-App im Projektordner `./script/build_and_run.sh --check` ausführen. Für Installation und iCloud ersetze `org.example` projektweit durch eigene Kennungen, richte dein Apple-Team in `project.yml` ein und registriere die passenden App-Gruppen und iCloud-Container. Das Installationsskript für das iPhone verlangt die Umgebungsvariable `ATLAS_DEVICE`.
+
+Beginne mit Beispieldaten. Die Mac-App kann lokale Dateien im Benutzerordner lesen und schreiben. Für den älteren Tagebuch-Import ist die ursprüngliche Projektkennung durch `example-project` ersetzt. In der [Entwicklungsanleitung](docs/ENTWICKLUNG.md) stehen Details zu Aufbau, isolierten Tests und Sicherungen.
 
 ## Orientierung
 
 | Datei / Ordner | Zweck |
 | --- | --- |
-| [AGENTS.md](AGENTS.md) | Arbeitsregeln |
-| [docs/UEBERGABE.md](docs/UEBERGABE.md) | Offene Prüfungen und Entscheidungen |
 | [docs/ENTWICKLUNG.md](docs/ENTWICKLUNG.md) | Aufbau, Build, Beta, Tests, Prüfwege, Werkzeuge |
 | [docs/SYNC.md](docs/SYNC.md) | Geräteabgleich über iCloud: Aufbau und Regeln |
 | [docs/DATEN-UND-FACHLOGIK.md](docs/DATEN-UND-FACHLOGIK.md) | Speicher, Sicherungen, Übernahmen, Fütterung, Medikamente |
@@ -45,5 +47,10 @@ Die [Entwicklungsanleitung](docs/ENTWICKLUNG.md) beschreibt die Prüfwege und di
 | `script/` | Bauen, Installieren, Beta-Daten |
 | `local-data/` | Private Importquellen und Sicherungen; nicht in Git |
 
-`project.yml` ist die Quelle des Xcode-Projekts. Die Bundle-ID `org.example.Atlas.Layouts` bleibt aus
-Kompatibilitätsgründen unverändert. Git ersetzt kein Backup der Nutzerdaten.
+## Mitarbeit und Lizenz
+
+Fehlerberichte und kleine Änderungen sind willkommen. Bitte beschreibe den Ablauf, die erwartete Wirkung und die verwendete Systemversion. Nutze erfundene Beispiele und entferne persönliche Daten aus Protokollen und Bildern.
+
+Der Quellcode steht unter der [MIT-Lizenz](LICENSE). Abhängigkeiten behalten ihre jeweiligen Lizenzen. Diese öffentliche Fassung enthält die bereinigte Entwicklungsgeschichte von Atlas. Private Konfigurationen und interne Unterlagen wurden entfernt. Frühere Aufgaben- und PR-Nummern beziehen sich auf das ursprüngliche Projekt.
+
+Der GOÄ-Katalog basiert auf dem [amtlichen Gebührenverzeichnis](https://www.gesetze-im-internet.de/go__1982/). Die Aufbereitung ist im [Erzeugungsskript](script/goae_katalog.py) dokumentiert.

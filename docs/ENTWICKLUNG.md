@@ -49,11 +49,11 @@ Linux-/Cloud-Arbeit: [Einrichtung und isolierte Prüfungen](CLOUD.md) mit `scrip
 ./script/build_and_run.sh --beta --check # Beta unsigniert kompilieren, kein Kopieren oder Start
 ```
 
-Voraussetzungen: Xcode, Swift und XcodeGen. `project.yml` erzeugt `Atlas.xcodeproj`, Scheme `Atlas`. Die Bundle-ID bleibt historisch `org.example.Atlas.Layouts`, weil Speicherort und Systemzuordnung daran hängen. Das Skript baut nach `/private/tmp/Atlas-build-Debug` bzw. `Atlas-build-Beta`, stellt `build/Atlas.app` bereit und schreibt `/private/tmp/Atlas-build.log`. Signiert mit dem Entwicklerzertifikat des Teams (`Apple Development`, Team `YOUR_TEAM`, automatisch verwaltetes iCloud-Profil), damit die Signatur über Builds gleich bleibt und der Schlüsselbund nicht nach jedem Build fragt; ohne Zertifikat (z. B. Agent ohne Schlüsselbund) baut das Skript unsigniert. **Keine App-Sandbox:** Die echten Daten liegen unter `~/Library/Application Support/<Bereich>/`; im Sandbox-Container liegt nur ein veralteter Stand, den eine Sandbox still öffnen würde (Prüfung: `codesign -d --entitlements - build/Atlas.app` zeigt keine `com.apple.security.app-sandbox`-Berechtigung). Keine Notarisierung, nur für diesen Mac. Die vorhandene Codex-Run-Aktion verweist auf dieses Skript.
+XcodeGen erzeugt das Projekt aus `project.yml`. Ersetze die Platzhalter für die App-Kennungen und trage dein Apple-Team ein. Der unsignierte Prüfmodus `--check` startet die App nicht. Für den iCloud-Abgleich sind passende Signierungsprofile nötig. Die Mac-App verwendet ohne Testvariablen Daten unter `~/Library/Application Support/`.
 
 ## iPhone-App
 
-Auf Carlos’ 8-GB-Mac standardmäßig ohne Gerätestart bauen. Carlos prüft die Bedienung in Atlas Beta auf iPhone. Alle Simulator-Anleitungen in der Atlas-Doku einschließlich `AtlasPhoneTests` und iOS-Vorschauen gelten auf diesem Mac nur bei ausdrücklichem Simulatorauftrag. Simulatorgebundene Prüfungen nicht auf iPhone verlagern.
+Auf Carlos’ 8-GB-Mac standardmäßig ohne Gerätestart bauen. Carlos prüft die Bedienung in Atlas Beta auf dem iPhone. Alle Simulator-Anleitungen in der Atlas-Doku einschließlich `AtlasPhoneTests` und iOS-Vorschauen gelten auf diesem Mac nur bei ausdrücklichem Simulatorauftrag. Simulatorgebundene Prüfungen nicht auf dem iPhone verlagern.
 
 ### Nur bei ausdrücklichem Simulatorauftrag
 
@@ -70,11 +70,11 @@ Testlauf öffnet die App nur leere Prüfspeicher im temporären Ordner und gleic
 ### Geräteinstallation
 
 Vor dem Update der regulären App [iPhone sichern](#prüfwege-und-sicherungen).
-`./script/install_iphone.sh` baut Atlas für iPhone und aktualisiert die vorhandene App über `devicectl`.
+`./script/install_iphone.sh` baut Atlas für das in `ATLAS_DEVICE` ausgewählte iPhone und aktualisiert die vorhandene App über `devicectl`.
 Die Daten bleiben erhalten. Die App nie deinstallieren. Das Skript baut die Beta nur mit dem Argument `beta`.
 
 App und Widget besitzen eigene Signierungsprofile. Die App Group der regulären App heißt
-`group.org.example.Atlas.gassi`. Team und automatische Signierung stehen in `project.yml`.
+`group.org.example.Atlas.gassi`. Konfiguriere Team und automatische Signierung in `project.yml`.
 Der Build kann Profile mit `-allowProvisioningUpdates` erneuern. Für den Ablauf zählt deshalb
 `ExpirationDate` im tatsächlich eingebetteten Profil der jeweiligen App bzw. Erweiterung.
 Das Profil lässt sich mit `security cms -D -i <Paket>/embedded.mobileprovision` auslesen.
@@ -91,7 +91,7 @@ Kopie. Bundle-ID, iCloud-Umgebung und Widget bleiben dabei gleich.
 
 ## Atlas Beta (iPhone und Mac)
 
-Zweite Bauvariante derselben iPhone-App für sichere Prüfungen auf iPhone (#12); kein eigener Projektordner, kein doppelter Code. Build-Konfiguration `Beta` in `project.yml`:
+Zweite Bauvariante derselben iPhone-App für sichere Prüfungen auf dem iPhone (#12); kein eigener Projektordner, kein doppelter Code. Build-Konfiguration `Beta` in `project.yml`:
 
 | | Atlas | Atlas Beta |
 |---|---|---|
@@ -102,8 +102,8 @@ Zweite Bauvariante derselben iPhone-App für sichere Prüfungen auf iPhone (#12)
 | Abgleich | iCloud Production | iCloud Development (`AtlasPhoneBeta.entitlements`) |
 
 ```sh
-./script/install_iphone.sh beta        # Atlas Beta auf iPhone bauen und installieren/aktualisieren (Daten bleiben)
-./script/beta_daten.sh kopie           # aktuelle Daten von Atlas auf iPhone als Kopie in die Beta übernehmen
+./script/install_iphone.sh beta        # Atlas Beta auf dem iPhone bauen und installieren/aktualisieren (Daten bleiben)
+./script/beta_daten.sh kopie           # aktuelle Daten von Atlas auf dem iPhone als Kopie in die Beta übernehmen
 ./script/beta_daten.sh leer            # Beta-Daten zurücksetzen
 ```
 
